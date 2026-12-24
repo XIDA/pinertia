@@ -33,6 +33,7 @@ Since 0.1.0-dev.4:
 - `world.solids`, `world.isOn(id)`, `world.isPowered(id)`, and `world.ball(id)` are new.
 - `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees, with the same bits in every browser.
 - Three mistakes that nobody heard of are errors now: `world.step(1 / 60)`, `world.gravity[1] = -5`, and a wrong name such as `world.ballbounce = 0.9`. So nothing can be added to a world, also no other function in place of a method.
+- `switch`, `power`, and `hold` take only true or false, `isFree`, `room`, and `fit` refuse a place or a radius that is not a number, and `load` refuses a save with another format or a missing part. All of them were silent.
 - `kick` of a solid makes a bumper without a function: `kick: 1.6`, or `kick: { speed: 1.6, above: 0.15 }`. So a table with bumpers can be plain data.
 - A sensor has no `bounce`, `grip`, `kick`, or `decide` any more: they did nothing. In TypeScript, it has the own type `Sensor`.
 - The guide has numbers to start with for four materials, and says how many points a bend needs.
@@ -46,3 +47,14 @@ Known limits:
 
 - A pushed solid with a `brake` can gain a little energy when it turns around at the border of its area and hits another one in the same
   step: 0.001 J, once in 180 long scenes. `test/pushed-braked.slow.test.ts` plays this scene.
+- A light gate at its stop between two balls can add energy: if one ball knocks it off its stop, it can hit the other one in the same moment much too
+  hard. With a gate that weighs 0.05 balls, a ball at rest left with 11.5 m/s after a hit of 3.3 m/s, in 5 of 69 random queues at such a gate.
+- Three or more balls that lie on each other can jump when a press has a time less than 0.03 ms after the start of a step or before its end: 3 balls
+  with 0.05 m/s, 8 balls on a strong slope with 0.44 m/s. Balls that still fall into a pile then get energy, too.
+- Eight balls that fall together into a lane hardly wider than one ball can need more than 200 contacts in one step. The busiest one then waits for the
+  rest of this step, and `strained` names it.
+- Eight balls that a `force` of 60 m/s² or more presses to one post tremble and do not come to rest.
+- A ball that rolls around the round end of a very light gate, here 0.02 balls, can have up to 4% too much energy for a few steps.
+- The same solids in another order, or the whole table turned by 90 degrees, can play differently after a while: hits at the same moment then come in
+  another order, and a round post is 0.001 mm longer in x than in y.
+- Balls that jam at one end of a table can move a pile that lies still at the other end, by up to 0.2 mm.
