@@ -292,7 +292,7 @@ export class RunningWorld implements World {
         'too-fast',
         id,
         `it would move at ${speed.toFixed(1)} m/s to reach ${q} in one step`,
-        `stay below ${solidSpeed} m/s: aim at most ${most.toPrecision(3)} ${unit} farther in each step. Always start from \`q\`, because it waits for a ball in its way`,
+        `stay below ${solidSpeed} m/s: aim at most ${most.toPrecision(3)} ${unit} farther in each step. Always start from \`moved\`, because it waits for a ball in its way`,
       )
     }
     this.goals.set(id, q)
