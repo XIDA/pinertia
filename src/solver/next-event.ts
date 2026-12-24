@@ -5,7 +5,7 @@ import { FAR } from './constants.ts'
 import { timeToMeet, timeToPart } from './contact-time.ts'
 import { flight, lookAlong, search } from './flight.ts'
 import { isApart, isOutOfReach, lookAtMover, timeToCarried } from './contact-time-moving.ts'
-import { goesThrough } from './contacts.ts'
+import { goesThrough, isThere } from './contacts.ts'
 import { findNearParts } from './grid.ts'
 import { FREE, GONE, KEPT } from './meetings.ts'
 import { standsStill } from './moving.ts'
@@ -196,28 +196,45 @@ function searchMeetings(world: SolverWorld, changes: number): void {
   const { there, meetings } = world
   const { changed, isChanged } = meetings
   meetings.dropChanged()
-  for (let i = 0; i < changes; i++) {
-    const id = changed[i]!
-    // From now on, the pairs of this one are done for all others.
-    isChanged[id] = 2
-    for (const other of there) {
-      if (isChanged[other] === 2 || meetings.areApart(id, other)) continue
-      if (id > other) searchMeeting(world, id, other)
-      else searchMeeting(world, other, id)
+  if (changes > FEW) sweepMeetings(world)
+  else
+    for (let i = 0; i < changes; i++) {
+      const id = changed[i]!
+      for (const other of there) {
+        // Two that have changed find each other only once.
+        if (id === other || (isChanged[other] === 1 && other < id) || meetings.areApart(id, other)) continue
+        searchMeeting(world, Math.max(id, other), Math.min(id, other))
+      }
+    }
+  for (let i = 0; i < changes; i++) isChanged[changed[i]!] = 0
+}
+
+/** So many balls still look at all others. For more, it is faster to sort all of them first. */
+const FEW = 3
+
+/** From left to right, each one looks only at those that begin before it ends. */
+function sweepMeetings(world: SolverWorld): void {
+  const { meetings } = world
+  const { order, isChanged } = meetings
+  meetings.sort()
+  for (let i = 0; i < order.length; i++) {
+    const id = order[i]!
+    for (let k = i + 1; k < order.length; k++) {
+      const other = order[k]!
+      if (meetings.isRightOf(id, other)) break
+      if (isChanged[id]! + isChanged[other]! === 0 || meetings.areApart(id, other)) continue
+      searchMeeting(world, Math.max(id, other), Math.min(id, other))
     }
   }
-  for (let i = 0; i < changes; i++) isChanged[changed[i]!] = 0
 }
 
 /** `id` comes later in `there` than `otherId`. */
 function searchMeeting(world: SolverWorld, id: number, otherId: number): void {
   const { meetings } = world
-  const kind = meetings.kinds[id]!
-  const otherKind = meetings.kinds[otherId]!
-  if (kind === GONE || otherKind === GONE || (kind === KEPT && otherKind === KEPT)) return
   const ball = world.balls[id]!
   const other = world.balls[otherId]!
-  if (goesThrough(ball, otherId)) return
+  // One of the two must move, and the place of the other one may be empty.
+  if (!((ball.active && isThere(other)) || (other.active && ball.parked)) || goesThrough(ball, otherId)) return
   const time =
     ball.outline || other.outline ? timeToShape(ball, other, world.stepLength - world.now) : timeUntilMeeting(ball, other)
   // What comes after the step is searched again in the next one.

@@ -34,6 +34,8 @@ export class Meetings {
   readonly changed: number[] = []
   /** For each place, the box that its body does not leave in this step, if nothing hits it. */
   private readonly boxes: number[] = []
+  /** All places, from left to right after sort(). */
+  readonly order: number[] = []
 
   /** All pairs that meet in this step if nothing else happens: the higher place, the lower place, and the time on the clock of the step. */
   readonly higher: number[] = []
@@ -52,6 +54,7 @@ export class Meetings {
       this.kinds.push(UNKNOWN)
       this.isChanged.push(0)
       this.changed.push(-1)
+      this.order.push(place)
       for (let i = 0; i < BOX; i++) this.boxes.push(0.5)
     }
   }
@@ -72,6 +75,23 @@ export class Meetings {
     boxes[at + 3] = ball.x + Math.max(0, wayX) + reach
     boxes[at + 4] = ball.y + Math.max(0, wayY) + reach
     boxes[at + 5] = ball.outline ? ball.outline.high + room : ball.z + Math.max(0, wayZ) + reach
+  }
+
+  /** Sorts by the left sides of the boxes. They hardly change, so each one only goes a few places. */
+  sort(): void {
+    const { order, boxes } = this
+    for (let i = 1; i < order.length; i++) {
+      const place = order[i]!
+      const left = boxes[BOX * place]!
+      let to = i
+      for (; to > 0 && boxes[BOX * order[to - 1]!]! > left; to--) order[to] = order[to - 1]!
+      order[to] = place
+    }
+  }
+
+  /** Does the box of `other` begin right of the box of `one`? */
+  isRightOf(one: number, other: number): boolean {
+    return this.boxes[BOX * other]! > this.boxes[BOX * one + 3]!
   }
 
   /** Then they cannot meet in this step. */
