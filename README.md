@@ -96,7 +96,7 @@ npm install
 npm pack
 ```
 
-`npm pack` writes the file `pinertia-0.1.0-dev.4.tgz`. Install it in your project:
+`npm pack` writes the file `pinertia-0.1.0-dev.4.tgz`. Now go to your project, and install the file there. If your project lies in a folder beside `pinertia`, this is:
 
 ```sh
 npm install ../pinertia/pinertia-0.1.0-dev.4.tgz
@@ -195,7 +195,7 @@ To open an example in the repository, run `npm install`, `npm run build`, and `n
 Pinertia only calculates. It draws nothing, plays no sound, and reads no keys, so it goes beside any drawing library or game engine that runs JavaScript modules:
 
 1. For each picture, call `play.go(seconds)`, as in the example above. It calls `world.step()` 240 times for each second of play. Or call that yourself.
-2. Then copy `play.ball(id).at` of each ball, and `play.moved(id)` of each moving solid, to your pictures or meshes. `turned` is for a ball with a pattern.
+2. Then copy `play.ball(id).at` of each ball, `play.moved(id)` of each hinge, turn, and slide, and `play.pose(id)` of what is carried or pushed, to your pictures or meshes. `turned` is for a ball with a pattern.
 3. Play sounds and count points from `world.hits`, and lanes and drains from `world.crossings`, after each step.
 
 Lengths are in mm, and x, y, and z are right-handed with z up. In Three.js, tell only the camera, with `camera.up.set(0, 0, 1)`, and take all places as they are: [table-three.html](examples/table-three.html) does it. A library whose y must point up shows a place `[x, y, z]` at `[x, z, -y]`.

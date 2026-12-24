@@ -1,0 +1,85 @@
+// Looks at the finished site in out/: each link inside of the site leads somewhere, and so does each one to a file of the repository. Each module of a script is there.
+// Nothing comes from another server.
+// Run after the build: npm run check. A test gives a folder of its own.
+import { existsSync, globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { BASE, REPOSITORY, SITE } from '../site.ts'
+
+const OUT = process.argv[2] ?? join(import.meta.dirname, '../out')
+const ROOT = join(import.meta.dirname, '../..')
+const faults: string[] = []
+const pages = new Map(globSync('**/*.html', { cwd: OUT }).map((name) => [name.replaceAll('\\', '/'), readFileSync(join(OUT, name), 'utf8')]))
+const idsOf = new Map([...pages].map(([name, text]) => [name, new Set([...text.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id!))]))
+
+/** The file behind an address of the site, or undefined. */
+function fileOf(path: string): string | undefined {
+  if (!path.startsWith(`${BASE}/`)) return undefined
+  const name = decodeURIComponent(path.slice(BASE.length + 1))
+  const file = name === '' || name.endsWith('/') ? `${name}index.html` : name
+  return existsSync(join(OUT, file)) ? file : undefined
+}
+
+let links = 0
+const others = new Set<string>()
+for (const [page, text] of pages) {
+  const here = new URL(`${SITE}${BASE}/${page.replace(/index\.html$/, '')}`)
+  for (const [tag] of text.matchAll(/<(?:a|link|script|img|iframe|source|meta)\s[^>]*>/g)) {
+    const address = /\s(?:href|src)="([^"]*)"/.exec(tag)?.[1] ?? (tag.includes('og:image"') ? /content="([^"]*)"/.exec(tag)?.[1] : undefined)
+    if (address === undefined || (page === '404.html' && tag.includes('canonical')) || /^(?:data|mailto):/.test(address)) continue
+    const to = new URL(address.replaceAll('&amp;', '&'), here)
+    if (to.origin !== SITE) {
+      if (!tag.startsWith('<a') && !/rel="(?:canonical|sitemap)"/.test(tag)) faults.push(`${page}: ${address} is loaded from another server`)
+      const own = /^\/(?:blob|edit|tree)\/main\/([^#]+)/.exec(to.href.startsWith(REPOSITORY) ? to.href.slice(REPOSITORY.length) : '')?.[1]
+      if (!own) others.add(to.href)
+      else if (existsSync(join(ROOT, own))) links++
+      else faults.push(`${page}: ${address} is no file of the repository`)
+      continue
+    }
+    links++
+    const file = fileOf(to.pathname)
+    const anchor = decodeURIComponent(to.hash.slice(1))
+    if (!file) faults.push(`${page}: ${address} leads nowhere`)
+    else if (anchor && idsOf.has(file) && !idsOf.get(file)!.has(anchor)) faults.push(`${page}: ${address} has no such place`)
+  }
+}
+/** The scripts and lists of scripts that stand in a page itself. */
+const inside = [...pages].map(([page, text]) => [page, [...text.matchAll(/<(script|style)\b[^>]*>([^]*?)<\/\1>/g)].map(([, , one]) => one!).join('\n')] as const)
+for (const [page, text] of inside)
+  for (const [found] of text.matchAll(/["'`]https?:\/\/[^"'`\s]+/g)) faults.push(`${page}: ${found.slice(1)} is in a script, and may be loaded from another server`)
+for (const name of globSync('**/*.{css,js}', { cwd: OUT })) {
+  const text = readFileSync(join(OUT, name), 'utf8')
+  for (const [found] of text.matchAll(/(?:url\(["']?|@import ["']|from ?["']|import\(["'])https?:\/\/[^"')]+/g)) faults.push(`${name}: ${found} is loaded from another server`)
+}
+
+/** The modules that a script asks for. */
+const modulesOf = (text: string): string[] =>
+  [...text.matchAll(/(?:^|[;}\n])\s*(?:import|export)\b(?:[^"'`;()]*?\bfrom)?\s*["']([^"'\s]+)["']|\bimport\s*\(\s*["'`]([^"'`\s$]+)["'`]\s*\)/g)].map(([, name, later]) => (name ?? later)!)
+let modules = 0
+const askFor = (page: string, address: string): void => {
+  modules++
+  if (!fileOf(new URL(address, `${SITE}${BASE}/${page}`).pathname)) faults.push(`${page}: the module ${address} is not there`)
+}
+for (const [page, text] of pages) {
+  const [, list = '{}'] = /<script type="importmap">([^]*?)<\/script>/.exec(text) ?? []
+  const { imports = {} } = JSON.parse(list) as { imports?: Record<string, string> }
+  for (const address of Object.values(imports)) askFor(page, address)
+  for (const [, script] of text.matchAll(/<script type="module">([^]*?)<\/script>/g))
+    for (const name of modulesOf(script!)) {
+      if (/^[./]/.test(name)) askFor(page, name)
+      else if (!imports[name]) faults.push(`${page}: nobody says where the module ${name} is`)
+    }
+}
+for (const name of globSync('{examples,dist,_astro}/**/*.js', { cwd: OUT }))
+  for (const address of modulesOf(readFileSync(join(OUT, name), 'utf8'))) {
+    const file = name.replaceAll('\\', '/')
+    if (/^[./]/.test(address)) askFor(file, address)
+    // It cannot know which page uses it, and what the list of that page has.
+    else faults.push(`${file}: nobody says where the module ${address} is`)
+  }
+
+if (pages.size === 0) faults.push('There is no site in out/. Fix: run `npm run build`.')
+if (faults.length > 0) {
+  console.error(faults.join('\n'))
+  process.exit(1)
+}
+console.log(`${pages.size} pages: all ${links} links inside of the site and the repository work, and all ${modules} modules are there. Nobody looked at these ${others.size}:\n  ${[...others].toSorted().join('\n  ')}`)

@@ -1,0 +1,6 @@
+{
+  // For TypeDoc: the source of the engine, as its own build reads it.
+  "extends": "../tsconfig.build.json",
+  "compilerOptions": { "noEmit": true, "rootDir": "../src", "allowImportingTsExtensions": true, "declaration": false },
+  "include": ["../src"]
+}

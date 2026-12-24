@@ -1,0 +1,22 @@
+---
+// A place in the page where a table stands: its outline as print, room for lines, and above it the 3D picture.
+import type { Solid } from 'pinertia'
+import { printOf } from '../table/print.ts'
+interface Props {
+  id: string
+  label: string
+  area: { left: number; right: number; low: number; high: number }
+  solids: readonly Solid[]
+  lines?: string
+}
+const { id, label, area, solids, lines = '' } = Astro.props
+const [width, height] = [area.right - area.left, area.high - area.low]
+---
+
+<div class="table" id={id} style={`--ratio: ${width / height}`}>
+  <svg viewBox={`${area.left} ${-area.high} ${width} ${height}`} role="img" aria-label={label}>
+    <g data-lines set:html={lines} />
+    <g class="print" set:html={printOf(solids)} />
+    <slot />
+  </svg>
+</div>

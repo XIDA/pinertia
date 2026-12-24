@@ -21,6 +21,7 @@
 | `src/testing/` | The judge for tests, with its own geometry |
 | `test/` | Tests. A slow file is called `*.slow.test.ts` |
 | `docs/`, `examples/` | For users |
+| `website/` | The homepage and the documentation, a package of its own. See its [README](website/README.md) |
 
 Imports go only down: `testing`, `play`, and `index`, `world`, `solver`, `base`. A test checks it.
 

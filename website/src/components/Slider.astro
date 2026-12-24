@@ -1,0 +1,24 @@
+---
+// A slider with its name and its value above it. `id` belongs to the slider, and the value is `id`-value.
+interface Props {
+  id: string
+  label: string
+  /** More of the name for a reader of the screen, if two sliders have the same one. */
+  of?: string
+  min: number
+  max: number
+  step?: number
+  value: number
+  /** The value in words, with its unit. */
+  words: string
+  /** The longest one that it can have. It gets this room from the start, so nothing moves while somebody drags. */
+  widest: string
+}
+const { id, label, of, min, max, step = 1, value, words, widest } = Astro.props
+---
+
+<div class="slide">
+  <label for={id}>{label}{of && <span class="unseen"> {of}</span>}</label>
+  <span class="value" id={`${id}-value`} style={`min-width: min(100%, ${widest.length}ch)`} aria-hidden="true">{words}</span>
+  <input type="range" id={id} min={min} max={max} step={step} value={value} aria-valuetext={words} autocomplete="off" />
+</div>

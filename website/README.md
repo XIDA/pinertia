@@ -1,0 +1,45 @@
+# Website
+
+The homepage, the guide, and the API pages: <https://xida.github.io/pinertia/>. It is a package of its own, and nothing of it is in the npm package.
+
+```sh
+npm ci && npm run build  # in the repository: the examples of the site load the built engine
+cd website
+npm ci
+npm run dev              # the site while you change it
+npm test                 # plays the tables of the homepage in Node
+npm run build            # the finished site in out/
+npm run preview          # looks at it. Astro may need 20 seconds to start
+npm run types            # after a build
+npm run check            # after a build: does each link inside of the site work, and does nothing come from another server?
+```
+
+## Where the words come from
+
+| Page | Source |
+| --- | --- |
+| API | The `/** comments */` in `src`, read by TypeDoc. A public name or field without one stops the build. Each name has a link to its line in the source. The constructor of `PinertiaError` is not shown, because only the engine calls it |
+| Guide | `docs/guide.md`, one page for each `##` |
+| First steps | `README.md` |
+| Examples | `examples/`, running as they are |
+| Homepage | `src/pages/index.astro` |
+
+The comments cost a game nothing: the published JavaScript has none, and only the types keep them.
+
+## The homepage
+
+One canvas lies above the whole page, and the page is the floor of the table. The camera looks straight down through a lens that is moved to the side. So the height 0 is exactly the page, and everything higher leans away from it.
+
+| Path | What it is |
+| --- | --- |
+| `src/table/hero.ts`, `shot.ts`, `thin.ts`, `tape.ts` | The tables and their rules, without a picture. The tests play these |
+| `src/table/*-view.ts` | Their pictures |
+| `src/table/mesh.ts` | From a shape of the engine to triangles |
+| `src/table/stage.ts`, `clock.ts` | The one canvas, and the one clock. Only a table on the screen runs |
+| `src/table/pace.ts` | A simpler picture for a slow device. The game stays the same |
+| `src/table/first-screen.ts`, `*-station.ts` | The buttons, sliders, and touches of each table |
+| `src/table/home.ts` | Builds a table when the visitor comes near it, and gives it the keys |
+
+Without WebGL or a script, the page still has its words, the outlines of the smaller tables, and the lines of the shots.
+
+A push to `main` puts the site online if the variable `PAGES` of the repository is `on`, see `.github/workflows/pages.yml`.
