@@ -206,6 +206,9 @@ export class Ball {
 
   /** Must look for its next contact again. */
   search = true
+  /** The part of it that is still to do: only the carried parts, only the other balls. */
+  searchCarried = true
+  searchMeetings = true
   /** Next contact with a fixed part and with a carried part. Hit -1: the search gave up early, move there and look again. */
   partTime = 0
   partHit = -1

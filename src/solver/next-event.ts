@@ -24,32 +24,55 @@ export const next: { time: number; kind: EventKind; first: number; second: numbe
   second: -1,
 }
 
+/**
+ * Nothing comes before what happens right now, so the search ends there: a ball that lies on its floor hits it again at the start of each step,
+ * and that costs no look at the others. They keep their marks for the next search.
+ */
 export function findNextEvent(world: SolverWorld): void {
   setNext(world.nextMotorTick, 'tick', -1, -1)
   findNextStop(world)
+  if (world.moversChanged) for (const id of world.there) world.balls[id]!.searchCarried = true
+  world.moversChanged = false
   for (const id of world.there) {
+    if (next.time <= world.now) return
     const ball = world.balls[id]!
     // Also for a parked ball: a pushed solid that goes through it must ask when it comes back.
     if (ball.passing.length > 0) {
-      if (ball.search || world.moversChanged || isOwnerTurned(world, ball)) endPassing(world, ball)
+      if (ball.search || ball.searchCarried || isOwnerTurned(world, ball)) endPassing(world, ball)
       if (ball.passTime < next.time) setNext(ball.passTime, 'part', id, -1)
     }
+    const isTurned = ball.search
+    const lookAtCarried = isTurned || ball.searchCarried
+    if (isTurned) ball.searchMeetings = true
+    ball.search = ball.searchCarried = false
     if (!ball.active) continue
-    if (ball.search) searchFixedParts(world, ball)
-    if (ball.search || world.moversChanged) searchCarriedParts(world, ball)
+    if (isTurned) searchFixedParts(world, ball)
+    if (lookAtCarried) searchCarriedParts(world, ball)
     if (ball.partTime < next.time) setNext(ball.partTime, 'part', id, ball.partHit)
     if (ball.moverTime < next.time) setNext(ball.moverTime, 'carried', id, ball.moverHit)
   }
-  findNextMeeting(world)
-  world.moversChanged = false
-  for (const id of world.there) world.balls[id]!.search = false
+  if (next.time > world.now) findNextMeeting(world)
+}
+
+/**
+ * Looks at the fixed parts for all balls that still wait for it. Call it before their speeds change: each way that a ball looks along can make its
+ * list of near parts longer, and the order of that list decides ties. So it must not depend on where a search ended.
+ */
+export function finishSearch(world: SolverWorld): void {
+  for (const id of world.there) {
+    const ball = world.balls[id]!
+    if (!ball.search) continue
+    ball.search = false
+    ball.searchCarried = ball.searchMeetings = true
+    if (ball.active) searchFixedParts(world, ball)
+  }
 }
 
 /** Has a pushed solid that lets this ball pass another speed now? Then the ball leaves it at another moment. */
 function isOwnerTurned(world: SolverWorld, ball: Ball): boolean {
   for (const id of world.there) {
     const other = world.balls[id]!
-    if (other.search && passes(other, ball)) return true
+    if ((other.search || other.searchMeetings) && passes(other, ball)) return true
   }
   return false
 }
@@ -182,7 +205,8 @@ function noteChanges(world: SolverWorld): number {
   for (const id of there) {
     const ball = balls[id]!
     const kind = ball.active ? FREE : ball.parked ? KEPT : GONE
-    if (!ball.search && kind === kinds[id]) continue
+    if (!ball.searchMeetings && kind === kinds[id]) continue
+    ball.searchMeetings = false
     kinds[id] = kind
     changed[changes++] = id
     isChanged[id] = 1
