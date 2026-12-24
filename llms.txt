@@ -25,7 +25,7 @@ import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
 
 const world = createWorld()
 world.gravity = slope(6.5) // it leans by 6.5 degrees
-const wall = (path, thick = 10) => ({ is: 'wall', path, thick, bottom: 0, top: 40 })
+const wall = (path, thick = 10) => ({ is: 'wall', path, thick, top: 40 })
 const rubber = { bounce: { slow: 0.8, fast: 0.5 }, grip: 0.4 }
 const steel = { bounce: 0.4, grip: 0.2 }
 
@@ -35,7 +35,7 @@ world.put({
   shapes: [
     wall([[-105, 100], [-250, 190], [-250, 750]]),
     wall([[105, 100], [250, 190], [250, 750]]),
-    { is: 'arc', at: [0, 750], radius: 250, start: 0, sweep: 180, thick: 10, bottom: 0, top: 40 },
+    { is: 'arc', at: [0, 750], radius: 250, start: 0, sweep: 180, thick: 10, top: 40 },
   ],
   ...steel,
 })

@@ -27,7 +27,7 @@
     import * as THREE from 'three'
 
     // The table, in mm. x points right, y up the table, and z up from the floor.
-    const wall = (path, thick = 10) => ({ is: 'wall', path, thick, bottom: 0, top: 40 })
+    const wall = (path, thick = 10) => ({ is: 'wall', path, thick, top: 40 })
     const flipper = (id, side) => ({
       id,
       shapes: [{ is: 'wall', path: [[-80 * side, 96], [-18 * side, 96]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
@@ -53,7 +53,7 @@
         id: 'walls',
         shapes: [
           wall([[-91, 106], [-200, 180], [-200, 560]]),
-          { is: 'arc', at: [20, 560], radius: 220, start: 0, sweep: 180, thick: 10, bottom: 0, top: 40 },
+          { is: 'arc', at: [20, 560], radius: 220, start: 0, sweep: 180, thick: 10, top: 40 },
           wall([[-75, 760], [-55, 715]]), // here a new ball falls to the bumpers
           wall([[240, 560], [240, 60], [200, 60], [200, 500]]), // the lane in which a new ball waits
           wall([[200, 180], [91, 106]]),
@@ -136,7 +136,7 @@
 
     /** One mesh for each post, and one for each straight piece between two posts. An arc is many short pieces. */
     function draw(shape, material, group) {
-      const { is, bottom, top, thick, thickEnd = thick } = shape
+      const { is, bottom = 0, top, thick, thickEnd = thick } = shape
       if (is === 'floor') {
         const outline = new THREE.Shape(shape.outline.map(([x, y]) => new THREE.Vector2(x, y)))
         return group.add(new THREE.Mesh(new THREE.ShapeGeometry(outline), material))

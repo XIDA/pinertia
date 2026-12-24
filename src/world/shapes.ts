@@ -3,7 +3,7 @@
 import type { Shape, Solid } from '../base/api.ts'
 import type { Mm, XYZ } from '../base/units.ts'
 import { cos, sin } from '../base/math.ts'
-import { barsOf, endsOf, trianglesOf, type Arc, type Bar } from './geometry.ts'
+import { barsOf, endsOf, heightsOf, trianglesOf, type Arc, type Bar } from './geometry.ts'
 import { largestShare, lossOf } from '../base/rubber.ts'
 import { joinSeams } from './seams.ts'
 import { no } from '../base/errors.ts'
@@ -57,7 +57,7 @@ export function partsOf(solid: Solid, axes: Axes): Part[] {
 const seenFrom = (axes: Axes, v: XYZ): XYZ => [dot(axes.x, v), dot(axes.y, v), dot(axes.z, v)]
 
 function addShape(shape: Shape, add: Add): void {
-  if (shape.is === 'wall') for (const bar of barsOf(shape)) addBar(bar, shape.bottom, shape.top, add)
+  if (shape.is === 'wall') for (const bar of barsOf(shape)) addBar(bar, heightsOf(shape), add)
   else if (shape.is === 'arc') addArc(shape, add)
   else if (shape.is === 'block')
     no('bad-input', 'A block', "only a solid with the motion 'pushed' has one", "use the shape 'wall'")
@@ -65,16 +65,17 @@ function addShape(shape: Shape, add: Add): void {
 }
 
 /** The solver knows this body with its flat top and bottom and all its edges. */
-function addBar({ a, b, rA, rB }: Bar, from: Mm, to: Mm, add: Add): void {
+function addBar({ a, b, rA, rB }: Bar, [low, high]: readonly [Mm, Mm], add: Add): void {
   const way: XYZ = [b[0] - a[0], b[1] - a[1], 0]
   const length = Math.sqrt(dot(way, way))
   const x: XYZ = length ? unit(way) : [1, 0, 0]
-  const sizes = { radius: rA * M, tipRadius: rB * M, length: Math.max(length, POST_LENGTH) * M, halfZ: ((to - from) / 2) * M }
-  add('flipper', [a[0], a[1], (from + to) / 2], x, [-x[1], x[0], 0], UP, sizes)
+  const sizes = { radius: rA * M, tipRadius: rB * M, length: Math.max(length, POST_LENGTH) * M, halfZ: ((high - low) / 2) * M }
+  add('flipper', [a[0], a[1], (low + high) / 2], x, [-x[1], x[0], 0], UP, sizes)
 }
 
 function addArc(arc: Arc, add: Add): void {
-  const { at, radius, start, sweep, bottom, top } = arc
+  const { at, radius, start, sweep } = arc
+  const heights = heightsOf(arc)
   const r = arc.thick / 2
   const middle = start + sweep / 2
   const x: XYZ = [cos(middle), sin(middle), 0]
@@ -82,12 +83,12 @@ function addArc(arc: Arc, add: Add): void {
   // -2 is below every cosine, so a full circle has no gap from rounding.
   const cosHalfAngle = sweep >= 360 ? -2 : cos(sweep / 2)
   const [inner, outer] = [(radius - r) * M, (radius + r) * M]
-  const wall = { low: bottom * M, high: top * M, cosHalfAngle, curved: true }
+  const wall = { low: heights[0] * M, high: heights[1] * M, cosHalfAngle, curved: true }
   add('cylinder', [...at, 0], x, y, UP, { ...wall, radius: inner, side: 'hollow' })
   add('cylinder', [...at, 0], x, y, UP, { ...wall, radius: outer, innerRadius: inner, side: 'outside' })
-  for (const z of [bottom, top]) {
+  for (const z of heights) {
     add('ring', [...at, z], x, y, UP, { innerRadius: inner, outerRadius: outer, cosHalfAngle })
     for (const edge of [inner, outer]) add('wire', [...at, z], x, y, UP, { radius: edge, cosHalfAngle, curved: true })
   }
-  for (const end of endsOf(arc)) addBar({ a: end, b: end, rA: r, rB: r }, bottom, top, add)
+  for (const end of endsOf(arc)) addBar({ a: end, b: end, rA: r, rB: r }, heights, add)
 }

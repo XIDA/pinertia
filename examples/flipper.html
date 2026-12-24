@@ -17,9 +17,9 @@
     import { controls } from './controls.js'
 
     // The table, in mm. x = 0 is its middle, and y = 0 its lower edge.
-    const wall = (path, thick = 10) => ({ is: 'wall', path, thick, bottom: 0, top: 40 })
+    const wall = (path, thick = 10) => ({ is: 'wall', path, thick, top: 40 })
     const sides = [[-105, 100], [-250, 190], [-250, 550]]
-    const round = { is: 'arc', at: [0, 550], radius: 250, start: 0, sweep: 180, thick: 10, bottom: 0, top: 40 }
+    const round = { is: 'arc', at: [0, 550], radius: 250, start: 0, sweep: 180, thick: 10, top: 40 }
     const mirrored = (path) => path.map(([x, y]) => [-x, y])
     const LENGTH = 65
     const flippers = [

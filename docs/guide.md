@@ -141,9 +141,9 @@ world.put({
 world.put({
   id: 'sides',
   shapes: [
-    { is: 'wall', path: [[-250, 0], [-250, 750]], thick: 10, bottom: 0, top: 40 },
-    { is: 'wall', path: [[250, 0], [250, 750]], thick: 10, bottom: 0, top: 40 },
-    { is: 'arc', at: [0, 750], radius: 250, start: 0, sweep: 180, thick: 10, bottom: 0, top: 40 },
+    { is: 'wall', path: [[-250, 0], [-250, 750]], thick: 10, top: 40 },
+    { is: 'wall', path: [[250, 0], [250, 750]], thick: 10, top: 40 },
+    { is: 'arc', at: [0, 750], radius: 250, start: 0, sweep: 180, thick: 10, top: 40 },
   ],
   bounce: 0.5,
   grip: 0.2,
@@ -158,7 +158,7 @@ world.put({
 
 | Shape | What it is |
 | --- | --- |
-| `wall` | Upright along a line, with round ends, from height `bottom` to `top`. `thick` is its whole thickness, half of it on each side of the line. A line of one point is a post, and `thick` is its diameter. With `thickEnd`, its last point is thinner or thicker, as for a flipper |
+| `wall` | Upright along a line, with round ends, from height `bottom`, normally 0, to `top`. `thick` is its whole thickness, half of it on each side of the line. A line of one point is a post, and `thick` is its diameter. With `thickEnd`, its last point is thinner or thicker, as for a flipper |
 | `arc` | Upright and exactly round. It starts at the angle `start` and goes on to the left for `sweep` degrees. 360 is a ring |
 | `road` | A ramp or bridge along a line with heights. It is level across and has side walls that are `side` high |
 | `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors |
@@ -195,7 +195,7 @@ Two shapes may overlap, and it is the normal way to build a corner. A world has 
 ```js
 world.put({
   id: 'spinner',
-  shapes: [{ is: 'wall', path: [[60, 700], [140, 700]], thick: 8, bottom: 0, top: 40 }],
+  shapes: [{ is: 'wall', path: [[60, 700], [140, 700]], thick: 8, top: 40 }],
   motion: { is: 'turn', at: [100, 700, 0] },
   bounce: 0.5,
   grip: 0.2,
@@ -213,7 +213,7 @@ No solid moves faster than `limits.solidSpeed`, which is 12 m/s. That is 50 mm i
 ```js
 world.put({
   id: 'ghost',
-  shapes: [{ is: 'wall', path: [[0, 600]], thick: 30, bottom: 0, top: 40 }],
+  shapes: [{ is: 'wall', path: [[0, 600]], thick: 30, top: 40 }],
   motion: { is: 'carried', at: [0, 600, 0] },
   bounce: 0.8,
   grip: 0.2,
@@ -230,7 +230,7 @@ If it presses a ball against something, both wait for a quarter of a second, and
 ```js
 world.put({
   id: 'crate',
-  shapes: [{ is: 'block', corners: [[40, 400], [80, 400], [80, 440], [40, 440]], round: 2, bottom: 0, top: 30 }],
+  shapes: [{ is: 'block', corners: [[40, 400], [80, 400], [80, 440], [40, 440]], round: 2, top: 30 }],
   motion: {
     is: 'pushed',
     at: [60, 420, 0],
@@ -302,7 +302,7 @@ A solid with `sensor: true` stops nothing. It only reports in `world.crossings` 
 ```js
 world.put({
   id: 'drain',
-  shapes: [{ is: 'wall', path: [[-250, 20], [250, 20]], thick: 20, bottom: 0, top: 40 }],
+  shapes: [{ is: 'wall', path: [[-250, 20], [250, 20]], thick: 20, top: 40 }],
   sensor: true,
 })
 world.step()
@@ -320,7 +320,7 @@ for (const { what, solid } of world.crossings) if (what === 'enter' && solid ===
 ```js
 world.put({
   id: 'bumper',
-  shapes: [{ is: 'wall', path: [[0, 800]], thick: 50, bottom: 0, top: 40 }],
+  shapes: [{ is: 'wall', path: [[0, 800]], thick: 50, top: 40 }],
   bounce: 0.5,
   grip: 0.2,
   kick: 2.5,
@@ -342,7 +342,7 @@ So a one-way gate is one line. `away` points from the solid to the ball:
 ```js
 world.put({
   id: 'gate', // open from below, closed from above
-  shapes: [{ is: 'wall', path: [[-240, 720], [-120, 720]], thick: 4, bottom: 0, top: 40 }],
+  shapes: [{ is: 'wall', path: [[-240, 720], [-120, 720]], thick: 4, top: 40 }],
   bounce: 0.3,
   grip: 0.2,
   decide: ({ away }) => (away[1] < 0 ? 'pass' : 'bounce'),
@@ -476,7 +476,7 @@ import { Watch } from 'pinertia/testing'
 
 const post = {
   id: 'post',
-  shapes: [{ is: 'wall', path: [[0, 0]], thick: 20, bottom: 0, top: 40 }],
+  shapes: [{ is: 'wall', path: [[0, 0]], thick: 20, top: 40 }],
   bounce: 0.8,
   grip: 0.2,
 }

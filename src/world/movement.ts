@@ -2,7 +2,7 @@
 import type { Motion, Sensor, Solid } from '../base/api.ts'
 import type { Mm, Speed, XY, XYZ } from '../base/units.ts'
 import { cos, sin, RADIANS } from '../base/math.ts'
-import { barsOf, trianglesOf } from './geometry.ts'
+import { barsOf, heightsOf, trianglesOf } from './geometry.ts'
 import type { Axes } from './shapes.ts'
 import { FAR } from '../solver/constants.ts'
 import { Mover, type Part } from '../solver/world.ts'
@@ -105,7 +105,7 @@ function farEndOf(solid: Solid | Sensor, at: XYZ, axis: XYZ): Mm {
   }
   const farthest = solid.shapes.map((shape) => {
     if (shape.is === 'road' || shape.is === 'floor') return Math.max(...trianglesOf(shape).flat().map(far))
-    const heights = [shape.bottom, shape.top]
+    const heights = heightsOf(shape)
     if (shape.is === 'wall' || shape.is === 'block')
       return Math.max(...barsOf(shape).flatMap(({ a, b, rA, rB }) => [round(...a, rA, heights), round(...b, rB, heights)]))
     const { at: middle, radius, start, sweep } = shape

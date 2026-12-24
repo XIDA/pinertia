@@ -114,11 +114,11 @@ For a solid with a `motion`, the shapes are given as they stand for `q` = 0.
 
 | Value of `is` | Its other fields |
 | --- | --- |
-| `wall` | `path`: points `[x, y]`, one or more. `thick`: its whole thickness, or the diameter of a post. `thickEnd?`: the same at the last point. `bottom`, `top`: heights |
-| `arc` | `at`: the middle `[x, y]`. `radius`: to the middle of its thickness. `start`, `sweep`: angles, up to 360. `thick`: its whole thickness. `bottom`, `top`: heights |
+| `wall` | `path`: points `[x, y]`, one or more. `thick`: its whole thickness, or the diameter of a post. `thickEnd?`: the same at the last point. `bottom?`, `top`: heights. `bottom` is normally 0 |
+| `arc` | `at`: the middle `[x, y]`. `radius`: to the middle of its thickness. `start`, `sweep`: angles, up to 360. `thick`: its whole thickness. `bottom?`, `top`: heights |
 | `road` | `path`: two or more points `[x, y, z]`. `width`. `side`: the height of its side walls, 0 for none |
 | `floor` | `outline`: three or more points `[x, y]` without a dent. `z`: its height |
-| `block` | `corners`: points `[x, y]` without a dent. `round`: how far the body goes around them, more than 0. `bottom`, `top`: heights. Only for the motion `pushed`, which has exactly one |
+| `block` | `corners`: points `[x, y]` without a dent. `round`: how far the body goes around them, more than 0. `bottom?`, `top`: heights. Only for the motion `pushed`, which has exactly one |
 
 ### `Motion`
 

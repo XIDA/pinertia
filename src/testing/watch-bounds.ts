@@ -34,11 +34,11 @@ export function outsideOf({ shapes, motion }: Solid): (point: XYZ) => number {
       high[i] = Math.max(high[i]!, b! + (i < 2 ? r : 0))
     })
   for (const shape of shapes) {
-    if (shape.is === 'arc') add(...shape.at, shape.bottom, shape.top, shape.radius + shape.thick / 2)
+    if (shape.is === 'arc') add(...shape.at, shape.bottom ?? 0, shape.top, shape.radius + shape.thick / 2)
     else if (shape.is === 'wall')
-      for (const [x, y] of shape.path) add(x, y, shape.bottom, shape.top, Math.max(shape.thick, shape.thickEnd ?? 0) / 2)
+      for (const [x, y] of shape.path) add(x, y, shape.bottom ?? 0, shape.top, Math.max(shape.thick, shape.thickEnd ?? 0) / 2)
     else if (shape.is === 'floor') for (const [x, y] of shape.outline) add(x, y, shape.z, shape.z, 0)
-    else if (shape.is === 'block') for (const [x, y] of shape.corners) add(x, y, shape.bottom, shape.top, shape.round)
+    else if (shape.is === 'block') for (const [x, y] of shape.corners) add(x, y, shape.bottom ?? 0, shape.top, shape.round)
     // The edge of a sharp bend lies up to three half widths beside the path.
     else for (const [x, y, z] of shape.path) add(x, y, z, z + shape.side, shape.width * 1.5)
   }
@@ -46,6 +46,6 @@ export function outsideOf({ shapes, motion }: Solid): (point: XYZ) => number {
 }
 
 /** Also right for a hinge that leans, because it counts the height. */
-const reachFrom = ([x, y, z]: XYZ, { path, thick, bottom, top }: Extract<Shape, { is: 'wall' }>): number =>
+const reachFrom = ([x, y, z]: XYZ, { path, thick, bottom = 0, top }: Extract<Shape, { is: 'wall' }>): number =>
   Math.max(...path.map((point) => Math.hypot(point[0] - x, point[1] - y, Math.max(Math.abs(bottom - z), Math.abs(top - z))))) +
   thick / 2

@@ -21,7 +21,7 @@ Since 0.1.0-dev.4:
 - Many names are new, so a table from before needs these changes. Nothing moves in another way.
   - `wall` and `arc`: `thick` in place of `r`, and it is the whole thickness, so twice as large. The same for `thickEnd` in place of `rEnd`.
   - `block`: `round` in place of `r`, with the same value.
-  - `wall`, `arc`, and `block`: `bottom` and `top` in place of `from` and `to`.
+  - `wall`, `arc`, and `block`: `bottom` and `top` in place of `from` and `to`. `bottom` is 0 if you leave it out.
   - The time in `hits`, `touches`, `ballHits`, and the moments of `pinertia/testing`: `after` in place of `at`.
   - The motion `carried` in place of `led`, and `world.carry` in place of `world.lead`.
   - `world.moved(id)` in place of `world.q(id)`, and `world.ballGrip` in place of `world.ballFriction`.

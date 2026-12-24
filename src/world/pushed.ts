@@ -3,7 +3,7 @@ import type { PoseNow, Sensor, Solid, Touch } from '../base/api.ts'
 import type { Speed, XY, XYZ } from '../base/units.ts'
 import { REST_SPEED } from '../base/limits.ts'
 import { checkWithin } from './check.ts'
-import type { Block } from './geometry.ts'
+import { heightsOf, type Block } from './geometry.ts'
 import { BALL_KG } from './movement.ts'
 import { NEAR, type PlacedSolid, type Solids } from './solids.ts'
 import { forgetContactsOf } from '../solver/contacts.ts'
@@ -67,13 +67,14 @@ export class Pushed {
   add(placed: PlacedSolid): void {
     const { motion, shapes, bounce, grip } = placed.obstacle
     if (motion?.is !== 'pushed') return
-    const { corners, round: r, bottom, top } = shapes[0] as Block
+    const { corners, round: r } = shapes[0] as Block
+    const [low, high] = heightsOf(shapes[0] as Block)
     const [x, y] = [motion.at[0] * M, motion.at[1] * M]
     const own: Outline = {
       ...cornersOf(corners.map(([cornerX, cornerY]) => [cornerX * M - x, cornerY * M - y] as const)),
       r: r * M,
-      low: bottom * M,
-      high: top * M,
+      low: low * M,
+      high: high * M,
       brake: motion.brake,
       bounce: largestShare(bounce),
       loss: lossOf(bounce),

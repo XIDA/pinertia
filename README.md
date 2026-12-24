@@ -28,7 +28,7 @@ world.put({
 })
 world.put({
   id: 'wall',
-  shapes: [{ is: 'wall', path: [[-200, 0], [-200, 600], [200, 600], [200, 0]], thick: 10, bottom: 0, top: 40 }],
+  shapes: [{ is: 'wall', path: [[-200, 0], [-200, 600], [200, 600], [200, 0]], thick: 10, top: 40 }],
   bounce: 0.5,
   grip: 0.2,
 })
@@ -125,7 +125,7 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
   const world = createWorld()
   world.gravity = slope(6.5)
   const floor = { is: 'floor', outline: [[0, 0], [400, 0], [400, 600], [0, 600]], z: 0 }
-  const wall = { is: 'wall', path: [[0, 0], [0, 600], [400, 600], [400, 0]], thick: 10, bottom: 0, top: 40 }
+  const wall = { is: 'wall', path: [[0, 0], [0, 600], [400, 600], [400, 0]], thick: 10, top: 40 }
   const bat = { is: 'wall', path: [[200, 100], [270, 100]], thick: 18, bottom: 3, top: 30 }
   const hinge = { is: 'hinge', at: [200, 100, 0], stops: [-25, 25], tipSpeed: { up: 8 } }
   world.put({ id: 'floor', shapes: [floor], bounce: 0.3, grip: 0.2 })

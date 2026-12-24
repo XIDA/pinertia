@@ -2,7 +2,7 @@
 import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
 import { Watch } from 'pinertia/testing'
 
-const wall = (path, thick = 10) => ({ is: 'wall', path, thick, bottom: 0, top: 40 })
+const wall = (path, thick = 10) => ({ is: 'wall', path, thick, top: 40 })
 const floor = { is: 'floor', outline: [[-250, 0], [250, 0], [250, 800], [-250, 800]], z: 0 }
 const solids = [
   { id: 'floor', shapes: [floor], bounce: 0.3, grip: 0.2 },

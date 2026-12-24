@@ -2,7 +2,7 @@
 import type { Shape } from '../base/api.ts'
 import type { Mm, XYZ } from '../base/units.ts'
 import { cos, isInside, sin } from '../base/math.ts'
-import { barsOf, endsOf, trianglesOf, type Arc, type Bar, type Triangle } from './geometry.ts'
+import { barsOf, endsOf, heightsOf, trianglesOf, type Arc, type Bar, type Triangle } from './geometry.ts'
 import { cross, dot, lengthOf, minus, plus } from '../base/vectors.ts'
 
 export type DistanceTo = (point: XYZ) => Mm
@@ -22,36 +22,37 @@ export function distancesTo(shapes: readonly Shape[]): DistanceTo[] {
     if (shape.is === 'road' || shape.is === 'floor')
       return trianglesOf(shape).map((triangle) => (point) => toTriangle(point, triangle))
     const bars = shape.is === 'wall' ? barsOf(shape) : shape.is === 'arc' ? roundEndsOf(shape) : []
+    if (shape.is === 'block') return [distanceToShape(shape)]
+    const [low, high] = heightsOf(shape)
     const upright = bars.map(
       (bar): DistanceTo =>
         ([x, y, z]) =>
-          standing(flatToBar(x, y, bar), z, shape.bottom, shape.top),
+          standing(flatToBar(x, y, bar), z, low, high),
     )
     return shape.is === 'wall' ? upright : [distanceToShape(shape), ...upright]
   })
 }
 
 function distanceToShape(shape: Shape): DistanceTo {
+  if (shape.is === 'road' || shape.is === 'floor') return distanceToNearest(trianglesOf(shape))
+  const [low, high] = heightsOf(shape)
   if (shape.is === 'arc') {
     const flat = flatToArc(shape)
-    return ([x, y, z]) => standing(flat(x, y), z, shape.bottom, shape.top)
+    return ([x, y, z]) => standing(flat(x, y), z, low, high)
   }
   if (shape.is === 'wall') {
     const bars = barsOf(shape)
     return ([x, y, z]) => {
       let flat = Infinity
       for (const bar of bars) flat = Math.min(flat, flatToBar(x, y, bar))
-      return standing(flat, z, shape.bottom, shape.top)
+      return standing(flat, z, low, high)
     }
   }
-  if (shape.is === 'block') {
-    const sides = barsOf({ ...shape, round: 0 })
-    return ([x, y, z]) => {
-      const flat = sides.reduce((nearest, side) => Math.min(nearest, flatToBar(x, y, side)), Infinity)
-      return standing((isInside(shape.corners, x, y) ? -flat : flat) - shape.round, z, shape.bottom, shape.top)
-    }
+  const sides = barsOf({ ...shape, round: 0 })
+  return ([x, y, z]) => {
+    const flat = sides.reduce((nearest, side) => Math.min(nearest, flatToBar(x, y, side)), Infinity)
+    return standing((isInside(shape.corners, x, y) ? -flat : flat) - shape.round, z, low, high)
   }
-  return distanceToNearest(trianglesOf(shape))
 }
 
 /** A long road has hundreds of triangles, and a ball is near a few of them. So only those are calculated whose box is not farther away than the best one. */
@@ -80,9 +81,9 @@ function distanceToNearest(triangles: readonly Triangle[]): DistanceTo {
   }
 }
 
-/** `flat` is the distance from the outline seen from above. The body stands on it from height `from` to `to`, its `bottom` and `top`. */
-function standing(flat: Mm, z: Mm, from: Mm, to: Mm): Mm {
-  const above = Math.max(from - z, z - to)
+/** `flat` is the distance from the outline seen from above. The body stands on it from height `low` to `high`. */
+function standing(flat: Mm, z: Mm, low: Mm, high: Mm): Mm {
+  const above = Math.max(low - z, z - high)
   return flat > 0 && above > 0 ? Math.sqrt(flat * flat + above * above) : Math.max(flat, above)
 }
 
