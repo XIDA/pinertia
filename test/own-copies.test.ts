@@ -1,0 +1,152 @@
+// The world keeps nothing that belongs to the game, and gives nothing away that it still needs: whatever a game does to an object or a list
+// after a call, the world and its saves stay as they are.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createWorld, limits, type SavedWorld, type Solid, type XYZ } from '../src/index.ts'
+import { flipper, floor, open, post, R, SLOPE, solid, wall } from './support.ts'
+
+/** Changes every number, text, function, and list in it, as far as it lets us. */
+function spoil(value: unknown): void {
+  if (typeof value !== 'object' || value === null) return
+  for (const [name, inside] of Object.entries(value)) {
+    spoil(inside)
+    const other = typeof inside === 'number' ? inside + 7 : typeof inside === 'object' ? inside : typeof inside === 'boolean' ? !inside : 'spoiled' // prettier-ignore
+    Reflect.set(value, name, other)
+  }
+  if (Array.isArray(value) && !Object.isFrozen(value)) value.pop()
+}
+
+const square = (): [number, number][] => [[-180, 100], [180, 100], [180, 400], [-180, 400]] // prettier-ignore
+const solids = (): Solid[] => [
+  floor(-300, -100, 300, 900),
+  solid('sides', [wall([[-250, 0], [-250, 700], [250, 700], [250, 0], [-250, 0]])]), // prettier-ignore
+  solid('ring', { is: 'arc', at: [0, 550], radius: 60, start: 0, sweep: 300, r: 4, from: 0, to: 40 }, { bounce: { slow: 0.8, fast: 0.5 } }), // prettier-ignore
+  solid('ramp', { is: 'road', path: [[-200, 420, 0], [-200, 600, 60]], width: 50, side: 20 }), // prettier-ignore
+  solid('grass', { is: 'floor', outline: [[0, 420], [100, 420], [100, 480], [0, 480]], z: 0 }, { sensor: true, brake: 0.2 }), // prettier-ignore
+  solid('light', post(100, 300), { sensor: true }),
+  solid('kicker', post(-60, 300, 12), { decide: ({ speed }) => (speed > 0.2 ? 1 : 'bounce') }),
+  flipper('bat', -60, 60, 1),
+  solid('arm', wall([[120, 550], [180, 550]]), { motion: { is: 'turn', at: [150, 550, 0], axis: [0, 0, 1] } }), // prettier-ignore
+  solid('lift', post(210, 640), { motion: { is: 'slide', along: [0, 1, 0] } }),
+  solid('ghost', post(-100, 500, 10), { motion: { is: 'led', at: [-100, 500, 0] } }),
+  solid('crate', { is: 'block', corners: [[20, 180], [60, 180], [60, 220], [20, 220]], r: 2, from: 0, to: 30 }, { motion: { is: 'pushed', at: [40, 200, 0], weight: 1, brake: 0.1, within: square() } }), // prettier-ignore
+]
+
+/** Plays the same game with a player who leaves everything alone, or changes all that went in or came out. Returns all that it saw. */
+function play(spoils: boolean): string[] {
+  const seen: string[] = []
+  const given: unknown[] = []
+  const give = <T>(value: T): T => (given.push(value), value)
+  const after = <T>(answer: T): T => {
+    if (spoils) given.forEach(spoil)
+    given.length = 0
+    return answer
+  }
+  const look = (answer: unknown): void => {
+    seen.push(JSON.stringify(after(answer)))
+    if (spoils) spoil(answer)
+  }
+  const world = createWorld()
+  world.gravity = give([...SLOPE]) as unknown as XYZ
+  after(null)
+  for (const one of solids()) look(world.put(give(one)))
+  const ball = world.add(give({ at: [100, 340, R], velocity: [0.2, -1, 0], spin: [90, 0, 0], gravity: [0, -2, -9], ignores: ['red'] })) // prettier-ignore
+  after(null)
+  const other = world.add(give({ at: [-60, 350, R], tag: 'red' }))
+  after(null)
+  const third = world.add(give({ at: [-60, 380, R], velocity: [0, -1, 0] }))
+  after(null)
+  look(world.change(third, give({ radius: 12, gravity: [0, -1, -9], ignores: ['blue'] })))
+  world.force = () => give([0.1, 0, 0]) as unknown as XYZ
+  const ask = (): void => {
+    look(world.balls)
+    look(world.balls)
+    look(world.hits)
+    look(world.ballHits)
+    look(world.touches)
+    look(world.freed)
+    look(world.gravity)
+    look(world.where('ghost'))
+    look(world.where('crate'))
+    look(world.ahead(give([0, 500, R]), give([0, -400, 0]), R))
+    look(world.fit(give([240, 300, R]), R, 3, give(['ring'])))
+    look(world.fit(give([0, 300, R]), R))
+    look(world.touching(other))
+    look(world.isFree(give([-60, 350, R]), R))
+    for (const place of [[-200, 500, R], [0, 610, R], [150, 565, R], [40, 240, R], [-100, 525, R], [-20, 60, R]] as const) look(world.room(give([...place]), R)) // prettier-ignore
+  }
+  let saved: SavedWorld | undefined
+  let words = ''
+  for (let step = 0; step < 240; step++) {
+    if (step === 20) world.power('bat', true, 0.03)
+    if (step === 60) world.place(other, give({ at: [0, 120, R], velocity: [0.5, 1, 0], spin: [0, 0, 5] }))
+    after(null)
+    world.push('crate', give([0.01, 0, 0]))
+    world.pull('crate', give([0.5, 0.2, 0]))
+    world.push(ball, give([0.001, 0, 0]))
+    world.aim('arm', world.q('arm') + 1)
+    const { at, angle } = world.where('ghost')
+    world.lead('ghost', give({ at: [at[0] + 0.3, at[1]], angle: angle + 1 }))
+    after(null)
+    if (step % 40 === 25) {
+      // In the middle of the calls for the next step, so that the save holds all kinds of wishes.
+      if (step === 25) {
+        saved = world.save()
+        words = JSON.stringify(saved)
+        world.pull('crate', [1, 1, 0])
+        world.load(saved)
+        assert.equal(JSON.stringify(saved), words, 'a call after the save changes nothing in it')
+      }
+      const save = world.save()
+      seen.push(JSON.stringify(save))
+      world.load(save)
+      if (spoils) spoil(save)
+      seen.push(JSON.stringify(world.save()))
+    }
+    world.step()
+    after(null)
+    ask()
+  }
+  assert.equal(JSON.stringify(saved), words, 'the game that went on changes nothing in its save')
+  return seen
+}
+
+test('a game may change all that it gave to a call or got from it, and the world stays as it is', () => {
+  const [kind, wild] = [play(false), play(true)]
+  assert.ok(kind.length > 4000)
+  const first = kind.findIndex((words, i) => words !== wild[i])
+  assert.equal(wild[first], kind[first], `the first difference is answer ${first}`)
+})
+
+test('each world without such an event gives an empty list that nobody else has filled', () => {
+  const [one, two] = [open(), open()]
+  one.step()
+  two.step()
+  for (const name of ['hits', 'ballHits', 'touches', 'freed'] as const) {
+    Reflect.set(one[name], 0, 'something')
+    assert.equal(two[name].length, 0, name)
+  }
+})
+
+test('a place that `lead` got cannot change afterwards, so nothing gets past the limit of the speed', () => {
+  const world = open([solids().find(({ id }) => id === 'ghost')!])
+  const to = { at: [-100, 501] as [number, number], angle: 0 }
+  world.lead('ghost', to)
+  to.at[1] = 800
+  world.step()
+  assert.deepEqual(world.where('ghost').at.map(Math.round), [-100, 501])
+})
+
+test('a second pull changes no save from before', () => {
+  const world = open([solids().find(({ id }) => id === 'crate')!])
+  world.pull('crate', [1, 0, 0])
+  const saved = world.save()
+  const words = JSON.stringify(saved)
+  world.pull('crate', [5, 0, 0])
+  assert.equal(JSON.stringify(saved), words)
+})
+
+test('nobody changes the limits of the engine', () => {
+  Reflect.set(limits, 'solidSpeed', 100)
+  assert.equal(limits.solidSpeed, 12)
+})

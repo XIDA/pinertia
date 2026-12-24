@@ -1,0 +1,107 @@
+// The box around a part. The grid and the contact search use it to skip parts that are far away.
+// A box that is too large only costs time. A box that is too small loses balls.
+
+import { FAR } from './constants.ts'
+import { angle, angleOf, sinCos } from './math.ts'
+import type { Part } from './world.ts'
+
+const ARC_PIECES = 32
+
+/** Also works out the numbers that a triangle needs. */
+export function measurePart(part: Part): void {
+  measureBox(part)
+  measureLayer(part)
+}
+
+function measureBox(part: Part): void {
+  part.minX = part.minY = part.minZ = FAR
+  part.maxX = part.maxY = part.maxZ = -FAR
+  switch (part.kind) {
+    case 'triangle':
+      measureTriangle(part)
+      return
+    case 'flipper': {
+      const pad = Math.max(part.radius, part.tipRadius) + part.halfZ
+      include(part, 0, 0, 0, pad)
+      include(part, part.length, 0, 0, pad)
+      return
+    }
+    default:
+      measureRoundPart(part)
+  }
+}
+
+function measureLayer(part: Part): void {
+  if (part.kind === 'triangle') {
+    part.layerLow = part.minZ
+    part.layerHigh = part.maxZ
+    return
+  }
+  const upright = Math.abs(part.zz)
+  // How much of a radius goes up and down, 0 if the part stands upright.
+  const lying = Math.sqrt(part.xz * part.xz + part.yz * part.yz)
+  part.layerLow = FAR
+  part.layerHigh = -FAR
+  const add = (z: number, radius: number, thick: number): void => {
+    part.layerLow = Math.min(part.layerLow, z - radius * lying - thick)
+    part.layerHigh = Math.max(part.layerHigh, z + radius * lying + thick)
+  }
+  if (part.kind === 'flipper') {
+    add(part.oz, part.radius, part.halfZ * upright)
+    add(part.oz + part.length * part.xz, part.tipRadius, part.halfZ * upright)
+  } else if (part.kind === 'cylinder') {
+    add(part.oz + part.low * part.zz, part.radius, 0)
+    add(part.oz + part.high * part.zz, part.radius, 0)
+  } else add(part.oz, part.kind === 'ring' ? part.outerRadius : part.radius, part.wireRadius)
+}
+
+/** Makes the box large enough for a point of the part (in its frame) with some room around it. */
+function include(part: Part, x: number, y: number, z: number, room: number): void {
+  const wx = part.ox + part.xx * x + part.yx * y + part.zx * z
+  const wy = part.oy + part.xy * x + part.yy * y + part.zy * z
+  const wz = part.oz + part.xz * x + part.yz * y + part.zz * z
+  part.minX = Math.min(part.minX, wx - room)
+  part.maxX = Math.max(part.maxX, wx + room)
+  part.minY = Math.min(part.minY, wy - room)
+  part.maxY = Math.max(part.maxY, wy + room)
+  part.minZ = Math.min(part.minZ, wz - room)
+  part.maxZ = Math.max(part.maxZ, wz + room)
+}
+
+function measureTriangle(part: Part): void {
+  part.sideXX = part.xx * part.xx + part.xy * part.xy + part.xz * part.xz
+  part.sideYY = part.yx * part.yx + part.yy * part.yy + part.yz * part.yz
+  part.sideXY = part.xx * part.yx + part.xy * part.yy + part.xz * part.yz
+  include(part, 0, 0, 0, 0)
+  include(part, 1, 0, 0, 0)
+  include(part, 0, 1, 0, 0)
+  const cx = part.xy * part.yz - part.xz * part.yy
+  const cy = part.xz * part.yx - part.xx * part.yz
+  const cz = part.xx * part.yy - part.xy * part.yx
+  const length = Math.sqrt(cx * cx + cy * cy + cz * cz)
+  part.zx = cx / length
+  part.zy = cy / length
+  part.zz = cz / length
+}
+
+/** Walks along the arc. The pad covers what the arc sticks out between two points. */
+function measureRoundPart(part: Part): void {
+  const half = angleOf(Math.sqrt(Math.max(0, 1 - part.cosHalfAngle * part.cosHalfAngle)), part.cosHalfAngle)
+  const outer = part.kind === 'ring' ? part.outerRadius : part.radius
+  const pad = (outer * half * half) / 2000 + (part.kind === 'wire' ? part.wireRadius : 0)
+  for (let i = 0; i <= ARC_PIECES; i++) {
+    const at = half * (i / (ARC_PIECES / 2) - 1)
+    sinCos(at)
+    const cos = angle.cos
+    const sin = angle.sin
+    if (part.kind === 'cylinder') {
+      include(part, outer * cos, outer * sin, part.low, pad)
+      include(part, outer * cos, outer * sin, part.high, pad)
+    } else if (part.kind === 'wire') {
+      include(part, outer * cos, outer * sin, 0, pad)
+    } else {
+      include(part, outer * cos, outer * sin, 0, pad)
+      include(part, part.innerRadius * cos, part.innerRadius * sin, 0, pad)
+    }
+  }
+}

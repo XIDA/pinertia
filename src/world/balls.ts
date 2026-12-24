@@ -1,0 +1,276 @@
+// The balls of a world: their ids and tags, and their state in the units of the interface.
+import type { Ball, BallState, NewBall, OwnValues } from '../base/api.ts'
+import type { Mm, XYZ } from '../base/units.ts'
+import { ignoreEachOther, updateWhoGoesThrough, type Wishes } from './ignoring.ts'
+import { BALL_KG } from './movement.ts'
+import { no } from '../base/errors.ts'
+import { letPass } from '../solver/ask-game.ts'
+import { clearLastPush, findOverlapsWithBalls, forgetContactsOf } from '../solver/contacts.ts'
+import { takePlace } from '../solver/places.ts'
+import type { Ball as SolverBall, SolverWorld } from '../solver/world.ts'
+import { lengthOf, minus, times } from '../base/vectors.ts'
+
+const M = 0.001
+import { RADIANS } from '../base/math.ts'
+export const STEEL_RADIUS = 13.5
+
+interface Names {
+  id: number
+  tag: string
+  held: boolean
+  ignores: readonly string[]
+}
+export interface SavedBalls {
+  names: (Names | null)[]
+  nextId: number
+}
+
+/** Each ball that the game sees shows this list, so nobody may change it. */
+const ownList = (ignores: readonly string[]): readonly string[] => Object.freeze([...ignores])
+
+const copyOf = (names: SavedBalls['names']): SavedBalls['names'] =>
+  names.map((one) => one && { ...one, ignores: ownList(one.ignores) })
+
+/** A solid sphere has the moment of inertia 2/5 x mass x radius x radius. The order of the calculation is part of `behavior`. */
+export function sizeInSolver(radius: Mm, weight: number): Pick<SolverBall, 'radius' | 'mass' | 'inverseMass' | 'inverseInertia'> {
+  const [meters, mass] = [radius * M, weight * BALL_KG]
+  return { radius: meters, mass, inverseMass: 1 / mass, inverseInertia: 2.5 / (mass * meters * meters) }
+}
+
+function gravityOf(gravity: XYZ | null): Pick<SolverBall, 'ownGravity' | 'gravityX' | 'gravityY' | 'gravityZ'> {
+  const [gravityX, gravityY, gravityZ] = gravity ?? [0, 0, 0]
+  return { ownGravity: gravity !== null, gravityX, gravityY, gravityZ }
+}
+
+/** The solver has a place for each ball, see places.ts. A place without a name is empty, or a shape has it. */
+export class Balls {
+  private list: readonly Ball[] = []
+  private isOld = false
+  private readonly world: SolverWorld
+  private readonly most: number
+  private names: (Names | null)[] = []
+  private nextId = 1
+
+  constructor(world: SolverWorld, most: number) {
+    this.world = world
+    this.most = most
+  }
+
+  /** All balls as they are now. */
+  get seen(): readonly Ball[] {
+    if (this.isOld) this.makeList()
+    return this.list
+  }
+
+  /** Say it before the game may ask in the middle of a step. The new list is only made if it asks, and nothing else changes: a question may not change a bit. */
+  haveMoved(): void {
+    this.isOld = true
+  }
+
+  add({
+    radius = STEEL_RADIUS,
+    mass = 1,
+    tag = '',
+    gravity = null,
+    bounce = 1,
+    grip = 1,
+    ignores = [],
+    ...state
+  }: NewBall): number {
+    if (this.names.filter(Boolean).length >= this.most) {
+      no(
+        'too-many-balls',
+        'A new ball',
+        `the world is full with ${this.most} balls`,
+        'take one away, or open the world with more',
+      )
+    }
+    const place = takePlace(this.world)
+    while (this.names.length <= place) this.names.push(null)
+    const id = this.nextId++
+    this.names[place] = { id, tag, held: false, ignores: ownList(ignores) }
+    Object.assign(this.world.balls[place]!, sizeInSolver(radius, mass), gravityOf(gravity), { bounce, grip })
+    this.put(id, state)
+    return id
+  }
+
+  /** What is not given stays. It touches nothing else, so a ball that lies still goes on lying. */
+  setOwn(id: number, { gravity, bounce, grip, ignores }: OwnValues): void {
+    const place = this.placeOf(id)
+    const ball = this.inSolver(place)
+    if (ignores) this.names[place]!.ignores = ownList(ignores)
+    if (gravity !== undefined) Object.assign(ball, gravityOf(gravity))
+    if (bounce !== undefined) ball.bounce = bounce
+    if (grip !== undefined) ball.grip = grip
+    this.look()
+  }
+
+  put(id: number, { at, velocity = [0, 0, 0], spin = [0, 0, 0] }: BallState): void {
+    const place = this.placeOf(id)
+    const [x, y, z] = times(at, M)
+    const [vx, vy, vz] = velocity
+    const [wx, wy, wz] = times(spin, RADIANS)
+    this.forgetContacts(place)
+    const active = !this.names[place]!.held
+    Object.assign(this.world.balls[place]!, { active, x, y, z, vx, vy, vz, wx, wy, wz, justPlaced: true, passing: [] })
+    this.look()
+  }
+
+  /**
+   * Another size and weight, at this place. It turns faster by as much as it gets smaller, so what rolls goes on rolling. It still passes what it
+   * passed. It goes to its place in mm also if it stays there: that rounds the last bit, which is part of `behavior`.
+   */
+  resize(id: number, radius: Mm, mass: number, at: XYZ): void {
+    const place = this.placeOf(id)
+    const ball = this.inSolver(place)
+    const size = sizeInSolver(radius, mass)
+    const faster = ball.radius / size.radius
+    this.forgetContacts(place)
+    ball.wx *= faster
+    ball.wy *= faster
+    ball.wz *= faster
+    const [x, y, z] = times(at, M)
+    Object.assign(ball, size, { x, y, z, justPlaced: !this.names[place]!.held })
+    this.look()
+  }
+
+  /** The force on a ball in the next step, as an acceleration in m/s². */
+  pull(id: number, [pullX, pullY, pullZ]: XYZ): void {
+    Object.assign(this.world.balls[this.placeOf(id)]!, { pullX, pullY, pullZ })
+  }
+
+  push(id: number, by: XYZ): void {
+    const ball = this.world.balls[this.placeOf(id)]!
+    ball.vx += by[0]
+    ball.vy += by[1]
+    ball.vz += by[2]
+  }
+
+  tag(id: number, tag: string): void {
+    this.names[this.placeOf(id)]!.tag = tag
+    this.look()
+  }
+
+  /** For other balls, a held ball is a fixed thing. It keeps the list of solids that let it pass, so that it can go on inside of a gate. */
+  hold(id: number, held: boolean): void {
+    const place = this.placeOf(id)
+    this.forgetContacts(place)
+    forgetContactsOf(this.world, place)
+    this.names[place]!.held = held
+    Object.assign(this.world.balls[place]!, { active: !held, parked: held, justPlaced: !held })
+    if (held) findOverlapsWithBalls(this.world, place)
+    this.look()
+  }
+
+  take(id: number): void {
+    const place = this.placeOf(id)
+    this.forgetContacts(place)
+    forgetContactsOf(this.world, place)
+    Object.assign(this.world.balls[place]!, { active: false, parked: false, passing: [] })
+    this.names[place] = null
+    this.look()
+  }
+
+  get(id: number): Ball {
+    return this.at(this.placeOf(id))
+  }
+
+  idAt(place: number): number {
+    return this.names[place]!.id
+  }
+
+  /** The ball in this place of the solver. */
+  at(place: number): Ball {
+    const ball = this.inSolver(place)
+    const { x, y, z, vx, vy, vz, wx, wy, wz, radius, mass, bounce, grip } = ball
+    return {
+      ...this.names[place]!,
+      x: x / M,
+      y: y / M,
+      z: z / M,
+      vx,
+      vy,
+      vz,
+      sx: wx / RADIANS,
+      sy: wy / RADIANS,
+      sz: wz / RADIANS,
+      radius: radius / M,
+      mass: mass / BALL_KG,
+      gravity: ball.ownGravity ? Object.freeze([ball.gravityX, ball.gravityY, ball.gravityZ] as const) : null,
+      bounce,
+      grip,
+    }
+  }
+
+  /** The balls that are squeezed: the solver holds them, or a part that the game leads may not push harder. A ball that a part holds is none of them. */
+  jammed(): number[] {
+    return this.names.flatMap((names, place) => {
+      if (!names || names.held) return []
+      const { held, squeezedBy } = this.world.balls[place]!
+      return held || squeezedBy >= 0 ? [names.id] : []
+    })
+  }
+
+  /** Numbers of the solids that this ball passes now. */
+  passedBy(id: number): readonly number[] {
+    return this.world.balls[this.placeOf(id)]!.passing
+  }
+
+  letPass(id: number, solid: number): void {
+    letPass(this.world.balls[this.placeOf(id)]!, solid)
+  }
+
+  goesThrough(id: number, other: number): boolean {
+    return this.world.balls[this.placeOf(id)]!.through.includes(this.placeOf(other))
+  }
+
+  /** A ball that a ball at this place would be in, by more than `near`. `who`: the ball itself, or what a new one will be. It does not count, and neither do those that it goes through. Without it, all count. */
+  inPlace([x, y, z]: XYZ, radius: Mm, near: Mm, who?: number | Partial<Wishes>): Ball | undefined {
+    const doesCount = (other: Ball): boolean => {
+      if (who === undefined) return true
+      if (typeof who === 'number') return other.id !== who && !this.goesThrough(who, other.id)
+      return !ignoreEachOther({ tag: '', ignores: [], ...who }, other)
+    }
+    return this.seen.find(
+      (other) => doesCount(other) && lengthOf(minus([other.x, other.y, other.z], [x, y, z])) < other.radius + radius - near,
+    )
+  }
+
+  placeOf(id: number): number {
+    const place = this.names.findIndex((names) => names?.id === id)
+    if (place < 0) no('unknown-id', `Ball ${id}`, 'it is not in this world', 'use an id from `balls`, and forget it after `take`')
+    return place
+  }
+
+  look(): void {
+    updateWhoGoesThrough(this.world, this.names)
+    this.makeList()
+  }
+
+  /** The world looks at the same list as the game, so nobody may change it. */
+  private makeList(): void {
+    this.list = Object.freeze(this.names.flatMap((names, place) => (names ? [Object.freeze(this.at(place))] : [])))
+    this.isOld = false
+  }
+
+  save(): SavedBalls {
+    return { names: copyOf(this.names), nextId: this.nextId }
+  }
+
+  /** The solver loads places and speeds itself. */
+  load({ names, nextId }: SavedBalls): void {
+    this.names = copyOf(names)
+    this.nextId = nextId
+    this.look()
+  }
+
+  /** What the solver knows of the ball in this place. */
+  private inSolver(place: number): SolverBall {
+    return this.world.balls[place]!
+  }
+
+  private forgetContacts(place: number): void {
+    Object.assign(this.world.balls[place]!, { curvePart: -1, carrierPart: -1, held: false })
+    for (const contact of this.world.contacts) if (contact.ball === place || contact.other === place) clearLastPush(contact)
+  }
+}

@@ -1,0 +1,245 @@
+// One step of the game: go from event to event until the time is used up.
+
+import {
+  BOUNCES_BEFORE_JOINT_SOLVE,
+  CONTACTS_BEFORE_HOLD,
+  CONTACTS_BEFORE_JOINT_SOLVE,
+  RESTS_BEFORE_JOINT_SOLVE,
+  LONGEST_BEND_TIME,
+  SAME_MOMENT,
+} from './constants.ts'
+import { endPassing } from './ask-game.ts'
+import { findOverlaps, forgetPushesOfHeldBalls, isThere, rememberContact, settleContacts } from './contacts.ts'
+import { applyForces } from './forces.ts'
+import { buildGrid } from './grid.ts'
+import { hitBalls } from './hit-balls.ts'
+import { hitPart } from './hit-part.ts'
+import { impact } from './impact.ts'
+import { blockMover, calmHeldBalls, giveUp, holdBall, holdBusiest } from './hold.ts'
+import { solveTogether } from './joint-solve.ts'
+import { aMotorWorks, arriveAtStop, chooseTickLength, letGoAtRest, runMotor } from './motor.ts'
+import { moveOn } from './moving.ts'
+import { isSqueezed } from './push-limit.ts'
+import { findNextEvent, next } from './next-event.ts'
+import { hitShape } from './hit-shape.ts'
+import { gapToPart, standAt, standBack } from './shape-touch.ts'
+import { calmSwinging } from './swing.ts'
+import { recordAllWays, recordTurns } from './ways.ts'
+import type { Ball, SolverWorld } from './world.ts'
+
+/** After too many contacts in a step, the busiest ball waits, and the others get so many more. */
+const EVENTS_AFTER_HOLD = 20
+/** SolverWorld.maxEvents is enough for so many balls. */
+const BALLS_FOR_MOST_EVENTS = 32
+
+/** Moves the game on by `time` seconds, for example 1 / 240. */
+export function step(world: SolverWorld, time: number): void {
+  startStep(world, time)
+  let eventsLeft = mostEvents(world)
+  for (;;) {
+    if (world.nextMotorTick <= world.now) startMotorTick(world)
+    if (world.recordWays) recordTurns(world)
+    findNextEvent(world)
+    moveTo(world, Math.min(next.time, time))
+    world.onMoved?.()
+    if (next.kind === 'tick') {
+      if (world.now >= time - 1e-15) break
+      world.now = Math.max(world.now, world.nextMotorTick)
+      continue
+    }
+    if (--eventsLeft < 0 && holdBusiest(world)) eventsLeft = EVENTS_AFTER_HOLD
+    if (eventsLeft < 0) {
+      giveUp(world)
+      if (world.recordWays) recordAllWays(world)
+      break
+    }
+    world.events++
+    if (next.kind === 'stop') arriveAtStop(world, next.first)
+    else handleContact(world)
+  }
+  calmHeldBalls(world)
+  forgetPushesOfHeldBalls(world)
+  world.time += time
+  settleContacts(world)
+  world.now = time
+  if (world.recordWays) recordAllWays(world)
+}
+
+/** More balls need more contacts. Counted from the balls in play, so that a loaded game has the same limit. */
+function mostEvents(world: SolverWorld): number {
+  let balls = 0
+  for (const ball of world.balls) if (ball.active) balls++
+  return Math.ceil(world.maxEvents * Math.max(1, balls / BALLS_FOR_MOST_EVENTS))
+}
+
+function startStep(world: SolverWorld, time: number): void {
+  if (!world.gridReady) buildGrid(world)
+  world.now = 0
+  world.stepLength = time
+  world.nextMotorTick = 0
+  world.motorsIdle = false
+  world.strained = null
+  world.moversChanged = true
+  world.there.length = 0
+  for (let id = 0; id < world.balls.length; id++) {
+    const ball = world.balls[id]!
+    ball.wasHeld = ball.held
+    ball.held = ball.parked
+    if (ball.squeezedBy >= 0 && !isSqueezed(world, ball)) ball.squeezedBy = -1
+    ball.start.solve = -1
+    ball.stepContacts = 0
+    if (!isThere(ball)) continue
+    world.there.push(id)
+    ball.search = true
+    ball.pressLimit = 1e-9
+    ball.momentContacts = 0
+    ball.momentRests = 0
+    ball.momentTime = -1
+    // A held ball has none, but its old speed would still count for the push of a led part.
+    ball.startSpeedSquared = ball.startSpinSquared = 0
+    if (ball.passing.length > 0) endPassing(world, ball)
+    if (!ball.active) continue
+    if (!ball.outline) calmSwinging(ball, time)
+    ball.startSpeedSquared = ball.vx * ball.vx + ball.vy * ball.vy + ball.vz * ball.vz
+    ball.startSpinSquared = ball.wx * ball.wx + ball.wy * ball.wy + ball.wz * ball.wz
+    applyForces(world, ball, time)
+    // A shape is never put where something is.
+    if (ball.outline) ball.justPlaced = false
+    if (ball.justPlaced) findOverlaps(world, id)
+    if (ball.curvePart >= 0 && hasLeftCurve(world, ball)) ball.curvePart = -1
+  }
+  for (let i = 0; i < world.movers.length; i++) {
+    const mover = world.movers[i]!
+    mover.waiting = false
+    mover.workBefore = mover.fastest = 0
+  }
+  if (world.recordWays) {
+    world.ways.length = 0
+    recordAllWays(world)
+  }
+}
+
+/** A piece of a curve cannot take the ball further off the wall than this. Beyond it, the ball flies freely. */
+function hasLeftCurve(world: SolverWorld, ball: Ball): boolean {
+  const gap = gapToPart(world, world.parts[ball.curvePart]!, ball, ball.curveCorner)
+  return gap > 0.5 * LONGEST_BEND_TIME * ball.curveSpeed + 1e-5
+}
+
+function startMotorTick(world: SolverWorld): void {
+  const timeLeft = world.stepLength - world.now
+  const works = aMotorWorks(world)
+  world.motorsIdle = !works
+  if (!works) letGoAtRest(world)
+  world.tickLength = works ? chooseTickLength(world) : world.motorTick
+  const length = works ? Math.min(world.tickLength, timeLeft) : timeLeft
+  for (let i = 0; i < world.movers.length; i++) {
+    if (!world.movers[i]!.waiting) runMotor(world, i, length)
+  }
+  const nextTick = world.now + world.tickLength
+  world.nextMotorTick = works && nextTick < world.stepLength - 1e-9 ? nextTick : world.stepLength
+  world.moversChanged = true
+  if (world.now === 0 && world.contacts.length > 1) {
+    solveTogether(world, 20, true)
+    wakeMotors(world)
+  }
+}
+
+function moveTo(world: SolverWorld, time: number): void {
+  const way = time - world.now
+  if (way <= 0) return
+  for (const id of world.there) {
+    const ball = world.balls[id]!
+    if (ball.held || !ball.active) continue
+    ball.x += ball.vx * way
+    ball.y += ball.vy * way
+    ball.z += ball.vz * way
+  }
+  for (let i = 0; i < world.movers.length; i++) {
+    const mover = world.movers[i]!
+    if (mover.waiting) continue
+    moveOn(mover, way)
+    if (mover.position > mover.high) mover.position = mover.high
+    else if (mover.position < mover.low) mover.position = mover.low
+  }
+  world.now = time
+}
+
+function handleContact(world: SolverWorld): void {
+  const { kind, first, second } = next
+  const ball = world.balls[first]!
+  const corner = ball.outline === null || kind === 'balls' ? -1 : kind === 'part' ? ball.partCorner : ball.moverCorner
+  ball.search = true
+  ball.stepContacts++
+  if (kind === 'balls') {
+    world.balls[second]!.search = true
+    world.balls[second]!.stepContacts++
+  } else if (second < 0) return // the search gave up early: only look again from here
+  rememberContact(world, first, kind === 'balls' ? -1 : second, kind === 'balls' ? second : -1, corner).live = false
+  countContactAtThisMoment(world, ball)
+  if (kind === 'carried') {
+    world.moversChanged = true
+    if (ball.held) {
+      blockMover(world, world.movers[world.parts[second]!.mover]!)
+      return
+    }
+  }
+  if (ball.momentContacts > CONTACTS_BEFORE_HOLD) {
+    holdBall(world, first)
+    if (kind === 'balls') holdBall(world, second)
+    return
+  }
+  if (ball.momentContacts > (ball.momentRests === 0 ? BOUNCES_BEFORE_JOINT_SOLVE : CONTACTS_BEFORE_JOINT_SOLVE)) {
+    const limit = pressLimitAfter(ball.momentContacts)
+    ball.pressLimit = limit
+    if (kind === 'balls') world.balls[second]!.pressLimit = Math.max(world.balls[second]!.pressLimit, limit)
+    solveTogether(world, ball.momentContacts < 6 ? 20 : 60, false)
+    wakeMotors(world)
+    world.moversChanged = true
+    return
+  }
+  impact.bounced = false
+  if (kind !== 'balls') hitPartWith(world, ball, first, second, corner)
+  else if (ball.outline || world.balls[second]!.outline) hitShape(world, first, second)
+  else hitBalls(world, first, second)
+  if (kind === 'carried') wakeMotors(world)
+  if (impact.bounced || ++ball.momentRests < RESTS_BEFORE_JOINT_SOLVE) return
+  solveTogether(world, 20, false)
+  wakeMotors(world)
+  world.moversChanged = true
+}
+
+/** `corner` is the one with which a shape touches the part. */
+function hitPartWith(world: SolverWorld, ball: Ball, first: number, second: number, corner: number): void {
+  if (!ball.outline) return hitPart(world, first, second)
+  // Another corner on the same curve is another contact, and does not follow the curve yet.
+  if (ball.curveCorner !== corner) ball.curvePart = -1
+  if (ball.carrierCorner !== corner) ball.carrierPart = -1
+  standAt(world, ball, world.parts[second]!, corner)
+  hitPart(world, first, second)
+  standBack(ball)
+  ball.curveCorner = ball.carrierCorner = corner
+}
+
+function countContactAtThisMoment(world: SolverWorld, ball: Ball): void {
+  if (world.now - ball.momentTime < SAME_MOMENT) {
+    ball.momentContacts++
+    return
+  }
+  ball.momentContacts = 1
+  ball.momentRests = 0
+  ball.momentTime = world.now
+  ball.pressLimit = 1e-9
+}
+
+/** The longer a ball stays at the same moment, the more speed into a surface counts as resting. */
+function pressLimitAfter(contacts: number): number {
+  if (contacts < 6) return 1e-7
+  if (contacts < 12) return 1e-5
+  return contacts < 18 ? 1e-4 : 1e-3
+}
+
+/** Balls have knocked a resting part away: its motor must work again from now on, not from the next step. */
+function wakeMotors(world: SolverWorld): void {
+  if (!world.motorsIdle) return
+  for (const mover of world.movers) if (!mover.drivenByCode && mover.speed !== 0) world.nextMotorTick = world.now
+}

@@ -1,0 +1,401 @@
+// Refuses solids and balls that cannot work, before anything changes. Each error names the solid and says how to repair it.
+import type { Bounce, BallSize, BallState, NewBall, OwnValues, Place, Shape, Solid } from '../base/api.ts'
+import type { XY, XYZ } from '../base/units.ts'
+import { distanceTo } from './distance.ts'
+import { isGround, trianglesOf, type Arc, type Block, type Floor, type Road, type Wall } from './geometry.ts'
+import { limits } from '../base/limits.ts'
+import { no, type ErrorCode } from '../base/errors.ts'
+import { LEAST_FAST } from '../base/rubber.ts'
+import { cross, dot, lengthOf, minus } from '../base/vectors.ts'
+
+/** The fields of everything that comes in. A field with ? may be missing. */
+const FIELDS: Readonly<Record<string, string>> = {
+  solid: 'id shapes bounce grip motion? brake? spinBrake? sensor? tag? decide?',
+  bounce: 'slow fast',
+  wall: 'is path r rEnd? from to',
+  arc: 'is at radius start sweep r from to',
+  road: 'is path width side',
+  floor: 'is outline z',
+  block: 'is corners r from to',
+  turn: 'is at axis?',
+  slide: 'is along',
+  led: 'is at letsGo?',
+  pushed: 'is at weight brake within',
+  hinge: 'is at axis? stops tipSpeed? tipWeight',
+  tipSpeed: 'up down',
+  size: 'radius? mass? gravity?',
+  ball: 'at velocity? spin? radius? mass? tag? gravity?',
+}
+
+/** Everything else is a number, a list, or a function. */
+const TEXTS = ['id', 'is', 'tag']
+
+function checkFields(who: string, kind: string, given: object): void {
+  const names = FIELDS[kind]!.split(' ')
+  const known = names.map((name) => name.replace('?', ''))
+  for (const [name, value] of Object.entries(given)) {
+    if (!known.includes(name)) no('bad-input', who, `"${kind}" has no field "${name}"`, `use only ${known.join(', ')}`)
+    if (typeof value === 'string' && !TEXTS.includes(name))
+      no('bad-input', who, `"${name}" of "${kind}" is the text "${value}"`, 'give a number without quotes')
+    if (value !== undefined && !isFinite(value))
+      no('bad-input', who, `"${name}" of "${kind}" holds something that is not a normal number`, 'use finite numbers')
+  }
+  for (const name of names) {
+    if (!name.endsWith('?') && (given as Record<string, unknown>)[name] === undefined)
+      no('bad-input', who, `"${kind}" needs "${name}"`, `add ${name}`)
+  }
+}
+
+function isFinite(value: unknown): boolean {
+  if (typeof value === 'number') return Number.isFinite(value)
+  if (Array.isArray(value))
+    return value.length > 0 && Array.from(value).every((item) => item !== undefined && typeof item !== 'string' && isFinite(item))
+  return value !== null
+}
+
+export function checkVector(who: string, what: string, v: XYZ, code: ErrorCode = 'bad-input'): void {
+  const isVector = Array.isArray(v) && v.length === 3 && Array.from(v).every((x) => Number.isFinite(x))
+  if (!isVector) no(code, who, `${what} is not three normal numbers`, 'give x, y, z')
+}
+
+/** What two balls do when they hit each other. */
+export function checkBallHits(name: 'ballBounce' | 'ballFriction', share: number): void {
+  if (!(share >= 0 && share <= 1)) no('bad-input', name, `it is ${share}`, 'use a share from 0 to 1')
+}
+
+export function checkSolid(solid: Solid): void {
+  const who = solid.id
+  if (typeof who !== 'string' || !who) no('bad-input', 'A solid', 'it has no id', 'give it a unique name')
+  if (!Array.isArray(solid.shapes) || solid.shapes.length === 0)
+    no('bad-input', who, 'it has no shapes', 'give a list with at least one shape')
+  checkFields(who, 'solid', solid)
+  checkShare(who, 'grip', solid.grip)
+  checkBounce(who, solid.bounce)
+  for (const name of ['brake', 'spinBrake'] as const) {
+    checkShare(who, name, solid[name] ?? 0)
+    if (!solid[name] && !(name === 'brake' && solid.sensor && solid.brake !== undefined)) continue
+    if (solid.motion?.is === 'hinge' || solid.motion?.is === 'led')
+      no('bad-input', who, `a ${solid.motion.is} solid cannot have a \`${name}\``, 'leave it out')
+    if (solid.motion?.is === 'pushed')
+      no(
+        'bad-input',
+        who,
+        `\`${name}\` stands beside \`motion\`, and there it is for balls that roll on it`,
+        name === 'brake' ? 'write it as `motion.brake`, which slows the solid itself' : 'leave it out',
+      )
+  }
+  for (const shape of solid.shapes) checkShape(who, shape)
+  if (solid.sensor) checkSensor(solid)
+  if (solid.motion) checkMotion(who, solid.motion)
+  if (solid.motion?.is === 'pushed' || solid.shapes.some(({ is }) => is === 'block')) checkPushed(solid)
+  const other = solid.motion?.is === 'led' && solid.shapes.find(({ is }) => is !== 'wall')
+  if (other) no('bad-input', who, `a led solid cannot have the shape ${other.is}`, "build its outline from the shape 'wall'")
+}
+
+function checkShare(who: string, name: string, share: number): void {
+  if (!(share >= 0 && share <= 1)) no('bad-input', who, `${name} is ${share}`, 'use a share from 0 to 1')
+}
+
+function checkBounce(who: string, bounce: Bounce): void {
+  if (typeof bounce === 'number') return checkShare(who, 'bounce', bounce)
+  if (Array.isArray(bounce)) no('bad-input', who, 'bounce is a list', 'give one number, or { slow, fast } for rubber')
+  checkFields(who, 'bounce', bounce)
+  const { slow, fast } = bounce
+  checkShare(who, 'slow of bounce', slow)
+  checkShare(who, 'fast of bounce', fast)
+  if (fast > slow)
+    no(
+      'bad-input',
+      who,
+      `rubber gives back ${fast} of a fast hit, more than ${slow} of a slow one`,
+      'make fast at most as large as slow',
+    )
+  // Rounding must not refuse exactly a fifth.
+  const least = slow * LEAST_FAST
+  if (fast < least - 1e-9)
+    no(
+      'bad-input',
+      who,
+      `rubber gives back only ${fast} of a fast hit, and ${slow} of a slow one`,
+      `use at least a fifth of slow for fast, here ${Number(least.toFixed(3))}`,
+    )
+}
+
+export function checkPlace(who: string, { at, angle }: Place): void {
+  checkLength(who, 'at', at, 2)
+  if (![...at, angle].every((value) => Number.isFinite(value)))
+    no('bad-input', who, `its new place is ${at.join(', ')}, turned by ${angle}`, 'use normal numbers')
+}
+
+function checkSensor({ id, shapes, motion, decide, brake }: Solid): void {
+  if (brake !== undefined) return checkGround(id, shapes, motion ?? decide)
+  const thin = shapes.find(({ is }) => is === 'road' || is === 'floor')
+  if (thin) no('bad-input', id, `a sensor cannot be a ${thin.is}, which has no inside`, "use the shape 'wall' or 'arc'")
+  if (motion?.is === 'hinge')
+    no('bad-input', id, 'a sensor cannot be a hinge, because no ball can push it', "use 'turn' or 'slide'")
+  if (motion?.is === 'led') no('bad-input', id, 'a sensor cannot be led', "use 'turn' or 'slide'")
+  if (decide) no('bad-input', id, 'a sensor never calls decide, because it stops no ball', 'remove `decide`, or remove `sensor`')
+}
+
+function checkGround(id: string, shapes: readonly Shape[], more: unknown): void {
+  if (shapes.some(({ is }) => is !== 'floor'))
+    no(
+      'bad-input',
+      id,
+      'a sensor with a `brake` is a ground, and it has a shape that is no floor',
+      "use only the shape 'floor', or leave out `brake`",
+    )
+  if (more) no('bad-input', id, 'a ground cannot move or decide', 'remove `motion` and `decide`')
+}
+
+function checkShape(who: string, shape: Shape): void {
+  if (!['wall', 'arc', 'road', 'floor', 'block'].includes(shape?.is))
+    no('bad-input', who, `nobody knows the shape "${shape?.is}"`, 'use wall, arc, road, floor, or block')
+  checkFields(who, shape.is, shape)
+  if (shape.is === 'floor') checkFloor(who, shape)
+  else if (shape.is === 'road') checkRoad(who, shape)
+  else checkUpright(who, shape)
+}
+
+function checkUpright(who: string, shape: Wall | Arc | Block): void {
+  if (shape.r <= 0) no('bad-input', who, `r of the ${shape.is} is ${shape.r}`, 'use more than 0')
+  if (shape.to <= shape.from)
+    no('bad-input', who, `the ${shape.is} ends at height ${shape.to} and starts at ${shape.from}`, 'make `to` larger than `from`')
+  if (shape.is === 'block') return checkCorners(who, shape)
+  if (shape.is === 'wall') {
+    if ((shape.rEnd ?? 1) <= 0) no('bad-input', who, `rEnd of the wall is ${shape.rEnd}`, 'use more than 0')
+    shape.path.forEach((point) => checkLength(who, 'path', point, 2))
+    return
+  }
+  checkLength(who, 'at', shape.at, 2)
+  if (shape.radius <= shape.r)
+    no(
+      'bad-input',
+      who,
+      `the arc has radius ${shape.radius} and is ${shape.r} thick to each side`,
+      'use a post, or a larger radius',
+    )
+  if (shape.sweep <= 0 || shape.sweep > 360)
+    no('bad-input', who, `sweep of the arc is ${shape.sweep}`, 'use more than 0, up to 360')
+}
+
+function checkLength(who: string, name: string, point: readonly number[], length: number): void {
+  if (!Array.isArray(point) || point.length !== length)
+    no('bad-input', who, `"${name}" needs ${length} numbers for each point`, `give ${length === 2 ? 'x, y' : 'x, y, z'}`)
+}
+
+function checkRoad(who: string, road: Road): void {
+  const { path, width, side } = road
+  if (width <= 0) no('bad-input', who, `width of the road is ${width}`, 'use more than 0')
+  if (side < 0) no('bad-input', who, `side of the road is ${side}`, 'use 0 or more')
+  if (path.length < 2) no('bad-input', who, 'a road needs at least two points', 'add a point')
+  path.forEach((point) => checkLength(who, 'path', point, 3))
+  const ways = path.slice(1).map((point, i): XYZ => [point[0] - path[i]![0], point[1] - path[i]![1], 0])
+  ways.forEach((way, i) => {
+    if (lengthOf(way) < 0.1)
+      no('bad-input', who, `points ${i} and ${i + 1} of the road are on or straight above each other`, 'remove one of them')
+    const before = ways[i - 1]
+    // Beyond this, the edges meet more than one road width away from the point.
+    if (before && dot(before, way) < -0.5 * lengthOf(before) * lengthOf(way)) {
+      no('bad-input', who, `the road turns by more than 120 degrees at point ${i}`, 'give the bend more points')
+    }
+  })
+  for (const [a, b, c] of trianglesOf({ ...road, side: 0 })) {
+    if (cross(minus(b, a), minus(c, a))[2] > 0.01) continue
+    no(
+      'bad-input',
+      who,
+      `the road folds over itself near ${a.map(Math.round).join(', ')}`,
+      'make the bend wider, or the road narrower',
+    )
+  }
+}
+
+const checkFloor = (who: string, { outline }: Floor): void =>
+  checkOutline(who, 'outline', 'the outline of a floor', outline, 'build it from several floors')
+
+/** An outline must turn to the same side at every point, and only once around. */
+function checkOutline(who: string, field: string, what: string, outline: readonly XY[], ifDent: string): void {
+  outline.forEach((point) => checkLength(who, field, point, 2))
+  const ways = outline.map(([x, y], i): XYZ => {
+    const next = outline[(i + 1) % outline.length]!
+    return [next[0] - x, next[1] - y, 0]
+  })
+  let side = 0
+  let rounds = 0
+  ways.forEach((way, i) => {
+    const next = ways[(i + 1) % ways.length]!
+    const turn = Math.sign(cross(way, next)[2])
+    if (turn === 0 && dot(way, next) <= 0)
+      no('bad-input', who, `${what} turns back on itself`, 'remove the point on the way back')
+    if (side && turn && turn !== side) no('bad-input', who, `${what} has a dent`, ifDent)
+    side ||= turn
+    if (way[1] <= 0 !== next[1] <= 0) rounds++
+  })
+  if (side === 0) no('bad-input', who, `${what} has no area`, 'give at least three points that are not on one line')
+  if (rounds > 2) no('bad-input', who, `${what} crosses itself`, 'give the points in the order of the edge')
+}
+
+/** In mm. Corners that are closer together are one corner, given twice. */
+const LEAST_SIDE = 0.01
+
+function checkCorners(who: string, { corners, r }: Block): void {
+  corners.forEach((point) => checkLength(who, 'corners', point, 2))
+  // At the tip of a corner without rounding, no direction is the right one.
+  if (r <= 0) no('bad-input', who, `r of the block is ${r}`, 'use more than 0: 0.05 mm looks sharp')
+  corners.forEach(([x, y], i) => {
+    const [nextX, nextY] = corners[(i + 1) % corners.length]!
+    if (corners.length > 1 && lengthOf([nextX - x, nextY - y, 0]) < LEAST_SIDE)
+      no('bad-input', who, `corner ${i} of the block and the next one are at the same place`, 'remove one of them')
+  })
+  if (corners.length > 2)
+    checkOutline(
+      who,
+      'corners',
+      'the block',
+      corners,
+      'leave out the corner in the dent: its body has none, and only its picture may',
+    )
+}
+
+function checkPushed({ id, shapes, motion, sensor }: Solid): void {
+  if (motion?.is !== 'pushed')
+    return no('bad-input', id, "a block is only for the motion 'pushed'", "build other solids from the shape 'wall'")
+  if (sensor) no('bad-input', id, 'a sensor cannot be pushed', "use 'turn' or 'slide'")
+  const [block] = shapes
+  if (shapes.length !== 1 || block?.is !== 'block')
+    return no(
+      'bad-input',
+      id,
+      'a pushed solid needs exactly one shape, a block',
+      "draw its outer edge with { is: 'block', corners, r, from, to }",
+    )
+  checkWithin(id, block, motion.within, [0, 0])
+}
+
+/** The edge of its area only stops it from the inside. `way` is how far the block is from where it is drawn. */
+export function checkWithin(who: string, { corners, r }: Block, within: readonly XY[], [wayX, wayY]: XY): void {
+  const toEdge = distanceTo([areaOf(within)])
+  for (const [x, y] of corners)
+    if (toEdge([x + wayX, y + wayY, 0]) > ROUNDED - r)
+      no('bad-input', who, `its corner at ${x + wayX}, ${y + wayY} is outside of \`within\``, 'move it, or make `within` larger')
+}
+
+/** It may touch the edge, and sums are not exact. */
+const ROUNDED = 1e-6
+
+/** As a block without rounding, an area can say how far a point is from its edge. */
+const areaOf = (corners: readonly XY[]): Block => ({ is: 'block', corners, r: 0, from: -Infinity, to: Infinity })
+
+function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
+  if (!['turn', 'slide', 'hinge', 'led', 'pushed'].includes(motion.is))
+    no('bad-input', who, `nobody knows the motion "${motion.is}"`, 'use turn, slide, hinge, led, or pushed')
+  checkFields(who, motion.is, motion)
+  if (motion.is === 'led') return checkVector(who, 'its middle', motion.at)
+  if (motion.is === 'pushed') {
+    const { at, weight, brake, within } = motion
+    checkVector(who, 'its middle', at)
+    if (weight <= 0) no('bad-input', who, `it weighs as much as ${weight} balls`, 'use more than 0')
+    if (brake < 0 || brake > 1)
+      no(
+        'bad-input',
+        who,
+        `brake is ${brake}`,
+        'use 0 to 1: it is a share of its weight, and 0.1 stops it from 1 m/s in a second',
+      )
+    return checkOutline(who, 'within', 'the area `within`', within, 'take a smaller area without one')
+  }
+  const direction = motion.is === 'slide' ? motion.along : motion.axis
+  if (direction) {
+    checkVector(who, 'its direction', direction)
+    const length = lengthOf(direction)
+    if (Math.abs(length - 1) > 0.001)
+      no('bad-input', who, `its direction is ${length.toFixed(3)} long`, 'divide it by its length, so that it is 1 long')
+  }
+  if (motion.is === 'slide') return
+  checkVector(who, 'the place of its axis', motion.at)
+  if (motion.is !== 'hinge') return
+  const { stops, tipSpeed, tipWeight } = motion
+  if (stops.length !== 2 || stops[0] === stops[1])
+    no('bad-input', who, 'its two stops are the same or missing', 'give a rest and an end in degrees')
+  if (tipWeight <= 0) no('bad-input', who, `tipWeight is ${tipWeight}`, 'use more than 0, for example 0.2')
+  if (!tipSpeed) return
+  checkFields(who, 'tipSpeed', tipSpeed)
+  for (const name of ['up', 'down'] as const) {
+    const speed = tipSpeed[name]
+    if (speed <= 0)
+      no('bad-input', who, `tipSpeed.${name} is ${speed}`, 'use more than 0, or leave tipSpeed out for a gate without a coil')
+    if (speed > limits.solidSpeed)
+      no('bad-input', who, `tipSpeed.${name} is ${speed} m/s`, `use at most ${limits.solidSpeed} m/s`)
+  }
+}
+
+export function checkBall(who: string, ball: BallState | NewBall): void {
+  const { gravity, bounce, grip, ignores, ...rest } = ball as OwnValues
+  checkOwn(who, { gravity, bounce, grip, ignores })
+  checkFields(who, 'ball', rest)
+  checkVector(who, 'at', ball.at)
+  for (const name of ['velocity', 'spin'] as const) if (ball[name] !== undefined) checkVector(who, name, ball[name])
+  checkSize(who, ball as BallSize)
+}
+
+export function checkChange(who: string, { gravity, bounce, grip, ignores, ...size }: BallSize & OwnValues): void {
+  checkOwn(who, { gravity, bounce, grip, ignores })
+  checkFields(who, 'size', size)
+  checkSize(who, size)
+}
+
+function checkOwn(
+  who: string,
+  { gravity, bounce = 1, grip = 1, ignores = [] }: { [name in keyof OwnValues]: OwnValues[name] | undefined },
+): void {
+  checkShare(who, 'bounce', bounce)
+  checkShare(who, 'grip', grip)
+  if (!Array.isArray(ignores) || !ignores.every((tag) => typeof tag === 'string'))
+    no('bad-input', who, '`ignores` is not a list of tags', "give a list such as ['ghost'], and '' for balls without a tag")
+  if (gravity === undefined || gravity === null) return
+  checkVector(who, 'its gravity', gravity)
+}
+
+/** A smaller radius can only be meant in meters. */
+const LEAST_RADIUS = 0.5
+
+function checkSize(who: string, { radius, mass }: BallSize): void {
+  if (radius !== undefined && radius < LEAST_RADIUS)
+    no(
+      'bad-input',
+      who,
+      `its radius is ${radius} mm`,
+      `use at least ${LEAST_RADIUS}: lengths are in mm, and a steel ball has 13.5`,
+    )
+  if (mass !== undefined && mass <= 0) no('bad-input', who, `its mass is ${mass}`, 'use more than 0: 1 is a normal steel ball')
+}
+
+/** Two grounds on each other would give one place two numbers. `others` are the solids that stay. */
+export function checkGrounds(solid: Solid, others: readonly Solid[]): void {
+  if (!isGround(solid)) return
+  const other = others.find((one) => isGround(one) && doOverlap(solid, one))
+  if (other) no('bad-input', solid.id, `this ground lies on the ground ${other.id}`, 'let them touch, but not overlap')
+}
+
+/** Grounds with rounded corners overlap by so much, in mm. It is harmless, because the first one counts there. */
+const TOUCH = 0.1
+
+/** Do two grounds have more than an edge in common? */
+function doOverlap(one: Solid, other: Solid): boolean {
+  const floorsOf = ({ shapes }: Solid): Floor[] => shapes.filter((shape): shape is Floor => shape.is === 'floor')
+  return floorsOf(one).some((a) => floorsOf(other).some((b) => a.z === b.z && !isApart(a, b) && !isApart(b, a)))
+}
+
+/** Outlines without a dent do not overlap if one has an edge with the other one completely behind it. */
+function isApart({ outline }: Floor, other: Floor): boolean {
+  return outline.some(([x, y], i) => {
+    const next = outline[(i + 1) % outline.length]!
+    const length = lengthOf([next[0] - x, next[1] - y, 0])
+    const behind = (points: readonly XY[]): number[] =>
+      points.map((point) => cross([next[0] - x, next[1] - y, 0], [point[0] - x, point[1] - y, 0])[2] / length)
+    const own = behind(outline)
+    const isLeft = Math.max(...own) > -Math.min(...own)
+    return behind(other.outline).every((side) => (isLeft ? side < TOUCH : side > -TOUCH))
+  })
+}

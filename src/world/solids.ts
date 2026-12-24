@@ -1,0 +1,239 @@
+// The solids of a world: their parts in the solver, their names, and how far away they are.
+import type { Solid } from '../base/api.ts'
+import type { Mm, XY, XYZ } from '../base/units.ts'
+import { boxAround, leastDistance, type Box } from './box.ts'
+import { distancesTo, distanceTo, type DistanceTo } from './distance.ts'
+import { around, isGround, type Block } from './geometry.ts'
+import { limits } from '../base/limits.ts'
+import { no } from '../base/errors.ts'
+import { movementOf, reachOf, seenBy, type Movement } from './movement.ts'
+import { partsOf, WORLD_AXES } from './shapes.ts'
+import { FAR } from '../solver/constants.ts'
+import { Mover, NO_GROUNDS, Part, type Ball, type Ground, type SolverWorld } from '../solver/world.ts'
+
+/** The solver is exact. Only what is deeper than this counts as inside. */
+export const NEAR: Mm = 0.01
+
+const M = 0.001
+/** The box and the exact distance round differently. */
+const ROUNDING: Mm = 1e-6
+
+/** A ground lies on a floor of its own height. In meters. */
+const SAME_HEIGHT = 1e-6
+
+/** Its outlines, as the solver wants them. */
+const groundsOf = ({ shapes, brake = 0, spinBrake }: Solid): (Ground & { z: Mm })[] =>
+  shapes.flatMap((shape) =>
+    shape.is === 'floor' ? [{ z: shape.z, brake, spinBrake, corners: shape.outline.flat().map((side) => side * M) }] : [],
+  )
+
+export class PlacedSolid {
+  readonly solid: Solid
+  readonly movement: Movement | null
+  /** Its number in the solver, which the solver calls the owner of its parts. */
+  number = -1
+  partIds: readonly number[] = []
+  moverId = -1
+  on = true
+  /** Of a solid that balls push: its place and speed in the solver, see pushed.ts. */
+  body: Ball | null = null
+  private readonly distance: DistanceTo
+  /** Null for a solid that moves. */
+  private readonly box: Box | null
+
+  constructor(solid: Solid) {
+    this.solid = solid
+    const { motion } = solid
+    this.movement = motion && motion.is !== 'pushed' ? movementOf(solid, motion, limits.solidSpeed) : null
+    this.distance = distanceTo(solid.shapes)
+    this.box = solid.motion ? null : boxAround(solid.shapes)
+  }
+
+  /** Sensors and solids that are switched off do not stop a ball. */
+  get isObstacle(): boolean {
+    return this.on && !this.solid.sensor
+  }
+  get q(): number {
+    return this.movement ? this.movement.mover.position / this.movement.scale : 0
+  }
+  /** Where the middle of a 'led' or 'pushed' solid is. */
+  get middle(): XY {
+    if (this.body) return [this.body.x / M, this.body.y / M]
+    if (this.solid.motion?.is === 'pushed') return [this.solid.motion.at[0], this.solid.motion.at[1]]
+    return this.movement ? [this.movement.mover.ox / M, this.movement.mover.oy / M] : [0, 0]
+  }
+  /** True only if its surface is farther away than this. False says nothing. */
+  isFar(point: XYZ, distance: Mm): boolean {
+    return this.box !== null && leastDistance(this.box, point) > distance + ROUNDING
+  }
+  /** From a point to its surface. Below 0 is inside. */
+  gap(point: XYZ, q = this.q): Mm {
+    return this.distance(seenBy(this.solid.motion, point, q, this.middle))
+  }
+  /** The same for each of its pieces, as the solid stands now. */
+  gaps(): DistanceTo[] {
+    const { q, middle } = this
+    const { motion, shapes } = this.solid
+    return distancesTo(shapes).map((distance) => (point) => distance(seenBy(motion, point, q, middle)))
+  }
+}
+
+export class Solids {
+  private readonly world: SolverWorld
+  private readonly byId = new Map<string, PlacedSolid>()
+  private readonly byNumber: (PlacedSolid | null)[] = []
+  // The solver only adds. New parts take the places of removed ones, so that a world does not grow while it runs.
+  private readonly freeParts: number[] = []
+  private readonly freeMovers: number[] = []
+  /** Grows when a solid is added or removed. */
+  changes = 0
+
+  private hasGrounds = false
+
+  constructor(world: SolverWorld) {
+    this.world = world
+  }
+
+  /** In the order of `put`. */
+  get all(): IterableIterator<PlacedSolid> {
+    return this.byId.values()
+  }
+
+  has(id: string): boolean {
+    return this.byId.has(id)
+  }
+
+  get(id: string): PlacedSolid {
+    const placed = this.byId.get(id)
+    if (placed) return placed
+    return no(
+      'unknown-id',
+      id,
+      'this solid does not exist',
+      `use one of ${[...this.byId.keys()].join(', ') || 'none, the world is empty'}`,
+    )
+  }
+
+  /** The solid of a solver part. */
+  ofPart(partId: number): PlacedSolid {
+    return this.byNumber[this.world.parts[partId]!.owner]!
+  }
+
+  /** A 'led' solid can meet a ball between any two others, so then the bounce of nothing that a game moves may make a ball faster than `limits.thrownSpeed`. A 'pushed' one needs no limit, as a ball needs none: it only passes on what it has. */
+  private limitThrows(): void {
+    const canMeetAny = [...this.all].some(({ solid }) => solid.motion?.is === 'led')
+    this.world.mostThrow = canMeetAny ? limits.thrownSpeed : FAR
+  }
+
+  /** Tells every fixed level floor which grounds lie on it. */
+  layGrounds(): void {
+    const grounds = [...this.all].filter(({ on, solid }) => on && isGround(solid)).flatMap(({ solid }) => groundsOf(solid))
+    if (grounds.length === 0 && !this.hasGrounds) return
+    this.hasGrounds = grounds.length > 0
+    for (const part of this.world.parts) {
+      if (part.kind !== 'triangle' || part.mover >= 0 || part.xz !== 0 || part.yz !== 0) continue
+      const here = grounds.filter(({ z }) => Math.abs(z * M - part.oz) < SAME_HEIGHT)
+      part.grounds = here.length > 0 ? here : NO_GROUNDS
+    }
+  }
+
+  /** The id must be free. */
+  add(placed: PlacedSolid): void {
+    this.changes++
+    const { solid, movement } = placed
+    const free = this.byNumber.indexOf(null)
+    placed.number = free < 0 ? this.byNumber.length : free
+    this.byNumber[placed.number] = placed
+    this.byId.set(solid.id, placed)
+    if (movement) placed.moverId = take(this.world.movers, this.freeMovers, movement.mover)
+    if (!solid.sensor) this.addParts(placed)
+    this.limitThrows()
+    this.layGrounds()
+    this.world.moversChanged = true
+    this.world.gridReady = false
+  }
+
+  private addParts(placed: PlacedSolid): void {
+    const { solid, movement, moverId, number } = placed
+    const parts =
+      solid.motion?.is === 'pushed' ? fenceOf(solid, solid.motion.within) : partsOf(solid, movement?.axes ?? WORLD_AXES)
+    placed.partIds = parts.map((part) =>
+      take(this.world.parts, this.freeParts, Object.assign(part, { mover: moverId, owner: number })),
+    )
+    if (movement) Object.assign(movement.mover, { parts: [...placed.partIds], reach: reachOf(parts) })
+  }
+
+  remove(id: string): void {
+    this.changes++
+    const { world } = this
+    const placed = this.get(id)
+    this.forget(placed)
+    for (const partId of placed.partIds) world.parts[partId] = Object.assign(new Part(), { role: 'off' })
+    this.freeParts.push(...placed.partIds)
+    if (placed.moverId >= 0) {
+      world.movers[placed.moverId] = Object.assign(new Mover(), { drivenByCode: true })
+      this.freeMovers.push(placed.moverId)
+    }
+    this.byNumber[placed.number] = null
+    this.byId.delete(id)
+    this.limitThrows()
+    this.layGrounds()
+    world.moversChanged = true
+    world.gridReady = false
+  }
+
+  /** No ball knows any more that it touched this solid, lay on it, or was free to pass it. */
+  private forget(placed: PlacedSolid): void {
+    const { world } = this
+    const gone = new Set(placed.partIds)
+    world.contacts = world.contacts.filter((contact) => !gone.has(contact.part))
+    for (const ball of world.balls) {
+      ball.passing = ball.passing.filter((owner) => owner !== placed.number)
+      if (gone.has(ball.curvePart)) ball.curvePart = -1
+      if (gone.has(ball.carrierPart)) ball.carrierPart = -1
+    }
+  }
+
+  switch(placed: PlacedSolid, on: boolean): void {
+    placed.on = on
+    // Its parts are only its fence, and nothing else sees them.
+    if (placed.body) return
+    // It may be somewhere else when it comes back.
+    if (!on && placed.solid.motion?.is === 'led') this.forget(placed)
+    for (const partId of placed.partIds) this.world.parts[partId]!.role = on ? 'solid' : 'off'
+    if (isGround(placed.solid)) this.layGrounds()
+  }
+
+  /** Free space from a point to the nearest obstacle. Infinity in an empty world: nobody put a floor there. */
+  room(point: XYZ, except: (placed: PlacedSolid) => boolean = () => false): Mm {
+    let nearest = Infinity
+    for (const placed of this.byId.values()) {
+      if (placed.isObstacle && !placed.isFar(point, nearest) && !except(placed)) nearest = Math.min(nearest, placed.gap(point))
+    }
+    return nearest
+  }
+
+  /** Which solid has which parts. A saved game only fits a world with the same layout. */
+  get layout(): string {
+    return [...this.byId].map(([id, { number, partIds }]) => `${id}:${number}:${partIds.join(',')}`).join(' ')
+  }
+}
+
+/** Half of the thickness of the edge of an area that a pushed solid cannot leave. */
+const FENCE: Mm = 1
+
+/** Walls around this area, from the lowest to the highest place of the solid. */
+function fenceOf({ id, shapes, bounce }: Solid, within: readonly XY[]): Part[] {
+  const { from, to } = shapes[0] as Block
+  const wall = { is: 'wall', path: around(within), r: FENCE, from, to } as const
+  return partsOf({ id, bounce, grip: 0, shapes: [wall] }, WORLD_AXES).map((part) =>
+    Object.assign(part, { role: 'fence', asksGame: false }),
+  )
+}
+
+/** Puts something into the first free place of a list, or at its end. Returns the place. */
+function take<T>(list: T[], free: number[], item: T): number {
+  const place = free.pop() ?? list.length
+  list[place] = item
+  return place
+}

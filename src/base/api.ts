@@ -1,0 +1,321 @@
+// The interface of the engine: shapes, motions, balls, hits, and the world. Only types.
+import type { Acceleration, Degrees, Mm, Seconds, Speed, XY, XYZ } from './units.ts'
+
+/** A finished body. `r` is half of its thickness. A moving solid gives its shapes for q = 0. */
+export type Shape =
+  /** Upright with round ends, from height `from` to `to`. One point is a post. `rEnd` is the thickness at the last point, for a flipper that gets thinner. */
+  | { readonly is: 'wall'; readonly path: readonly XY[]; readonly r: Mm; readonly rEnd?: Mm; readonly from: Mm; readonly to: Mm }
+  /** Upright and exactly round, with round ends like a wall. `sweep` 360 is a full circle. */
+  | {
+      readonly is: 'arc'
+      readonly at: XY
+      readonly radius: Mm
+      readonly start: Degrees
+      readonly sweep: Degrees
+      readonly r: Mm
+      readonly from: Mm
+      readonly to: Mm
+    }
+  /** A raised road along a center line with heights: ramps, wire ramps, bridges. Its side walls are `side` high. Across, it is always level. */
+  | { readonly is: 'road'; readonly path: readonly XYZ[]; readonly width: Mm; readonly side: Mm }
+  /** A flat floor at height z with open edges. Its outline has no dent. */
+  | { readonly is: 'floor'; readonly outline: readonly XY[]; readonly z: Mm }
+  /** Upright and filled: everything nearer than `r` to the area between the `corners`, which has no dent. Only for the motion 'pushed', which has exactly one block. */
+  | { readonly is: 'block'; readonly corners: readonly XY[]; readonly r: Mm; readonly from: Mm; readonly to: Mm }
+
+/** Where a 'led' solid is: its middle, and how far it is turned from its shapes as given. */
+export interface Place {
+  readonly at: XY
+  readonly angle: Degrees
+}
+
+/** Where a 'led' or 'pushed' solid is, and how fast its middle was in the last step. */
+export interface PlaceNow extends Place {
+  readonly velocity: readonly [x: Speed, y: Speed]
+}
+
+/** How a solid moves. One number `q` says where it is: degrees for 'turn', 'hinge', and 'led', mm for 'slide', and always 0 for 'pushed'. */
+export type Motion =
+  /** The game turns it with `aim`, and no ball can push it: gates, lifting ramps, discs. `axis` is normally straight up. */
+  | { readonly is: 'turn'; readonly at: XYZ; readonly axis?: XYZ }
+  /** The game moves it with `aim` along a direction of length 1. No ball can push it. */
+  | { readonly is: 'slide'; readonly along: XYZ }
+  /** The game leads it anywhere with `lead`, also while it turns. No ball can push it. Only for the shape 'wall', and never a sensor. */
+  | {
+      readonly is: 'led'
+      /** Its middle while its shapes stand as given. */
+      readonly at: XYZ
+      /** Normally true: after a quarter of a second, it lets a ball pass that it squeezes, see `freed`. With false, both wait until the game leads it away. */
+      readonly letsGo?: boolean
+    }
+  /** Balls and all moving solids push it. It never turns, rises, or falls, and gravity does not pull it. */
+  | {
+      readonly is: 'pushed'
+      /** Its middle while its block stands as given. */
+      readonly at: XYZ
+      /** In normal balls, more than 0. */
+      readonly weight: number
+      /** How strongly it slows down by itself, 0 to 1: on level ground, it loses `brake` x gravity. 0 slides for ever. */
+      readonly brake: number
+      /** Corners of an area without a dent that it never leaves. */
+      readonly within: readonly XY[]
+    }
+  /** Its coil and balls move it, never gravity: flippers and swinging gates. */
+  | {
+      readonly is: 'hinge'
+      readonly at: XYZ
+      readonly axis?: XYZ
+      /** Rest and end position, never the same. */
+      readonly stops: readonly [rest: Degrees, end: Degrees]
+      /** Speed of its far end when it reaches the stop without a ball, with the coil on (`up`) and off (`down`). Without `tipSpeed` there is no coil. */
+      readonly tipSpeed?: { readonly up: Speed; readonly down: Speed }
+      /** How hard it is to push back, felt at its far end, in normal balls. A flipper has about 0.2. */
+      readonly tipWeight: number
+    }
+
+/** What a solid answers at the moment of a hit: a normal bounce, let the ball through, or the speed with which the ball leaves. After 'pass', the ball is free of the whole solid until it has left all of its shapes. */
+export type Answer = 'bounce' | 'pass' | Speed
+
+/**
+ * The share of the speed straight into a solid that a ball gets back, 0 to 1. A plain number is the same share at each speed. Rubber gives back less of
+ * a fast hit: `slow` up to 1 m/s, `fast` at 10 m/s, and in between and above, 1 / share grows evenly with the speed. `fast` is at least a fifth
+ * of `slow` and at most `slow`, so a faster hit always leaves faster.
+ */
+export type Bounce = number | { readonly slow: number; readonly fast: number }
+
+/** One solid or sensor. */
+export interface Solid {
+  /** Unique, for example 'bumper'. Saves and the order of hits at the same moment depend on it. */
+  readonly id: string
+  readonly shapes: readonly Shape[]
+  /** Without it, the solid never moves. */
+  readonly motion?: Motion
+  readonly bounce: Bounce
+  /** Friction, 0 to 1. */
+  readonly grip: number
+  /** How much a ball slows down that rolls there, 0 to 1: on a level floor by `brake` x gravity. Normally 0, and never more than `grip` can hold. */
+  readonly brake?: number
+  /** How fast a ball stops turning on the spot there, 0 to 1. Normally 0. */
+  readonly spinBrake?: number
+  /** No obstacle: it only reports 'enter' and 'leave'. With a `brake` and only floors, it is a ground, such as sand or ice: it reports nothing, and the floor of the same height has this `brake` there. */
+  readonly sensor?: boolean
+  /** Free for the game. A pushed solid that touches this one hears it, see `Touch`. */
+  readonly tag?: string
+  /** Asked during the step, at the moment of the hit and before the bounce. It may only ask the world, and never change it. Without it: 'bounce'. */
+  readonly decide?: (hit: Hit, ball: Ball) => Answer
+}
+
+/** A ball, read only. `place`, `push`, `tag`, `change`, and `hold` act on it. */
+export interface Ball {
+  readonly id: number
+  /** Free for the game. */
+  readonly tag: string
+  readonly x: Mm
+  readonly y: Mm
+  readonly z: Mm
+  readonly vx: Speed
+  readonly vy: Speed
+  readonly vz: Speed
+  /** Turning speed in degrees per second around x, y, and z. */
+  readonly sx: number
+  readonly sy: number
+  readonly sz: number
+  readonly radius: Mm
+  /** 1 is a normal steel ball. */
+  readonly mass: number
+  readonly held: boolean
+  /** Its own gravity, or null: that of the world. */
+  readonly gravity: XYZ | null
+  readonly bounce: number
+  readonly grip: number
+  readonly ignores: readonly string[]
+}
+
+/** How a ball lies or flies. `spin` is in degrees per second. */
+export interface BallState {
+  readonly at: XYZ
+  /** Without it, the ball has no speed. */
+  readonly velocity?: XYZ
+  /** Without it, the ball does not turn. */
+  readonly spin?: XYZ
+}
+
+/** What a ball brings with it wherever it goes. */
+export interface OwnValues {
+  /** Its own gravity in place of that of the world, in m/s². Null, the normal value: it follows the world. `force` comes on top. */
+  readonly gravity?: XYZ | null
+  /** Share of what each solid gives back, 0 to 1. Normally 1. */
+  readonly bounce?: number
+  /** Share of the `grip` of each solid, 0 to 1. Normally 1. A ball with 0 slides everywhere. */
+  readonly grip?: number
+  /** Tags of the balls that it goes through, and '' for balls without a tag. One of the two is enough. */
+  readonly ignores?: readonly string[]
+}
+
+/** What is not given stays as it is, or is that of a normal steel ball for a new one. */
+export interface BallSize {
+  /** At least 0.5. A steel ball has 13.5. */
+  readonly radius?: Mm
+  /** In normal steel balls, more than 0. */
+  readonly mass?: number
+}
+
+/** A new ball. With only a place, it is a normal steel ball that lies still. */
+export interface NewBall extends BallState, BallSize, OwnValues {
+  readonly tag?: string
+}
+
+/** Something that a ball touched in the last step. The same side of a solid gives a ball at most one hit in a step, the fastest one. */
+export interface Hit {
+  readonly what: 'hit' | 'enter' | 'leave'
+  readonly ball: number
+  readonly solid: string
+  /** Speed toward the solid just before the hit. For 'enter' and 'leave': the speed of the ball. */
+  readonly speed: Speed
+  /** Time since the start of the step. */
+  readonly at: Seconds
+  readonly place: XYZ
+  /** Direction away from the solid, length 1. For 'enter', where the ball comes from, and for 'leave', where it goes: [0, 0, 0] if it lies still. */
+  readonly away: XYZ
+  /** `decide` answered 'pass'. */
+  readonly passed: boolean
+}
+
+/** Two solids touched in the last step, and at least one of them is 'pushed'. Each of them hears it on its own. */
+export interface Touch {
+  /** The one that hears it. */
+  readonly solid: string
+  readonly other: string
+  /** The `tag` of the other one, or ''. */
+  readonly by: string
+  /** Speed toward each other just before the touch. */
+  readonly speed: Speed
+  /** Time since the start of the step. */
+  readonly at: Seconds
+  readonly place: XYZ
+  /** Direction away from the other one, length 1. */
+  readonly away: XYZ
+}
+
+/** Two balls hit each other in the last step. The same two give at most one hit in a step, the fastest one. */
+export interface BallHit {
+  /** The smaller id. */
+  readonly ball: number
+  readonly other: number
+  /** Speed toward each other just before the hit. */
+  readonly speed: Speed
+  /** Time since the start of the step. */
+  readonly at: Seconds
+  readonly place: XYZ
+}
+
+/** The first thing in the way of a ball, see `ahead`. Either `solid` or `ball` is null. */
+export interface Ahead {
+  readonly solid: string | null
+  readonly ball: number | null
+  /** Where on the way: 0 at its start, 1 at its end. */
+  readonly share: number
+  /** The middle of the ball at the moment of the hit. */
+  readonly at: XYZ
+  /** The point where they touch. */
+  readonly place: XYZ
+  /** Direction away from the thing, length 1. */
+  readonly away: XYZ
+}
+
+/** The exact state of a world, as plain data. It fits only a world with the same solids and the same `behavior`. */
+export interface SavedWorld {
+  readonly behavior: number
+  readonly format: 1
+  readonly data: unknown
+}
+
+export interface WorldOptions {
+  /** One ball more is an error. Normally there is no limit. */
+  readonly maxBalls?: number
+}
+
+/** Balls, solids, and what happens between them. */
+export interface World {
+  /** All balls as they are now. */
+  readonly balls: readonly Ball[]
+  /** What balls hit in the last step, by time, then solid, then ball. A touch slower than `limits.restSpeed` is silent. */
+  readonly hits: readonly Hit[]
+  /** Touches of pushed solids in the last step, one entry for each of the two, by time. */
+  readonly touches: readonly Touch[]
+  /** Hits between two balls in the last step, by time. Balls that lie on each other are silent. */
+  readonly ballHits: readonly BallHit[]
+  /** Balls that a 'led' solid lets pass from the end of the last step on, see `letsGo`. */
+  readonly freed: readonly { readonly ball: number; readonly solid: string }[]
+  /** Normally null. The place of a ball that had too many contacts in the last step and waited for the rest of it. Without `ball`, it was a 'pushed' solid. */
+  readonly strained: { readonly ball?: number; readonly at: XYZ } | null
+  /** For the whole world. At the start [0, 0, -9.81], as on a level floor. A table with a slope of 6.5 degrees has [0, -1.11, -9.75]. */
+  gravity: readonly [Acceleration, Acceleration, Acceleration]
+  /** The share of the speed that two balls keep when they hit each other, 0 to 1. Normally 0.5, a chosen value: real steel balls keep more. */
+  ballBounce: number
+  /** How well two balls grip each other, 0 to 1. Normally 0.2, a chosen value. */
+  ballFriction: number
+  /** Extra acceleration for one ball: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count. */
+  force: ((ball: Ball) => XYZ | null) | null
+  /** Adds a solid, or replaces the one with the same id. Returns false and changes nothing while a ball is there. */
+  put(solid: Solid): boolean
+  /** Takes a solid out of the world. */
+  remove(id: string): void
+  /** Switches a solid. Returns false, and it stays off, while something is in its place. */
+  switch(id: string, on: boolean): boolean
+  /** For 'turn' and 'slide': be at q at the end of the next step. It waits instead if it would squeeze a ball, see `blocked`. */
+  aim(id: string, q: number): void
+  /** For 'led': be at this place at the end of the next step, straight there and the short way round. It waits instead if it would squeeze a ball, so always start from `where`. */
+  lead(id: string, to: Place): void
+  /** Where a 'led' or 'pushed' solid is now, and how fast. */
+  where(id: string): PlaceNow
+  /** For 'pushed': this acceleration in the next step. All calls before the step add up. Only x and y count. */
+  pull(id: string, by: XYZ): void
+  /** Puts a 'led' or 'pushed' solid somewhere else at once. Only while it is switched off. */
+  jump(id: string, to: Place): void
+  /** Switches the coil of a hinge, `after` this time since the start of the next step. */
+  power(id: string, on: boolean, after?: Seconds): void
+  /** Where a moving solid is now. */
+  q(id: string): number
+  /** True if a solid had to wait in the last step, or for 'pushed', if it was squeezed. */
+  blocked(id: string): boolean
+  /** Puts a new ball into the world and returns its id, which no other ball of this world ever had. An error, and no ball, if a solid or a ball is in its place, or if the world has `maxBalls` already. */
+  add(ball: NewBall): number
+  /** Puts a ball somewhere else, where it lies still or gets a new speed and spin. An error if its place is taken. */
+  place(ball: number, to: BallState): void
+  /** Adds to the speed of a ball, or of a 'pushed' solid, where only x and y count. */
+  push(what: number | string, by: XYZ): void
+  tag(ball: number, tag: string): void
+  /**
+   * Gives a ball another size, weight, or other own values. It keeps its speed and goes on rolling. Shrinking works everywhere and does not move it. One that grows comes
+   * out of what it touches, by at most three times as much as its radius grows, and never on the other side of a wall. Returns false and changes nothing
+   * if it finds no free place, if another ball is there, or if the ball grows while it passes a solid.
+   */
+  change(ball: number, to: BallSize & OwnValues): boolean
+  /** Holds a ball, or lets it go. A held ball stays where it is: solids go through it, and balls bounce off it. Returns false, and still holds it, if it shall go while a solid or a ball is in its place. To touch one is no reason. */
+  hold(ball: number, on: boolean): boolean
+  /** Takes a ball out of the world. */
+  take(ball: number): void
+  /** Is this place free for a ball of this size? `but` is a ball that does not count, because it will move here. */
+  isFree(at: XYZ, radius: Mm, but?: number): boolean
+  /** Free space around a ball of this size, up to the nearest solid. Below 0, a solid is there. With `ball`, solids that this ball passes now do not count. */
+  room(at: XYZ, radius: Mm, ball?: number): Mm
+  /** What a ball of this size hits first if it goes straight from `from` by `by`, or null. Everything stands still, and gravity does not count. `but` is the ball that asks. */
+  ahead(from: XYZ, by: XYZ, radius: Mm, but?: number): Ahead | null
+  /**
+   * Where a ball of this size can lie here if only the solids count that never move: `at` if it is free, or else, for a ball that grew here from the
+   * radius `from`, the nearest free place on its side of every wall. Null if it finds none. `except` names solids that do not count either, and no ball
+   * counts. It changes nothing.
+   */
+  fit(at: XYZ, radius: Mm, from?: Mm, except?: readonly string[]): XYZ | null
+  /** The solids that a ball touches now, in the order of `put`. No sensors, nothing that is off or that it passes, and none for a held ball. It changes nothing. */
+  touching(ball: number): readonly string[]
+  /** Goes on by exactly 1/240 s. After an error of `decide` or `force`, only `load` helps. */
+  step(): void
+  /** Never changes the world. */
+  save(): SavedWorld
+  /** Goes back to a save, in a world with the same solids, put in the same order. The events of the last step are gone afterwards. */
+  load(saved: SavedWorld): void
+  /** Ends the world. Do not use it afterwards: its answers mean nothing any more. */
+  free(): void
+}

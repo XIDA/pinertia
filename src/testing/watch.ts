@@ -1,0 +1,244 @@
+// Watches a running world with its own geometry (reference.ts) and says when a ball is inside of something, or went through it.
+// It follows each ball along the exact way that the solver tells about the inside of the step (inside-step.ts), and also checks that this way
+// can be true (honest.ts). watch-blind.test.ts plays broken solvers that it must find.
+import type { Ball, Solid } from '../base/api.ts'
+import type { XY, XYZ } from '../base/units.ts'
+import { lieAbout, ROUNDED } from './honest.ts'
+import { insideStep, type MomentInStep, type PlayingWorld } from './inside-step.ts'
+import { gapTo } from './reference.ts'
+import { STEP } from '../base/limits.ts'
+import { outsideOf, reachOf } from './watch-bounds.ts'
+
+/** Steps in which the solver may give up in one scene. Everything stands still for 4 ms then, which nobody sees. */
+export const MOST_STRAINED = 5
+
+/** Deeper than this is a fault, in mm. A ball may be put 0.01 deep, see `isFree`, and two geometries never agree to the last digit. */
+const DEEP = 0.0105
+/** A ball that passed a solid has left it when it is this far away, in mm. From then on, the solid is there again. The solver uses 0.1, and
+ * two geometries differ a little. With much more, a ball that comes back from a rail close behind a gate would not be seen. */
+const LEFT = 0.105
+/** A ball that turns is at most this far from what it touches, in mm. */
+const TOUCHES = 0.05
+/** A flipper that reaches its stop gives its speed to a ball that lies on it. Between two touches, such a ball hops up to this high, in mm. */
+const LIES = 0.1
+/** Turns slower than this need no reason, besides gravity, in mm per second. */
+const TURNS = 0.01
+/** The way is looked at at least this often, in mm. */
+const STRIDE = 0.5
+
+interface Watched {
+  readonly solid: Solid
+  /** Distance from the solid that stands at q. `middle` is where a 'led' or 'pushed' one is. */
+  readonly gap: (point: XYZ, q: number, middle?: XY) => number
+  readonly reach: number
+  readonly outside: (point: XYZ) => number
+}
+
+export class Watch {
+  private readonly world: PlayingWorld
+  private readonly deep: number
+  private readonly inside: (world: PlayingWorld) => readonly MomentInStep[]
+  private readonly watched: readonly Watched[]
+  /** Balls that a solid lets through, until they have left it. */
+  private readonly passing = new Set<string>()
+  /** Two balls that go through each other, until they are apart, as `pairOf` names them. */
+  private readonly through = new Set<string>()
+  private readonly off: ReadonlySet<string>
+  /** The deepest place at the end of a step so far, in mm. */
+  deepest = 0
+  /** Steps in which the solver gave up. */
+  strained = 0
+
+  /** `deep`: how far in is a fault, in mm. `off`: solids that a game took away for now, which the judge hears from the game and not from the solver. */
+  constructor(
+    world: PlayingWorld,
+    solids: readonly Solid[],
+    deep = DEEP,
+    inside = insideStep,
+    off: ReadonlySet<string> = new Set(),
+  ) {
+    this.world = world
+    this.deep = deep
+    this.inside = inside
+    this.off = off
+    this.watched = solids
+      .filter(({ sensor }) => !sensor)
+      .map((solid) => ({ solid, gap: gapTo(solid), reach: reachOf(solid), outside: outsideOf(solid) }))
+    this.seeThrough()
+  }
+
+  /** Does one step. Returns what went wrong. */
+  step(): string | undefined {
+    const { world } = this
+    for (const { ball, solid } of world.freed) this.passing.add(`${ball} ${solid}`)
+    this.seeThrough()
+    // The first and the last moment come from the interface, so the way must begin and end where everybody sees the ball.
+    const start = this.now(0)
+    // Asked before the step, as the solver does: the force may depend on the speed of the ball.
+    const forces = new Map(world.balls.map((ball) => [ball.id, world.force?.(ball)]))
+    const trail = [start, ...this.inside(world), this.now(STEP)]
+    if (world.strained) this.strained++
+    for (const id of start.balls.keys()) if (!world.balls.some((ball) => ball.id === id)) return `ball ${id} is gone`
+    for (const ball of world.balls) {
+      const { id } = ball
+      const now = trail.at(-1)!.balls.get(id)!
+      if (!now.every(Number.isFinite)) return `ball ${id} is nowhere`
+      const fault = lieAbout(id, trail)
+      if (fault) return fault
+    }
+    // Only now is every ball known at every moment, and one may be compared with another.
+    for (const ball of world.balls) {
+      const { id } = ball
+      const now = trail.at(-1)!.balls.get(id)!
+      const length = trail.slice(1).reduce((sum, { balls }, i) => sum + distance(balls.get(id)!, trail[i]!.balls.get(id)!), 0)
+      // Exact distances are slow, so far solids are left out.
+      const near = this.watched.filter(
+        ({ solid, outside }) => !this.off.has(solid.id) && outside(now) <= length + ball.radius + LEFT,
+      )
+      // Solids go through a held ball, see `hold`.
+      for (const watched of ball.held ? [] : near) {
+        const bad = this.follow(ball, watched, trail)
+        if (bad) return bad
+      }
+      const lost = world.strained ? undefined : this.turnsAlone(ball, near, trail, forces.get(id) ?? [0, 0, 0])
+      if (lost) return lost
+    }
+    return this.betweenBalls(trail)
+  }
+
+  private now(at: number): MomentInStep {
+    const { world, watched } = this
+    const { balls } = world
+    const moving = watched.filter(({ solid }) => solid.motion)
+    return {
+      at,
+      balls: new Map(balls.map(({ id, x, y, z }) => [id, [x, y, z]])),
+      velocities: new Map(balls.map(({ id }) => [id, [0, 0, 0]])),
+      q: new Map(moving.map(({ solid: { id } }) => [id, world.q(id)])),
+      middles: new Map(moving.filter(roams).map(({ solid: { id } }) => [id, world.where(id).at])),
+    }
+  }
+
+  /** Jumps along the way, as far as the free space allows. A solid that lets the ball through is there again when the ball has left it. */
+  private follow({ id, radius }: Ball, { solid, gap, reach }: Watched, trail: readonly MomentInStep[]): string | undefined {
+    const pair = `${id} ${solid.id}`
+    const passes = this.world.hits.filter((hit) => hit.passed && hit.ball === id && hit.solid === solid.id).map(({ at }) => at)
+    // At least so far from the solid. After a way of 1 mm it is at most 1 mm less, so most places need no exact distance.
+    let free = -Infinity
+    let isExact = false
+    for (const [i, end] of trail.entries()) {
+      const start = trail[i - 1]
+      if (!start) continue
+      const [from, to] = [start.balls.get(id)!, end.balls.get(id)!]
+      const [q0, q1] = [start.q.get(solid.id) ?? 0, end.q.get(solid.id) ?? 0]
+      const [middle0, middle1] = [start.middles?.get(solid.id), end.middles?.get(solid.id)]
+      const wayOfMiddle = middle0 && middle1 ? Math.hypot(middle1[0] - middle0[0], middle1[1] - middle0[1]) : 0
+      if (passes.some((at) => Math.abs(at - start.at) < 1e-9)) this.passing.add(pair)
+      const length = distance(from, to) + Math.abs(q1 - q0) * reach + wayOfMiddle
+      for (let done = 0; ;) {
+        if (!isExact && free <= LEFT) {
+          const share = length > 0 ? done / length : 1
+          const middle: XY | undefined = middle0 &&
+            middle1 && [middle0[0] + (middle1[0] - middle0[0]) * share, middle0[1] + (middle1[1] - middle0[1]) * share]
+          free = gap(mix(from, to, share), q0 + (q1 - q0) * share, middle) - radius
+          isExact = true
+        }
+        if (free > LEFT) this.passing.delete(pair)
+        if (!this.passing.has(pair)) {
+          if (end === trail.at(-1) && done >= length) this.deepest = Math.max(this.deepest, -free)
+          if (-free > this.deep) return `ball ${id} is ${(-free).toFixed(4)} mm inside of ${solid.id}`
+        }
+        if (done >= length) break
+        const next = Math.min(length, done + Math.max(STRIDE, free))
+        free -= next - done
+        isExact = false
+        done = next
+      }
+    }
+    return undefined
+  }
+
+  /** A ball turns only where it touches something. Otherwise the solver told a way that is not true. */
+  private turnsAlone(ball: Ball, near: readonly Watched[], trail: readonly MomentInStep[], force: XYZ): string | undefined {
+    // A press cuts the step in two, and gravity and the force of the game work again in the second piece.
+    const most = Math.hypot(...(ball.gravity ?? this.world.gravity).map((pull, i) => pull + force[i]!)) * 1000 * STEP + TURNS
+    let last: MomentInStep | undefined
+    for (const [i, moment] of trail.entries()) {
+      // Without time, nothing moves, and the speed says nothing.
+      if (i === 0 || moment.at - trail[i - 1]!.at <= ROUNDED) continue
+      const from = last && trail[i - 1]!
+      const turns = last ? distance(last.velocities.get(ball.id)!, moment.velocities.get(ball.id)!) : 0
+      last = moment
+      if (!from || turns <= most) continue
+      const { balls, q, middles } = from
+      const place = balls.get(ball.id)!
+      const isAt = (other: Ball): boolean =>
+        other.id !== ball.id && distance(balls.get(other.id)!, place) - other.radius - ball.radius < TOUCHES
+      const before = trail.findLast(({ at }) => at < from.at - ROUNDED)
+      const touches = ({ solid, gap }: Watched): boolean => {
+        const most = arrives(solid, before?.q.get(solid.id), q.get(solid.id)) ? LIES : TOUCHES
+        return gap(place, q.get(solid.id) ?? 0, middles?.get(solid.id)) - ball.radius < most
+      }
+      const isTouched = near.some(touches) || this.world.balls.some(isAt)
+      if (!isTouched) return `ball ${ball.id} turned at ${place.map((x) => x.toFixed(2)).join(', ')}, where nothing is`
+    }
+    return undefined
+  }
+
+  /** Asked between two steps. Two that ignore each other no longer, but are still in each other, go on until they are apart. */
+  private seeThrough(): void {
+    for (const [one, two] of pairsOf(this.world.balls)) {
+      const pair = pairOf(one, two)
+      if (one.ignores.includes(two.tag) || two.ignores.includes(one.tag)) this.through.add(pair)
+      else if (distance([one.x, one.y, one.z], [two.x, two.y, two.z]) >= one.radius + two.radius) this.through.delete(pair)
+    }
+  }
+
+  private betweenBalls(trail: readonly MomentInStep[]): string | undefined {
+    for (const [one, two] of pairsOf(this.world.balls)) {
+      if (this.through.has(pairOf(one, two))) continue
+      const apart = trail.map((moment) => minus(moment.balls.get(one.id)!, moment.balls.get(two.id)!))
+      const nearest = Math.min(...apart.slice(1).map((end, i) => toMiddle(apart[i]!, end)))
+      const deep = one.radius + two.radius - nearest
+      if (deep > DEEP) return `ball ${one.id} is ${deep.toFixed(4)} mm inside of ball ${two.id}`
+    }
+    return undefined
+  }
+}
+
+/** Each two balls once. */
+const pairsOf = (balls: readonly Ball[]): (readonly [Ball, Ball])[] =>
+  balls.flatMap((one) => balls.filter((two) => two.id < one.id).map((two) => [one, two] as const))
+const pairOf = (one: Ball, two: Ball): string => `${one.id} ${two.id}`
+
+/** Has it a middle that goes anywhere? */
+const roams = ({ solid: { motion } }: Watched): boolean => motion?.is === 'led' || motion?.is === 'pushed'
+
+/** Does a flipper reach one of its stops between these two places? */
+const arrives = ({ motion }: Solid, before: number | undefined, now = 0): boolean =>
+  motion?.is === 'hinge' && before !== undefined && before !== now && motion.stops.some((stop) => Math.abs(now - stop) < 1e-6)
+
+/** Runs the world and returns the first fault. */
+export function watchFor(watch: Watch, seconds: number, before?: (step: number) => void): string | undefined {
+  for (let k = 0; k < seconds / STEP; k++) {
+    before?.(k)
+    const fault = watch.step()
+    if (fault) return `step ${k}: ${fault}`
+  }
+  return undefined
+}
+
+const minus = (a: XYZ, b: XYZ): XYZ => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const distance = (a: XYZ, b: XYZ): number => Math.hypot(...minus(a, b))
+const mix = (a: XYZ, b: XYZ, share: number): XYZ => [
+  a[0] + (b[0] - a[0]) * share,
+  a[1] + (b[1] - a[1]) * share,
+  a[2] + (b[2] - a[2]) * share,
+]
+/** From [0, 0, 0] to the nearest place on a straight line between two places. */
+function toMiddle(from: XYZ, to: XYZ): number {
+  const [x, y, z] = minus(to, from)
+  const size = x * x + y * y + z * z
+  const share = size > 0 ? -(from[0] * x + from[1] * y + from[2] * z) / size : 0
+  return Math.hypot(...mix(from, to, Math.max(0, Math.min(1, share))))
+}

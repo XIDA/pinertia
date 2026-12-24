@@ -1,0 +1,64 @@
+{
+  "name": "pinertia",
+  "version": "0.1.0-dev.1",
+  "private": true,
+  "description": "3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.",
+  "keywords": [
+    "physics",
+    "physics-engine",
+    "pinball",
+    "3d",
+    "collision-detection",
+    "continuous-collision-detection",
+    "deterministic",
+    "game-development",
+    "ball",
+    "typescript"
+  ],
+  "homepage": "https://github.com/XIDA/Pinertia#readme",
+  "bugs": "https://github.com/XIDA/Pinertia/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XIDA/Pinertia.git"
+  },
+  "license": "MIT",
+  "author": "XIDA GmbH",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "llms.txt"
+  ],
+  "scripts": {
+    "build": "node --eval \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc --project tsconfig.build.json",
+    "types": "tsc",
+    "test": "npm run build && node --test \"test/!(*.slow).test.ts\"",
+    "test:all": "npm run build && node --test \"test/*.test.ts\"",
+    "test:long": "npm run build && node --env-file=test/long.env --test \"test/*.test.ts\"",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.0",
+    "typescript": "7.1.2"
+  },
+  "prettier": {
+    "semi": false,
+    "singleQuote": true,
+    "printWidth": 130,
+    "proseWrap": "always"
+  }
+}

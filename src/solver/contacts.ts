@@ -1,0 +1,224 @@
+// The list of remembered contacts, and pushing overlaps apart at the end of a step.
+
+import { stops } from './ask-game.ts'
+import { FAR, REMEMBER } from './constants.ts'
+import { NO_CONTACT, timeToMeet, timeToPart } from './contact-time.ts'
+import { flight, lookAlong } from './flight.ts'
+import { findNearParts } from './grid.ts'
+import { lengthOf } from './math.ts'
+import { gapNow } from './moving.ts'
+import { passes, roomForShape } from './shape-room.ts'
+import { timeOfPair } from './shape-time.ts'
+import { gapToPart, meet, meeting } from './shape-touch.ts'
+import { surface } from './shapes.ts'
+import { Contact, type Ball, type SolverWorld } from './world.ts'
+
+/** An overlap up to this size is a rounding error. */
+const ROUNDING = 1e-6
+/** An overlap that a game might see. Counted in SolverWorld.overlaps. */
+const VISIBLE_OVERLAP = 1e-4
+/** The most that one step pushes a ball out. Faster would look like a shot. */
+const MOST_PUSH_OUT = 1e-3
+
+/** Finds the contact of a ball with a part or with another ball, or adds it. The one that is not used is -1. */
+export function rememberContact(world: SolverWorld, ball: number, part: number, other: number, corner = -1): Contact {
+  for (const contact of world.contacts) {
+    if (contact.ball === ball && contact.part === part && contact.other === other && contact.corner === corner) return contact
+  }
+  const contact = world.spareContacts.pop() ?? new Contact()
+  contact.ball = ball
+  contact.part = part
+  contact.other = other
+  contact.corner = corner
+  contact.live = false
+  contact.push = contact.rubX = contact.rubY = contact.rubZ = 0
+  contact.turnX = contact.turnY = contact.turnZ = 0
+  clearLastPush(contact)
+  world.contacts.push(contact)
+  return contact
+}
+
+export function clearLastPush(contact: Contact): void {
+  contact.lastPush = contact.lastRubX = contact.lastRubY = contact.lastRubZ = 0
+  contact.lastTurnX = contact.lastTurnY = contact.lastTurnZ = 0
+}
+
+/** The pushes of a jam are no answer: 20 rounds only add to them, in each step again. As a first guess they would shoot balls when it ends. */
+export function forgetPushesOfHeldBalls(world: SolverWorld): void {
+  for (const contact of world.contacts) {
+    if (world.balls[contact.ball]!.held || (contact.other >= 0 && world.balls[contact.other]!.held)) clearLastPush(contact)
+  }
+}
+
+/** For a ball that stops or starts being a fixed thing for others, or that is taken away. */
+export function forgetContactsOf(world: SolverWorld, ballId: number): void {
+  const contacts = world.contacts
+  let kept = 0
+  for (const contact of contacts) {
+    if (contact.ball === ballId || contact.other === ballId) world.spareContacts.push(contact)
+    else contacts[kept++] = contact
+  }
+  contacts.length = kept
+}
+
+/** For two balls that go through each other from now on. */
+export function forgetPair(world: SolverWorld, a: number, b: number): void {
+  const contacts = world.contacts
+  let kept = 0
+  for (const contact of contacts) {
+    if ((contact.ball === a && contact.other === b) || (contact.ball === b && contact.other === a))
+      world.spareContacts.push(contact)
+    else contacts[kept++] = contact
+  }
+  contacts.length = kept
+}
+
+/** Other balls can touch it: it is in play, or a part of the game keeps it. */
+export function isThere(ball: Ball): boolean {
+  return ball.active || ball.parked
+}
+
+/** Does it go through the ball in this place? */
+export const goesThrough = (ball: Ball, place: number): boolean => ball.through.length > 0 && ball.through.includes(place)
+
+/** At the end of a step: pushes overlaps out and forgets contacts that have opened. */
+export function settleContacts(world: SolverWorld): void {
+  const contacts = world.contacts
+  let kept = 0
+  for (let i = 0; i < contacts.length; i++) {
+    const contact = contacts[i]!
+    if (pushOut(world, contact) < REMEMBER) contacts[kept++] = contact
+    else world.spareContacts.push(contact)
+  }
+  contacts.length = kept
+}
+
+/** Tiny overlaps come from rounding or from a jam. Pushes the ball out, but never into something else. Returns the gap before. */
+function pushOut(world: SolverWorld, contact: Contact): number {
+  const ball = world.balls[contact.ball]!
+  if (!ball.active || (contact.other >= 0 && !isThere(world.balls[contact.other]!))) return FAR
+  const gap = contact.part >= 0 ? gapOfPart(world, ball, contact) : gapToBall(ball, world.balls[contact.other]!)
+  if (gap > -1e-9) return gap
+  if (gap < -VISIBLE_OVERLAP) world.overlaps++
+  const { nx, ny, nz } = surface
+  let way = Math.min(-gap * 0.5, MOST_PUSH_OUT)
+  if (ball.outline) {
+    const across = Math.sqrt(nx * nx + ny * ny)
+    // It goes only across the table. A ball that lies on it has to go up by itself.
+    if (across < 0.5) return gap
+    way = roomForShape(world, ball, nx / across, ny / across, way, ROUNDING)
+    ball.x += (nx / across) * way
+    ball.y += (ny / across) * way
+    return gap
+  }
+
+  const room = ball.radius + way
+  const minX = ball.x - ball.radius - way
+  const minY = ball.y - ball.radius - way
+  findNearParts(world, ball, minX, minY, minX + 2 * room, minY + 2 * room)
+  lookAlong(ball, nx, ny, nz, way, ROUNDING)
+  for (const id of ball.near) {
+    const part = world.parts[id]!
+    if (!stops(ball, part)) continue
+    const free = timeToPart(part)
+    if (free >= 0 && free < flight.most) flight.most = free
+  }
+  way = flight.most
+  for (let j = 0; j < world.balls.length; j++) {
+    const other = world.balls[j]!
+    if (j === contact.ball || !isThere(other) || goesThrough(ball, j)) continue
+    if (other.outline && passes(ball, other)) continue
+    const reach = ball.radius + other.radius
+    const free = other.outline
+      ? timeOfPair(ball, other, nx, ny, nz, ROUNDING, way)
+      : timeToMeet(ball.x - other.x, ball.y - other.y, ball.z - other.z, nx, ny, nz, reach, ROUNDING)
+    if (free !== NO_CONTACT && free < way) way = free
+  }
+  if (world.movers.length > 0) way = Math.min(way, roomToMovingParts(world, ball, nx, ny, nz))
+  ball.x += nx * way
+  ball.y += ny * way
+  ball.z += nz * way
+  return gap
+}
+
+/** How far may the ball go along (nx, ny, nz) before it can touch a moving part? */
+function roomToMovingParts(world: SolverWorld, ball: Ball, nx: number, ny: number, nz: number): number {
+  let room = MOST_PUSH_OUT
+  for (const { parts } of world.movers) {
+    for (const id of parts) {
+      const part = world.parts[id]!
+      if (!stops(ball, part)) continue
+      const gap = gapNow(world, part, ball.x, ball.y, ball.z, ball.radius)
+      const goesThere = nx * surface.nx + ny * surface.ny + nz * surface.nz < -1e-6
+      if (goesThere && gap < room) room = Math.max(0, gap)
+    }
+  }
+  return room
+}
+
+function gapOfPart(world: SolverWorld, ball: Ball, contact: Contact): number {
+  const part = world.parts[contact.part]!
+  if (!stops(ball, part)) return FAR
+  const gap = gapToPart(world, part, ball, contact.corner)
+  return surface.onPart ? gap : FAR
+}
+
+/** Also sets `surface` to the direction from the other ball to this one. */
+function gapToBall(ball: Ball, other: Ball): number {
+  if (ball.outline || other.outline) {
+    if (passes(ball, other)) return FAR
+    const gap = meet(ball, other)
+    surface.nx = meeting.nx
+    surface.ny = meeting.ny
+    surface.nz = meeting.nz
+    return gap
+  }
+  const dx = ball.x - other.x
+  const dy = ball.y - other.y
+  const dz = ball.z - other.z
+  const d = lengthOf(dx, dy, dz)
+  const apart = d >= 1e-14
+  surface.nx = apart ? dx / d : 0
+  surface.ny = apart ? dy / d : 0
+  surface.nz = apart ? dz / d : 1
+  return d - ball.radius - other.radius
+}
+
+/** A ball that was put on top of something: remember every overlap, so that it gets pushed out slowly and not shot away. */
+export function findOverlaps(world: SolverWorld, ballId: number): void {
+  const ball = world.balls[ballId]!
+  const r = ball.radius
+  findNearParts(world, ball, ball.x - r, ball.y - r, ball.x + r, ball.y + r)
+  for (let id = 0; id < world.parts.length; id++) {
+    const part = world.parts[id]!
+    if (!stops(ball, part)) continue
+    const boxIsFar =
+      part.minX > ball.x + r ||
+      part.maxX < ball.x - r ||
+      part.minY > ball.y + r ||
+      part.maxY < ball.y - r ||
+      part.minZ > ball.z + r ||
+      part.maxZ < ball.z - r
+    if (part.mover < 0 && boxIsFar) continue
+    if (gapNow(world, part, ball.x, ball.y, ball.z, r) < -ROUNDING && surface.onPart) rememberContact(world, ballId, id, -1)
+  }
+  findOverlapsWithBalls(world, ballId)
+}
+
+/** Also when a ball becomes a fixed thing: it may never refuse that, so a ball that is in it has to go out. */
+export function findOverlapsWithBalls(world: SolverWorld, ballId: number): void {
+  const ball = world.balls[ballId]!
+  ball.justPlaced = false
+  for (let j = 0; j < world.balls.length; j++) {
+    const other = world.balls[j]!
+    if (j === ballId || !isThere(other) || (ball.parked && other.parked) || other.outline || goesThrough(ball, j)) continue
+    const dx = ball.x - other.x
+    const dy = ball.y - other.y
+    const dz = ball.z - other.z
+    const reach = ball.radius + other.radius - ROUNDING
+    if (dx * dx + dy * dy + dz * dz >= reach * reach) continue
+    // The contact belongs to the ball that can move.
+    const first = ball.parked || (j > ballId && !other.parked) ? j : ballId
+    rememberContact(world, first, -1, first === j ? ballId : j)
+  }
+}

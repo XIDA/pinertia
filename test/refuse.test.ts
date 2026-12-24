@@ -1,0 +1,185 @@
+// Wrong input stops before anything changes, with the name of the solid and a way to repair it. Limits are errors, not surprises.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { type World, type Shape, type Solid, createWorld } from '../src/index.ts'
+import type { SolverWorld } from '../src/solver/world.ts'
+import { ballOf, flipper, open, post, R, run, solid, state, STILL, wall } from './support.ts'
+
+const it = solid('it', post(50, 50))
+const shape = (fields: object): Solid => solid('it', fields as Shape)
+const road = (path: readonly unknown[], fields: object = {}): Solid => shape({ is: 'road', path, width: 50, side: 10, ...fields })
+const flat = (...outline: readonly unknown[]): Solid => shape({ is: 'floor', z: 0, outline })
+const arc = (fields: object): Solid =>
+  shape({ is: 'arc', at: [0, 0], radius: 50, start: 0, sweep: 90, r: 5, from: 0, to: 40, ...fields })
+const bat = (fields: object): Solid => flipper('it', 0, 0, 1, fields)
+const change = (fields: object): Solid => ({ ...it, ...fields }) as Solid
+
+const WRONG: Record<string, Solid> = {
+  'unknown field of a solid': change({ bouncy: 1 }),
+  'unknown field of a shape': shape({ ...post(0, 0), hight: 3 }),
+  'unknown shape': shape({ is: 'cube' }),
+  'unknown motion': change({ motion: { is: 'fly' } }),
+  'unknown field of a motion': change({ motion: { is: 'turn', at: STILL, speed: 3 } }),
+  'missing bounce': change({ bounce: undefined }),
+  'grip that is not finite': change({ grip: NaN }),
+  'bounce over 1': change({ bounce: 1.1 }),
+  'rubber without its fast share': change({ bounce: { slow: 0.8 } }),
+  'rubber with an unknown field': change({ bounce: { slow: 0.8, fast: 0.5, floor: 0.1 } }),
+  'rubber with a share over 1': change({ bounce: { slow: 1.1, fast: 0.5 } }),
+  'rubber with text': change({ bounce: { slow: '0.8', fast: 0.5 } }),
+  'rubber that gives back more of a fast hit': change({ bounce: { slow: 0.5, fast: 0.6 } }),
+  'rubber that falls below a fifth': change({ bounce: { slow: 0.8, fast: 0.15 } }),
+  'rubber as a list': change({ bounce: [0.8, 0.5] }),
+  'no bounce at all': change({ bounce: null }),
+  'no shapes': change({ shapes: [] }),
+  'floor with a dent': flat([0, 0], [100, 0], [50, 20], [100, 100], [0, 100]),
+  'floor that crosses itself': flat([0, 0], [100, 100], [100, 0], [0, 100]),
+  'floor without an area': flat([0, 0], [50, 0], [100, 0]),
+  'floor with two points': flat([0, 0], [50, 0]),
+  'road that folds in a bend': road([[0, 0, 0], [100, 0, 0], [105, 5, 0], [100, 10, 0], [0, 10, 0]]), // prettier-ignore
+  'road that turns back': road([[0, 0, 0], [300, 0, 0], [0, 20, 0]]), // prettier-ignore
+  'road with the same point twice': road([[0, 0, 0], [0, 0, 0], [100, 0, 0]]), // prettier-ignore
+  'road straight up': road([[0, 0, 0], [100, 0, 0], [100, 0, 90]]), // prettier-ignore
+  'road with one point': road([[0, 0, 0]]),
+  'road without heights': road([[0, 0], [100, 0]]), // prettier-ignore
+  'road without width': road([[0, 0, 0], [100, 0, 0]], { width: 0 }), // prettier-ignore
+  'wall upside down': shape(wall([[0, 0]], 4, 40, 0)),
+  'wall without thickness': shape(wall([[0, 0]], 0)),
+  'wall without points': shape(wall([])),
+  'wall with text in a point': shape({ ...wall([]), path: [['5', 0]] }),
+  'radius as text': arc({ radius: '50' }),
+  'thin end of 0': shape({ ...wall([[0, 0], [50, 0]]), rEnd: 0 }), // prettier-ignore
+  'arc thicker than its radius': arc({ r: 60 }),
+  'arc over a full circle': arc({ sweep: 400 }),
+  'arc without a sweep': arc({ sweep: 0 }),
+  'both stops the same': bat({ stops: [5, 5] }),
+  'flipper without weight': bat({ tipWeight: 0 }),
+  'flipper that is too fast': bat({ tipSpeed: { up: 13, down: 3 } }),
+  'flipper with half of a coil': bat({ tipSpeed: { up: 5 } }),
+  'axis that is too long': change({ motion: { is: 'turn', at: STILL, axis: [0, 0, 2] } }),
+  'way that is too long': change({ motion: { is: 'slide', along: [1, 1, 0] } }),
+  'sensor without an inside': { ...flat([0, 0], [100, 0], [0, 100]), sensor: true },
+  'sensor that is a hinge': { ...bat({}), sensor: true },
+  'sensor that decides': change({ sensor: true, decide: () => 'pass' }),
+}
+
+test('a wrong solid stops with its name and a repair', () => {
+  const physics = open()
+  for (const [name, wrong] of Object.entries(WRONG)) {
+    assert.throws(() => physics.put(wrong), /^PinertiaError: it: [^\n]+\.\nFix: .+\.$/, name)
+  }
+  assert.throws(() => physics.put(change({ id: '' })), /no id[\s\S]*Fix:/)
+  assert.equal(physics.room(STILL, 1), Infinity, 'nothing of it is there')
+})
+
+test('rubber that is just inside of its limits is taken', () => {
+  const physics = open()
+  for (let slow = 0; slow <= 100; slow++)
+    for (const fast of [slow / 500, slow / 100])
+      physics.put(change({ id: `${slow} ${fast}`, bounce: { slow: slow / 100, fast } }))
+})
+
+test('a wrong call stops with a repair', () => {
+  const physics = open([it, solid('arm', wall([[200, 0], [300, 0]]), { motion: { is: 'turn', at: [200, 0, 0] } })]) // prettier-ignore
+  const id = physics.add(state([0, 0, 20]))
+  const calls: Record<string, () => unknown> = {
+    'unknown solid': () => physics.switch('nobody', true),
+    'coil on a wall': () => physics.power('it', true),
+    'press in the past': () => physics.power('it', true, -1),
+    'aim at a wall': () => physics.aim('it', 1),
+    'aim that is too fast': () => physics.aim('arm', 90),
+    'aim at nothing': () => physics.aim('arm', NaN),
+    'q of a wall': () => physics.q('it'),
+    'one ball too many': () => physics.add(state([100, 0, 20])),
+    'place that is not a number': () => physics.place(id, state([0, NaN, 0])),
+    'place inside of a solid': () => physics.place(id, state([50, 50, 20])),
+    'speed that is not a number': () => physics.place(id, state(STILL, [NaN, 0, 0])),
+    'push without an end': () => physics.push(id, [Infinity, 0, 0]),
+    'unknown field of a ball': () => physics.place(id, { ...state(STILL), sound: 1 } as never),
+    'gravity that is not a number': () => (physics.gravity = [0, NaN, 0]),
+    'unknown ball': () => physics.take(77),
+    'saved game of another behavior': () => physics.load({ ...physics.save(), behavior: 2 }),
+  }
+  for (const [name, call] of Object.entries(calls)) assert.throws(call, /^PinertiaError: [^\n]+\.\nFix: .+\.$/, name)
+  assert.throws(() => physics.add({ ...state(STILL), radius: 0 }), /radius[\s\S]*Fix:/)
+  // A radius in meters is the usual mistake with units.
+  assert.throws(() => physics.add({ ...state(STILL), radius: 0.0135 }), /radius is 0.0135 mm[\s\S]*Fix: use at least 0.5/)
+  assert.throws(() => createWorld({ maxBalls: 0 }), /Fix:/)
+  assert.deepEqual([ballOf(physics).x, physics.gravity[1]], [0, 0], 'nothing has changed')
+})
+
+test('an answer of decide that is no speed stops with the name of the solid', () => {
+  // The last ones can only come from plain JavaScript.
+  for (const answer of [Infinity, -1, NaN, true, false, '3', '', [], [2]] as number[]) {
+    const physics = open([solid('it', post(0, 0), { decide: () => answer })])
+    physics.add(state([30, 0, 20], [-5, 0, 0]))
+    assert.throws(() => run(physics, 5), /^PinertiaError: it: decide answered[^\n]+\nFix: .+$/)
+  }
+})
+
+test('refused and replaced solids use up no places', () => {
+  const physics = open()
+  const id = physics.add(state([0, 0, 20]))
+  /** How many rows a saved game has. */
+  const size = (): number => JSON.stringify(physics.save()).split('[').length
+  const turnOver = (count: number): void => {
+    for (let i = 0; i < count; i++) {
+      assert.equal(physics.put(solid('on a ball', post(0, 0))), false)
+      assert.throws(() => physics.put(solid('wrong', post(100, 0), { grip: NaN })))
+      assert.equal(physics.put(solid('fixed', post(100 + (i % 7), 0))), true)
+      assert.equal(physics.put(solid('slides', post(200 + (i % 7), 0), { motion: { is: 'slide', along: [0, 1, 0] } })), true)
+      if (i % 100 === 0) physics.step()
+    }
+  }
+  turnOver(8)
+  const before = size()
+  turnOver(1400)
+  assert.equal(size(), before)
+  physics.place(id, state([50, 0, 20], [5, 0, 0]))
+  assert.equal(run(physics, 12)[0]?.solid, 'fixed')
+})
+
+test('a world with very many solids works, and there is no limit', () => {
+  const physics: World = open()
+  const [mostSolids, mostHinges] = [2500, 40]
+  for (let i = 0; i < mostHinges; i++) physics.put(flipper(`flipper${i}`, i * 100, 0, 1, { stops: [-i, i + 1] }))
+  const places = Array.from(
+    { length: mostSolids - mostHinges },
+    (_, i) => [(i % 40) * 50, 200 + Math.floor(i / 40) * 50] as const,
+  )
+  places.forEach(([x, y], i) => physics.put(solid(`post${i}`, post(x, y, 4), { decide: () => 'bounce' })))
+  for (let i = 0; i < mostHinges; i++) physics.power(`flipper${i}`, i % 2 === 0)
+  run(physics, 40)
+  for (let i = 0; i < mostHinges; i++) assert.ok(Math.abs(physics.q(`flipper${i}`) - (i % 2 ? -i : i + 1)) < 1e-9)
+  const id = physics.add(state([-500, 0, 20]))
+  for (const [i, [x, y]] of places.entries()) {
+    if (i % 20 > 0) continue
+    physics.place(id, state([x - 20, y, 20], [3, 0, 0]))
+    physics.step()
+    assert.equal(physics.hits[0]?.solid, `post${i}`)
+  }
+})
+
+test('a number that is broken inside of the solver stops the game, with the ball or part and what it met', () => {
+  // No input can do this, so the test reaches inside.
+  const inside = (physics: World) => (physics as unknown as { solver: SolverWorld }).solver
+  const physics = open([solid('post', post(0, 0)), flipper('bat', 200, 0, 1)])
+  physics.add(state([30, 0, R], [-3, 0, 0]))
+  inside(physics).onMoved = () => {
+    if (inside(physics).balls[0]!.vx > 0) inside(physics).balls[0]!.vx = NaN
+  }
+  assert.throws(() => run(physics, 5), /^PinertiaError: Ball 1: .*not a number.*post[^]*Fix:/)
+
+  const other = open([flipper('bat', 200, 0, 1)])
+  inside(other).movers[0]!.speed = NaN
+  assert.throws(() => run(other, 1), /^PinertiaError: bat: .*not a number[^]*Fix:/)
+})
+
+test('a saved game with a missing number is refused, and the running game stays as it is', () => {
+  const physics = open([])
+  physics.add(state([30, 0, R], [-3, 0, 0]))
+  const before = physics.save()
+  const saved = JSON.parse(JSON.stringify(physics.save()).replace('-3', 'null'))
+  assert.throws(() => physics.load(saved), /^PinertiaError: This saved game: "vx" of ball 1 [^]*Fix:/)
+  assert.deepEqual(physics.save(), before)
+})

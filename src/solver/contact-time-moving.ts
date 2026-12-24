@@ -1,0 +1,125 @@
+// When does a ball touch a part that moves? Both move at a steady speed until the next motor tick.
+// Turning bends the way of the part, so its surface may come closer faster and faster.
+// The search goes in steps that are safe even then, see timeToClose().
+
+import { FAR, TOUCH } from './constants.ts'
+import { DEEPEST_REST, LEAST_WAY_BESIDE, NO_CONTACT, pressLimitAt, SHORTER_LEAP, timeToClose } from './contact-time.ts'
+import { search } from './flight.ts'
+import { lengthOf } from './math.ts'
+import { distanceToCarried, lever, leverAt, roundnessThere } from './moving.ts'
+import { alongZ, surface } from './shapes.ts'
+import type { Ball, Mover, Part, SolverWorld } from './world.ts'
+
+const ROUNDS = 200
+const LEAST_WAY = 1e-6
+/** Keeps a division away from zero when nothing moves. */
+const TINY_SPEED = 1e-9
+
+/** Time until the ball touches this carried part, or NO_CONTACT if not within `most` seconds. */
+export function timeToCarried(world: SolverWorld, part: Part, ball: Ball, most: number): number {
+  const mover = world.movers[part.mover]!
+  const moverSpeed = mover.waiting ? 0 : mover.speed
+  // Seen from the middle of the mover, the part only turns, and the ball flies straight.
+  const vx = ball.vx - (mover.waiting ? 0 : mover.middleVx)
+  const vy = ball.vy - (mover.waiting ? 0 : mover.middleVy)
+  const { vz } = ball
+  if (mover.kind === 'turn' && staysOffLayer(part, mover, ball, vx, vy, vz, most)) return NO_CONTACT
+  const ballSpeed = lengthOf(vx, vy, vz)
+  const turnSpeed = Math.abs(moverSpeed)
+  const away = lengthOf(ball.x - mover.ox, ball.y - mover.oy, ball.z - mover.oz)
+
+  const bendingOfTurn = bendingLimit(mover, away, ballSpeed, turnSpeed, most)
+  const approachLimit = fastestApproach(mover, away, ballSpeed, turnSpeed, most) + TINY_SPEED
+  const leastTime = LEAST_WAY / approachLimit
+  const hollow = part.curved && part.side !== 'solid' && part.side !== 'outside'
+
+  let leap = LEAST_WAY_BESIDE / approachLimit
+  let leapt = 0
+  let t = 0
+  for (let round = 0; round < ROUNDS; round++) {
+    const x = ball.x + vx * t
+    const y = ball.y + vy * t
+    const z = ball.z + vz * t
+    const position = mover.position + moverSpeed * t
+    const d = distanceToCarried(part, mover, position, x, y, z)
+    const { nx, ny, nz } = surface
+    const gap = d - ball.radius
+    if (surface.onPart && gap < -LEAST_WAY && leapt > leastTime) {
+      t -= leapt
+      leap *= SHORTER_LEAP
+      leapt = 0
+      continue
+    }
+    leapt = 0
+    leverAt(mover, x - nx * d, y - ny * d, z - nz * d)
+    const v = (vx - moverSpeed * lever.x) * nx + (vy - moverSpeed * lever.y) * ny + (vz - moverSpeed * lever.z) * nz
+    let bending = bendingOfTurn
+    let longest = FAR
+    if (hollow) {
+      // Without this, a ball can get through a round wall that moves.
+      const roundness = roundnessThere(part)
+      bending = bendingOfTurn + (2 * approachLimit * approachLimit) / roundness
+      longest = roundness / (2 * approachLimit)
+    }
+    if (!surface.onPart && gap < LEAST_WAY_BESIDE) {
+      let forward = -gap / approachLimit
+      if (forward < leap) forward = leapt = Math.min(leap, most - t)
+      t += forward
+      if (t > most || forward <= 0) return NO_CONTACT
+      continue
+    }
+    const pressLimit = pressLimitAt(gap, ball.pressLimit)
+    if (gap <= TOUCH && v < -pressLimit) return t
+    if (bending === 0 && v >= -pressLimit) return NO_CONTACT
+    const room = gap > 0 ? gap : 0
+    let forward = bending === 0 ? room / -v : timeToClose(room, v, bending)
+    if (forward > longest) forward = Math.max(longest, room / approachLimit)
+    t += Math.max(forward, leastTime)
+    if (t > most) return NO_CONTACT
+  }
+  search.gaveUp = true
+  return t
+}
+
+/**
+ * A part that turns never leaves its layer across the axis of the mover, and a ball that flies straight comes closer to that layer evenly. So
+ * this answer is exact where the search below is only careful: it knows that a turn can bend a surface toward the ball, but not that the top
+ * of a disc does not. A ball that rolled on such a disc needed one contact for each 0.2 mm of its way.
+ */
+function staysOffLayer(part: Part, mover: Mover, ball: Ball, vx: number, vy: number, vz: number, most: number): boolean {
+  const height = alongZ(mover, ball.x - mover.ox, ball.y - mover.oy, ball.z - mover.oz)
+  const isAbove = height > part.layerHigh
+  if (!isAbove && height >= part.layerLow) return false
+  const gap = (isAbove ? height - part.layerHigh : part.layerLow - height) - ball.radius
+  if (gap < -DEEPEST_REST) return false
+  const up = alongZ(mover, vx, vy, vz)
+  const v = isAbove ? up : -up
+  return v >= -pressLimitAt(gap, ball.pressLimit) || gap + v * most > TOUCH
+}
+
+/** Can no part of this mover touch the ball within `most` seconds? Ask once for all of its parts: most movers are far away, and this saves time. */
+export function isOutOfReach(mover: Mover, ball: Ball, most: number): boolean {
+  const dx = ball.x - mover.ox
+  const dy = ball.y - mover.oy
+  const dz = ball.z - mover.oz
+  // The way along the three axes together is never shorter than the real way, and needs no root.
+  let reach = mover.reach + ball.radius + (Math.abs(ball.vx) + Math.abs(ball.vy) + Math.abs(ball.vz)) * most
+  if (mover.kind === 'slide') reach += Math.abs(mover.position) + Math.abs(mover.speed) * most
+  else reach += (Math.abs(mover.middleVx) + Math.abs(mover.middleVy)) * most
+  return dx * dx + dy * dy + dz * dz > reach * reach
+}
+
+/**
+ * No distance between the ball and a point of the mover can shrink faster than this: it is the speed of the ball, seen from the mover.
+ * Every shape on the mover stands still there, so its distance changes at most as fast.
+ */
+function fastestApproach(mover: Mover, away: number, ballSpeed: number, turnSpeed: number, most: number): number {
+  if (mover.kind === 'slide') return ballSpeed + turnSpeed
+  return ballSpeed + turnSpeed * (away + ballSpeed * most)
+}
+
+/** The most that turning can speed up the approach, in meters per second for each second. */
+function bendingLimit(mover: Mover, away: number, ballSpeed: number, turnSpeed: number, most: number): number {
+  if (mover.kind === 'slide') return 0
+  return turnSpeed * (2 * ballSpeed + turnSpeed * (away + ballSpeed * most))
+}

@@ -1,0 +1,269 @@
+// One ball hits one part: bounce, push on the mover, following a curve, friction, and spin.
+
+import { brakeRolling, brakeSpin, brakeUnder } from './brake.ts'
+import { FAR } from './constants.ts'
+import { keepEnergy, letHopEnd, outgoingSpeed } from './curve.ts'
+import { askGame, NORMAL_BOUNCE, PASS } from './ask-game.ts'
+import { bouncedSpeed, correctionNow, impact, loosenessAt, restSpeedAt, speedToReport } from './impact.ts'
+import { angle, dot, sinCos } from './math.ts'
+import { lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
+import { findNest, nest } from './nest.ts'
+import { fills, pushAgainstWay, surface } from './shapes.ts'
+import { gapThere } from './shape-touch.ts'
+import { along as directions, answerTo, chooseAlong, push, solvePush, spinBall } from './push.ts'
+import type { Ball, Mover, Part, SolverWorld } from './world.ts'
+
+/** Speed of the ball along the surface, seen from the part. Shared by the functions of this file. */
+export const along = { x: 0, y: 0, z: 0 }
+
+export function hitPart(world: SolverWorld, ballId: number, partId: number): void {
+  const ball = world.balls[ballId]!
+  const part = world.parts[partId]!
+  const mover = part.mover >= 0 ? world.movers[part.mover]! : null
+  const d = gapThere(world, part, ball) + ball.radius
+  const isFilled = fills(part, ball.radius)
+  if (isFilled && !mover) pushAgainstWay(part, ball.vx, ball.vy, ball.vz)
+  findNest(world, part, ball)
+  const { nx, ny, nz } = surface
+  const { strength, rests, vx: restX, vy: restY, vz: restZ } = nest
+  // The push of a nest acts at the middle of the ball.
+  const radius = strength > 0 ? 0 : ball.radius
+  // A shape cannot roll, so grip would only stop it. Its brake does that.
+  const grip = ball.outline ? 0 : part.friction * ball.grip + strength
+
+  let rx = ball.vx
+  let ry = ball.vy
+  let rz = ball.vz
+  let leverNormal = 0
+  if (mover) {
+    const below = strength > 0 ? 0 : d
+    leverAt(mover, ball.x - nx * below, ball.y - ny * below, ball.z - nz * below)
+    seenFromPoint(mover, lever.x, lever.y, lever.z, rx, ry, rz)
+    rx = seenSpeed.x
+    ry = seenSpeed.y
+    rz = seenSpeed.z
+    leverNormal = dot(lever.x, lever.y, lever.z, nx, ny, nz)
+  }
+  const vn = dot(rx, ry, rz, nx, ny, nz)
+
+  // Part of the incoming speed only comes from following the curve. It is no impact.
+  const bendSpeed = strength > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, rx, ry, rz)
+  const oldCurveSpeed = curveSpeedFrom(ball, partId, mover !== null)
+  const incoming = Math.min(0, vn + oldCurveSpeed)
+  const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
+  const correction = correctionNow(world, pull, mover ? -leverNormal * mover.acceleration * (world.now - mover.speedTime) : 0)
+  const looseness = mover ? loosenessAt(mover, leverNormal) : 0
+  const restSpeed = restSpeedAt(world, ball, pull)
+  const reported = speedToReport(world, -(incoming + correction), ball.carrierPart === partId, looseness, restSpeed)
+  const answer = part.asksGame && vn < 0 ? askGame(world, ballId, partId, reported) : NORMAL_BOUNCE
+  if (answer === PASS) return
+  const isGivingWay = mover !== null && !mover.waiting && mover.inverseInertia > 0
+  if (rests && answer === NORMAL_BOUNCE && !isGivingWay) {
+    ball.vx -= restX
+    ball.vy -= restY
+    ball.vz -= restZ
+    return
+  }
+  let out = 0
+  if (answer >= 0) {
+    out = Math.max(0, answer - correction)
+    impact.bounced = true
+  } else {
+    out = bouncedSpeed(restSpeed, incoming, correction, part.bounce, part.loss, ball.bounce, looseness)
+    if (mover) out = Math.min(out, mostOut(ball, vn, world.mostThrow))
+  }
+  const curveSpeed = Math.max(0, bendSpeed - out)
+  out += curveSpeed
+  if (vn > out) return
+
+  let inverseInertia = 0
+  if (isGivingWay) {
+    const realImpact = out > 0 && incoming < -world.noBounceSpeed
+    inverseInertia = realImpact ? mover.inverseInertia : yieldNow(mover, (out - vn) / ball.inverseMass, leverNormal)
+  }
+  if (mover) {
+    ball.carrierPart = partId
+    ball.carrierSpeed = curveSpeed
+    ball.touchTime = world.time + world.now
+    // After a bounce it does not lie on the part, even while it is still very close.
+    ball.leftCarrier = impact.bounced
+    const share = ball.inverseMass / (ball.inverseMass + leverNormal * leverNormal * inverseInertia)
+    const rest = impact.bounced ? 0 : share * leverNormal * mover.acceleration * (world.now - mover.speedTime)
+    ball.restX = rest * nx
+    ball.restY = rest * ny
+    ball.restZ = rest * nz
+    letHopEnd(ball, curveSpeed)
+  } else {
+    ball.curvePart = partId
+    ball.curveSpeed = curveSpeed
+  }
+  if (mover && inverseInertia > 0 && pushMover(ball, mover, inverseInertia, rx, ry, rz, vn, out, grip, radius)) return
+
+  const push = (out - vn) / ball.inverseMass
+  along.x = rx - vn * nx
+  along.y = ry - vn * ny
+  along.z = rz - vn * nz
+  ball.vx += push * ball.inverseMass * nx
+  ball.vy += push * ball.inverseMass * ny
+  ball.vz += push * ball.inverseMass * nz
+  const wallStandsFirm = !mover || part.curved
+  if (wallStandsFirm && (oldCurveSpeed > 0 || curveSpeed > 0)) {
+    keepSpeedOnCurve(ball, part, mover, Math.min(oldCurveSpeed, -vn), curveSpeed)
+  }
+  ball.rolls = rub(ball, grip * push, radius)
+  if (radius === 0) return
+  const brake = brakeUnder(ball, part)
+  if (part.spinBrake > 0 || part.grounds.length > 0) brakeSpin(ball, part, nx, ny, nz, push, ball.rolls ? brake : 0)
+  if (!ball.rolls) return
+  if (brake > 0) brakeRolling(ball, brake * push, grip * push - rubbed.push)
+}
+
+/**
+ * The speed away from the part with which the ball gets exactly as fast as `most`, or stays as fast as it is if that is more. `vn` is
+ * its speed toward the part now, seen from it. Without this, a ball between two parts that close on each other would get faster at each
+ * bounce, without end.
+ */
+export function mostOut(ball: Ball, vn: number, most: number): number {
+  if (most === FAR) return FAR
+  const { nx, ny, nz } = surface
+  const own = dot(ball.vx, ball.vy, ball.vz, nx, ny, nz)
+  const alongSquared = dot(ball.vx, ball.vy, ball.vz, ball.vx, ball.vy, ball.vz) - own * own
+  const part = own - vn
+  return Math.max(0, Math.max(Math.abs(own), Math.sqrt(Math.max(0, most * most - alongSquared))) - part)
+}
+
+/**
+ * A hit on a part that gives way. (rx, ry, rz) is the speed of the ball seen from the touched point, vn its share across the surface.
+ * False if friction would press the part into its stop: then the stop holds it, and it acts like a wall.
+ */
+function pushMover(
+  ball: Ball,
+  mover: Mover,
+  inverseInertia: number,
+  rx: number,
+  ry: number,
+  rz: number,
+  vn: number,
+  out: number,
+  grip: number,
+  radius: number,
+): boolean {
+  const { nx, ny, nz } = surface
+  chooseAlong(nx, ny, nz)
+  const { ax, ay, az, bx, by, bz } = directions
+  const leverN = dot(lever.x, lever.y, lever.z, nx, ny, nz)
+  const leverA = dot(lever.x, lever.y, lever.z, ax, ay, az)
+  const leverB = dot(lever.x, lever.y, lever.z, bx, by, bz)
+  const easyAlong = ball.inverseMass + radius * radius * ball.inverseInertia
+  answerTo.nn = ball.inverseMass + leverN * leverN * inverseInertia
+  answerTo.na = leverN * leverA * inverseInertia
+  answerTo.nb = leverN * leverB * inverseInertia
+  answerTo.aa = easyAlong + leverA * leverA * inverseInertia
+  answerTo.ab = leverA * leverB * inverseInertia
+  answerTo.bb = easyAlong + leverB * leverB * inverseInertia
+  const va = dot(rx, ry, rz, ax, ay, az) - radius * dot(ball.wx, ball.wy, ball.wz, bx, by, bz)
+  const vb = dot(rx, ry, rz, bx, by, bz) + radius * dot(ball.wx, ball.wy, ball.wz, ax, ay, az)
+  solvePush(vn, va, vb, out, grip)
+  const turn = -(push.n * leverN + push.a * leverA + push.b * leverB) * inverseInertia
+  const speed = mover.speed + turn
+  if ((mover.position >= mover.high && turn > 0 && speed > 0) || (mover.position <= mover.low && turn < 0 && speed < 0))
+    return false
+  mover.speed = speed
+  ball.rolls = push.a * push.a + push.b * push.b < 0.999 * grip * push.n * grip * push.n
+  ball.vx += (push.n * nx + push.a * ax + push.b * bx) * ball.inverseMass
+  ball.vy += (push.n * ny + push.a * ay + push.b * by) * ball.inverseMass
+  ball.vz += (push.n * nz + push.a * az + push.b * bz) * ball.inverseMass
+  spinBall(ball, radius)
+  return true
+}
+
+function curveSpeedFrom(ball: Ball, partId: number, carried: boolean): number {
+  if (carried) return ball.carrierPart === partId ? ball.carrierSpeed : 0
+  return ball.curvePart === partId ? ball.curveSpeed : 0
+}
+
+/**
+ * How easily the mover gives way to this push of a ball that does not bounce: its inverse inertia, or 0 if it acts like a wall. A stop pushes
+ * back as hard as it must, but only away from itself. The other way, only the motor holds the mover on its stop, with what is left of
+ * its impulse for this step.
+ */
+export function yieldNow(mover: Mover, push: number, leverNormal: number): number {
+  const { position, low, high, speed, inverseInertia, holdImpulse } = mover
+  const turn = -push * leverNormal
+  const restsHigh = position >= high && speed >= 0
+  const restsLow = position <= low && speed <= 0
+  if ((restsHigh && turn > 0) || (restsLow && turn < 0)) return 0
+  const needed = Math.abs(turn)
+  if (!(restsHigh || restsLow) || speed !== 0 || needed > holdImpulse) return inverseInertia
+  mover.holdImpulse = holdImpulse - needed
+  return 0
+}
+
+/** Following a curve costs no speed, seen from the middle of the curve. */
+function keepSpeedOnCurve(ball: Ball, part: Part, mover: Mover | null, before: number, after: number): void {
+  let cx = along.x
+  let cy = along.y
+  let cz = along.z
+  if (mover && mover.kind === 'turn' && !mover.waiting && mover.speed !== 0) {
+    // The middle of the curve moves too. `along` is seen from the touched point, so add the difference of both speeds.
+    const { x: pointX, y: pointY, z: pointZ } = lever
+    sinCos(mover.position)
+    const lx = part.ox * angle.cos - part.oy * angle.sin
+    const ly = part.ox * angle.sin + part.oy * angle.cos
+    leverAt(
+      mover,
+      mover.ox + mover.xx * lx + mover.yx * ly + mover.zx * part.oz,
+      mover.oy + mover.xy * lx + mover.yy * ly + mover.zy * part.oz,
+      mover.oz + mover.xz * lx + mover.yz * ly + mover.zz * part.oz,
+    )
+    const { nx, ny, nz } = surface
+    const ex = mover.speed * (pointX - lever.x)
+    const ey = mover.speed * (pointY - lever.y)
+    const ez = mover.speed * (pointZ - lever.z)
+    const en = ex * nx + ey * ny + ez * nz
+    lever.x = pointX
+    lever.y = pointY
+    lever.z = pointZ
+    cx += ex - en * nx
+    cy += ey - en * ny
+    cz += ez - en * nz
+  }
+  const k = keepEnergy(cx * cx + cy * cy + cz * cz, before, after)
+  ball.vx += k * cx
+  ball.vy += k * cy
+  ball.vz += k * cz
+  along.x += k * cx
+  along.y += k * cy
+  along.z += k * cz
+}
+
+/** How much rub() took. */
+export const rubbed = { push: 0 }
+
+/**
+ * Friction at a contact that does not give way: takes away the sliding, but never with more than `most` impulse. It also spins the ball.
+ * Below 0, it gives back friction of a push that was too strong. Tells if the sliding has ended.
+ */
+export function rub(ball: Ball, most: number, radius: number): boolean {
+  const { nx, ny, nz } = surface
+  let tx = along.x - (ball.wy * nz - ball.wz * ny) * radius
+  let ty = along.y - (ball.wz * nx - ball.wx * nz) * radius
+  let tz = along.z - (ball.wx * ny - ball.wy * nx) * radius
+  const sliding = Math.sqrt(tx * tx + ty * ty + tz * tz)
+  rubbed.push = 0
+  if (sliding < 1e-12) return most > 0
+  tx /= sliding
+  ty /= sliding
+  tz /= sliding
+  const needed = sliding / (ball.inverseMass + radius * radius * ball.inverseInertia)
+  const rubbing = Math.min(needed, most)
+  rubbed.push = rubbing
+  ball.vx -= rubbing * ball.inverseMass * tx
+  ball.vy -= rubbing * ball.inverseMass * ty
+  ball.vz -= rubbing * ball.inverseMass * tz
+  const twist = rubbing * radius * ball.inverseInertia
+  ball.wx += twist * (ny * tz - nz * ty)
+  ball.wy += twist * (nz * tx - nx * tz)
+  ball.wz += twist * (nx * ty - ny * tx)
+  return needed <= most
+}

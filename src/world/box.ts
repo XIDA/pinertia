@@ -1,0 +1,30 @@
+// A box around the shapes of a solid. The exact distance is slow, and nobody needs it for a solid that is far away.
+import type { Shape } from '../base/api.ts'
+import type { Mm, XYZ } from '../base/units.ts'
+import { barsOf, trianglesOf } from './geometry.ts'
+
+export interface Box {
+  readonly low: XYZ
+  readonly high: XYZ
+}
+
+export function boxAround(shapes: readonly Shape[]): Box {
+  const corners = shapes.flatMap(cornersOf)
+  const side = (pick: (...values: number[]) => number): XYZ => [0, 1, 2].map((i) => corners.reduce((far, corner) => pick(far, corner[i]!), corners[0]![i]!)) as unknown as XYZ // prettier-ignore
+  return { low: side(Math.min), high: side(Math.max) }
+}
+
+/** Nothing in the box is nearer than this, in mm. 0 inside of it. */
+export function leastDistance({ low, high }: Box, [x, y, z]: XYZ): Mm {
+  const [far, wide, tall] = [Math.max(0, low[0] - x, x - high[0]), Math.max(0, low[1] - y, y - high[1]), Math.max(0, low[2] - z, z - high[2])] // prettier-ignore
+  return Math.sqrt(far * far + wide * wide + tall * tall)
+}
+
+/** Points whose box holds the whole shape. */
+function cornersOf(shape: Shape): XYZ[] {
+  if (shape.is === 'floor' || shape.is === 'road') return trianglesOf(shape).flat()
+  const { from, to } = shape
+  const around = ([x, y]: readonly number[], r: Mm): XYZ[] => [[x! - r, y! - r, from], [x! + r, y! + r, to]] // prettier-ignore
+  if (shape.is === 'arc') return around(shape.at, shape.radius + shape.r)
+  return barsOf(shape).flatMap(({ a, b, rA, rB }) => [...around(a, rA), ...around(b, rB)])
+}

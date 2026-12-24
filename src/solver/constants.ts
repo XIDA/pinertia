@@ -1,0 +1,38 @@
+// Fixed numbers of the solver. Units: meters, kilograms, seconds, radians.
+// Settings that a game may change are fields of SolverWorld (world.ts), not here.
+// All of them are chosen: none is a measured value of a real thing. The tests check what the engine does with them.
+
+/** A ball this close to a surface counts as touching it. Chosen: far more than a rounding error, and far less than anybody sees. */
+export const TOUCH = 1e-8
+
+/** "Never" for times and "no limit" for places. Not Infinity, because Infinity is lost in a saved JSON file. */
+export const FAR = 1e9
+
+/** Contacts closer than this at the end of a step are remembered for the next step. */
+export const REMEMBER = 2e-5
+
+/** On a hollow curve the ball follows short straight pieces. This is the longest one, as an angle (radians) and as a time. */
+export const LONGEST_BEND_ANGLE = 0.2
+/** Half a step. */
+export const LONGEST_BEND_TIME = 1 / 480
+
+/** While a ball lies on a moving part, the motor works at least this often. Coarser pieces make shots less exact. A 16th of a step. */
+export const FINEST_MOTOR_TICK = 1 / 3840
+
+/** After this many contacts of one ball at the same moment, all contacts around it are solved together. */
+export const CONTACTS_BEFORE_JOINT_SOLVE = 3
+/** As long as each of them bounces, there may be more: a joint solve has no bounce, so a fast ball would stop in a symmetric corner. */
+export const BOUNCES_BEFORE_JOINT_SOLVE = 12
+
+/** Sooner, if they did not bounce: a ball that is pressed by one thing into the next would go to and fro between them. */
+export const RESTS_BEFORE_JOINT_SOLVE = 2
+
+/** After this many contacts of one ball at the same moment, the ball is held until the next step. It would never come to rest. */
+export const CONTACTS_BEFORE_HOLD = 24
+
+/** Contacts closer together in time than this belong to the same moment. */
+export const SAME_MOMENT = 1e-6
+
+/** What two balls do when they hit each other, as long as a game does not say something else. Real steel balls give back more. */
+export const BALL_BOUNCE = 0.5
+export const BALL_FRICTION = 0.2

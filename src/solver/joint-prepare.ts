@@ -1,0 +1,171 @@
+// Before several contacts are solved together: is each contact really there, and which speed should the ball leave with?
+
+import { askGame, askMeeting, NORMAL_BOUNCE, PASS, stops } from './ask-game.ts'
+import { brakeUnder } from './brake.ts'
+import { REMEMBER, TOUCH } from './constants.ts'
+import { isThere } from './contacts.ts'
+import { letHopEnd, outgoingSpeed } from './curve.ts'
+import { pressedTogether, pullBetween, tellBallHit } from './hit-balls.ts'
+import { easeOf, letThrough } from './hit-shape.ts'
+import { correctionNow, loosenessAt, restSpeedAt, restSpeedOf, speedToReport } from './impact.ts'
+import { dot, lengthOf } from './math.ts'
+import { lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
+import { findNest, nest } from './nest.ts'
+import { passes } from './shape-room.ts'
+import { gapThere, meet, meeting, standAt, standBack } from './shape-touch.ts'
+import { fills, pushAgainstWay, surface } from './shapes.ts'
+import type { Ball, Contact, SolverWorld } from './world.ts'
+
+/** Contacts further apart than this do not count when the solve runs in the middle of a step. */
+const TOUCHES_NOW = 1e-7
+
+/** Works out everything about the contact that stays the same in all rounds. Returns false if it does not count now. */
+export function prepareContact(world: SolverWorld, contact: Contact, atStepStart: boolean): boolean {
+  const ball = world.balls[contact.ball]!
+  const reach = atStepStart ? REMEMBER : TOUCHES_NOW
+  if (contact.part >= 0) {
+    standAt(world, ball, world.parts[contact.part]!, contact.corner)
+    const isLive = preparePart(world, contact, ball, reach)
+    standBack(ball)
+    return isLive
+  }
+  if (ball.outline || world.balls[contact.other]!.outline) return prepareShape(world, contact, ball, reach)
+  return prepareBalls(world, contact, ball, reach)
+}
+
+function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: number): boolean {
+  const part = world.parts[contact.part]!
+  if (!stops(ball, part)) return false
+  contact.gap = gapThere(world, part, ball)
+  if (contact.gap > reach || !surface.onPart) return false
+  const isFilled = fills(part, ball.radius)
+  if (isFilled && part.mover < 0) pushAgainstWay(part, ball.vx, ball.vy, ball.vz)
+  findNest(world, part, ball)
+  const { nx, ny, nz } = surface
+  contact.nest = nest.strength
+  contact.nx = nx
+  contact.ny = ny
+  contact.nz = nz
+  contact.leverNormal = 0
+  let inverseInertia = 0
+  let rx = ball.vx
+  let ry = ball.vy
+  let rz = ball.vz
+  if (part.mover >= 0) {
+    const mover = world.movers[part.mover]!
+    const d = contact.nest > 0 ? 0 : contact.gap + ball.radius
+    leverAt(mover, ball.x - nx * d, ball.y - ny * d, ball.z - nz * d)
+    contact.leverX = lever.x
+    contact.leverY = lever.y
+    contact.leverZ = lever.z
+    contact.leverNormal = dot(lever.x, lever.y, lever.z, nx, ny, nz)
+    if (!mover.waiting) {
+      inverseInertia = mover.inverseInertia
+      seenFromPoint(mover, lever.x, lever.y, lever.z, rx, ry, rz)
+      rx = seenSpeed.x
+      ry = seenSpeed.y
+      rz = seenSpeed.z
+    }
+  }
+  const vn = dot(rx, ry, rz, nx, ny, nz)
+  let answer = -1
+  if (part.asksGame && vn < 0) {
+    // A ball that lies in a corner makes no impact, but the game may want to let it fall or to throw it.
+    const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
+    const correction = correctionNow(world, pull, 0)
+    const looseness = part.mover >= 0 ? loosenessAt(world.movers[part.mover]!, contact.leverNormal) : 0
+    const isCarried = part.mover >= 0 && ball.carrierPart === contact.part
+    const speed = -(vn + correction) - (isCarried ? ball.carrierSpeed : 0)
+    const reported = speedToReport(world, speed, isCarried, looseness, restSpeedAt(world, ball, pull))
+    answer = askGame(world, contact.ball, contact.part, reported)
+    if (answer === PASS) return false
+    answer = Math.max(0, answer - correction)
+  }
+  const followsCurve = part.mover < 0 && ball.curvePart === contact.part && ball.curveCorner === contact.corner
+  contact.oldCurveSpeed = followsCurve ? Math.max(0, Math.min(ball.curveSpeed, -vn)) : 0
+  contact.wantedSpeed = Math.max(contact.nest > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, rx, ry, rz), answer)
+  if (part.mover >= 0) {
+    ball.carrierPart = contact.part
+    ball.carrierCorner = contact.corner
+    ball.carrierSpeed = contact.wantedSpeed
+    ball.touchTime = world.time + world.now
+    ball.leftCarrier = false
+    ball.rolls = false
+    ball.restX = ball.restY = ball.restZ = 0
+    letHopEnd(ball, contact.wantedSpeed)
+  } else if (contact.wantedSpeed > 0) {
+    ball.curvePart = contact.part
+    ball.curveCorner = contact.corner
+    ball.curveSpeed = contact.wantedSpeed
+  }
+  contact.impulseForSpeed = 1 / (ball.inverseMass + contact.leverNormal * contact.leverNormal * inverseInertia)
+  contact.wantedSpeed += closingSpeed(world, contact.gap)
+  // A shape never rolls.
+  contact.brake = ball.outline ? 0 : brakeUnder(ball, part)
+  return true
+}
+
+function prepareBalls(world: SolverWorld, contact: Contact, ball: Ball, reach: number): boolean {
+  const other = world.balls[contact.other]!
+  if (!isThere(other)) return false
+  const dx = ball.x - other.x
+  const dy = ball.y - other.y
+  const dz = ball.z - other.z
+  const d = lengthOf(dx, dy, dz)
+  contact.gap = d - ball.radius - other.radius
+  if (contact.gap > reach || d < 1e-14) return false
+  contact.nx = dx / d
+  contact.ny = dy / d
+  contact.nz = dz / d
+  // Balls that are solved together never come to hitBalls().
+  tellBallHit(world, contact.ball, contact.other, contact.nx, contact.ny, contact.nz)
+  contact.nest = 0
+  contact.brake = 0
+  contact.wantedSpeed = closingSpeed(world, contact.gap)
+  contact.oldCurveSpeed = 0
+  contact.impulseForSpeed = 1 / (ball.inverseMass + (other.held ? 0 : other.inverseMass))
+  return true
+}
+
+/** The same if at least one of them is a shape. The game may answer here, too, because a pressed ball comes here without a hit. */
+function prepareShape(world: SolverWorld, contact: Contact, ball: Ball, reach: number): boolean {
+  const other = world.balls[contact.other]!
+  if (!isThere(other) || passes(ball, other)) return false
+  contact.gap = meet(ball, other)
+  if (contact.gap > reach) return false
+  const { nx, ny, nz } = meeting
+  const ease = easeOf(ball, nz) + easeOf(other, nz)
+  // It lies on a shape that a part of the game holds, or that has another one below it.
+  if (ease < 1e-9) return false
+  const stays = other.held ? 0 : 1
+  const vn = dot(ball.vx - other.vx * stays, ball.vy - other.vy * stays, ball.vz - other.vz * stays, nx, ny, nz)
+  let answer = 0
+  if (vn < 0) {
+    const correction = correctionNow(world, pullBetween(ball, other, nx, ny, nz), 0)
+    const restSpeed = restSpeedOf(world, pressedTogether(world, ball, other, nx, ny, nz))
+    const reported = speedToReport(world, Math.max(0, -(vn + correction)), false, 0, restSpeed)
+    const told = askMeeting(world, contact.ball, contact.other, reported)
+    if (told === PASS) {
+      letThrough(ball, other)
+      return false
+    }
+    if (told !== NORMAL_BOUNCE) answer = Math.max(0, told - correction)
+  }
+  contact.nx = nx
+  contact.ny = ny
+  contact.nz = nz
+  contact.nest = 0
+  // This contact can be a used one, from a ball that rolled on a floor with a brake.
+  contact.brake = 0
+  contact.wantedSpeed = answer + closingSpeed(world, contact.gap)
+  contact.oldCurveSpeed = 0
+  contact.impulseForSpeed = 1 / ease
+  return true
+}
+
+/** Lets a small gap close within this step, and pushes an overlap apart slowly. */
+function closingSpeed(world: SolverWorld, gap: number): number {
+  if (gap > TOUCH) return -gap / world.stepLength
+  if (gap < -1e-6) return Math.min(0.05, (-0.1 * gap) / world.stepLength)
+  return 0
+}

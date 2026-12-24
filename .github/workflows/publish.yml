@@ -1,0 +1,54 @@
+name: Publish to npm
+
+# Switched off: it does nothing until the repository variable NPM_PUBLISH is "on", and npm refuses a package that is private in package.json.
+# Runs for a version tag. npm trusts this workflow by trusted publishing, so no token is stored anywhere.
+# Safe to run again: a version that is on npm is not published twice.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'XIDA/Pinertia' && vars.NPM_PUBLISH == 'on'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the release on GitHub
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # No cache: what goes out is built only from this commit and the lock file.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: The tag names the version in package.json, and the changelog has it
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "::error::Tag $GITHUB_REF_NAME does not match version $version."; exit 1; }
+          awk -v v="## $version" '$0 == v { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no section ## $version."; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run types
+      - run: npm run test:all
+      - name: Publish
+        run: |
+          if [ "$(npm view "pinertia@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+            echo "::notice::pinertia@$VERSION is on npm already."
+          else
+            npm install --global npm@11 # trusted publishing needs 11.5.1 or newer
+            npm publish
+          fi
+      - name: Release on GitHub with the text of the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then echo "::notice::v$VERSION is released already."; exit 0; fi
+          gh release create "v$VERSION" --verify-tag --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"

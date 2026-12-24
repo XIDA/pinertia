@@ -1,0 +1,122 @@
+// Turns the motion of a solid into a mover of the solver, and `q` (degrees, mm) into its position (radians, meters) and back.
+import type { Motion, Solid } from '../base/api.ts'
+import type { Mm, Speed, XY, XYZ } from '../base/units.ts'
+import { cos, sin, RADIANS } from '../base/math.ts'
+import { barsOf, trianglesOf } from './geometry.ts'
+import type { Axes } from './shapes.ts'
+import { FAR } from '../solver/constants.ts'
+import { Mover, type Part } from '../solver/world.ts'
+import { cross, lengthOf, minus, plus, times, turned, unit } from '../base/vectors.ts'
+
+const M = 0.001
+const UP: XYZ = [0, 0, 1]
+/** Weight of a steel ball in kg. `tipWeight` counts in balls. */
+export const BALL_KG = 0.08
+
+export interface Movement {
+  readonly mover: Mover
+  readonly axes: Axes
+  /** Size of one unit of `q` in the solver. Below 0 if the solver counts the other way around. */
+  readonly scale: number
+  /** How far its fastest point moves in meters when the position of the mover changes by 1. */
+  readonly lever: number
+}
+
+/** What the game or a coil moves. Things that are pushed are no movers, see pushed.ts. */
+export function movementOf(solid: Solid, motion: Exclude<Motion, { is: 'pushed' }>, fastest: Speed): Movement {
+  if (motion.is === 'slide') {
+    const x = motion.along
+    return driven('slide', axesOf([0, 0, 0], x, unit(cross(x, sideOf(x)))), M, 1)
+  }
+  if (motion.is === 'led') {
+    const { at } = motion
+    return driven('turn', axesOf(at, [1, 0, 0], UP), RADIANS, farEndOf(solid, at, UP) * M)
+  }
+  const axis = motion.axis ?? UP
+  const lever = farEndOf(solid, motion.at, axis) * M
+  if (motion.is === 'turn') return driven('turn', axesOf(motion.at, unit(cross(sideOf(axis), axis)), axis), RADIANS, lever)
+
+  // The solver wants the end position above the rest position. Otherwise its axis points the other way.
+  const [rest, end] = motion.stops
+  const way = end > rest ? 1 : -1
+  const z = times(axis, way)
+  const movement = driven('turn', axesOf(motion.at, unit(cross(sideOf(z), z)), z), way * RADIANS, lever)
+  const { mover } = movement
+  const inertia = motion.tipWeight * BALL_KG * lever * lever
+  const angle = Math.abs(end - rest) * RADIANS
+  /** An even push, so that the far end has this speed at the stop. */
+  const push = (tip: Speed): number => {
+    const turning = tip / lever
+    return (inertia * (turning * turning)) / (2 * angle)
+  }
+  mover.drivenByCode = false
+  mover.low = mover.position = rest * way * RADIANS
+  mover.high = end * way * RADIANS
+  mover.inverseInertia = 1 / inertia
+  mover.pushOn = motion.tipSpeed ? push(motion.tipSpeed.up) : 0
+  mover.pushOff = motion.tipSpeed ? -push(motion.tipSpeed.down) : 0
+  // A ball may push it faster than its coil can.
+  mover.maxSpeed = fastest / lever
+  return movement
+}
+
+function driven(kind: 'turn' | 'slide', axes: Axes, scale: number, lever: number): Movement {
+  const mover = new Mover()
+  const [ox, oy, oz] = times(axes.at, M)
+  const {
+    x: [xx, xy, xz],
+    y: [yx, yy, yz],
+    z: [zx, zy, zz],
+  } = axes
+  Object.assign(mover, { kind, drivenByCode: true, low: -FAR, high: FAR, ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz })
+  return { mover, axes, scale, lever }
+}
+
+const axesOf = (at: XYZ, x: XYZ, z: XYZ): Axes => ({ at, x, y: cross(z, x), z })
+
+/** Any direction that is clearly not `v`. */
+const sideOf = (v: XYZ): XYZ => (Math.abs(v[2]) > 0.9 ? [0, 1, 0] : UP)
+
+/** Where a point of the world is for a solid that stands at q, seen from its place at q = 0. `middle` is where a 'led' or 'pushed' one is. */
+export function seenBy(motion: Motion | undefined, point: XYZ, q: number, middle: XY): XYZ {
+  if (motion?.is === 'led') {
+    const [x, y] = motion.at
+    return turned([point[0] - middle[0] + x, point[1] - middle[1] + y, point[2]], motion.at, UP, -q)
+  }
+  if (motion?.is === 'pushed') return [point[0] - middle[0] + motion.at[0], point[1] - middle[1] + motion.at[1], point[2]]
+  if (!motion || q === 0) return point
+  return motion.is === 'slide' ? plus(point, motion.along, -q) : turned(point, motion.at, motion.axis ?? UP, -q)
+}
+
+/** Largest distance of the surface from the axis. There, a ball feels `tipSpeed` and `tipWeight`. */
+function farEndOf(solid: Solid, at: XYZ, axis: XYZ): Mm {
+  const far = (point: XYZ): Mm => lengthOf(cross(minus(point, at), axis))
+  const upright = axis[0] === 0 && axis[1] === 0
+  const round = (x: Mm, y: Mm, r: Mm, heights: readonly Mm[]): Mm => {
+    if (upright) return far([x, y, 0]) + r
+    const rim = Array.from({ length: 64 }, (_, i): XY => [x + r * cos(i * 5.625), y + r * sin(i * 5.625)])
+    return Math.max(...heights.flatMap((z) => rim.map((point) => far([...point, z]))))
+  }
+  const farthest = solid.shapes.map((shape) => {
+    if (shape.is === 'road' || shape.is === 'floor') return Math.max(...trianglesOf(shape).flat().map(far))
+    const heights = [shape.from, shape.to]
+    if (shape.is === 'wall' || shape.is === 'block')
+      return Math.max(...barsOf(shape).flatMap(({ a, b, rA, rB }) => [round(...a, rA, heights), round(...b, rB, heights)]))
+    const { at: middle, radius, start, sweep, r } = shape
+    const steps = 256
+    const along = Array.from({ length: steps + 1 }, (_, i) => start + (sweep * i) / steps)
+    return Math.max(...along.map((q) => round(middle[0] + radius * cos(q), middle[1] + radius * sin(q), r, heights)))
+  })
+  return Math.max(...farthest)
+}
+
+/** Farthest distance of its parts from the mover, in meters. The solver needs it to find hits early enough. */
+export function reachOf(parts: readonly Part[]): number {
+  const far = parts.map((part) => {
+    const x = Math.max(Math.abs(part.minX), Math.abs(part.maxX))
+    const y = Math.max(Math.abs(part.minY), Math.abs(part.maxY))
+    const z = Math.max(Math.abs(part.minZ), Math.abs(part.maxZ))
+    return Math.sqrt(x * x + y * y + z * z)
+  })
+  return Math.max(0, ...far)
+}

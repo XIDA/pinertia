@@ -1,2 +1,206 @@
-# Pinertia
-A ball in motion stays in play. 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo-light.svg" width="288" alt="Pinertia">
+  </picture>
+</p>
+
+**A ball in motion stays in play.** 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.
+
+[Quick start](#quick-start) · [Guide](docs/guide.md) · [API](docs/api.md) · [Examples](examples) · [For AI agents](#for-ai-agents) · [Changelog](CHANGELOG.md)
+
+> **Early version.** 0.1.0 is in work, and the API may still change. There is no npm package yet: [install it from GitHub](#install).
+
+A floor, a wall, a flipper, and a ball. The button goes down after 0.3 seconds:
+
+```js
+import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+
+// Lengths in mm, speeds in m/s, angles in degrees. x points right, y up the table, and z up from the floor.
+const world = createWorld()
+world.gravity = [0, -1.11, -9.75] // a table with a slope of 6.5 degrees
+
+world.put({
+  id: 'floor',
+  shapes: [{ is: 'floor', outline: [[-200, 0], [200, 0], [200, 600], [-200, 600]], z: 0 }],
+  bounce: 0.3,
+  grip: 0.2,
+})
+world.put({
+  id: 'wall',
+  shapes: [{ is: 'wall', path: [[-200, 0], [-200, 600], [200, 600], [200, 0]], r: 5, from: 0, to: 40 }],
+  bounce: 0.5,
+  grip: 0.2,
+})
+world.put({
+  id: 'flipper',
+  shapes: [{ is: 'wall', path: [[0, 100], [70, 100]], r: 9, rEnd: 6, from: 3, to: 30 }],
+  motion: { is: 'hinge', at: [0, 100, 0], stops: [-25, 25], tipSpeed: { up: 8, down: 3 }, tipWeight: 0.2 },
+  bounce: 0.5,
+  grip: 0.4,
+})
+world.add({ at: [40, 160, 13.5] })
+
+for (let step = 0; step < 0.6 * STEPS_PER_SECOND; step++) {
+  if (step === 72) world.power('flipper', true)
+  world.step()
+  for (const { solid, speed, at } of world.hits) {
+    const time = step / STEPS_PER_SECOND + at
+    console.log(`${time.toFixed(3)} s: the ball hits the ${solid} with ${speed.toFixed(2)} m/s`)
+  }
+}
+```
+
+It prints:
+
+```text
+0.312 s: the ball hits the flipper with 3.18 m/s
+0.322 s: the ball hits the flipper with 2.12 m/s
+0.519 s: the ball hits the wall with 1.95 m/s
+0.574 s: the ball hits the floor with 0.27 m/s
+0.591 s: the ball hits the floor with 0.08 m/s
+```
+
+## What it is good at
+
+- **Fast balls.** The engine works out the moment of each hit inside of a step, so a ball does not have to be slow or a wall thick.
+- **Flippers.** A turning flipper is followed inside of a step, too. A press can have its exact time, also between two steps, and it changes the shot.
+- **The same press gives the same shot.** The same calls give the same game, to the last bit. So you can record a game as a list of presses, and test a table without a screen.
+- **Made for tables.** Walls, arcs, ramps, floors, flippers, gates, sensors, one-way walls, and bumpers are a few lines each.
+- **Light.** About 50 kB after gzip in a bundle, with all shapes. No dependencies and no WebAssembly.
+- **Clear about mistakes.** A wrong value is an error that names the solid and says how to repair it.
+
+## When to use it
+
+| Use Pinertia when | Use another engine when |
+| --- | --- |
+| Balls are fast, and walls are thin | Boxes tumble, or things have joints, ropes, or cloth |
+| The game has flippers, bumpers, ramps, or gates | Bodies pile up in towers |
+| Each shot must be the same again | Hundreds of bodies move at once |
+| A few balls are in play | Shapes come from a mesh or a height map |
+
+Balls are the only bodies that turn and fly freely. A solid can also be pushed around by balls, but then it only slides on its level and never turns.
+
+## Quick start
+
+### Install
+
+Until there is an npm package, build the package yourself. You need Git, npm, and Node 20 or newer:
+
+```sh
+git clone https://github.com/XIDA/Pinertia
+cd Pinertia
+npm install
+npm pack
+```
+
+`npm pack` writes the file `pinertia-0.1.0-dev.1.tgz`. Install it in your project:
+
+```sh
+npm install ../Pinertia/pinertia-0.1.0-dev.1.tgz
+```
+
+Installing straight from the GitHub address does not work: the built files are not in the repository.
+
+### Run it in Node
+
+Save the example above as `table.mjs` in your project, and run `node table.mjs`.
+
+### Play it in a browser
+
+A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the browser where it is. Save this as `index.html` in your project, start a web server there, for example with `npx http-server`, and press the space bar:
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<canvas width="400" height="600"></canvas>
+<script type="importmap">
+  { "imports": { "pinertia": "./node_modules/pinertia/dist/index.js" } }
+</script>
+<script type="module">
+  import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+
+  const world = createWorld()
+  world.gravity = [0, -1.11, -9.75]
+  const floor = { is: 'floor', outline: [[0, 0], [400, 0], [400, 600], [0, 600]], z: 0 }
+  const wall = { is: 'wall', path: [[0, 0], [0, 600], [400, 600], [400, 0]], r: 5, from: 0, to: 40 }
+  const bat = { is: 'wall', path: [[200, 100], [270, 100]], r: 9, from: 3, to: 30 }
+  const hinge = { is: 'hinge', at: [200, 100, 0], stops: [-25, 25], tipSpeed: { up: 8, down: 3 }, tipWeight: 0.2 }
+  world.put({ id: 'floor', shapes: [floor], bounce: 0.3, grip: 0.2 })
+  world.put({ id: 'wall', shapes: [wall], bounce: 0.5, grip: 0.2 })
+  world.put({ id: 'flipper', shapes: [bat], motion: hinge, bounce: 0.5, grip: 0.4 })
+  const start = { at: [240, 400, 13.5] }
+  const ball = world.add(start)
+
+  addEventListener('keydown', ({ key }) => key === ' ' && world.power('flipper', true))
+  addEventListener('keyup', ({ key }) => key === ' ' && world.power('flipper', false))
+
+  const pen = document.querySelector('canvas').getContext('2d')
+  pen.lineCap = 'round'
+  pen.setTransform(1, 0, 0, -1, 0, 600) // y points up on the table, and down on a canvas
+
+  let last = performance.now()
+  let due = 0
+  requestAnimationFrame(function frame(now) {
+    due = Math.min(due + (now - last) / 1000, 0.1) // no rush after a pause
+    last = now
+    for (; due >= 1 / STEPS_PER_SECOND; due -= 1 / STEPS_PER_SECOND) world.step()
+    const { x, y, radius } = world.balls[0]
+    if (y < -50) world.place(ball, start)
+
+    pen.clearRect(0, 0, 400, 600)
+    pen.strokeRect(5, -10, 390, 605) // its lower edge is open
+    pen.beginPath()
+    pen.arc(x, y, radius, 0, 7)
+    pen.fill()
+    const angle = (world.q('flipper') * Math.PI) / 180
+    pen.lineWidth = 18
+    pen.beginPath()
+    pen.moveTo(200, 100)
+    pen.lineTo(200 + 70 * Math.cos(angle), 100 + 70 * Math.sin(angle))
+    pen.stroke()
+    pen.lineWidth = 1
+    requestAnimationFrame(frame)
+  })
+</script>
+```
+
+## Guide
+
+The [guide](docs/guide.md) goes through everything with short pieces of code, and the [API page](docs/api.md) lists each name once. The [examples](examples) are plain files:
+
+- [flipper.html](examples/flipper.html): two flippers for keys and touch, with smooth drawing on a canvas.
+- [bumper.html](examples/bumper.html): bumpers that kick the ball away and count.
+- [table.html](examples/table.html): a tiny complete table with a lane, a gate, bumpers, a drain, and three balls.
+- [table-three.html](examples/table-three.html): the same table in 3D, drawn with Three.js 0.188.0 from a CDN.
+- [aim.mjs](examples/aim.mjs): finds the right moment for a shot in Node, and checks that no ball gets into a wall.
+
+To open an example in the repository, run `npm install`, `npm run build`, and `npx http-server`, and open `examples/flipper.html` at the address that it shows.
+
+## With other engines and libraries
+
+Pinertia only calculates. It draws nothing, plays no sound, and reads no keys, so it goes beside any drawing library or game engine that runs JavaScript modules:
+
+1. Call `world.step()` 240 times for each second of play, as in the example above, and not once for each picture.
+2. After the steps, copy `x`, `y`, and `z` of each ball in `world.balls`, and `world.q(id)` of each moving solid, to your pictures or meshes.
+3. Play sounds and count points from `world.hits`.
+
+Lengths are in mm, and x, y, and z are right-handed with z up. In Three.js, tell only the camera, with `camera.up.set(0, 0, 1)`, and take all places as they are: [table-three.html](examples/table-three.html) does it. A library whose y must point up shows a place `[x, y, z]` at `[x, z, -y]`.
+
+A ball with a pattern needs [a few lines more](docs/guide.md#draw-between-two-steps).
+
+## For AI agents
+
+[llms.txt](llms.txt) is the shortest text with which an agent can build a table, and it is in the package, too. Errors have a `code` and a line that starts with `Fix:`. A table can be played and checked in Node, without a screen: see [Test your game](docs/guide.md#test-your-game).
+
+## Privacy
+
+Pinertia collects nothing and sends nothing. It uses no network, no storage, no clock, and no random numbers, and [a test](test/no-side-effects.test.ts) checks this in the source.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report a security problem as [SECURITY.md](SECURITY.md) says.
+
+## License
+
+[MIT](LICENSE)

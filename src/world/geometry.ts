@@ -1,0 +1,91 @@
+// The simple pieces of every shape: bars, round ends, and triangles.
+// Solver parts, distances, and checks all start from these, so they cannot disagree about where a shape is.
+import type { Shape, Solid } from '../base/api.ts'
+import type { Mm, XY, XYZ } from '../base/units.ts'
+import { cos, distance, sin } from '../base/math.ts'
+
+export type Wall = Extract<Shape, { is: 'wall' }>
+export type Arc = Extract<Shape, { is: 'arc' }>
+export type Road = Extract<Shape, { is: 'road' }>
+export type Floor = Extract<Shape, { is: 'floor' }>
+export type Block = Extract<Shape, { is: 'block' }>
+
+/** Seen from above: a straight piece with round ends of radius `rA` and `rB`. */
+export interface Bar {
+  readonly a: XY
+  readonly b: XY
+  readonly rA: Mm
+  readonly rB: Mm
+}
+export type Triangle = readonly [XYZ, XYZ, XYZ]
+
+/** Of a block, these are its sides. The area between them is filled as well, see distance.ts. */
+export function barsOf(shape: Wall | Block): Bar[] {
+  const { r } = shape
+  const path = shape.is === 'wall' ? shape.path : around(shape.corners)
+  const rEnd = shape.is === 'wall' ? (shape.rEnd ?? r) : r
+  const last = path.length - 1
+  if (last === 0) return [{ a: path[0]!, b: path[0]!, rA: r, rB: r }]
+  return path.slice(1).map((b, i) => bar(path[i]!, b, r, i === last - 1 ? rEnd : r))
+}
+
+/** The corners in their order, and back to the first one. One and two corners have no way back. */
+export const around = (corners: readonly XY[]): readonly XY[] => (corners.length > 2 ? [...corners, corners[0]!] : corners)
+
+function bar(a: XY, b: XY, rA: Mm, rB: Mm): Bar {
+  const length = distance(a, b)
+  if (length > Math.abs(rA - rB)) return { a, b, rA, rB }
+  // The thick end covers the thin one.
+  return rA > rB ? { a, b: a, rA, rB: rA } : { a: b, b, rA: rB, rB }
+}
+
+/** The middle of both round ends of an arc. A full circle has none. */
+export function endsOf({ at, radius, start, sweep }: Arc): XY[] {
+  if (sweep >= 360) return []
+  return [start, start + sweep].map((angle): XY => [at[0] + radius * cos(angle), at[1] + radius * sin(angle)])
+}
+
+export function trianglesOf(shape: Road | Floor): Triangle[] {
+  if (shape.is === 'road') return roadTriangles(shape)
+  const [first, ...rest] = shape.outline.map(([x, y]): XYZ => [x, y, shape.z])
+  return rest.slice(1).map((point, i) => [first!, rest[i]!, point])
+}
+
+/** Two flat triangles between two points of the path, and two more for each side wall. */
+function roadTriangles(road: Road): Triangle[] {
+  const edges = roadEdges(road)
+  return edges.slice(1).flatMap(([c, d], i): Triangle[] => {
+    const [a, b] = edges[i]!
+    const up = ([x, y, z]: XYZ): XYZ => [x, y, z + road.side]
+    const floor: Triangle[] = [
+      [a, b, c],
+      [b, d, c],
+    ]
+    if (road.side === 0) return floor
+    return [...floor, [a, c, up(a)], [c, up(c), up(a)], [b, up(b), d], [d, up(b), up(d)]]
+  })
+}
+
+/** Left and right edge at each point. In a bend, both edges meet on the line that halves it, so the road keeps its width. */
+export function roadEdges({ path, width }: Road): [XYZ, XYZ][] {
+  const leftOf = (i: number): XY => {
+    const [a, b] = [path[i]!, path[i + 1]!]
+    const [x, y] = [b[0] - a[0], b[1] - a[1]]
+    const length = Math.sqrt(x * x + y * y)
+    return [-y / length, x / length]
+  }
+  return path.map(([x, y, z], i) => {
+    const before = leftOf(Math.max(0, i - 1))
+    const after = leftOf(Math.min(path.length - 2, i))
+    const share = width / 2 / (1 + before[0] * after[0] + before[1] * after[1])
+    const dx = (before[0] + after[0]) * share
+    const dy = (before[1] + after[1]) * share
+    return [
+      [x + dx, y + dy, z],
+      [x - dx, y - dy, z],
+    ]
+  })
+}
+
+/** Sand, grass, or ice: a sensor that only changes the `brake` of the floor under it. */
+export const isGround = ({ sensor, brake }: Solid): boolean => sensor === true && brake !== undefined

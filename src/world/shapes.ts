@@ -1,0 +1,92 @@
+// Turns the shapes of a solid (mm, degrees) into the simple parts of the solver (meters, radians).
+// Every surface needs its faces, its edges, and its ends. A ball gets in where one is missing: shapes.test.ts looks for it.
+import type { Shape, Solid } from '../base/api.ts'
+import type { Mm, XYZ } from '../base/units.ts'
+import { cos, sin } from '../base/math.ts'
+import { barsOf, endsOf, trianglesOf, type Arc, type Bar } from './geometry.ts'
+import { largestShare, lossOf } from '../base/rubber.ts'
+import { joinSeams } from './seams.ts'
+import { no } from '../base/errors.ts'
+import { measurePart } from '../solver/bounds.ts'
+import { Part, type PartKind } from '../solver/world.ts'
+import { dot, minus, times, unit } from '../base/vectors.ts'
+
+const M = 0.001
+const UP: XYZ = [0, 0, 1]
+/** The solver wants bars with a length, so a post gets this one. */
+const POST_LENGTH: Mm = 0.001
+
+/** Where a solid is described: its own place and three axes of length 1. */
+export interface Axes {
+  readonly at: XYZ
+  readonly x: XYZ
+  readonly y: XYZ
+  readonly z: XYZ
+}
+export const WORLD_AXES: Axes = { at: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: UP }
+
+type Sizes = Partial<Omit<Part, 'kind' | 'mover'>>
+type Add = (kind: PartKind, at: XYZ, x: XYZ, y: XYZ, z: XYZ, sizes?: Sizes) => void
+
+/** All solver parts of a solid, seen from `axes`. */
+export function partsOf(solid: Solid, axes: Axes): Part[] {
+  const parts: Part[] = []
+  const add: Add = (kind, at, x, y, z, sizes = {}) => {
+    const part = new Part()
+    const [ox, oy, oz] = times(seenFrom(axes, minus(at, axes.at)), M)
+    const [xx, xy, xz] = seenFrom(axes, x)
+    const [yx, yy, yz] = seenFrom(axes, y)
+    const [zx, zy, zz] = seenFrom(axes, z)
+    Object.assign(part, { kind, ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz, ...sizes })
+    part.bounce = largestShare(solid.bounce)
+    part.loss = lossOf(solid.bounce)
+    part.friction = solid.grip
+    part.brake = solid.brake ?? 0
+    part.spinBrake = solid.spinBrake ?? 0
+    part.asksGame = true
+    measurePart(part)
+    // A triangle that stands upright is a side wall of a road. It would slow a ball that rolls along it.
+    if (kind === 'triangle' && x[0] * y[1] - x[1] * y[0] === 0) part.spinBrake = 0
+    parts.push(part)
+  }
+  for (const shape of solid.shapes) addShape(shape, add)
+  joinSeams(parts)
+  return parts
+}
+
+const seenFrom = (axes: Axes, v: XYZ): XYZ => [dot(axes.x, v), dot(axes.y, v), dot(axes.z, v)]
+
+function addShape(shape: Shape, add: Add): void {
+  if (shape.is === 'wall') for (const bar of barsOf(shape)) addBar(bar, shape.from, shape.to, add)
+  else if (shape.is === 'arc') addArc(shape, add)
+  else if (shape.is === 'block')
+    no('bad-input', 'A block', "only a solid with the motion 'pushed' has one", "use the shape 'wall'")
+  else for (const [a, b, c] of trianglesOf(shape)) add('triangle', a, times(minus(b, a), M), times(minus(c, a), M), UP)
+}
+
+/** The solver knows this body with its flat top and bottom and all its edges. */
+function addBar({ a, b, rA, rB }: Bar, from: Mm, to: Mm, add: Add): void {
+  const way: XYZ = [b[0] - a[0], b[1] - a[1], 0]
+  const length = Math.sqrt(dot(way, way))
+  const x: XYZ = length ? unit(way) : [1, 0, 0]
+  const sizes = { radius: rA * M, tipRadius: rB * M, length: Math.max(length, POST_LENGTH) * M, halfZ: ((to - from) / 2) * M }
+  add('flipper', [a[0], a[1], (from + to) / 2], x, [-x[1], x[0], 0], UP, sizes)
+}
+
+function addArc(arc: Arc, add: Add): void {
+  const { at, radius, start, sweep, r, from, to } = arc
+  const middle = start + sweep / 2
+  const x: XYZ = [cos(middle), sin(middle), 0]
+  const y: XYZ = [-x[1], x[0], 0]
+  // -2 is below every cosine, so a full circle has no gap from rounding.
+  const cosHalfAngle = sweep >= 360 ? -2 : cos(sweep / 2)
+  const [inner, outer] = [(radius - r) * M, (radius + r) * M]
+  const wall = { low: from * M, high: to * M, cosHalfAngle, curved: true }
+  add('cylinder', [...at, 0], x, y, UP, { ...wall, radius: inner, side: 'hollow' })
+  add('cylinder', [...at, 0], x, y, UP, { ...wall, radius: outer, innerRadius: inner, side: 'outside' })
+  for (const z of [from, to]) {
+    add('ring', [...at, z], x, y, UP, { innerRadius: inner, outerRadius: outer, cosHalfAngle })
+    for (const edge of [inner, outer]) add('wire', [...at, z], x, y, UP, { radius: edge, cosHalfAngle, curved: true })
+  }
+  for (const end of endsOf(arc)) addBar({ a: end, b: end, rA: r, rB: r }, from, to, add)
+}

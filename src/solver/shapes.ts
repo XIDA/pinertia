@@ -1,0 +1,267 @@
+// The shapes: how far is a point from the surface, and in which direction?
+// This is the one function that a new kind of part needs. bounds.ts needs its box, and contact-time.ts only a faster way, if there is one.
+//
+// Sizes that each kind uses (all in the frame of the part):
+//   triangle  its x and y axes are its two sides (any length). Both faces are solid.
+//   flipper   round ends: radius at the axle, tipRadius at x = length; flat top and bottom at z = +-halfZ
+//   cylinder  round wall around z: radius, from low to high, cosHalfAngle, side. 'outside': innerRadius is the other side of the wall
+//   ring      flat piece of a ring: innerRadius to outerRadius, cosHalfAngle
+//   wire      round wire that is bent to a circle: radius, wireRadius (half of its thickness), cosHalfAngle
+
+import { clamp, lengthOf } from './math.ts'
+import type { Frame, Part } from './world.ts'
+
+/** Shorter than this, a way has no direction. */
+const TINY = 1e-14
+
+/**
+ * Result of distanceTo(): the direction from the surface to the point, and if the nearest place really lies on the part.
+ * nest: above 0 near the middle of a hole, see nest.ts. isWholeRim: so near that the normal is the axis of the hole.
+ */
+export const surface = { nx: 0, ny: 0, nz: 0, onPart: true, nest: 0, isWholeRim: false }
+
+/** The point that distanceTo() looks at, seen from the part: from its place, and except for a triangle along its axes. Shared like `surface`. */
+const point = { x: 0, y: 0, z: 0 }
+
+export function alongX(frame: Frame, x: number, y: number, z: number): number {
+  return x * frame.xx + y * frame.xy + z * frame.xz
+}
+
+export function alongY(frame: Frame, x: number, y: number, z: number): number {
+  return x * frame.yx + y * frame.yy + z * frame.yz
+}
+
+export function alongZ(frame: Frame, x: number, y: number, z: number): number {
+  return x * frame.zx + y * frame.zy + z * frame.zz
+}
+
+/** Distance from the surface to the point. Below 0: inside the part. */
+export function distanceTo(part: Part, x: number, y: number, z: number): number {
+  const px = x - part.ox
+  const py = y - part.oy
+  const pz = z - part.oz
+  surface.onPart = true
+  surface.nest = 0
+  surface.isWholeRim = false
+  if (part.kind === 'triangle') {
+    point.x = px
+    point.y = py
+    point.z = pz
+    return toTriangle(part)
+  }
+  point.x = alongX(part, px, py, pz)
+  point.y = alongY(part, px, py, pz)
+  point.z = alongZ(part, px, py, pz)
+  switch (part.kind) {
+    case 'flipper':
+      return toFlipper(part)
+    case 'cylinder':
+      return toCylinder(part)
+    case 'ring':
+      return toRing(part)
+    case 'wire':
+      return toWire(part)
+  }
+}
+
+function setNormal(x: number, y: number, z: number): void {
+  surface.nx = x
+  surface.ny = y
+  surface.nz = z
+}
+
+/** Sets the normal from a direction in the frame of the part. */
+function setLocalNormal(part: Part, x: number, y: number, z: number): void {
+  surface.nx = part.xx * x + part.yx * y + part.zx * z
+  surface.ny = part.xy * x + part.yy * y + part.zy * z
+  surface.nz = part.xz * x + part.yz * y + part.zz * z
+}
+
+/** Length of the way from the nearest point, which is also the normal. */
+function awayFrom(part: Part, dx: number, dy: number, dz: number): number {
+  const d = lengthOf(dx, dy, dz)
+  if (d > TINY) setNormal(dx / d, dy / d, dz / d)
+  else setNormal(part.zx, part.zy, part.zz)
+  return d
+}
+
+function toTriangle(part: Part): number {
+  const { x: px, y: py, z: pz } = point
+  const alongA = alongX(part, px, py, pz)
+  const alongB = alongY(part, px, py, pz)
+  const aa = part.sideXX
+  const bb = part.sideYY
+  const ab = part.sideXY
+  const area = aa * bb - ab * ab
+  // The nearest point is corner + u * side A + v * side B.
+  let u = (bb * alongA - ab * alongB) / area
+  let v = (aa * alongB - ab * alongA) / area
+  let place = ON_FACE
+  if (u < 0 || v < 0 || u + v > 1) {
+    // Not above the face: take the nearest of the three edges.
+    const onA = clamp(alongA / aa, 0, 1)
+    const onB = clamp(alongB / bb, 0, 1)
+    const onC = clamp((alongB - alongA + aa - ab) / (aa + bb - 2 * ab), 0, 1)
+    const rest = 1 - onC
+    const farA = onA * onA * aa - 2 * onA * alongA
+    const farB = onB * onB * bb - 2 * onB * alongB
+    const farC = rest * rest * aa + onC * onC * bb + 2 * rest * onC * ab - 2 * rest * alongA - 2 * onC * alongB
+    if (farA <= farB && farA <= farC) {
+      u = onA
+      v = 0
+      place = onA <= 0 ? 3 : onA >= 1 ? 4 : 0
+    } else if (farB <= farC) {
+      u = 0
+      v = onB
+      place = onB <= 0 ? 3 : onB >= 1 ? 5 : 1
+    } else {
+      u = rest
+      v = onC
+      place = onC <= 0 ? 4 : onC >= 1 ? 5 : 2
+    }
+  }
+  const dx = px - u * part.xx - v * part.yx
+  const dy = py - u * part.xy - v * part.yy
+  const dz = pz - u * part.xz - v * part.yz
+  if (place !== ON_FACE && part.beside.length > 0) surface.onPart = !isBeside(part.beside[place]!, dx, dy, dz)
+  return awayFrom(part, dx, dy, dz)
+}
+
+const ON_FACE = -1
+/** Meters, for triangles up to 1 m, and in larger ones as many times more, see seams.ts. Closer to a seam than this, both sides count. So rounding can never make each side leave the ball to the other. */
+export const SURELY = 1e-7
+
+/**
+ * Is a neighbor of this edge or corner surely nearer? It holds the same place and goes on from there, so it is, if one of its ways
+ * goes toward the point. Then the edge is only a seam in one surface, and its normal would push the ball aside. This holds for each
+ * angle between the two, and nothing jumps: the contact that counts is always the nearest one.
+ */
+function isBeside(ways: readonly number[], dx: number, dy: number, dz: number): boolean {
+  for (let i = 0; i < ways.length; i += 3) if (dx * ways[i]! + dy * ways[i + 1]! + dz * ways[i + 2]! > SURELY) return true
+  return false
+}
+
+function toFlipper(part: Part): number {
+  const { x: lx, y: ly, z: lz } = point
+  // First the outline, seen from above. The straight side is tilted, because the tip is thinner than the axle.
+  const length = part.length
+  const tilt = (part.radius - part.tipRadius) / length
+  const straight = Math.sqrt(1 - tilt * tilt)
+  const ay = Math.abs(ly)
+  const signY = ly < 0 ? -1 : 1
+  const along = lx * straight - ay * tilt
+  let gx = 0
+  let gy = 0
+  let outline = 0
+  if (along <= 0) {
+    const d = Math.sqrt(lx * lx + ay * ay)
+    if (d > TINY) {
+      gx = lx / d
+      gy = ay / d
+    } else gy = 1
+    outline = d - part.radius
+  } else if (along >= length * straight) {
+    const ex = lx - length
+    const d = Math.sqrt(ex * ex + ay * ay)
+    if (d > TINY) {
+      gx = ex / d
+      gy = ay / d
+    } else gx = 1
+    outline = d - part.tipRadius
+  } else {
+    gx = tilt
+    gy = straight
+    outline = lx * tilt + ay * straight - part.radius
+  }
+  // Then the flat top and bottom.
+  const height = Math.abs(lz) - part.halfZ
+  const signZ = lz < 0 ? -1 : 1
+  if (height <= 0 && (outline >= height || outline > 0)) {
+    setLocalNormal(part, gx, gy * signY, 0)
+    return outline
+  }
+  if (height <= 0 || outline <= 0) {
+    setLocalNormal(part, 0, 0, signZ)
+    return height
+  }
+  const d = Math.sqrt(outline * outline + height * height)
+  setLocalNormal(part, (gx * outline) / d, (gy * signY * outline) / d, (signZ * height) / d)
+  return d
+}
+
+/** Is the direction (lx, ly) inside the angle of a round part? */
+function inAngle(part: Part, lx: number, r: number): boolean {
+  return lx >= part.cosHalfAngle * r
+}
+
+function toCylinder(part: Part): number {
+  const { x: lx, y: ly, z: lz } = point
+  const r = Math.sqrt(lx * lx + ly * ly)
+  const inverse = r > TINY ? 1 / r : 0
+  const wrongSide = (part.side === 'hollow' && r > part.radius) || (part.side === 'outside' && r < part.radius)
+  surface.onPart = inAngle(part, lx, r) && lz >= part.low && lz <= part.high && !wrongSide
+  if (part.side === 'hollow') {
+    setLocalNormal(part, -lx * inverse, -ly * inverse, 0)
+    return part.radius - r
+  }
+  setLocalNormal(part, lx * inverse, ly * inverse, 0)
+  return r - part.radius
+}
+
+/** A ball fills a round pocket that is wider or smaller than the ball by less than this. */
+export const SNUG = 1e-5
+/** The same for a closed tube, where the ball has no way out. */
+const SNUG_TUBE = 5e-5
+
+/** Does the ball fill this round wall, so that it can only move along its axis, or out of the open side? */
+export function fills(part: Part, radius: number): boolean {
+  if (part.kind !== 'cylinder' || part.side !== 'hollow') return false
+  return part.radius - radius < (part.cosHalfAngle <= -1 ? SNUG_TUBE : SNUG)
+}
+
+/**
+ * A ball that fills a tube or a pocket touches it everywhere. So the wall pushes against the way of the ball, wherever that goes.
+ * With a push to one side only, the ball would circle in its tiny room, with hundreds of contacts in each step.
+ * (vx, vy, vz) is the speed of the ball. Turns the normal in `surface`. Only for fixed parts.
+ */
+export function pushAgainstWay(part: Part, vx: number, vy: number, vz: number): void {
+  const up = alongZ(part, vx, vy, vz)
+  const x = vx - up * part.zx
+  const y = vy - up * part.zy
+  const z = vz - up * part.zz
+  const speed = lengthOf(x, y, z)
+  // On its way out of the open side of a pocket, nothing holds the ball.
+  if (speed > 1e-9 && inAngle(part, alongX(part, x, y, z), speed)) setNormal(-x / speed, -y / speed, -z / speed)
+}
+
+function toRing(part: Part): number {
+  const { x: lx, y: ly, z: lz } = point
+  const r = Math.sqrt(lx * lx + ly * ly)
+  surface.onPart = inAngle(part, lx, r) && r >= part.innerRadius && r <= part.outerRadius
+  setLocalNormal(part, 0, 0, lz < 0 ? -1 : 1)
+  return Math.abs(lz)
+}
+
+/** Closer to the axis than this, the ball touches the whole rim of a hole at once. A push to one side would press it into the other side. */
+const WHOLE_RIM = 1e-5
+/** Closer than this, the ball may come to rest in the hole, see nest.ts. Nobody can see how far it is from the middle. */
+const NEST = 1e-4
+
+function toWire(part: Part): number {
+  const { x: lx, y: ly, z: lz } = point
+  const r = Math.sqrt(lx * lx + ly * ly)
+  const outward = r - part.radius
+  const d = Math.sqrt(outward * outward + lz * lz)
+  // The open side of an arc holds nothing. Its ends still hold the ball as far as the line between them.
+  if (r < NEST && part.cosHalfAngle < 0) {
+    surface.nest = (Math.min(1, -part.cosHalfAngle) * part.radius) / Math.max(Math.abs(lz), TINY)
+    surface.isWholeRim = r < WHOLE_RIM
+  }
+  surface.onPart = inAngle(part, lx, r) || surface.isWholeRim
+  if (r < WHOLE_RIM) setLocalNormal(part, 0, 0, lz < 0 ? -1 : 1)
+  else {
+    const inverse = d > TINY ? 1 / (r * d) : 0
+    setLocalNormal(part, lx * outward * inverse, ly * outward * inverse, d > TINY ? lz / d : 0)
+  }
+  return d - part.wireRadius
+}

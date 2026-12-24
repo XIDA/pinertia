@@ -1,0 +1,129 @@
+// Small helpers for the tests of the physics. A test says what happens in millimeters, meters per second, and degrees.
+import {
+  type BallState,
+  type Hit,
+  type Motion,
+  type World,
+  type Ball,
+  type Shape,
+  type Solid,
+  type XY,
+  type XYZ,
+  createWorld,
+} from '../src/index.ts'
+import { seeded } from './random.ts'
+import { STEP } from '../src/base/limits.ts'
+
+export { STEP }
+export const STILL: XYZ = [0, 0, 0]
+/** Radius of a steel ball. */
+export const R = 13.5
+/** Gravity of a table with a slope of 6.5 degrees. */
+export const SLOPE: XYZ = [0, -1.11, -9.74]
+
+export const state = (at: XYZ, velocity: XYZ = STILL, spin: XYZ = STILL): Required<BallState> => ({ at, velocity, spin })
+
+/** A world with these solids. */
+export function open(solids: readonly Solid[] = [], gravity: XYZ = STILL, maxBalls = 1): World {
+  const physics = createWorld({ maxBalls })
+  physics.gravity = gravity
+  for (const solid of solids) physics.put(solid)
+  return physics
+}
+
+export function solid(id: string, shapes: Shape | readonly Shape[], more: Partial<Solid> = {}): Solid {
+  return { id, bounce: 0.5, grip: 0.2, shapes: 'is' in shapes ? [shapes] : shapes, ...more }
+}
+export const wall = (path: readonly XY[], r = 5, from = 0, to = 40): Shape => ({ is: 'wall', path, r, from, to })
+export const post = (x: number, y: number, r = 5): Shape => wall([[x, y]], r)
+export const floor = (x0 = -500, y0 = -500, x1 = 500, y1 = 1000): Solid =>
+  solid('floor', {
+    is: 'floor',
+    z: 0,
+    outline: [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+    ],
+  })
+
+/** A flipper with its pivot at (x, y). `side` 1 points right and -1 points left. */
+export function flipper(
+  id: string,
+  x: number,
+  y: number,
+  side: 1 | -1,
+  more: Partial<Extract<Motion, { is: 'hinge' }>> = {},
+): Solid {
+  const bat: Shape = {
+    ...wall(
+      [
+        [x, y],
+        [x + side * 72, y],
+      ],
+      9,
+      5,
+      30,
+    ),
+  }
+  const motion: Motion = {
+    is: 'hinge',
+    at: [x, y, 0],
+    axis: [0, 0, side],
+    stops: [-25, 25],
+    tipSpeed: { up: 9, down: 3 },
+    tipWeight: 0.3,
+  }
+  return solid(id, bat, { motion: { ...motion, ...more } })
+}
+
+/** Random numbers that are the same in each run. */
+export function dice(seed: number) {
+  const random = seeded(seed)
+  const between = (low: number, high: number): number => low + random.next() * (high - low)
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random.next() * list.length)]!
+  const direction = (): XYZ => {
+    for (;;) {
+      const v: XYZ = [between(-1, 1), between(-1, 1), between(-1, 1)]
+      const length = Math.hypot(...v)
+      if (length > 0.1 && length < 1) return [v[0] / length, v[1] / length, v[2] / length]
+    }
+  }
+  return { next: random.next, between, pick, direction }
+}
+
+/** Runs some steps and collects everything that was hit. `at` counts from the first step. */
+export function run(physics: World, steps: number, before?: (step: number) => void): Hit[] {
+  const seen: Hit[] = []
+  for (let i = 0; i < steps; i++) {
+    before?.(i)
+    physics.step()
+    seen.push(...physics.hits.map((hit) => ({ ...hit, at: hit.at + i * STEP })))
+  }
+  return seen
+}
+
+/** Runs until the ball hits something, at most `most` steps. */
+export function runToHit(physics: World, most = 60, before?: () => void): Hit | undefined {
+  for (let i = 0; i < most; i++) {
+    before?.()
+    physics.step()
+    const hit = physics.hits.find(({ what }) => what === 'hit')
+    if (hit) return hit
+  }
+  return undefined
+}
+
+export const ballOf = (physics: World): Ball => physics.balls[0]!
+export const near = (a: number, b: number, most: number): boolean => Math.abs(a - b) <= most
+
+/** Energy of all balls together, for 1 kg of ball. */
+export function energyOf({ balls }: World, gravity: XYZ = SLOPE): number {
+  const spinOf = ({ sx, sy, sz }: Ball): number => (Math.hypot(sx, sy, sz) * Math.PI) / 180
+  const own = (ball: Ball): number => (ball.vx ** 2 + ball.vy ** 2 + ball.vz ** 2) / 2 + 0.2 * ((spinOf(ball) * R) / 1000) ** 2
+  return balls.reduce(
+    (sum, ball) => sum + own(ball) - (gravity[0] * ball.x + gravity[1] * ball.y + gravity[2] * ball.z) / 1000,
+    0,
+  )
+}
