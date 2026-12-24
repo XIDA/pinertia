@@ -101,15 +101,18 @@
     const press = (id, on, { timeStamp }) => world.power(id, on, Math.max(0, due + (timeStamp - last) / 1000))
     const keys = { ArrowLeft: 'left', ArrowRight: 'right' }
     addEventListener('keydown', (event) => {
+      if (event.key === ' ' || keys[event.key]) event.preventDefault() // or the page scrolls
       if (event.repeat) return
       if (event.key === ' ') launch()
       if (keys[event.key]) press(keys[event.key], true, event)
     })
     addEventListener('keyup', (event) => keys[event.key] && press(keys[event.key], false, event))
+    // Only the table takes a finger, so a page around it can still scroll.
+    const canvas = document.querySelector('canvas')
     const touches = new Map()
-    addEventListener('pointerdown', (event) => {
+    canvas.addEventListener('pointerdown', (event) => {
       launch()
-      touches.set(event.pointerId, event.clientX < innerWidth / 2 ? 'left' : 'right')
+      touches.set(event.pointerId, event.offsetX < canvas.clientWidth / 2 ? 'left' : 'right')
       press(touches.get(event.pointerId), true, event)
     })
     for (const end of ['pointerup', 'pointercancel'])
@@ -119,7 +122,7 @@
       })
 
     // The picture. It draws the same shapes that the engine has.
-    const pen = document.querySelector('canvas').getContext('2d')
+    const pen = canvas.getContext('2d')
     pen.lineCap = pen.lineJoin = 'round'
     const text = document.querySelector('p')
 

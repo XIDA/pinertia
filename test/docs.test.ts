@@ -21,11 +21,13 @@ const run = (code: string): string =>
 /** Just enough of a page to play 200 pictures of 1/60 s, with keys that go down and up. It prints how many things were drawn, and if a line ever went to where only a raised flipper is. */
 const PAGE = `{
 let drawn = 0, isUp = false, now = 0
+// The keys that would scroll the page around the game.
+const scrolls = new Set([' ', 'ArrowLeft', 'ArrowRight'])
 const listeners = {}
 const draw = () => { drawn++ }
 const lineTo = (x, y) => { isUp ||= y > 110 && y < 140 }
 const pen = new Proxy({ lineTo, fill: draw }, { get: (own, name) => own[name] ?? (() => {}) })
-globalThis.document = { querySelector: () => ({ getContext: () => pen }), body: { append() {} } }
+globalThis.document = { querySelector: () => ({ getContext: () => pen, addEventListener() {} }) }
 globalThis.innerWidth = globalThis.innerHeight = globalThis.devicePixelRatio = 1
 // In place of Three.js: everything is there, and nothing happens but the count of the pictures.
 globalThis.anything = new Proxy(function () {}, {
@@ -41,22 +43,26 @@ globalThis.requestAnimationFrame = (frame) => { frames.push(frame) }
 setTimeout(() => {
   for (let i = 0; i < 200; i++) {
     for (const key of [' ', 'ArrowLeft', 'ArrowRight']) {
-      if (i % 40 === 0) listeners.keydown({ key, timeStamp: now + 3 })
+      let isPrevented = false
+      if (i % 40 === 0) listeners.keydown({ key, timeStamp: now + 3, preventDefault: () => { isPrevented = true } })
+      if (isPrevented) scrolls.delete(key)
       if (i % 40 === 20) listeners.keyup?.({ key, timeStamp: now + 3 })
     }
     now += 1000 / 60
     frames.shift()(now)
   }
-  console.log(drawn, isUp)
+  console.log(drawn, isUp, scrolls.size)
 })
 }`
 function play(page: string, hasFlipper: boolean): void {
   const [, code] = /<script type="module">([^]*?)<\/script>/.exec(page)!
-  const [drawn, isUp] = run(PAGE + code!.replace("import * as THREE from 'three'", 'const THREE = anything'))
+  const [drawn, isUp, scrolls] = run(PAGE + code!.replace("import * as THREE from 'three'", 'const THREE = anything'))
     .trim()
     .split(' ')
   if (hasFlipper) assert.equal(isUp, 'true', 'the flipper went up')
   assert.ok(Number(drawn) >= 200, `it drew ${drawn} times`)
+  const used = ["' '", 'ArrowLeft', 'ArrowRight'].filter((key) => code!.includes(key)).length
+  assert.equal(3 - Number(scrolls), used, 'each key that it uses is kept from scrolling the page')
 }
 
 test('the example at the start of the README runs and prints what stands there', () => {

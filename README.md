@@ -132,7 +132,11 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
   const start = { at: [240, 400, 13.5] }
   const ball = world.add(start)
 
-  addEventListener('keydown', ({ key }) => key === ' ' && world.power('flipper', true))
+  addEventListener('keydown', (event) => {
+    if (event.key !== ' ') return
+    event.preventDefault() // or the page scrolls
+    world.power('flipper', true)
+  })
   addEventListener('keyup', ({ key }) => key === ' ' && world.power('flipper', false))
 
   const pen = document.querySelector('canvas').getContext('2d')
