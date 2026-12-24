@@ -15,8 +15,11 @@ export function boxAround(shapes: readonly Shape[]): Box {
 }
 
 /** Nothing in the box is nearer than this, in mm. 0 inside of it. */
-export function leastDistance({ low, high }: Box, [x, y, z]: XYZ): Mm {
-  const [far, wide, tall] = [Math.max(0, low[0] - x, x - high[0]), Math.max(0, low[1] - y, y - high[1]), Math.max(0, low[2] - z, z - high[2])] // prettier-ignore
+export function leastDistance({ low, high }: Box, point: XYZ): Mm {
+  // Without a list, because most steps ask this for each ball and each sensor.
+  const far = Math.max(0, low[0] - point[0], point[0] - high[0])
+  const wide = Math.max(0, low[1] - point[1], point[1] - high[1])
+  const tall = Math.max(0, low[2] - point[2], point[2] - high[2])
   return Math.sqrt(far * far + wide * wide + tall * tall)
 }
 

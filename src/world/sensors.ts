@@ -26,8 +26,9 @@ export class Sensors {
   private readonly solids: Solids
   private readonly balls: Balls
   private inside = new Map<string, Set<number>>()
-  /** Every sensor that is on, and where it was when the piece began. */
-  private starts: (readonly [PlacedSolid, number])[] = []
+  /** Every sensor that is on, and where each one was when the piece began. */
+  private readonly watched: PlacedSolid[] = []
+  private readonly starts: number[] = []
 
   constructor(world: SolverWorld, solids: Solids, balls: Balls) {
     this.world = world
@@ -38,16 +39,21 @@ export class Sensors {
 
   /** Before each piece of a step. */
   start(): void {
-    this.starts = []
-    for (const placed of this.solids.all)
-      if (placed.solid.sensor && placed.on && !isGround(placed.solid)) this.starts.push([placed, placed.q])
+    this.watched.length = this.starts.length = 0
+    for (const placed of this.solids.all) {
+      if (!placed.solid.sensor || !placed.on || isGround(placed.solid)) continue
+      this.watched.push(placed)
+      this.starts.push(placed.q)
+    }
   }
 
   /** After a piece that lasted so long. `before` is the time in this step before it. Adds what happened to `hits`. */
   finish(before: Seconds, lasts: Seconds, hits: Hit[]): void {
-    if (this.starts.length === 0) return
+    if (this.watched.length === 0) return
     const ways = this.waysOfBalls()
-    for (const [placed, q] of this.starts) {
+    for (let i = 0; i < this.watched.length; i++) {
+      const placed = this.watched[i]!
+      const q = this.starts[i]!
       const { id } = placed.solid
       let inside = this.inside.get(id)
       if (!inside) this.inside.set(id, (inside = new Set()))
