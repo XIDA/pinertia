@@ -47,8 +47,10 @@ export function findNextEvent(world: SolverWorld): void {
     ball.search = ball.searchCarried = false
     if (!ball.active) continue
     if (isTurned) searchFixedParts(world, ball)
-    if (lookAtCarried) searchCarriedParts(world, ball)
     if (ball.partTime < next.time) setNext(ball.partTime, 'part', id, ball.partHit)
+    // It hits a fixed part right now, and looks again after that.
+    if (next.time <= world.now) return
+    if (lookAtCarried) searchCarriedParts(world, ball)
     if (ball.moverTime < next.time) setNext(ball.moverTime, 'carried', id, ball.moverHit)
   }
   if (next.time > world.now) findNextMeeting(world)
@@ -122,6 +124,8 @@ function searchFixedParts(world: SolverWorld, ball: Ball): void {
       flight.most = time
       ball.partTime = world.now + time
       ball.partHit = search.gaveUp ? -1 : id
+      // Nothing comes before that, and most hits of a ball that lies or rolls are such.
+      if (time === 0) return
     }
   }
 }
