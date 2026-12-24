@@ -1,8 +1,8 @@
 // Finds the moment to press the flipper so that the ball hits a target, and checks that no ball gets into anything. Run: node examples/aim.mjs
-import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
 import { Watch } from 'pinertia/testing'
 
-const wall = (path, r = 5) => ({ is: 'wall', path, r, from: 0, to: 40 })
+const wall = (path, thick = 10) => ({ is: 'wall', path, thick, bottom: 0, top: 40 })
 const floor = { is: 'floor', outline: [[-250, 0], [250, 0], [250, 800], [-250, 800]], z: 0 }
 const solids = [
   { id: 'floor', shapes: [floor], bounce: 0.3, grip: 0.2 },
@@ -11,8 +11,8 @@ const solids = [
   { id: 'target', shapes: [wall([[-20, 640], [20, 640]])], bounce: 0.3, grip: 0.2 },
   {
     id: 'flipper',
-    shapes: [{ is: 'wall', path: [[-100, 100], [-30, 100]], r: 9, rEnd: 6, from: 3, to: 30 }],
-    motion: { is: 'hinge', at: [-100, 100, 0], stops: [-25, 25], tipSpeed: { up: 8, down: 3 }, tipWeight: 0.2 },
+    shapes: [{ is: 'wall', path: [[-100, 100], [-30, 100]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
+    motion: { is: 'hinge', at: [-100, 100, 0], stops: [-25, 25], tipSpeed: { up: 8 } },
     bounce: 0.5,
     grip: 0.4,
   },
@@ -21,7 +21,7 @@ const solids = [
 /** Plays one ball that rolls down the lane. The flipper is pressed after `press` seconds. */
 function play(press) {
   const world = createWorld()
-  world.gravity = [0, -1.11, -9.75]
+  world.gravity = slope(6.5)
   for (const solid of solids) world.put(solid)
   world.add({ at: [-200, 230, 13.5] })
   world.power('flipper', true, press)
@@ -32,7 +32,6 @@ function play(press) {
     if (fault) throw new Error(`Pressed after ${press} s: ${fault}`)
     if (world.hits.some(({ solid }) => solid === 'target')) hasHit = true
   }
-  world.free()
   return hasHit
 }
 

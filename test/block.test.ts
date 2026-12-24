@@ -2,7 +2,7 @@
 // The judge of the distances is `reference`, which shares no code with the engine.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Motion, Shape, Solid, XY, XYZ } from '../src/index.ts'
+import type { Motion, Shape, Sensor, Solid, XY, XYZ } from '../src/index.ts'
 import { box, pushed, randomOutline, round } from './pushed-shapes.ts'
 import { reference } from '../src/testing/reference.ts'
 import { dice, near, open, post, R, run, solid, state } from './support.ts'
@@ -13,20 +13,20 @@ const good = pushed('it', [0, 0], square)
 const drawn = (fields: object): Solid => ({ ...good, shapes: [{ ...good.shapes[0]!, ...fields } as Shape] })
 const moves = (fields: object): Solid => ({ ...good, motion: { ...good.motion!, ...fields } as Motion })
 
-const WRONG: Record<string, readonly [Solid, RegExp]> = {
+const WRONG: Record<string, readonly [Solid | Sensor, RegExp]> = {
   'a dent': [drawn({ corners: [[-20, -20], [20, -20], [0, 0], [20, 20], [-20, 20]] }), /has a dent.\nFix: leave out the corner in the dent/], // prettier-ignore
   'corners that cross': [drawn({ corners: [0, 2, 4, 1, 3].map((i) => round(5, 30)[i]!) }), /crosses itself/],
   'corners on one line': [drawn({ corners: [[-20, 0], [0, 0], [20, 0]] }), /back on itself|no area/], // prettier-ignore
   'no corners': [drawn({ corners: [] }), /Fix:/],
   'the same corner twice': [drawn({ corners: [[0, 0], [0, 0]] }), /same place/], // prettier-ignore
-  'a corner without rounding': [drawn({ r: 0 }), /r of the block is 0.\nFix: use more than 0/],
-  'no height': [drawn({ from: 40 }), /Fix:/],
-  'a number that is none': [drawn({ r: NaN }), /Fix:/],
+  'a corner without rounding': [drawn({ round: 0 }), /round of the block is 0.\nFix: use more than 0/],
+  'no height': [drawn({ bottom: 40 }), /ends at height/],
+  'a number that is none': [drawn({ round: NaN }), /"round" of "block" holds/],
   'an unknown field': [drawn({ hight: 3 }), /hight/],
   'a wall as its shape': [{ ...good, shapes: [post(0, 0)] }, /exactly one shape, a block/],
   'two blocks': [{ ...good, shapes: [good.shapes[0]!, good.shapes[0]!] }, /exactly one shape, a block/],
   'a block that stands still': [solid('it', good.shapes[0]!), /only for the motion 'pushed'/],
-  'a sensor': [{ ...good, sensor: true }, /Fix:/],
+  'a sensor': [{ id: 'it', sensor: true, shapes: good.shapes, motion: good.motion! }, /a sensor cannot be pushed/],
   'no weight': [moves({ weight: 0 }), /use more than 0/],
   'a weight that is no number': [moves({ weight: NaN }), /Fix:/],
   'a weight without end': [moves({ weight: Infinity }), /Fix:/],
@@ -71,7 +71,10 @@ test('nothing starts inside of a pushed solid', () => {
   assert.throws(() => physics.put(solid('post1', post(120, 0))), /inside of/, 'a new version of an old one')
   assert.ok(near(physics.room([200, 0, 20], 1), -6, 0.01), 'the old version is still there')
   const id = physics.add(state([300, 0, 20]))
-  assert.equal(physics.put(pushed('on the ball', [310, 0], square)), false)
+  assert.throws(
+    () => physics.put(pushed('on the ball', [310, 0], square)),
+    /^PinertiaError: on the ball: ball 1 is in its place\./,
+  )
   assert.throws(() => physics.place(id, state([100, 0, 20])), /Fix:/)
 })
 

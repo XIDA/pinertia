@@ -163,7 +163,6 @@ export function room(input: RoomCase): unknown {
     return [answer, right]
   })
   const end = [statesOf(world), solids.filter(({ motion }) => motion?.is === 'pushed').map(({ id }) => world.where(id))]
-  world.free()
   return { start, found, changed, end }
 }
 
@@ -195,6 +194,5 @@ export function growth(input: RoomCase, right?: readonly Found[]): unknown {
     const isFree = found && (except || fits[i] || world.room(found, radius, ids[changes[i - fits.length]![0]]) >= -0.01)
     return old && found && isFree && wayTo(at, found) <= wayTo(at, old) + AS_NEAR ? old : found
   })
-  world.free()
   return answers
 }

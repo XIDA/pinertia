@@ -126,13 +126,13 @@ export class WatchPushed {
     const [now, q] = [middleOf(block.id)!, between(start.q.get(other.id) ?? 0, end.q.get(other.id) ?? 0)]
     const at = (block.motion as { at: XYZ }).at
     const otherMiddle = middleOf(other.id)
-    const { corners, round: r, bottom: from, top: to } = blockOf(block)
+    const { corners, round: r, bottom, top } = blockOf(block)
     const seenAt = (x: number, y: number, z: Mm): XYZ =>
       seenFrom(other.motion, [x + now[0] - at[0], y + now[1] - at[1], z], q, otherMiddle)
     const far = Math.max(...corners.map(([x, y]) => Math.hypot(x - at[0], y - at[1])))
     let nearest = Infinity
     for (const { shape, distance } of shapes) {
-      const z = (Math.max(from, shape.bottom) + Math.min(to, shape.top)) / 2
+      const z = (Math.max(bottom, shape.bottom) + Math.min(top, shape.top)) / 2
       // All of the block is in this circle around its middle.
       const least = distance(seenAt(at[0], at[1], z)) - far
       if (least >= nearest) continue

@@ -15,9 +15,12 @@ test('the number of the behavior belongs to its bits', () => {
   const numbers: number[] = []
   play(physics, 0, SECONDS * STEPS_PER_SECOND, () => {
     for (const { x, y, z, vx, vy, vz, sx, sy, sz } of physics.balls) numbers.push(x, y, z, vx, vy, vz, sx, sy, sz)
-    for (const { after: at, speed, place, away } of physics.hits) numbers.push(at, speed, ...place, ...away)
+    // Both lists in one order, because the order of the numbers counts.
+    const met = [...physics.hits, ...physics.crossings].sort(
+      (a, b) => a.after - b.after || (a.solid < b.solid ? -1 : a.solid > b.solid ? 1 : a.ball - b.ball),
+    )
+    for (const { after, speed, place, away } of met) numbers.push(after, speed, ...place, ...away)
   })
-  physics.free()
   const now = checksum(numbers)
   assert.equal(behavior, BEHAVIOR, `The behavior changed.\nFix: store ${behavior} and the checksum '${now}' in this file.`)
   assert.equal(

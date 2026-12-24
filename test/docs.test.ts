@@ -18,14 +18,17 @@ const blocksOf = (text: string, language: string): string[] =>
 const run = (code: string): string =>
   execFileSync(process.execPath, ['--input-type=module', '-'], { cwd: PROJECT, input: code, encoding: 'utf8' })
 
-/** Just enough of a page to play 200 pictures of 1/60 s, with keys that go down and up. It prints how many things were drawn, and if a line ever went to where only a raised flipper is. */
+/** Just enough of a page to play 200 pictures of 1/60 s, with keys that go down and up, and stay down when the window loses the focus. It prints how many things were drawn, if a line ever went to where only a raised flipper is, and if it still does at the end. */
 const PAGE = `{
-let drawn = 0, isUp = false, now = 0
+let drawn = 0, isUp = false, wasUp = false, now = 0
+// The keys that would scroll the page around the game.
+const scrolls = new Set([' ', 'ArrowLeft', 'ArrowRight'])
 const listeners = {}
+const tell = (name, event) => { for (const listener of listeners[name] ?? []) listener(event) }
 const draw = () => { drawn++ }
 const lineTo = (x, y) => { isUp ||= y > 110 && y < 140 }
 const pen = new Proxy({ lineTo, fill: draw }, { get: (own, name) => own[name] ?? (() => {}) })
-globalThis.document = { querySelector: () => ({ getContext: () => pen }), body: { append() {} } }
+globalThis.document = { querySelector: () => ({ getContext: () => pen, addEventListener() {} }) }
 globalThis.innerWidth = globalThis.innerHeight = globalThis.devicePixelRatio = 1
 // In place of Three.js: everything is there, and nothing happens but the count of the pictures.
 globalThis.anything = new Proxy(function () {}, {
@@ -34,29 +37,42 @@ globalThis.anything = new Proxy(function () {}, {
   apply: () => anything,
   construct: () => anything,
 })
-globalThis.addEventListener = (name, listener) => { listeners[name] = listener }
+globalThis.addEventListener = (name, listener) => { (listeners[name] ??= []).push(listener) }
 globalThis.performance = { now: () => now }
 const frames = []
 globalThis.requestAnimationFrame = (frame) => { frames.push(frame) }
 setTimeout(() => {
   for (let i = 0; i < 200; i++) {
     for (const key of [' ', 'ArrowLeft', 'ArrowRight']) {
-      if (i % 40 === 0) listeners.keydown({ key, timeStamp: now + 3 })
-      if (i % 40 === 20) listeners.keyup?.({ key, timeStamp: now + 3 })
+      let isPrevented = false
+      if (i % 40 === 0) tell('keydown', { key, timeStamp: now + 3, preventDefault: () => { isPrevented = true } })
+      if (isPrevented) scrolls.delete(key)
+      if (i % 40 === 20 && i < 160) tell('keyup', { key, timeStamp: now + 3 })
     }
+    if (i === 170) tell('blur', { timeStamp: now + 3 })
+    if (i === 190) [wasUp, isUp] = [isUp, false]
     now += 1000 / 60
     frames.shift()(now)
   }
-  console.log(drawn, isUp)
+  console.log(drawn, wasUp, isUp, scrolls.size)
 })
 }`
+/** The script of a page as one text, with something in place of Three.js. */
+const scriptOf = (page: string, three: string): string =>
+  /<script type="module">([^]*?)<\/script>/
+    .exec(page)![1]!
+    .replace("import * as THREE from 'three'", `const THREE = ${three}`)
+    .replace("import { controls } from './controls.js'", () => read('examples/controls.js').replace('export ', ''))
 function play(page: string, hasFlipper: boolean): void {
-  const [, code] = /<script type="module">([^]*?)<\/script>/.exec(page)!
-  const [drawn, isUp] = run(PAGE + code!.replace("import * as THREE from 'three'", 'const THREE = anything'))
+  const whole = scriptOf(page, 'anything')
+  const [drawn, wasUp, isUp, scrolls] = run(PAGE + whole)
     .trim()
     .split(' ')
-  if (hasFlipper) assert.equal(isUp, 'true', 'the flipper went up')
+  if (hasFlipper) assert.equal(wasUp, 'true', 'the flipper went up')
+  assert.equal(isUp, 'false', 'no flipper stays up when the window has lost the focus')
   assert.ok(Number(drawn) >= 200, `it drew ${drawn} times`)
+  const used = ["' '", 'ArrowLeft', 'ArrowRight'].filter((key) => whole.includes(key)).length
+  assert.equal(3 - Number(scrolls), used, 'each key that it uses is kept from scrolling the page')
 }
 
 test('the example at the start of the README runs and prints what stands there', () => {
@@ -84,11 +100,53 @@ test('the table of llms.txt runs', () => {
   assert.match(run(blocks[0]!), /score: [1-9]/, 'the ball hits the bumper')
 })
 
-for (const name of readdirSync(join(ROOT, 'examples')))
+for (const name of readdirSync(join(ROOT, 'examples')).filter((one) => one !== 'controls.js'))
   test(`the example ${name} runs`, () => {
     if (name.endsWith('.html')) play(read(`examples/${name}`), name === 'flipper.html')
     else assert.match(run(read(`examples/${name}`)), /\S/)
   })
+
+test('the keys and fingers of the examples hold a flipper until the last one lets go', async () => {
+  const listeners: Record<string, (event: object) => void> = {}
+  const listen = (name: string, listener: (event: object) => void): void => void (listeners[name] = listener)
+  const said: string[] = []
+  const page = globalThis as { addEventListener?: unknown }
+  page.addEventListener = listen
+  try {
+    const { controls } = (await import(new URL('../examples/controls.js', import.meta.url).href)) as {
+      controls: (canvas: object, keys: object, press: (id: string, on: boolean) => void) => void
+    }
+    const press = (id: string, on: boolean): void => void said.push(`${id} ${on ? 'up' : 'down'}`)
+    controls({ addEventListener: listen, clientWidth: 100 }, { a: 'left' }, press)
+  } finally {
+    delete page.addEventListener
+  }
+  const after = (name: string, event: object = {}): string => {
+    said.length = 0
+    listeners[name]!({ preventDefault() {}, ...event })
+    return said.join()
+  }
+  assert.equal(after('keydown', { key: 'a' }), 'left up')
+  assert.equal(after('keydown', { key: 'a', repeat: true }), '')
+  assert.equal(after('pointerdown', { pointerId: 1, offsetX: 10 }), 'left up')
+  assert.equal(after('keyup', { key: 'a' }), '', 'the finger still holds it')
+  assert.equal(after('pointerdown', { pointerId: 2, offsetX: 90 }), 'right up')
+  assert.equal(after('pointercancel', { pointerId: 1 }), 'left down')
+  assert.equal(after('keydown', { key: 'a' }), 'left up')
+  assert.equal(after('blur'), 'right down,left down')
+  assert.equal(after('keyup', { key: 'a' }), '')
+  assert.equal(after('pointerup', { pointerId: 2 }), '')
+})
+
+test('the page in 3D says in words that it has no WebGL', () => {
+  const none = "{ WebGLRenderer: class { constructor() { throw new Error('no WebGL') } } }"
+  const said = run(`globalThis.addEventListener = () => {}
+    const page = { addEventListener() {} }
+    globalThis.document = { querySelector: () => page }
+    process.on('uncaughtException', ({ message }) => console.log(message, page.innerHTML))
+    ${scriptOf(read('examples/table-three.html'), none)}`)
+  assert.match(said, /^no WebGL This page needs WebGL.*<a href="table.html">/)
+})
 
 test('the two pictures of the table have the same table and game', () => {
   const gameOf = (name: string): string | undefined =>

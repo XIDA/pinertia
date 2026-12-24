@@ -15,29 +15,29 @@
     { "imports": { "pinertia": "../dist/index.js" } }
   </script>
   <script type="module">
-    import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+    import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
+    import { controls } from './controls.js'
 
     // The table, in mm. x points right, y up the table, and z up from the floor.
-    const wall = (path, r = 5) => ({ is: 'wall', path, r, from: 0, to: 40 })
+    const wall = (path, thick = 10) => ({ is: 'wall', path, thick, bottom: 0, top: 40 })
     const flipper = (id, side) => ({
       id,
-      shapes: [{ is: 'wall', path: [[-80 * side, 96], [-18 * side, 96]], r: 9, rEnd: 6, from: 3, to: 30 }],
+      shapes: [{ is: 'wall', path: [[-80 * side, 96], [-18 * side, 96]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
       motion: {
         is: 'hinge',
         at: [-80 * side, 96, 0],
         stops: [-25 * side, 25 * side],
-        tipSpeed: { up: 7, down: 3 },
-        tipWeight: 0.2,
+        tipSpeed: { up: 7 },
       },
       bounce: { slow: 0.6, fast: 0.4 },
       grip: 0.4,
     })
     const bumper = (id, x, y) => ({
       id,
-      shapes: [wall([[x, y]], 24)],
+      shapes: [wall([[x, y]], 48)],
       bounce: 0.5,
       grip: 0.2,
-      decide: ({ speed }) => (speed > 0.2 ? 1.8 : 'bounce'),
+      kick: 1.8,
     })
     const solids = [
       { id: 'floor', shapes: [{ is: 'floor', outline: [[-210, 0], [250, 0], [250, 790], [-210, 790]], z: 0 }], bounce: 0.3, grip: 0.2 },
@@ -45,7 +45,7 @@
         id: 'walls',
         shapes: [
           wall([[-91, 106], [-200, 180], [-200, 560]]),
-          { is: 'arc', at: [20, 560], radius: 220, start: 0, sweep: 180, r: 5, from: 0, to: 40 },
+          { is: 'arc', at: [20, 560], radius: 220, start: 0, sweep: 180, thick: 10, bottom: 0, top: 40 },
           wall([[-75, 760], [-55, 715]]), // here a new ball falls to the bumpers
           wall([[240, 560], [240, 60], [200, 60], [200, 500]]), // the lane in which a new ball waits
           wall([[200, 180], [91, 106]]),
@@ -56,7 +56,7 @@
       // Open for a ball that comes up the lane, and closed when it comes back.
       {
         id: 'gate',
-        shapes: [wall([[200, 500], [240, 550]], 2)],
+        shapes: [wall([[200, 500], [240, 550]], 4)],
         bounce: 0.3,
         grip: 0.2,
         decide: ({ away }) => (away[1] < 0 ? 'pass' : 'bounce'),
@@ -66,10 +66,10 @@
       bumper('bumper 3', 0, 450),
       flipper('left', 1),
       flipper('right', -1),
-      { id: 'drain', shapes: [wall([[-200, 15], [190, 15]], 10)], sensor: true, bounce: 0, grip: 0 },
+      { id: 'drain', shapes: [wall([[-200, 15], [190, 15]], 20)], sensor: true },
     ]
     const world = createWorld()
-    world.gravity = [0, -1.11, -9.75] // a slope of 6.5 degrees
+    world.gravity = slope(6.5) // it leans by 6.5 degrees
     for (const solid of solids) world.put(solid)
 
     // The game: three balls, 100 points for each bumper, and a new ball after the drain.
@@ -80,8 +80,8 @@
 
     function step() {
       world.step()
-      for (const { what, solid } of world.hits) {
-        if (solid.startsWith('bumper')) score += 100
+      for (const { solid } of world.hits) if (solid.startsWith('bumper')) score += 100
+      for (const { what, solid } of world.crossings) {
         if (what !== 'enter' || solid !== 'drain') continue
         ballsLeft--
         world.place(ball, start)
@@ -100,37 +100,27 @@
     let last = performance.now()
     let due = 0
     const press = (id, on, { timeStamp }) => world.power(id, on, Math.max(0, due + (timeStamp - last) / 1000))
-    const keys = { ArrowLeft: 'left', ArrowRight: 'right' }
+    const canvas = document.querySelector('canvas')
+    controls(canvas, { ArrowLeft: 'left', ArrowRight: 'right' }, press)
+    canvas.addEventListener('pointerdown', launch)
     addEventListener('keydown', (event) => {
-      if (event.repeat) return
-      if (event.key === ' ') launch()
-      if (keys[event.key]) press(keys[event.key], true, event)
+      if (event.key !== ' ') return
+      event.preventDefault() // or the page scrolls
+      if (!event.repeat) launch()
     })
-    addEventListener('keyup', (event) => keys[event.key] && press(keys[event.key], false, event))
-    const touches = new Map()
-    addEventListener('pointerdown', (event) => {
-      launch()
-      touches.set(event.pointerId, event.clientX < innerWidth / 2 ? 'left' : 'right')
-      press(touches.get(event.pointerId), true, event)
-    })
-    for (const end of ['pointerup', 'pointercancel'])
-      addEventListener(end, (event) => {
-        if (touches.has(event.pointerId)) press(touches.get(event.pointerId), false, event)
-        touches.delete(event.pointerId)
-      })
 
     // The picture. It draws the same shapes that the engine has.
-    const pen = document.querySelector('canvas').getContext('2d')
+    const pen = canvas.getContext('2d')
     pen.lineCap = pen.lineJoin = 'round'
     const text = document.querySelector('p')
 
-    function draw({ is, path, at, radius, r }) {
+    function draw({ is, path, at, radius, thick }) {
       const isPost = is === 'wall' && path.length === 1 // a canvas draws no line of one point, so it gets a thick ring
       pen.beginPath()
-      if (isPost) pen.arc(...path[0], r / 2, 0, 2 * Math.PI)
+      if (isPost) pen.arc(...path[0], thick / 4, 0, 2 * Math.PI)
       else if (is === 'wall') for (const [x, y] of path) pen.lineTo(x, y)
       else if (is === 'arc') pen.arc(...at, radius, 0, Math.PI)
-      pen.lineWidth = isPost ? r : 2 * r
+      pen.lineWidth = isPost ? thick / 2 : thick
       pen.stroke()
     }
 
@@ -147,7 +137,7 @@
         pen.strokeStyle = motion || id.startsWith('bumper') ? '#ff6b4a' : '#7d8ca0'
         if (motion) {
           pen.translate(motion.at[0], motion.at[1])
-          pen.rotate((world.q(id) * Math.PI) / 180)
+          pen.rotate((world.moved(id) * Math.PI) / 180)
           pen.translate(-motion.at[0], -motion.at[1])
         }
         shapes.forEach(draw)

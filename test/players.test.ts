@@ -125,7 +125,6 @@ function play(name: string, seed: number, away = 0): { fault?: string; met: bool
     const fault = judge(physics, sides)
     if (fault) return { fault: `${name}, seed ${seed}, step ${k}: ${fault}`, met }
   }
-  physics.free()
   return { met }
 }
 

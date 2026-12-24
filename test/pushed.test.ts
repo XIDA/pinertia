@@ -1,7 +1,7 @@
 // Solids that balls push: what they do when they meet a ball, a wall, a bat, or each other, against known answers.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { World, Solid, Touch, XY, XYZ } from '../src/index.ts'
+import type { World, Sensor, Solid, Touch, XY, XYZ } from '../src/index.ts'
 import { box, LEVEL, MANY, pushed, randomOutline } from './pushed-shapes.ts'
 import { ballOf, dice, flipper, floor, near, open, post, R, run, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
 import { shareAt, lossOf } from '../src/base/rubber.ts'
@@ -319,8 +319,8 @@ test('nothing is ever inside of anything in rooms full of balls, bats, arms, arc
 
 test('a ground changes the brake of a rolling ball, and never that of a pushed solid', () => {
   const LONG = box(-3000, -3000, 9000, 3000)
-  const ground = (id: string, x0: number, x1: number, brake: number): Solid =>
-    ({ id, bounce: 0, grip: 0, sensor: true, brake, shapes: [{ is: 'floor', outline: box(x0, -500, x1, 500), z: 0 }] }) // prettier-ignore
+  const ground = (id: string, x0: number, x1: number, brake: number): Sensor =>
+    ({ id, sensor: true, brake, shapes: [{ is: 'floor', outline: box(x0, -500, x1, 500), z: 0 }] }) // prettier-ignore
   const table = { ...floor(-3000, -3000, 9000, 3000), brake: 0.03, grip: 0.5 }
   const brakes = (x: number): [number, number] => {
     const it = pushed('it', [x, 0], square, { brake: 0.05, within: LONG })

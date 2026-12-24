@@ -66,7 +66,6 @@ function shoot([tipWeight, along, hold, more]: Shot, press: number): { speed: nu
     physics.step()
   }
   const { vx, vy } = ballOf(physics)
-  physics.free()
   return { speed: Math.hypot(vx, vy), angle: (Math.atan2(vy, vx) * 180) / Math.PI }
 }
 
@@ -105,7 +104,6 @@ test('a ball that has just bounced off a flipper keeps its speed when the button
     for (const [ms, on] of presses) physics.power('bat', on, ms / 1000)
     for (let k = 0; k < 26; k++) physics.step()
     const { vx, vy } = ballOf(physics)
-    physics.free()
     const got = [Math.hypot(vx, vy), (Math.atan2(vy, vx) * 180) / Math.PI] as const
     const at = `${later} ms later: ${got[0].toFixed(4)} m/s at ${got[1].toFixed(2)} degrees`
     assert.ok(Math.abs(got[0] - speed) < SPEED * speed, `${at}, not ${speed} m/s`)

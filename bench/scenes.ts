@@ -1,7 +1,7 @@
 // The scenes of the bench: from one ball on a normal table to a hundred in one pile. Each one plays itself, and always in the same way.
-import type { createWorld, NewBall, Solid, World, XY, XYZ } from '../src/index.ts'
+import type { createWorld, NewBall, Sensor, Solid, World, XY, XYZ } from '../src/index.ts'
 import { box, pushed } from '../test/pushed-shapes.ts'
-import { dice, flipper, floor, post, R, SLOPE, solid, state, wall } from '../test/support.ts'
+import { dice, flipper, floor, post, R, SLOPE, sensor, solid, state, wall } from '../test/support.ts'
 
 export type Create = typeof createWorld
 
@@ -14,15 +14,20 @@ export interface Scene {
   readonly play: (world: World, step: number) => void
 }
 
-function open(create: Create, solids: readonly Solid[], gravity: XYZ = SLOPE): World {
+function open(create: Create, solids: readonly (Solid | Sensor)[], gravity: XYZ = SLOPE): World {
   const world = create()
   world.gravity = gravity
-  for (const one of solids) if (!world.put(one)) throw new Error(`There is no room for ${one.id}.`)
+  for (const one of solids) world.put(one)
   return world
 }
 
 /** Balls at random free places. */
-function scatter(world: World, count: number, [left, low, right, high]: readonly [number, number, number, number], speed: number): void {
+function scatter(
+  world: World,
+  count: number,
+  [left, low, right, high]: readonly [number, number, number, number],
+  speed: number,
+): void {
   const d = dice(count)
   for (let i = 0, tries = 0; i < count; tries++) {
     if (tries > 200_000) throw new Error('There is no more room.')
@@ -41,13 +46,15 @@ const bow = (x: number, y: number, radius: number, from: number, to: number, pie
   })
 
 /** A pinball table with about 90 solids: lanes, posts, bumpers, targets, a ramp, gates, a disc, sensors, and two flippers. */
-function tableSolids(): Solid[] {
-  const kick = (away: number) => ({ decide: ({ speed }: { speed: number }) => (speed > 0.15 ? away + speed / 2 : 'bounce') }) as const
+function tableSolids(): (Solid | Sensor)[] {
+  const kick = (away: number) =>
+    ({ decide: ({ speed }: { speed: number }) => (speed > 0.15 ? away + speed / 2 : 'bounce') }) as const
   const mirrored = (id: string, path: readonly XY[], more: Partial<Solid> = {}, r = 4): Solid[] => [
     solid(`${id} left`, wall(path, r), more),
     solid(`${id} right`, wall(path.map(([x, y]): XY => [-x, y]).reverse(), r), more),
   ]
-  const at = (count: number, make: (i: number) => Solid): Solid[] => Array.from({ length: count }, (_, i) => make(i))
+  const at = (count: number, make: (i: number) => Solid | Sensor): (Solid | Sensor)[] =>
+    Array.from({ length: count }, (_, i) => make(i))
   return [
     floor(-280, -120, 280, 1100),
     ...mirrored('side', [[-260, -60], [-260, 760]], {}, 5), // prettier-ignore
@@ -59,8 +66,12 @@ function tableSolids(): Solid[] {
     flipper('right', 92, 100, -1),
     ...at(3, (i) => solid(`bumper${i}`, post([-70, 70, 0][i]!, [760, 760, 660][i]!, 28), kick(1.2))),
     ...at(5, (i) => solid(`top post${i}`, post(-120 + i * 60, 900, 6), { bounce: 0.7 })),
-    ...at(12, (i) => solid(`peg${i}`, post(-150 + (i % 6) * 60, 430 + Math.floor(i / 6) * 70 + (i % 2) * 20, 5), { bounce: 0.75 })),
-    ...at(10, (i) =>
+    ...at(12, (i) =>
+      solid(`peg${i}`, post(-150 + (i % 6) * 60, 430 + Math.floor(i / 6) * 70 + (i % 2) * 20, 5), { bounce: 0.75 }),
+    ),
+    ...at(
+      10,
+      (i) =>
       solid(`target${i}`, wall([[-248 + (i % 2) * 496, 380 + i * 32], [-248 + (i % 2) * 496, 404 + i * 32]], 3), { decide: () => 'bounce' }), // prettier-ignore
     ),
     ...at(4, (i) => solid(`gate${i}`, wall([[-120 + i * 60 + 8, 860], [-60 + i * 60 - 8, 860]], 1.5), { decide: ({ away }) => (away[1] > 0 ? 'pass' : 'bounce') })), // prettier-ignore
@@ -68,8 +79,8 @@ function tableSolids(): Solid[] {
     solid('spinner', wall([[-30, 580], [30, 580]], 2), { motion: { is: 'turn', at: [0, 580, 0] } }), // prettier-ignore
     solid('swing', wall([[-215, 660], [-160, 660]], 2), { motion: { is: 'hinge', at: [-215, 660, 0], stops: [-60, 60], tipWeight: 0.1 } }), // prettier-ignore
     solid('lift', wall([[150, 700], [190, 700]], 3), { motion: { is: 'slide', along: [0, 0, 1] } }), // prettier-ignore
-    ...at(24, (i) => solid(`light${i}`, post(-200 + (i % 8) * 57, 300 + Math.floor(i / 8) * 230, 12), { sensor: true })),
-    solid('drain', wall([[-250, -80], [250, -80]], 5), { sensor: true }), // prettier-ignore
+    ...at(24, (i) => sensor(`light${i}`, post(-200 + (i % 8) * 57, 300 + Math.floor(i / 8) * 230, 12))),
+    sensor('drain', wall([[-250, -80], [250, -80]], 5)), // prettier-ignore
   ]
 }
 
@@ -133,7 +144,8 @@ function crowd(balls: number, steps: number, kind: 'spread' | 'pile' | 'shaken')
       if (step % 48 === 0) for (const side of ['left', 'right']) world.power(side, step % 96 === 0)
       if (step % 120 !== 0) return
       const each = dice(step + 1)
-      for (const { id } of world.balls) world.push(id, [each.between(-2, 2), kind === 'spread' ? each.between(-2, 2) : each.between(0, 4), 0])
+      for (const { id } of world.balls)
+        world.push(id, [each.between(-2, 2), kind === 'spread' ? each.between(-2, 2) : each.between(0, 4), 0])
     },
   }
 }
@@ -147,11 +159,13 @@ function pins(steps: number, isMoving: boolean): Scene {
       const solids = [floor(-600, -600, 600, 1200), solid('room', wall([...box(-500, -500, 500, 1000), [-500, -500]], 5, 0, 60))]
       for (let i = 0; i < 120; i++) {
         const at: XY = [-385 + (i % 12) * 70, 100 + Math.floor(i / 12) * 70]
-        const [corners, r]: [XY[], number] = i % 3 === 0 ? [[[0, 0]], 15] : i % 3 === 1 ? [box(-12, -8, 12, 8), 4] : [bow(0, 0, 14, 0, 240, 2), 5]
+        const [corners, r]: [XY[], number] =
+          i % 3 === 0 ? [[[0, 0]], 15] : i % 3 === 1 ? [box(-12, -8, 12, 8), 4] : [bow(0, 0, 14, 0, 240, 2), 5]
         solids.push(pushed(`pin${i}`, at, corners, { r, weight: 0.6, brake: 0.05, within }))
       }
       const world = open(create, solids, [0, 0, -9.81])
-      for (let i = 0; i < 3; i++) world.add(state([-200 + i * 190, -100, R + 0.01], isMoving ? [0.2 - i * 0.15, 4, 0] : [0, 0, 0]))
+      for (let i = 0; i < 3; i++)
+        world.add(state([-200 + i * 190, -100, R + 0.01], isMoving ? [0.2 - i * 0.15, 4, 0] : [0, 0, 0]))
       return world
     },
     play(world, step) {
@@ -163,16 +177,16 @@ function pins(steps: number, isMoving: boolean): Scene {
   }
 }
 
-/** 24 led walls that go around in circles, and a disc that turns under the balls. */
-const LED = 24
+/** 24 carried walls that go around in circles, and a disc that turns under the balls. */
+const CARRIED = 24
 const MIDDLE = (i: number): XY => [-250 + (i % 6) * 100, 150 + Math.floor(i / 6) * 180]
-const led: Scene = {
+const carried: Scene = {
   steps: 960,
   build(create) {
-    const parts = Array.from({ length: LED }, (_, i) => {
+    const parts = Array.from({ length: CARRIED }, (_, i) => {
       const [x, y] = MIDDLE(i)
       const path: XY[] = i % 2 ? [[x - 15, y], [x + 15, y]] : [[x - 12, y - 8], [x, y + 8], [x + 12, y - 8]] // prettier-ignore
-      return solid(`led${i}`, wall(path, 4), { motion: { is: 'carried', at: [x, y, 0] } })
+      return solid(`carried${i}`, wall(path, 4), { motion: { is: 'carried', at: [x, y, 0] } })
     })
     const disc = bow(0, 420, 330, 0, 345, 23)
     const world = open(create, [
@@ -186,14 +200,14 @@ const led: Scene = {
   },
   play(world, step) {
     world.aim('disc', world.moved('disc') + 0.4)
-    for (let i = 0; i < LED; i++) {
+    for (let i = 0; i < CARRIED; i++) {
       const [x, y] = MIDDLE(i)
       const angle = (step * (1.5 + (i % 4) * 0.5) * Math.PI) / 180
-      const { at, angle: turned } = world.where(`led${i}`)
+      const { at, angle: turned } = world.where(`carried${i}`)
       const to: XY = [x + 25 * Math.sin(angle), y + 25 * (1 - Math.cos(angle))]
       const way: XY = [to[0] - at[0], to[1] - at[1]]
       const share = Math.min(1, 4 / Math.max(1e-9, Math.hypot(...way)))
-      world.carry(`led${i}`, { at: [at[0] + way[0] * share, at[1] + way[1] * share], angle: turned + (i % 3) - 1 })
+      world.carry(`carried${i}`, { at: [at[0] + way[0] * share, at[1] + way[1] * share], angle: turned + (i % 3) - 1 })
     }
     if (step % 120 !== 0) return
     const each = dice(step + 1)
@@ -241,6 +255,6 @@ export const scenes: Readonly<Record<string, Scene>> = {
   '100-shaken': crowd(100, 240, 'shaken'),
   'pins-moving': pins(480, true),
   'pins-rest': pins(480, false),
-  led,
+  carried,
   ramps,
 }

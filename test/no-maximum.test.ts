@@ -46,7 +46,6 @@ for (const speed of SPEEDS) {
           hits += physics.hits.length
           assert.ok(isInside(ballOf(physics)), `shot ${shot}, step ${step}: the ball is out`)
         }
-        physics.free()
       }
       assert.ok(hits > 100, `only ${hits} hits`)
     })
@@ -67,11 +66,10 @@ for (const speed of SPEEDS) {
         assert.ok(isInside(ballOf(physics)), `shot ${shot}, step ${step}: the ball is out`)
       }
       assert.ok(fastest > speed * 0.99, `the ball got only ${fastest} m/s`)
-      physics.free()
     }
   })
 
-  test(`beside a led solid, a ball with ${speed} m/s keeps what the bounce gives, and an answer counts as it is`, () => {
+  test(`beside a carried solid, a ball with ${speed} m/s keeps what the bounce gives, and an answer counts as it is`, () => {
     for (const answer of [undefined, speed]) {
       const bar = solid('bar', wall([[100, -100], [100, 100]], THIN, 0, 100), { bounce: 0.8, ...(answer && { decide: () => answer }), motion: { is: 'carried', at: [100, 0, 0] } }) // prettier-ignore
       const physics = open([bar], STILL)
@@ -108,15 +106,14 @@ for (const speed of SPEEDS)
         touches += physics.touches.length
         hits += physics.hits.filter(({ solid: id }) => id.startsWith('p')).length
       }
-      physics.free()
     }
     assert.ok(touches > 25 && hits > 25, `only ${touches} touches of pushed solids and ${hits} hits of balls`)
   })
 
-test('beside a led solid, a pushed solid takes no more from a fast ball than elsewhere, and `decide` counts as it is', () => {
-  const led = solid('far', wall([[400, 400], [420, 400]], THIN), { motion: { is: 'carried', at: [410, 400, 0] } }) // prettier-ignore
+test('beside a carried solid, a pushed solid takes no more from a fast ball than elsewhere, and `decide` counts as it is', () => {
+  const carried = solid('far', wall([[400, 400], [420, 400]], THIN), { motion: { is: 'carried', at: [410, 400, 0] } }) // prettier-ignore
   for (const answer of [undefined, 60]) {
-    const speeds = [[], [led]].map((others) => {
+    const speeds = [[], [carried]].map((others) => {
       const it = pushed('it', [100, 0], box(-20, -20, 20, 20), {
         weight: 3,
         more: { bounce: 0.8, ...(answer && { decide: () => answer }) },

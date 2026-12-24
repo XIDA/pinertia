@@ -36,14 +36,14 @@ function randomWall(d: Dice, r: number, from: number, to: number, height: () => 
   for (let points = d.pick([1, 2, 2, 3, 4]); path.length < points; angle += d.between(-2.8, 2.8)) {
     path.push(out(path.at(-1)!, angle, d.between(1, 90)))
   }
-  const rEnd = path.length > 1 && d.next() < 0.4 ? { thickEnd: 2 * d.between(0.5, 25) } : {}
+  const end = path.length > 1 && d.next() < 0.4 ? { thickEnd: 2 * d.between(0.5, 25) } : {}
   const spot = (): XYZ => {
     const i = Math.floor(d.next() * Math.max(1, path.length - 1))
     const [a, b, share] = [path[i]!, path[Math.min(path.length - 1, i + 1)]!, d.pick([0, 1, d.next(), d.next()])]
     const middle: XY = [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share]
     return [...out(middle, d.between(0, 6.28), d.pick([r, d.next() * r])), height()]
   }
-  return { shape: { is: 'wall', path, thick: 2 * r, bottom: from, top: to, ...rEnd }, spot }
+  return { shape: { is: 'wall', path, thick: 2 * r, bottom: from, top: to, ...end }, spot }
 }
 
 function randomArc(d: Dice, r: number, from: number, to: number, height: () => number): RandomShape {

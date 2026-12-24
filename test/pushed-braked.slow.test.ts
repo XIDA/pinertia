@@ -1,4 +1,4 @@
-// A bat and a led bar push rows of crates with brakes, with balls between them: nothing gets into anything, nothing hangs, and nothing gets
+// A bat and a carried bar push rows of crates with brakes, with balls between them: nothing gets into anything, nothing hangs, and nothing gets
 // energy while the part stands still.
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -84,13 +84,13 @@ test('a bat that hits rows of crates with brakes', () => {
   assert.ok(touches > 30, `${touches} touches`)
 })
 
-test('a led bar that presses rows of crates with brakes against a wall', () => {
+test('a carried bar that presses rows of crates with brakes against a wall', () => {
   let strained = 0
   let blocked = 0
   for (let seed = 0; seed < 5 * MANY; seed++) {
     const d = dice(9000 + seed)
     const speed = d.pick([0.3, 1, 3])
-    // With 'letsGo', it goes through a squeezed crate after a quarter of a second. That has its own test in pushed-led.slow.test.ts.
+    // With 'letsGo', it goes through a squeezed crate after a quarter of a second. That has its own test in pushed-carried.slow.test.ts.
     const bar = solid('bar', wall([[-60, 0], [120, 0]], 5), { motion: { is: 'carried', at: [0, 0, 0], letsGo: false }, bounce: d.pick([0, 0.5]) }) // prettier-ignore
     const { physics, watch, crates } = room(d, bar, 6)
     const world = worldOf(physics)

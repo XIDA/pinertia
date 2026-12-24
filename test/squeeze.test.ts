@@ -21,7 +21,6 @@ function squeeze(speed: number, steps: number, bounce = 0.5): Hit[][] {
     seen.push([...physics.hits])
   }
   assert.ok(physics.blocked('gate'), 'the ball is squeezed at the end')
-  physics.free()
   return seen
 }
 

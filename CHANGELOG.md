@@ -17,6 +17,31 @@ In work, and not released yet. The first version:
 - Saves that go on exactly, and recordings that stay valid for the same `behavior`.
 - `pinertia/testing`: a judge that finds a ball inside of a solid, for tests of games.
 
+Since 0.1.0-dev.4:
+
+- Many names are new, so a table from before needs these changes. Nothing moves in another way.
+  - `wall` and `arc`: `thick` in place of `r`, and it is the whole thickness, so twice as large. The same for `thickEnd` in place of `rEnd`.
+  - `block`: `round` in place of `r`, with the same value.
+  - `wall`, `arc`, and `block`: `bottom` and `top` in place of `from` and `to`.
+  - The time in `hits`, `touches`, `ballHits`, and the moments of `pinertia/testing`: `after` in place of `at`.
+  - The motion `carried` in place of `led`, and `world.carry` in place of `world.lead`.
+  - `world.moved(id)` in place of `world.q(id)`, and `world.ballGrip` in place of `world.ballFriction`.
+  - `world.remove` takes balls, too, in place of `world.take`.
+  - The types `Pose` and `PoseNow` in place of `Place` and `PlaceNow`.
+  - `world.hits` has only bounces. `enter` and `leave` of a sensor are in the new list `world.crossings`, and a ball that `decide` lets through is there as `pass`. A `Hit` has no `what` and no `passed` any more.
+- A ball at rest that `decide` kicks away is in `hits`. It was silent.
+- `world.solids`, `world.isOn(id)`, `world.isPowered(id)`, and `world.ball(id)` are new.
+- `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees, with the same bits in every browser.
+- Three mistakes that nobody heard of are errors now: `world.step(1 / 60)`, `world.gravity[1] = -5`, and a wrong name such as `world.ballbounce = 0.9`. So nothing can be added to a world, also no other function in place of a method.
+- `kick` of a solid makes a bumper without a function: `kick: 1.6`, or `kick: { speed: 1.6, above: 0.15 }`. So a table with bumpers can be plain data.
+- A sensor has no `bounce`, `grip`, `kick`, or `decide` any more: they did nothing. In TypeScript, it has the own type `Sensor`.
+- The guide has numbers to start with for four materials, and says how many points a bend needs.
+- `tipWeight` is 0.2 if you leave it out, and `down` of `tipSpeed` is half of `up`.
+- `world.room` at a place inside of several solids gives the depth in the deepest one, in whatever order they came.
+- `world.put` throws `place-taken` while a ball is in the way, as `add` does. It returned false, and a table could miss a wall without a word.
+- In the examples, no flipper stays up when the window loses the focus, and the page in 3D says it in words if there is no WebGL.
+- `world.free` is gone. It released nothing that JavaScript does not release by itself, and a step after it crashed.
+
 Known limits:
 
 - A road bends exactly round only up and down. To a side, it turns at the points of a `path`. A solid that balls push cannot be where one bends.

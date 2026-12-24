@@ -101,7 +101,6 @@ function play(seed: number, isSlow: boolean, cheat: boolean): Outcome {
       if ((physics.moved('gate') - before) * closing < -1e-6) energy = Math.min(energy, now)
     }
   }
-  physics.free()
   return { pressed, fault }
 }
 

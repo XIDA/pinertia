@@ -2,19 +2,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Hit, World, SavedWorld, Solid, XYZ } from '../src/index.ts'
-import { ballOf, dice, flipper, floor, near, open, post, R, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
+import { ballOf, dice, flipper, floor, isPut, near, open, post, R, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
 import { box, LEVEL, pushed, round } from './pushed-shapes.ts'
 import { KINDS, randomShape, WITHOUT_LOOPS } from './random-shapes.ts'
 
 const far = (a: XYZ, b: XYZ): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-function isPut(put: () => boolean): boolean {
-  try {
-    return put()
-  } catch {
-    return false
-  }
-}
 
 test('it tells the solid, the place, and the share of the way', () => {
   const physics = open([floor(), solid('post', post(100, 0, 10))], SLOPE)
@@ -64,9 +56,14 @@ test('a ball that flies there really hits the same solid at the same moment', ()
       STILL,
       3,
     )
-    // It may not start inside of another solid.
+    // It may not start inside of another solid, or near a bend.
     const crate = pushed('crate', [-60, -30], round(5, 25), { from: 0, to: 35, more: { decide } })
-    const hasCrate = isPut(() => physics.put(crate))
+    let hasCrate = false
+    try {
+      hasCrate = isPut(physics, crate)
+    } catch (error) {
+      if (!(error as Error).message.includes('against a bend')) throw error
+    }
     const other: XYZ = [d.between(-80, 80), d.between(-80, 80), d.between(0, 60)]
     if (physics.isFree(other, R)) physics.hold(physics.add(state(other)), seed % 2 === 0)
     const from: XYZ = [d.between(-250, 250), d.between(-250, 250), d.between(-60, 120)]
@@ -100,7 +97,7 @@ test('a ball that flies there really hits the same solid at the same moment', ()
 
 test('what the ball passes now, a sensor, a solid that is off, and the ball itself are not in the way', () => {
   const across = (x: number, more: Partial<Solid> = {}): Solid => solid(`at${x}`, wall([[x, -50], [x, 50]], 3), more) // prettier-ignore
-  const physics = open([across(40, { sensor: true }), across(80), across(120), across(200)], STILL, 2)
+  const physics = open([{ id: 'eye', sensor: true, shapes: across(40).shapes }, across(80), across(120), across(200)], STILL, 2)
   const ball = physics.add(state([0, 0, R]))
   physics.switch('at80', false)
   const ahead = (but?: number) => physics.ahead([0, 0, R], [500, 0, 0], R, but)

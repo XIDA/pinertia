@@ -40,7 +40,6 @@ test(`a step leaves less than ${MOST_BYTES} bytes in the solver, and ${MOST_IN_A
   play(physics, WARM_UP, WARM_UP + STEPS, () => {})
   const { profile } = await session.post('HeapProfiler.stopSampling')
   session.disconnect()
-  physics.free()
   const isSolver = ({ url, functionName }: Frame): boolean => url.includes('/src/solver/') && functionName !== NOT_COUNTED
   const bytes = bytesOf(profile.head, isSolver) / STEPS
   const all = bytesOf(profile.head, ({ url }) => url.includes('/src/')) / STEPS

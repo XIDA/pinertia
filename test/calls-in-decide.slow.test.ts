@@ -119,8 +119,8 @@ function hitsAfter(physics: World, since: number): Later[] {
   const found: Later[] = []
   for (let step = 0; step < 100; step++) {
     physics.step()
-    for (const { what, ball, solid: id, speed, after: at, place, away } of physics.hits)
-      if (what === 'hit') found.push({ time: step * STEP + at - since, ball, solid: id, numbers: [speed, ...place, ...away] })
+    for (const { ball, solid: id, speed, after: at, place, away } of physics.hits)
+      found.push({ time: step * STEP + at - since, ball, solid: id, numbers: [speed, ...place, ...away] })
   }
   const counted = found.filter(({ time }) => time > 1e-9 && time < 95 * STEP)
   return counted.filter(({ ball }, i) => counted.findIndex((other) => other.ball === ball) === i)

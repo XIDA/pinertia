@@ -66,7 +66,6 @@ function shootAt(kind: Kind, table: number, fault: (what: string) => void): numb
       fault(`shot ${shot}, ${speed.toFixed(2)} m/s: ${what}`),
     )
   }
-  physics.free()
   return hits > SHOTS ? SHOTS : hits
 }
 

@@ -1,7 +1,7 @@
 // Wrong input stops before anything changes, with the name of the solid and a way to repair it. Limits are errors, not surprises.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { type World, type Shape, type Solid, createWorld } from '../src/index.ts'
+import { type World, type Sensor, type Shape, type Solid, createWorld } from '../src/index.ts'
 import type { SolverWorld } from '../src/solver/world.ts'
 import { ballOf, flipper, open, post, R, run, solid, state, STILL, wall } from './support.ts'
 
@@ -14,7 +14,9 @@ const arc = (fields: object): Solid =>
 const bat = (fields: object): Solid => flipper('it', 0, 0, 1, fields)
 const change = (fields: object): Solid => ({ ...it, ...fields }) as Solid
 
-const WRONG: Record<string, Solid> = {
+const eye = (fields: object): Sensor => ({ id: 'it', sensor: true, shapes: it.shapes, ...fields })
+
+const WRONG: Record<string, Solid | Sensor> = {
   'unknown field of a solid': change({ bouncy: 1 }),
   'unknown field of a shape': shape({ ...post(0, 0), hight: 3 }),
   'unknown shape': shape({ is: 'cube' }),
@@ -31,6 +33,13 @@ const WRONG: Record<string, Solid> = {
   'rubber that falls below a fifth': change({ bounce: { slow: 0.8, fast: 0.15 } }),
   'rubber as a list': change({ bounce: [0.8, 0.5] }),
   'no bounce at all': change({ bounce: null }),
+  'kick below 0': change({ kick: -1 }),
+  'kick that is no number': change({ kick: '2' }),
+  'kick without a number': change({ kick: NaN }),
+  'kick without its speed': change({ kick: { above: 0.1 } }),
+  'kick above less than 0': change({ kick: { speed: 2, above: -1 } }),
+  'kick with an unknown field': change({ kick: { speed: 2, above: 0, from: 1 } }),
+  'kick and decide': change({ kick: 2, decide: () => 'bounce' }),
   'no shapes': change({ shapes: [] }),
   'floor with a dent': flat([0, 0], [100, 0], [50, 20], [100, 100], [0, 100]),
   'floor that crosses itself': flat([0, 0], [100, 100], [100, 0], [0, 100]),
@@ -49,23 +58,35 @@ const WRONG: Record<string, Solid> = {
   'wall with text in a point': shape({ ...wall([]), path: [['5', 0]] }),
   'radius as text': arc({ radius: '50' }),
   'thin end of 0': shape({ ...wall([[0, 0], [50, 0]]), thickEnd: 0 }), // prettier-ignore
-  'arc thicker than its radius': arc({ r: 60 }),
+  'arc thicker than its radius': arc({ thick: 120 }),
   'arc over a full circle': arc({ sweep: 400 }),
   'arc without a sweep': arc({ sweep: 0 }),
   'both stops the same': bat({ stops: [5, 5] }),
   'flipper without weight': bat({ tipWeight: 0 }),
-  'flipper that is too fast': bat({ tipSpeed: { up: 13, down: 3 } }),
-  'flipper with half of a coil': bat({ tipSpeed: { up: 5 } }),
+  'flipper that is too fast': bat({ tipSpeed: { up: 13 } }),
+  'flipper that falls too fast': bat({ tipSpeed: { up: 5, down: 13 } }),
+  'flipper with half of a coil': bat({ tipSpeed: { down: 3 } as never }),
   'axis that is too long': change({ motion: { is: 'turn', at: STILL, axis: [0, 0, 2] } }),
   'way that is too long': change({ motion: { is: 'slide', along: [1, 1, 0] } }),
-  'sensor without an inside': { ...flat([0, 0], [100, 0], [0, 100]), sensor: true },
-  'sensor that is a hinge': { ...bat({}), sensor: true },
-  'sensor that decides': change({ sensor: true, decide: () => 'pass' }),
+  'sensor without an inside': eye({ shapes: flat([0, 0], [100, 0], [0, 100]).shapes }),
+  'sensor that is a hinge': eye({ motion: bat({}).motion }),
+  'sensor that is carried': eye({ motion: { is: 'carried', at: STILL } }),
+  'sensor that decides': eye({ decide: () => 'pass' }),
+  'sensor that kicks': eye({ kick: 1 }),
+  'sensor with a bounce': eye({ bounce: 0 }),
+  'ground that moves': eye({ brake: 0.1, shapes: flat([0, 0], [100, 0], [0, 100]).shapes, motion: { is: 'turn', at: STILL } }), // prettier-ignore
 }
 
 test('a wrong solid stops with its name and a repair', () => {
   const physics = open()
   for (const [name, wrong] of Object.entries(WRONG)) {
+    // A field with a wrong name would hide what is really wrong.
+    if (!/unknown field|^sensor (that|with)/.test(name))
+      assert.throws(
+        () => physics.put(wrong),
+        ({ message }: Error) => !message.includes('has no field'),
+        name,
+      )
     assert.throws(() => physics.put(wrong), /^PinertiaError: it: [^\n]+\.\nFix: .+\.$/, name)
   }
   assert.throws(() => physics.put(change({ id: '' })), /no id[\s\S]*Fix:/)
@@ -89,7 +110,7 @@ test('a wrong call stops with a repair', () => {
     'aim at a wall': () => physics.aim('it', 1),
     'aim that is too fast': () => physics.aim('arm', 90),
     'aim at nothing': () => physics.aim('arm', NaN),
-    'q of a wall': () => physics.moved('it'),
+    'moved of a wall': () => physics.moved('it'),
     'one ball too many': () => physics.add(state([100, 0, 20])),
     'place that is not a number': () => physics.place(id, state([0, NaN, 0])),
     'place inside of a solid': () => physics.place(id, state([50, 50, 20])),
@@ -108,6 +129,21 @@ test('a wrong call stops with a repair', () => {
   assert.deepEqual([ballOf(physics).x, physics.gravity[1]], [0, 0], 'nothing has changed')
 })
 
+test('what plain JavaScript would swallow without a word is an error', () => {
+  const physics = open()
+  const wrong = physics as unknown as Record<string, unknown> & { step: (seconds: number) => void }
+  assert.throws(() => wrong.step(1 / 60), /^PinertiaError: step: it got 0.01[^\n]+\nFix: call `step\(\)` 240 times/)
+  assert.throws(() => (wrong['ballbounce'] = 0.9), /^TypeError: Cannot add property ballbounce/)
+  assert.throws(() => ((physics.gravity as unknown as number[])[1] = -5), TypeError)
+  assert.deepEqual(physics.gravity, STILL)
+  assert.equal(physics.gravity, physics.gravity, 'it is the same list, so it makes no garbage')
+  const saved = physics.save()
+  physics.gravity = [0, -5, 0]
+  assert.deepEqual(physics.gravity, [0, -5, 0])
+  physics.load(saved)
+  assert.deepEqual(physics.gravity, STILL)
+})
+
 test('an answer of decide that is no speed stops with the name of the solid', () => {
   // The last ones can only come from plain JavaScript.
   for (const answer of [Infinity, -1, NaN, true, false, '3', '', [], [2]] as number[]) {
@@ -124,10 +160,13 @@ test('refused and replaced solids use up no places', () => {
   const size = (): number => JSON.stringify(physics.save()).split('[').length
   const turnOver = (count: number): void => {
     for (let i = 0; i < count; i++) {
-      assert.equal(physics.put(solid('on a ball', post(0, 0))), false)
+      assert.throws(
+        () => physics.put(solid('on a ball', post(0, 0))),
+        /^PinertiaError: on a ball: ball 1 is in its place\.\nFix: /,
+      )
       assert.throws(() => physics.put(solid('wrong', post(100, 0), { grip: NaN })))
-      assert.equal(physics.put(solid('fixed', post(100 + (i % 7), 0))), true)
-      assert.equal(physics.put(solid('slides', post(200 + (i % 7), 0), { motion: { is: 'slide', along: [0, 1, 0] } })), true)
+      physics.put(solid('fixed', post(100 + (i % 7), 0)))
+      physics.put(solid('slides', post(200 + (i % 7), 0), { motion: { is: 'slide', along: [0, 1, 0] } }))
       if (i % 100 === 0) physics.step()
     }
   }

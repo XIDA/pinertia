@@ -1,9 +1,9 @@
 // Sensors see every ball that crosses them, once in and once out, at the right time.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { dice, near, open, run, solid, state, STEP, wall } from './support.ts'
+import { crossed, dice, near, open, run, sensor, solid, state, STEP, wall } from './support.ts'
 
-const line = (y: number, r: number) => solid('line', wall([[-60, y], [60, y]], r), { sensor: true }) // prettier-ignore
+const line = (y: number, r: number) => sensor('line', wall([[-60, y], [60, y]], r)) // prettier-ignore
 
 test('a fast ball crosses a line of 1 mm', () => {
   const d = dice(1)
@@ -12,10 +12,13 @@ test('a fast ball crosses a line of 1 mm', () => {
   for (let i = 0; i < 1000; i++) {
     const [speed, far] = [d.between(1, 25), d.between(20, 80)]
     physics.place(id, state([0, 300 - far, 20], [0, speed, 0]))
-    const hits = run(physics, Math.ceil((far + 40) / speed / 1000 / STEP))
-    assert.deepEqual(hits.map(({ what }) => what), ['enter', 'leave']) // prettier-ignore
-    assert.ok(near(hits[0]!.after * speed * 1000, far - 0.5, 0.05), `${speed} m/s: enters after ${hits[0]!.after * speed * 1000} mm`)
-    assert.ok(near(hits[0]!.speed, speed, 1e-6))
+    const crossings = crossed(physics, Math.ceil((far + 40) / speed / 1000 / STEP))
+    assert.deepEqual(crossings.map(({ what }) => what), ['enter', 'leave']) // prettier-ignore
+    assert.ok(
+      near(crossings[0]!.after * speed * 1000, far - 0.5, 0.05),
+      `${speed} m/s: enters after ${crossings[0]!.after * speed * 1000} mm`,
+    )
+    assert.ok(near(crossings[0]!.speed, speed, 1e-6))
   }
 })
 
@@ -29,8 +32,8 @@ test('a ball that crosses, bounces, and comes back is seen twice, also inside of
     physics.place(id, state([0, d.between(-35, -5), 20], [0, speed, 0]))
     let seen = ''
     for (let k = 0; k < 90 / speed / 1000 / STEP + 2; k++) {
-      const now = run(physics, 1)
-        .filter((hit) => hit.solid === 'line')
+      const now = crossed(physics, 1)
+        .filter(({ solid: id }) => id === 'line')
         .map(({ what }) => what)
         .join(' ')
       if (now === 'enter leave enter leave') insideOneStep++
@@ -49,15 +52,17 @@ test('a crossing tells which way the ball went at that moment, also when it boun
     const [speed, lean] = [d.between(1, 15), d.between(-0.5, 0.5)]
     const [x, y] = [Math.sin(lean), Math.cos(lean)]
     physics.place(id, state([0, d.between(-35, -5), 20], [x * speed, y * speed, 0]))
-    const [enter, leave, back, gone] = run(physics, Math.ceil(120 / speed / 1000 / STEP) + 2).filter(
-      (hit) => hit.solid === 'line',
+    const [enter, leave, back, gone] = crossed(physics, Math.ceil(120 / speed / 1000 / STEP) + 2).filter(
+      ({ solid: id }) => id === 'line',
     )
     // On its way in, the side that it comes from. On its way out, the side that it goes to.
-    for (const [hit, away] of [
+    for (const [crossing, away] of [
       [enter!, [-x, -y, 0]],
       [leave!, [x, y, 0]],
     ] as const)
-      hit.away.forEach((share, k) => assert.ok(near(share, away[k]!, 1e-6), `${hit.what} at ${speed} m/s: ${hit.away}`))
+      crossing.away.forEach((share, k) =>
+        assert.ok(near(share, away[k]!, 1e-6), `${crossing.what} at ${speed} m/s: ${crossing.away}`),
+      )
     assert.ok(back!.away[1] > 0.7 && gone!.away[1] < -0.7, `on its way back: ${back!.away} and ${gone!.away}`)
   }
 })
@@ -67,25 +72,25 @@ test('a very slow ball enters once, and leaves when it is put elsewhere', () => 
   const id = physics.add(state([0, -50, 20]))
   for (const speed of [0.00002, 0.0002, 0.002, 0.02]) {
     physics.place(id, state([0, 14.735, 20], [0, speed, 0]))
-    const entered = run(physics, Math.min(1000, Math.ceil(0.03 / speed / 1000 / STEP)))
+    const entered = crossed(physics, Math.min(1000, Math.ceil(0.03 / speed / 1000 / STEP)))
     assert.deepEqual(entered.map(({ what }) => what), ['enter'], `${speed} m/s`) // prettier-ignore
     physics.place(id, state([0, -50, 20]))
-    assert.deepEqual(run(physics, 1).map(({ what }) => what), ['leave']) // prettier-ignore
+    assert.deepEqual(crossed(physics, 1).map(({ what }) => what), ['leave']) // prettier-ignore
   }
 })
 
 test('a sensor that moves or is round sees balls too, and forgets them when it is switched off', () => {
-  const ring = solid('ring', { is: 'arc', at: [0, 0], radius: 60, start: 0, sweep: 360, thick: 4, bottom: 0, top: 40 }, { sensor: true })
+  const ring = sensor('ring', { is: 'arc', at: [0, 0], radius: 60, start: 0, sweep: 360, thick: 4, bottom: 0, top: 40 })
   const physics = open([ring, { ...line(300, 2), motion: { is: 'slide', along: [0, 1, 0] } }])
   const id = physics.add(state([0, 0, 20], [0, 2, 0]))
-  assert.deepEqual(run(physics, 12).map((hit) => `${hit.what} ${hit.solid}`), ['enter ring', 'leave ring']) // prettier-ignore
+  assert.deepEqual(crossed(physics, 12).map(({ what, solid: id }) => `${what} ${id}`), ['enter ring', 'leave ring']) // prettier-ignore
   physics.place(id, state([0, 100, 20]))
   run(physics, 60, () => physics.aim('line', physics.moved('line') - 10))
   assert.ok(near(physics.moved('line'), -600, 1e-6))
-  assert.deepEqual(run(physics, 1), [])
+  assert.deepEqual(crossed(physics, 1), [])
   physics.place(id, state([0, 60, 20]))
-  assert.deepEqual(run(physics, 1).map(({ what }) => what), ['enter']) // prettier-ignore
+  assert.deepEqual(crossed(physics, 1).map(({ what }) => what), ['enter']) // prettier-ignore
   physics.switch('ring', false)
   physics.place(id, state([0, 0, 20]))
-  assert.deepEqual(run(physics, 1), [])
+  assert.deepEqual(crossed(physics, 1), [])
 })

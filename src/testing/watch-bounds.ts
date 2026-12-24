@@ -16,7 +16,8 @@ export function reachOf({ motion, shapes }: Solid): number {
   if (!motion) return 0
   if (motion.is === 'slide' || motion.is === 'pushed') return 1
   const far = shapes.flatMap((shape) => {
-    if (shape.is === 'arc') return [Math.hypot(shape.at[0] - motion.at[0], shape.at[1] - motion.at[1]) + shape.radius + shape.thick / 2]
+    if (shape.is === 'arc')
+      return [Math.hypot(shape.at[0] - motion.at[0], shape.at[1] - motion.at[1]) + shape.radius + shape.thick / 2]
     const points = shape.is === 'road' && shape.pieces ? around(shape) : shape.is === 'floor' ? shape.outline : shape.is === 'block' ? shape.corners : shape.path // prettier-ignore
     return points.map(([x, y]: readonly [number, number, number?]) => Math.hypot(x - motion.at[0], y - motion.at[1]) + 60)
   })
@@ -56,5 +57,6 @@ export function outsideOf({ shapes, motion }: Solid): (point: XYZ) => number {
 }
 
 /** Also right for a hinge that leans, because it counts the height. */
-const reachFrom = ([x, y, z]: XYZ, { path, thick, bottom: from, top: to }: Extract<Shape, { is: 'wall' }>): number =>
-  Math.max(...path.map((point) => Math.hypot(point[0] - x, point[1] - y, Math.max(Math.abs(from - z), Math.abs(to - z))))) + thick / 2
+const reachFrom = ([x, y, z]: XYZ, { path, thick, bottom, top }: Extract<Shape, { is: 'wall' }>): number =>
+  Math.max(...path.map((point) => Math.hypot(point[0] - x, point[1] - y, Math.max(Math.abs(bottom - z), Math.abs(top - z))))) +
+  thick / 2

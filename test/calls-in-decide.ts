@@ -1,7 +1,7 @@
 // The scene and the calls for calls-in-decide.slow.test.ts and calls-in-force.slow.test.ts: what the game may call while it is asked, and what counts as the same.
-import type { World, SavedWorld, Solid, XYZ } from '../src/index.ts'
+import type { World, SavedWorld, Sensor, Solid, XYZ } from '../src/index.ts'
 import { box, pushed } from './pushed-shapes.ts'
-import { dice, flipper, open, post, R, solid, state, STEP, STILL, wall } from './support.ts'
+import { dice, flipper, open, post, R, sensor, solid, state, STEP, STILL, wall } from './support.ts'
 
 const Z = 20
 const at = (x: number, y: number): XYZ => [x, y, Z]
@@ -18,7 +18,7 @@ const before = (x: number, share: number): number => x - 2 - R - WAY * (WARM + s
 
 const gateNew: Solid = solid('new', wall([[300, -60], [300, 60]], 2)) // prettier-ignore
 
-function solids(ring: () => void): Solid[] {
+function solids(ring: () => void): (Solid | Sensor)[] {
   return [
     solid('bell', wall([[-400, -50], [-400, 50]]), { decide: () => (ring(), 'bounce') }), // prettier-ignore
     solid('room', wall([[-600, -600], [600, -600], [600, 600], [-600, 600], [-600, -600]])), // prettier-ignore
@@ -26,11 +26,11 @@ function solids(ring: () => void): Solid[] {
     // When the bell rings, FLYER is half a step away from this one, and ball 5 from the place of the next one.
     solid('drop', wall([[0, -60], [0, 60]], 2)), // prettier-ignore
     solid('gate', wall([[0, 100], [0, 160]], 2)), // prettier-ignore
-    solid('eye', wall([[0, 300], [0, 360]], 10), { sensor: true }), // prettier-ignore
-    solid('eye2', wall([[-300, 200], [-300, 260]], 10), { sensor: true }), // prettier-ignore
+    sensor('eye', wall([[0, 300], [0, 360]], 10)), // prettier-ignore
+    sensor('eye2', wall([[-300, 200], [-300, 260]], 10)), // prettier-ignore
     solid('slide', wall([[-200, -200], [-100, -200]]), { motion: { is: 'slide', along: [0, 1, 0] } }), // prettier-ignore
     solid('turn', wall([[100, -200], [200, -200]]), { motion: { is: 'turn', at: [150, -200, 0] } }), // prettier-ignore
-    solid('led', wall([[-20, -300], [20, -300]]), { motion: { is: 'carried', at: [0, -300, 0] } }), // prettier-ignore
+    solid('carried', wall([[-20, -300], [20, -300]]), { motion: { is: 'carried', at: [0, -300, 0] } }), // prettier-ignore
     solid('spare', wall([[280, -300], [320, -300]]), { motion: { is: 'carried', at: [300, -300, 0] } }), // prettier-ignore
     flipper('bat', -200, 400, 1),
     // One stands in the way of nobody, one slides against the post when the bell rings, and one is off.
@@ -79,8 +79,8 @@ export function scene(ring: (physics: World) => void = () => {}, share = 0): Sce
       tried(() => physics.aim('slide', count * 2))
       tried(() => physics.aim('turn', count * 1.5))
       tried(() => {
-        const { at: [x, y], angle } = physics.where('led') // prettier-ignore
-        physics.carry('led', { at: [x + 1, y], angle: angle + 1 })
+        const { at: [x, y], angle } = physics.where('carried') // prettier-ignore
+        physics.carry('carried', { at: [x + 1, y], angle: angle + 1 })
       })
     }
     if (count === WARM - 1) physics.power('bat', true, 0.002)
@@ -102,10 +102,23 @@ export function readyScene(ring?: (physics: World) => void, share?: number): Sce
 
 /** Everything that a game can see after a step. */
 export const seenNow = (physics: World): unknown => {
-  const { balls, hits, touches, ballHits, strained, freed, gravity, ballBounce, ballGrip: ballFriction } = physics
-  const moving = ['slide', 'turn', 'led', 'spare', 'bat'].map((id) => tried(() => [physics.moved(id), physics.blocked(id)]))
-  const places = ['led', 'spare', 'crate', 'slider', 'off'].map((id) => tried(() => physics.where(id)))
-  return structuredClone({ balls, hits, touches, ballHits, strained, freed, gravity, ballBounce, ballFriction, moving, places })
+  const { balls, hits, crossings, touches, ballHits, strained, freed, gravity, ballBounce, ballGrip } = physics
+  const moving = ['slide', 'turn', 'carried', 'spare', 'bat'].map((id) => tried(() => [physics.moved(id), physics.blocked(id)]))
+  const places = ['carried', 'spare', 'crate', 'slider', 'off'].map((id) => tried(() => physics.where(id)))
+  return structuredClone({
+    balls,
+    hits,
+    crossings,
+    touches,
+    ballHits,
+    strained,
+    freed,
+    gravity,
+    ballBounce,
+    ballGrip,
+    moving,
+    places,
+  })
 }
 
 /** What a call gives back, or the error that it throws. */
@@ -149,7 +162,9 @@ const NEW = state(at(300, 300), [0, FAST, 0])
 /** At least one for each name in the interface. A name with a word behind it is another case of the same method. */
 export const cases: Record<string, Case> = {
   balls: { reads: ({ balls }) => balls },
+  solids: { reads: ({ solids }) => solids.map(({ id, shapes }) => ({ id, shapes })) },
   hits: { reads: ({ hits }) => hits, onlyFirst: true },
+  crossings: { reads: ({ crossings }) => crossings, onlyFirst: true },
   touches: { reads: ({ touches }) => touches, onlyFirst: true },
   ballHits: { reads: ({ ballHits }) => ballHits, onlyFirst: true },
   strained: { reads: ({ strained }) => strained, onlyFirst: true },
@@ -158,8 +173,8 @@ export const cases: Record<string, Case> = {
   'gravity, set': { next: (physics) => void (physics.gravity = [0, -3, 0]) },
   ballBounce: { reads: ({ ballBounce }) => ballBounce },
   'ballBounce, set': { now: (physics) => void (physics.ballBounce = 0.9) },
-  ballFriction: { reads: ({ ballGrip: ballFriction }) => ballFriction },
-  'ballFriction, set': { now: (physics) => void (physics.ballGrip = 0.7) },
+  ballGrip: { reads: ({ ballGrip }) => ballGrip },
+  'ballGrip, set': { now: (physics) => void (physics.ballGrip = 0.7) },
   force: { reads: ({ force }) => typeof force },
   'force, set': { next: (physics) => void (physics.force = () => [0, 5, 0]) },
   'put a new one': { now: (physics) => physics.put(gateNew) },
@@ -172,15 +187,15 @@ export const cases: Record<string, Case> = {
   'switch on': { now: (physics) => physics.switch('gate', true) },
   'switch off, the bell': { now: (physics) => physics.switch('bell', false), ofTheHit: true },
   'switch off, a sensor': { now: (physics) => physics.switch('eye', false) },
-  'switch off, a led one': { now: (physics) => physics.switch('led', false) },
-  'switch on, a led one': { now: (physics) => physics.switch('spare', true) },
+  'switch off, a carried one': { now: (physics) => physics.switch('carried', false) },
+  'switch on, a carried one': { now: (physics) => physics.switch('spare', true) },
   aim: { next: (physics) => physics.aim('slide', 7) },
   'aim, a turn': { next: (physics) => physics.aim('turn', 3) },
   // From where they are now it is slow enough, but not from where they will be at the end of this step.
   'aim, too fast': { next: (physics) => physics.aim('slide', -45) },
-  'lead, too fast': { next: (physics) => physics.carry('led', { at: [-46.5, -300], angle: 4 }) },
-  lead: { next: (physics) => physics.carry('led', { at: [10, -300], angle: 5 }) },
-  where: { reads: (physics) => physics.where('led'), onlyFirst: true },
+  'carry, too fast': { next: (physics) => physics.carry('carried', { at: [-46.5, -300], angle: 4 }) },
+  carry: { next: (physics) => physics.carry('carried', { at: [10, -300], angle: 5 }) },
+  where: { reads: (physics) => physics.where('carried'), onlyFirst: true },
   jump: { now: (physics) => physics.jump('spare', { at: [300, 60], angle: 30 }) },
   'where, a pushed one': { reads: (physics) => ['crate', 'slider', 'off'].map((id) => physics.where(id)), onlyFirst: true },
   'jump, a pushed one': { now: (physics) => physics.jump('off', { at: [300, 60], angle: 0 }) },
@@ -190,8 +205,11 @@ export const cases: Record<string, Case> = {
   pull: { next: (physics) => physics.pull('crate', [20, 5, 0]) },
   power: { next: (physics) => physics.power('bat', false) },
   'power, later': { next: (physics) => physics.power('bat', false, 0.006) },
-  q: { reads: (physics) => ['slide', 'turn', 'bat'].map((id) => physics.moved(id)), onlyFirst: true },
-  blocked: { reads: (physics) => ['slide', 'turn', 'led', 'bat'].map((id) => physics.blocked(id)), onlyFirst: true },
+  isOn: { reads: (physics) => ['drop', 'gate', 'spare', 'off'].map((id) => physics.isOn(id)) },
+  isPowered: { reads: (physics) => physics.isPowered('bat'), onlyFirst: true },
+  moved: { reads: (physics) => ['slide', 'turn', 'bat'].map((id) => physics.moved(id)), onlyFirst: true },
+  blocked: { reads: (physics) => ['slide', 'turn', 'carried', 'bat'].map((id) => physics.blocked(id)), onlyFirst: true },
+  ball: { reads: (physics) => physics.ball(FLYER) },
   add: { now: (physics) => physics.add({ ...NEW, tag: 'new' }) },
   'add, in the way': { now: (physics) => physics.add(state(at(-30, 130))) },
   place: { now: (physics) => physics.place(FLYER, state(at(100, 0), [0, FAST, 0], [100, 0, 0])) },
@@ -214,8 +232,8 @@ export const cases: Record<string, Case> = {
   'hold, the ball of the hit': { now: (physics) => physics.hold(RINGER, true), ofTheHit: true },
   'let go': { now: (physics) => physics.hold(HELD, false) },
   take: { now: (physics) => physics.remove(FLYER) },
-  'take, a ball at a sensor': { now: (physics) => physics.remove(AT_THE_EYE) },
-  'take, the ball of the hit': { now: (physics) => physics.remove(RINGER), ofTheHit: true },
+  'remove, a ball at a sensor': { now: (physics) => physics.remove(AT_THE_EYE) },
+  'remove, the ball of the hit': { now: (physics) => physics.remove(RINGER), ofTheHit: true },
   isFree: {
     reads: (physics) =>
       [[-30, 0], [0, 0], [100, 0], [300, 0], [-200, 0], [0, 130]].map(([x, y]) => physics.isFree(at(x!, y!), R, TARGET)), // prettier-ignore
@@ -236,7 +254,6 @@ export const cases: Record<string, Case> = {
   // What is in a save is compared by its own test: only the game that it gives counts.
   save: { now: (physics) => typeof physics.save() },
   load: { now: (physics) => physics.load(kept!), ofTheHit: true },
-  free: { refused: (physics) => physics.free() },
 }
 
 /** Another number of events cuts the way of a solid into other pieces, so the last digit may differ. */

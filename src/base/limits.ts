@@ -9,11 +9,11 @@ export const STEP: Seconds = 1 / STEPS_PER_SECOND
 /** Speeds in m/s at which the engine stops or falls silent. They are fixed. */
 export const limits = Object.freeze({
   /**
-   * No solid moves faster by itself. An `aim` or `lead` that needs more is an error with the code 'too-fast', and a `tipSpeed` above it is one
+   * No solid moves faster by itself. An `aim` or `carry` that needs more is an error with the code 'too-fast', and a `tipSpeed` above it is one
    * with the code 'bad-input'.
    */
   solidSpeed: 12,
-  /** In a world with a 'led' solid, no bounce of a moving solid makes a ball faster than this, or than it was. */
+  /** In a world with a 'carried' solid, no bounce of a moving solid makes a ball faster than this, or than it was. */
   thrownSpeed: 25,
   /** Slower than this, nothing bounces, and `hits`, `touches`, and `ballHits` are silent. */
   restSpeed: 0.05,

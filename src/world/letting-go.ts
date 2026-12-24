@@ -1,4 +1,4 @@
-// A led solid that squeezes a ball lets it pass after a quarter of a second, until the two are apart. Without this, both wait for ever.
+// A carried solid that squeezes a ball lets it pass after a quarter of a second, until the two are apart. Without this, both wait for ever.
 import type { World } from '../base/api.ts'
 import type { Mm, XYZ } from '../base/units.ts'
 import { EmptyList } from '../base/empty-list.ts'
@@ -29,7 +29,7 @@ export class LettingGo {
     this.touching = touching
   }
 
-  /** After each step, with the solids that waited in it. Nothing changes in a world without a led solid. */
+  /** After each step, with the solids that waited in it. Nothing changes in a world without a carried solid. */
   look(waited: ReadonlySet<string>): World['freed'] {
     if (waited.size === 0 && this.waits.size === 0) return this.none.get()
     for (const [id, steps] of this.waits) {

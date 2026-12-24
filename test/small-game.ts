@@ -1,6 +1,6 @@
 // A small table with one of everything, and a game that plays itself. The same game must give the same bits everywhere.
 import type { World, XYZ } from '../src/index.ts'
-import { flipper, floor, open, post, R, SLOPE, solid, state, wall } from './support.ts'
+import { flipper, floor, open, post, R, SLOPE, sensor, solid, state, wall } from './support.ts'
 
 export const small = (): World => {
   const round = solid('round', { is: 'arc', at: [0, 700], radius: 250, start: 0, sweep: 180, thick: 10, bottom: 0, top: 60 })
@@ -9,7 +9,7 @@ export const small = (): World => {
   const gate = solid('gate', wall([[-250, 450], [-120, 450]], 2), { decide: (hit) => (hit.away[1] < 0 ? 'pass' : 'bounce') }) // prettier-ignore
   const ramp = solid('ramp', { is: 'road', path: [[150, 200, 0], [150, 400, 70], [150, 640, 70]], width: 50, side: 25 }) // prettier-ignore
   const arm = solid('arm', wall([[-160, 300], [-80, 300]], 4), { motion: { is: 'turn', at: [-120, 300, 0] } }) // prettier-ignore
-  const light = solid('light', wall([[-60, 300], [60, 300]], 0.5), { sensor: true }) // prettier-ignore
+  const light = sensor('light', wall([[-60, 300], [60, 300]], 0.5)) // prettier-ignore
   const bumper = solid('bumper', post(0, 600, 25), { decide: ({ speed }) => (speed > 0.1 ? 0.8 + speed / 2 : 'bounce') })
   const bats = [flipper('left', -85, 100, 1), flipper('right', 85, 100, -1)]
   const physics = open([floor(-300, -100, 300, 1000), round, sides, lanes, gate, ramp, arm, light, bumper, ...bats], SLOPE, 4)

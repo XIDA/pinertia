@@ -1,4 +1,4 @@
-// Led solids that squeeze balls: scenes that must stay calm. Each one was found by random search and then made small.
+// Carried solids that squeeze balls: scenes that must stay calm. Each one was found by random search and then made small.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { World, XY } from '../src/index.ts'
@@ -25,7 +25,7 @@ function fastestUnder(physics: World, speed: number, lowest: number, steps: numb
   return fastest
 }
 
-test('two balls that a led bar pressed against a resting flipper are let go, and not shot', () => {
+test('two balls that a carried bar pressed against a resting flipper are let go, and not shot', () => {
   const physics = open([floor(), lane(45, -60), flipper('bat', -36, 10, 1), bar(45, 80)], LEVEL, 2)
   physics.add(state([31, 45, R]))
   physics.add(state([-8, 45, R]))
@@ -33,7 +33,7 @@ test('two balls that a led bar pressed against a resting flipper are let go, and
   assert.ok(fastest < mostFrom(0.3), `${fastest} m/s`)
 })
 
-test('also without any led solid: a flipper keeps no push of a jam when the gate goes back', () => {
+test('also without any carried solid: a flipper keeps no push of a jam when the gate goes back', () => {
   const gate = solid('gate', wall([[-41, 220], [41, 220]], 4), { motion: { is: 'slide', along: [0, 1, 0] } }) // prettier-ignore
   const physics = open([floor(), lane(45, -60), flipper('bat', -36, 10, 1), gate], LEVEL, 2)
   physics.add(state([-6, 37.3, R]))
@@ -81,7 +81,7 @@ for (const [tilt, speed] of [
   })
 }
 
-test('a led solid can look at something that goes around it, over 180 degrees', () => {
+test('a carried solid can look at something that goes around it, over 180 degrees', () => {
   const physics = open([bar(25, 0)], LEVEL, 1)
   for (let i = 0; i < 400; i++) {
     // What atan2 gives: from -180 to 180. One degree more in each step, and never faster than 0.2 m/s.
@@ -91,7 +91,7 @@ test('a led solid can look at something that goes around it, over 180 degrees', 
   }
 })
 
-test('after `switch` off and `jump`, a led solid has forgotten whom it squeezed', () => {
+test('after `switch` off and `jump`, a carried solid has forgotten whom it squeezed', () => {
   const physics = open([floor(), lane(45, -5), bar(45, 40)], LEVEL, 1)
   physics.add(state([0, R + 0.5, R]))
   const press = (): boolean => {

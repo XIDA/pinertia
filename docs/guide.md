@@ -36,13 +36,13 @@ x points right, y up the table, away from the player, and z up from the floor. A
 ## The world and its steps
 
 ```js
-import { createWorld, limits, PinertiaError, STEPS_PER_SECOND } from 'pinertia'
+import { createWorld, PinertiaError, slope, STEPS_PER_SECOND } from 'pinertia'
 
 const world = createWorld()
-world.gravity = [0, -1.11, -9.75]
+world.gravity = slope(6.5)
 ```
 
-A new world is empty, and its gravity is `[0, 0, -9.81]`, as on a level floor. The floor of a table stays level here too, and its slope is part of the gravity: for a slope of `a` degrees, it is `[0, -9.81 * sin(a), -9.81 * cos(a)]`. The numbers above are 6.5 degrees.
+A new world is empty, and its gravity is `[0, 0, -9.81]`, as on a level floor. The floor of a table stays level here too, and its slope is part of the gravity. `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees: `[0, -1.11, -9.75]`, with all digits, and the same bits in every browser.
 
 `world.step()` goes on by exactly 1/240 of a second. Call it 240 times for each second of play, however many pictures your game draws. Everything that you read afterwards, such as `world.balls` and `world.hits`, belongs to the end of this step.
 
@@ -51,13 +51,12 @@ A press of a button can have its exact time. The third number says how long afte
 ```js
 const flipper = (id, x, side) => ({
   id,
-  shapes: [{ is: 'wall', path: [[x, 100], [x + 70 * side, 100]], r: 9, rEnd: 6, from: 3, to: 30 }],
+  shapes: [{ is: 'wall', path: [[x, 100], [x + 70 * side, 100]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
   motion: {
     is: 'hinge',
     at: [x, 100, 0],
     stops: [-25 * side, 25 * side],
-    tipSpeed: { up: 8, down: 3 },
-    tipWeight: 0.2,
+    tipSpeed: { up: 8 },
   },
   bounce: 0.5,
   grip: 0.4,
@@ -67,6 +66,7 @@ world.put(flipper('right', 100, -1))
 
 world.power('left', true, 0.002) // the button goes down 2 ms after now
 world.power('left', false, 0.1) // and up again after 100 ms
+world.isPowered('left') // false: what `power` said last, also before it happens
 world.step()
 ```
 
@@ -77,7 +77,7 @@ A screen does not show 240 pictures in a second, and often not a whole number of
 ```js
 const look = () => ({
   balls: new Map(world.balls.map(({ id, x, y, z }) => [id, [x, y, z]])),
-  left: world.q('left'),
+  left: world.moved('left'),
 })
 const mix = (from, to, share) => from + (to - from) * share
 
@@ -141,9 +141,9 @@ world.put({
 world.put({
   id: 'sides',
   shapes: [
-    { is: 'wall', path: [[-250, 0], [-250, 750]], r: 5, from: 0, to: 40 },
-    { is: 'wall', path: [[250, 0], [250, 750]], r: 5, from: 0, to: 40 },
-    { is: 'arc', at: [0, 750], radius: 250, start: 0, sweep: 180, r: 5, from: 0, to: 40 },
+    { is: 'wall', path: [[-250, 0], [-250, 750]], thick: 10, bottom: 0, top: 40 },
+    { is: 'wall', path: [[250, 0], [250, 750]], thick: 10, bottom: 0, top: 40 },
+    { is: 'arc', at: [0, 750], radius: 250, start: 0, sweep: 180, thick: 10, bottom: 0, top: 40 },
   ],
   bounce: 0.5,
   grip: 0.2,
@@ -158,15 +158,25 @@ world.put({
 
 | Shape | What it is |
 | --- | --- |
-| `wall` | Upright along a line, `2 * r` thick, with round ends, from height `from` to `to`. A line of one point is a post. With `rEnd`, its last point is thinner or thicker, as for a flipper |
+| `wall` | Upright along a line, with round ends, from height `bottom` to `top`. `thick` is its whole thickness, half of it on each side of the line. A line of one point is a post, and `thick` is its diameter. With `thickEnd`, its last point is thinner or thicker, as for a flipper |
 | `arc` | Upright and exactly round. It starts at the angle `start` and goes on to the left for `sweep` degrees. 360 is a ring |
 | `road` | A ramp or bridge. It is level across and has side walls that are `side` high. It goes along a `path` of points with heights, or in `pieces` that also bend up and down, exactly round: loops, half pipes, hills, see [below](#loops-half-pipes-and-round-hills) |
 | `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors. Without `z`, each corner is `[x, y, z]`, and the floor leans. Several around a hole are a funnel |
 | `block` | Filled, with rounded corners. Only for a solid that balls push around, see [Moving solids](#moving-solids) |
 
+**A bend to a side** in a `path` is made of straight pieces, and a ball loses speed at each corner. So give it a point at least every 15 degrees. For a wall, `arc` is exactly round and even better. A steel ball rolled with 1.5 m/s through a road that turns by 90 degrees with a radius of 120 mm, `bounce` 0.3, and `grip` 0.2:
+
+| Degrees between two points | Share of the speed that is left |
+| --- | --- |
+| 45 | 0.50 |
+| 15 | 0.60 |
+| 1 | 0.64 |
+
 Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back.
 
-`put` replaces a solid with the same name. It returns `false` and changes nothing while a ball is in the way. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place.
+`put` replaces a solid with the same name. If a ball is in the way, it is an error and nothing changes. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place. `world.isOn(id)` says which of the two it is.
+
+`world.solids` has all solids as you put them, in the same order. A drawing can start from it, so your game needs no list of its own.
 
 ### Loops, half pipes, and round hills
 
@@ -245,41 +255,41 @@ The last point is where the next road starts: `const { at, angle, slope, width }
 | `hinge` | A coil, and balls push it back | Flippers, swinging gates |
 | `turn` | Your game, with `aim` | Spinning discs, lifting ramps |
 | `slide` | Your game, with `aim` | Plungers, doors, elevators |
-| `led` | Your game, with `lead`: anywhere, also while it turns | Things that hunt or patrol |
+| `carried` | Your game, with `carry`: anywhere, also while it turns | Things that hunt or patrol |
 | `pushed` | Balls and moving solids | A puck, a crate |
 
-**A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. Real flippers differ, so try numbers from 5 to 10 until the shot reaches as far as your table needs. Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
+**A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. Real flippers differ, so try numbers from 5 to 10 until the shot reaches as far as your table needs. Normally, it goes back half as fast (`tipSpeed.down`), and a ball at its far end feels it like a fifth of a ball (`tipWeight` 0.2). Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
 
-**`turn` and `slide`** go where `aim` says, by the end of the next step. An `aim` counts for one step only, so call it before each step, and start from `world.q(id)`: a solid that would squeeze a ball waits instead, and then `world.blocked(id)` is true.
+**`turn` and `slide`** go where `aim` says, by the end of the next step. An `aim` counts for one step only, so call it before each step, and start from `world.moved(id)`: a solid that would squeeze a ball waits instead, and then `world.blocked(id)` is true.
 
 ```js
 world.put({
   id: 'spinner',
-  shapes: [{ is: 'wall', path: [[60, 700], [140, 700]], r: 4, from: 0, to: 40 }],
+  shapes: [{ is: 'wall', path: [[60, 700], [140, 700]], thick: 8, bottom: 0, top: 40 }],
   motion: { is: 'turn', at: [100, 700, 0] },
   bounce: 0.5,
   grip: 0.2,
 })
 for (let step = 0; step < 60; step++) {
-  world.aim('spinner', world.q('spinner') + 180 / STEPS_PER_SECOND) // 180 degrees in a second
+  world.aim('spinner', world.moved('spinner') + 180 / STEPS_PER_SECOND) // 180 degrees in a second
   world.step()
 }
 ```
 
 No solid moves faster than `limits.solidSpeed`, which is 12 m/s. That is 50 mm in one step.
 
-**`led`** is for something that goes anywhere. `world.where(id)` says where it is, and `lead` where it shall be after the next step:
+**`carried`** is for something that goes anywhere. `world.where(id)` says where it is, and `carry` where it shall be after the next step:
 
 ```js
 world.put({
   id: 'ghost',
-  shapes: [{ is: 'wall', path: [[0, 600]], r: 15, from: 0, to: 40 }],
-  motion: { is: 'led', at: [0, 600, 0] },
+  shapes: [{ is: 'wall', path: [[0, 600]], thick: 30, bottom: 0, top: 40 }],
+  motion: { is: 'carried', at: [0, 600, 0] },
   bounce: 0.8,
   grip: 0.2,
 })
 const ghost = world.where('ghost')
-world.lead('ghost', { at: [ghost.at[0] + 0.5, ghost.at[1]], angle: ghost.angle })
+world.carry('ghost', { at: [ghost.at[0] + 0.5, ghost.at[1]], angle: ghost.angle })
 world.step()
 ```
 
@@ -290,7 +300,7 @@ If it presses a ball against something, both wait for a quarter of a second, and
 ```js
 world.put({
   id: 'crate',
-  shapes: [{ is: 'block', corners: [[40, 400], [80, 400], [80, 440], [40, 440]], r: 2, from: 0, to: 30 }],
+  shapes: [{ is: 'block', corners: [[40, 400], [80, 400], [80, 440], [40, 440]], round: 2, bottom: 0, top: 30 }],
   motion: {
     is: 'pushed',
     at: [60, 420, 0],
@@ -314,11 +324,20 @@ world.put({
 | `brake` | How much a rolling ball slows down there. On a level floor it loses `brake * 9.81` m/s in each second |
 | `spinBrake` | How fast a ball stops turning on the spot |
 
-Two balls that hit each other keep the share `world.ballBounce` of their speed, and grip each other with `world.ballFriction`. The normal values, 0.5 and 0.2, are chosen and not measured. Set your own if your balls should feel livelier:
+Numbers to start with. They are chosen, not measured, so change them until it feels right:
+
+| Material | `bounce` | `grip` |
+| --- | --- | --- |
+| Plastic, such as a wall | 0.5, chosen | 0.2, chosen |
+| Rubber, such as a flipper or a slingshot | `{ slow: 0.8, fast: 0.5 }`, chosen | 0.4, chosen |
+| Metal, such as a rail | 0.4, chosen | 0.2, chosen |
+| Wood, such as the floor | 0.3, chosen | 0.2, chosen |
+
+Two balls that hit each other keep the share `world.ballBounce` of their speed, and grip each other with `world.ballGrip`. The normal values, 0.5 and 0.2, are chosen and not measured. Set your own if your balls should feel livelier:
 
 ```js
 world.ballBounce = 0.8
-world.ballFriction = 0.1
+world.ballGrip = 0.1
 ```
 
 **A ground** changes how a floor brakes, without an edge that a ball could feel: sand, grass, or ice. It is a sensor with a `brake`, made only of floors, at the height of the floor under it:
@@ -329,46 +348,58 @@ world.put({
   shapes: [at([[-240, 200], [-150, 200], [-150, 300], [-240, 300]])],
   sensor: true,
   brake: 0.1,
-  bounce: 0,
-  grip: 0,
 })
 ```
 
 ## What happened
 
-After each step, `world.hits` says what the balls hit, in the order of time. Use it for points, lights, and sounds:
+After each step, `world.hits` says what the balls bounced from, in the order of time. Use it for points, lights, and sounds:
 
 ```js
 const ball = world.add({ at: [100, 250, 13.5] })
 let points = 0
 for (let step = 0; step < STEPS_PER_SECOND; step++) {
   world.step()
-  for (const hit of world.hits) {
-    if (hit.what === 'hit' && hit.solid === 'right') points += 10
-  }
+  for (const { solid } of world.hits) if (solid === 'right') points += 10
 }
 console.log(points)
 ```
 
-`speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. The `enter` and `leave` of a sensor, and a ball that `decide` lets pass, are reported at any speed.
+`speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. A ball that `kick` or `decide` sends away faster than that is always reported: one that lay there and was kicked has a `speed` of nearly 0. `after` is the time since the start of the step, and `place` is where it was.
 
-A solid with `sensor: true` stops nothing. It only reports `enter` and `leave`, for lanes, holes, and drains:
+A solid with `sensor: true` stops nothing. It only reports in `world.crossings` when a ball goes in and out, for lanes, holes, and drains. So it has no `bounce` and no `grip`. In TypeScript, it has the type `Sensor`, and a list of a whole table is a `(Solid | Sensor)[]`:
 
 ```js
 world.put({
   id: 'drain',
-  shapes: [{ is: 'wall', path: [[-250, 20], [250, 20]], r: 10, from: 0, to: 40 }],
+  shapes: [{ is: 'wall', path: [[-250, 20], [250, 20]], thick: 20, bottom: 0, top: 40 }],
   sensor: true,
-  bounce: 0,
-  grip: 0,
 })
+world.step()
+for (const { what, solid } of world.crossings) if (what === 'enter' && solid === 'drain') console.log('The ball is lost.')
 ```
+
+`what` is `'enter'` or `'leave'` for a sensor, and `'pass'` for a ball that went through a solid because its [`decide`](#rules-of-a-solid) let it. Crossings are reported at any speed, and none of them is in `hits`.
 
 `world.ballHits` has the hits between two balls, and `world.touches` those of `pushed` solids with other solids.
 
 ## Rules of a solid
 
-A solid can have the function `decide`. The engine asks it at the moment of a hit, before the bounce. It answers with one of three things:
+**A `kick`** sends a ball away with this speed in m/s, whatever its own speed was. This is a bumper or a slingshot:
+
+```js
+world.put({
+  id: 'bumper',
+  shapes: [{ is: 'wall', path: [[0, 800]], thick: 50, bottom: 0, top: 40 }],
+  bounce: 0.5,
+  grip: 0.2,
+  kick: 2.5,
+})
+```
+
+It kicks after each hit that `world.hits` reports, so faster than `limits.restSpeed`, 0.05 m/s. A ball that only lies there is not kicked. If it should need a harder hit, say how hard: `kick: { speed: 2.5, above: 0.2 }`. A slower one bounces normally.
+
+**`decide`** is for all other rules. It is a function of a solid, in place of `kick`. The engine asks it at the moment of a hit, before the bounce. It answers with one of three things:
 
 | Answer | What happens |
 | --- | --- |
@@ -376,30 +407,25 @@ A solid can have the function `decide`. The engine asks it at the moment of a hi
 | `'pass'` | The ball goes through until it has left the solid |
 | A number | The ball leaves the solid with this speed in m/s |
 
-So a bumper and a one-way gate are one line each. `away` points from the solid to the ball:
+So a one-way gate is one line. `away` points from the solid to the ball:
 
 ```js
 world.put({
-  id: 'bumper',
-  shapes: [{ is: 'wall', path: [[0, 800]], r: 25, from: 0, to: 40 }],
-  bounce: 0.5,
-  grip: 0.2,
-  decide: ({ speed }) => (speed > 0.2 ? 2.5 : 'bounce'),
-})
-world.put({
   id: 'gate', // open from below, closed from above
-  shapes: [{ is: 'wall', path: [[-240, 720], [-120, 720]], r: 2, from: 0, to: 40 }],
+  shapes: [{ is: 'wall', path: [[-240, 720], [-120, 720]], thick: 4, bottom: 0, top: 40 }],
   bounce: 0.3,
   grip: 0.2,
   decide: ({ away }) => (away[1] < 0 ? 'pass' : 'bounce'),
 })
 ```
 
-`decide` may ask the world, but not change it: that is an error. Count points and switch things after the step, from `world.hits`.
+`decide` may ask the world, but not change it: that is an error. Count points and switch things after the step, from `world.hits`, or from `world.crossings` for a ball that passed.
+
+Without `decide`, a solid is plain data, also with a `kick`: JSON and `structuredClone` keep all of it. A function is no data, so a table with `decide` cannot be stored as JSON.
 
 ## Balls
 
-`add` returns the number of the new ball. Without a `velocity` and a `spin`, it lies still. All balls are in `world.balls`:
+`add` returns the number of the new ball. Without a `velocity` and a `spin`, it lies still. All balls are in `world.balls`, and `world.ball(id)` is one of them, or null if it is not in the world any more:
 
 ```js
 world.place(ball, { at: [100, 500, 13.5], velocity: [0, 1, 0] }) // somewhere else, at once, and with only `at` it lies still there
@@ -414,7 +440,7 @@ world.change(ball, { radius: 13.5, mass: 1 })
 
 const other = world.add({ at: [150, 600, 13.5], tag: 'ghost', gravity: [0, 0, -9.81] })
 world.change(ball, { ignores: ['ghost'] }) // the two go through each other
-world.take(other)
+world.remove(other)
 ```
 
 A held ball stays where it is, whatever hits it. Other balls bounce off it, and solids go through it. A `push` still adds to its speed, and it flies off with that speed when you let it go. So give it the speed that you want with `place` before. `hold(ball, false)` returns `false`, and the ball stays held, while something is in its place.
@@ -451,11 +477,10 @@ world.fit([-240, 600, 13.5], 13.5, 5) // the nearest free place for a ball that 
 
 | Call | If it cannot | Why |
 | --- | --- | --- |
-| `put`, `switch` | They return `false` while a ball is in the way, and nothing changes. `switch` does so for a `pushed` solid, too | It is normal in play: a drop target comes up while a ball lies there. Try again after the next step |
+| `switch` | It returns `false` while a ball or a `pushed` solid is in the way, and nothing changes | It is normal in play: a drop target comes up while a ball lies there. Try again after the next step |
 | `hold(ball, false)`, `change` | They return `false`, and nothing changes | The same: the ball has no room now, and may have it in a moment |
-| `aim`, `lead` | The solid waits, and `blocked` is true after the step | The same: it goes on when the ball is gone |
-| `add`, `place` | An error with the code `place-taken` | Your game counts on this ball. If nobody looked at a `false`, the ball would be lost. Ask `isFree` first if something may be there |
-| `put` for a solid that starts inside of a `pushed` one, or the other way round | An error with the code `place-taken` | It is a mistake in the table, and waiting does not repair it |
+| `aim`, `carry` | The solid waits, and `blocked` is true after the step | The same: it goes on when the ball is gone |
+| `add`, `place`, `put` | An error with the code `place-taken`, and nothing changes | Your game counts on this ball or solid. If nobody looked at a `false`, it would be missing. Ask `isFree` before `add` and `place` if something may be there. For a solid that comes and goes, use `switch` |
 | `ahead`, `fit` | They return `null` | It is an answer: nothing is in the way, or no place is free |
 | Every call with a wrong value or name | An error | It is a mistake in the code, and it would be the same after each step |
 
@@ -503,8 +528,8 @@ try {
 | `unknown-id` | No ball or solid has this id | Use an id that `add` returned, or that a solid has. A ball that was taken is gone |
 | `place-taken` | A solid or a ball is in this place | Choose another place, or ask `isFree` until it is free |
 | `too-many-balls` | The world has as many balls as `maxBalls` allows | Take one out, or raise `maxBalls` |
-| `too-fast` | `aim` or `lead` goes too far for one step | Go in smaller pieces, and start from `q` or `where` each time |
-| `wrong-motion` | The solid has another motion than this call needs | `power` is for a `hinge` with `tipSpeed`, `aim` for `turn` and `slide`, `lead` for `led`, `pull` for `pushed` |
+| `too-fast` | `aim` or `carry` goes too far for one step | Go in smaller pieces, and start from `moved` or `where` each time |
+| `wrong-motion` | The solid has another motion than this call needs | `power` is for a `hinge` with `tipSpeed`, `aim` for `turn` and `slide`, `carry` for `carried`, `pull` for `pushed` |
 | `not-off` | `jump` was called while the solid is on | Switch it off, let it jump, and switch it on |
 | `change-in-step` | `decide` or `force` called something that changes the world | Remember it, and do it after `step` |
 | `bad-answer` | `decide` or `force` gave an answer that does not work | Answer as the types say. A speed is 0 or more |
@@ -514,14 +539,14 @@ try {
 
 ## Test your game
 
-A table is plain data, so a test can play it in Node, much faster than a player. `pinertia/testing` has a judge for it. It is a second entry, so your game does not load it.
+A table needs no screen, so a test can play it in Node, much faster than a player. `pinertia/testing` has a judge for it. It is a second entry, so your game does not load it.
 
 ```js
 import { Watch } from 'pinertia/testing'
 
 const post = {
   id: 'post',
-  shapes: [{ is: 'wall', path: [[0, 0]], r: 10, from: 0, to: 40 }],
+  shapes: [{ is: 'wall', path: [[0, 0]], thick: 20, bottom: 0, top: 40 }],
   bounce: 0.8,
   grip: 0.2,
 }
@@ -537,9 +562,4 @@ for (let step = 0; step < 100; step++) {
 
 `Watch` follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball. It is slow, so use it in tests and not in a game. `insideStep` does a step and gives you the places on the way, and `gapTo` tells how far a point is from a solid.
 
-When you are done with a world, `free` ends it. Do not use it afterwards:
-
-```js
-trial.free()
-console.log(limits.solidSpeed) // 12
-```
+A world needs no end. Forget it, and JavaScript takes its memory back.

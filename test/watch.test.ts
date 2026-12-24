@@ -25,7 +25,7 @@ function judge(start: number, ...steps: readonly (readonly Stop[])[]): (string |
     ...steps.map((stops) => ({
       balls: ball(stops.at(-1)![0]),
       via: stops.slice(0, -1).map(([y, share = 1]) => ({ share, balls: ball(y) })),
-      hits: stops.flatMap(([, share = 1, name, passed = false]) => (name ? [{ solid: name, at: share * STEP, passed }] : [])),
+      passes: stops.flatMap(([, share = 1, name, passed]) => (name && passed ? [{ solid: name, after: share * STEP }] : [])),
     })),
   )
   return steps.map(() => watch.step())

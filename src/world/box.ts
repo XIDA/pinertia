@@ -20,16 +20,16 @@ export function boxAround(shapes: readonly Shape[]): Box {
   return { low: side(Math.min), high: side(Math.max) }
 }
 
-/** True only if everything in the box is farther away than this. It asks each direction alone, because most steps ask this for each ball and each sensor. */
-export function isFarFrom({ low, high }: Box, point: XYZ, distance: Mm): boolean {
-  return (
-    low[0] - point[0] > distance ||
-    point[0] - high[0] > distance ||
-    low[1] - point[1] > distance ||
-    point[1] - high[1] > distance ||
-    low[2] - point[2] > distance ||
-    point[2] - high[2] > distance
-  )
+/** Nothing in the box is nearer than this. It takes the farthest of the three directions, without a root, because most steps ask it for balls and sensors. */
+export function leastDistance({ low, high }: Box, point: XYZ): Mm {
+  let least = 0
+  if (low[0] - point[0] > least) least = low[0] - point[0]
+  if (point[0] - high[0] > least) least = point[0] - high[0]
+  if (low[1] - point[1] > least) least = low[1] - point[1]
+  if (point[1] - high[1] > least) least = point[1] - high[1]
+  if (low[2] - point[2] > least) least = low[2] - point[2]
+  if (point[2] - high[2] > least) least = point[2] - high[2]
+  return least
 }
 
 const boxOf = ({ minX, minY, minZ, maxX, maxY, maxZ }: Part): Box => ({
@@ -55,8 +55,8 @@ export const bendsOf = (shapes: readonly Shape[]): Box[] =>
 function cornersOf(shape: Shape): XYZ[] {
   if (shape.is === 'road' && shape.pieces) return partsOfRoad(shape).flatMap((part) => Object.values(boxOf(part)))
   if (shape.is === 'floor' || shape.is === 'road') return trianglesOf(shape).flat()
-  const { bottom: from, top: to } = shape
-  const around = ([x, y]: readonly number[], r: Mm): XYZ[] => [[x! - r, y! - r, from], [x! + r, y! + r, to]] // prettier-ignore
+  const { bottom, top } = shape
+  const around = ([x, y]: readonly number[], r: Mm): XYZ[] => [[x! - r, y! - r, bottom], [x! + r, y! + r, top]] // prettier-ignore
   if (shape.is === 'arc') return around(shape.at, shape.radius + shape.thick / 2)
   return barsOf(shape).flatMap(({ a, b, rA, rB }) => [...around(a, rA), ...around(b, rB)])
 }
