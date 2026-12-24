@@ -8,7 +8,8 @@
     "types": [],
     "rootDir": "src",
     "outDir": "dist",
-    "declaration": true
+    // Only the types keep their comments, for the help in an editor: `npm run build` writes them in a second run.
+    "removeComments": true
   },
   "include": ["src"]
 }
