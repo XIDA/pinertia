@@ -4,7 +4,7 @@ import { endPassing, stops } from './ask-game.ts'
 import { FAR } from './constants.ts'
 import { timeToMeet, timeToPart } from './contact-time.ts'
 import { flight, lookAlong, search } from './flight.ts'
-import { isOutOfReach, timeToCarried } from './contact-time-moving.ts'
+import { isApart, isOutOfReach, lookAtMover, timeToCarried } from './contact-time-moving.ts'
 import { goesThrough } from './contacts.ts'
 import { findNearParts } from './grid.ts'
 import { FREE, GONE, KEPT } from './meetings.ts'
@@ -139,10 +139,11 @@ function searchCarriedParts(world: SolverWorld, ball: Ball): void {
     const mover = world.movers[i]!
     if (ball.held && standsStill(mover)) continue
     if (isOutOfReach(mover, ball, best)) continue
+    if (!ball.outline) lookAtMover(mover, ball, best)
     for (let n = 0; n < mover.parts.length; n++) {
       const id = mover.parts[n]!
       const part = world.parts[id]!
-      if (!stops(ball, part)) continue
+      if ((!ball.outline && isApart(part)) || !stops(ball, part)) continue
       search.gaveUp = false
       const time = ball.outline ? timeToPartFrom(world, ball, part, best) : timeToCarried(world, part, ball, best)
       if (time >= 0 && (time < best || ball.moverTime === FAR)) {
