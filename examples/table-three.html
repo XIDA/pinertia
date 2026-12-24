@@ -121,7 +121,7 @@
     // The picture. The scene uses the axes and millimeters of the engine, so all places go over as they are.
     const text = document.querySelector('p')
     let THREE, renderer
-    let missing = 'Three.js did not load from its CDN.'
+    let missing = 'Three.js did not load.'
     try {
       // From a CDN, see above. With an install of your own, it is "./node_modules/three/build/three.module.js" there.
       THREE = await import('three')

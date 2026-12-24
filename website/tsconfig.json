@@ -1,0 +1,16 @@
+{
+  // For everything of the website: the pages, the tables in the browser, and the build and the tests in Node.
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "erasableSyntaxOnly": true,
+    "paths": { "pinertia": ["../src/index.ts"], "pinertia/play": ["../src/play.ts"], "pinertia/testing": ["../src/testing.ts"] }
+  },
+  "include": [".astro/types.d.ts", "src", "build", "test", "*.ts", "*.mjs"],
+  "exclude": ["out", "public"]
+}

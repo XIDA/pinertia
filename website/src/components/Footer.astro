@@ -1,0 +1,8 @@
+---
+// The footer of Starlight, and below it the same words as on the homepage.
+import Default from '@astrojs/starlight/components/Footer.astro'
+import Legal from './Legal.astro'
+---
+
+<Default><slot /></Default>
+<div class="legal not-content"><Legal /></div>

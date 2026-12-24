@@ -1,0 +1,52 @@
+// The API pages show what a reader needs: the unit of each number, the fields of each object, and the words of everything public.
+import assert from 'node:assert/strict'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { read, Writer } from '../build/api.ts'
+
+const entries = await read(join(import.meta.dirname, '../..'))
+const writer = new Writer(entries)
+const plain = (html: string): string => html.replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>')
+const show = (name: string): string => plain(writer.entry(writer.entries.get(name)!, '##'))
+
+test('a number shows its unit', () => {
+  assert.match(show('Hit'), /after Seconds/)
+  assert.match(show('Hit'), /speed Speed/)
+  assert.match(show('Ball'), /x Mm/)
+  assert.match(show('Shape'), /radius Mm/)
+  assert.match(show('Motion'), /up Speed/)
+  const world = plain(writer.world())
+  assert.match(world, /world\.power\(id: string, on: boolean, after\?: Seconds\): void/)
+  assert.match(world, /world\.room\([^)]*\): \(?Mm/)
+})
+
+test('an object that the engine gives shows its fields, and the judge how it is made', () => {
+  assert.match(show('limits'), /solidSpeed[^]*No solid moves faster[^]*restSpeed/)
+  assert.match(show('Watch'), /new Watch\(world: PlayingWorld, solids[^]*how far in is a fault/)
+})
+
+test('a name, a call, a field, and the world itself without words are found', () => {
+  const poor = structuredClone(entries)
+  const find = (list: typeof entries, name: string) => list.find((one) => one.name === name)!
+  const world = find(poor, 'World')
+  delete world.comment
+  delete find(world.children!, 'step').signatures![0]!.comment
+  delete find(world.children!, 'gravity').comment
+  delete find(find(poor, 'Hit').children!, 'speed').comment
+  const one = new Writer(poor)
+  one.world()
+  one.entry(find(poor, 'Hit'))
+  assert.deepEqual(one.missing.toSorted(), ['Hit.speed', 'World', 'World.gravity', 'step'])
+})
+
+test('each name leads to its own place in the source', () => {
+  assert.match(writer.entry(writer.entries.get('limits')!), /blob\/main\/src\/base\/limits\.ts#L\d+/)
+  assert.match(writer.entry(writer.entries.get('gapTo')!), /blob\/main\/src\/testing\/reference\.ts#L\d+/)
+  assert.match(writer.world(), /src\/base\/api\.ts#L\d+" aria-label="Source of World\.gravity"/)
+})
+
+test('everything public has words', () => {
+  for (const name of writer.entries.keys()) if (name !== 'World') show(name)
+  writer.world()
+  assert.deepEqual(writer.missing, [])
+})

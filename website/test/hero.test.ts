@@ -1,0 +1,98 @@
+// The way of a new ball, and the sleep of the table.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { STEPS_PER_SECOND } from 'pinertia'
+import { Hero } from '../src/table/hero.ts'
+import { LAST_DOT, LETTERS, onTable } from '../src/table/logo.ts'
+import { chanceOf, layoutAt, TALL, WIDE } from './play-hero.ts'
+
+test('a new ball rolls along the swoosh and comes to the dot of the last i', () => {
+  for (const [width, height] of [...WIDE, ...TALL]) {
+    const layout = layoutAt(width, height)
+    const hero = new Hero(layout)
+    let last = hero.world.balls[0]
+    let highest = 0
+    while (hero.phase !== 'dot') {
+      hero.step()
+      if (hero.phase === 'rolling') { last = { ...hero.world.balls[0]! }; highest = Math.max(highest, last.y) }
+      if (hero.phase === 'rolling') assert.deepEqual(hero.world.hits.filter(({ solid }) => solid !== 'floor').map(({ solid }) => solid), [], `${width} x ${height}: it touches nothing on its way`)
+    }
+    const [x, y] = onTable(layout.logo, LAST_DOT.at)
+    const off = Math.hypot(last!.x - x, last!.y - y)
+    assert.ok(off < 6, `${width} x ${height}: it is ${off.toFixed(1)} mm off`)
+    assert.ok(highest + layout.radius < layout.ceiling - 3, 'it stays under the upper wall')
+  }
+})
+
+test('a ball that nobody plays goes to sleep as the dot, and a press wakes it up', () => {
+  const hero = new Hero(layoutAt(1440, 900), {}, chanceOf(3))
+  for (let step = 0; step < 90 * STEPS_PER_SECOND && !hero.isAsleep; step++) hero.step()
+  assert.ok(hero.isAsleep)
+  hero.press('left', true)
+  assert.ok(!hero.isAsleep)
+  for (let step = 0; step < STEPS_PER_SECOND; step++) hero.step()
+  assert.equal(hero.phase, 'play')
+})
+
+test('the first player gets back the letters that the table has hit alone, and a finger that only scrolls does not', () => {
+  const hero = new Hero(layoutAt(1440, 900), {}, chanceOf(3))
+  while (hero.down.size < 2) hero.step()
+  hero.press('left', true)
+  hero.press('left', false)
+  for (let step = 0; step < 20; step++) hero.step()
+  assert.ok(hero.down.size >= 2 && !hero.isPlayed)
+  hero.begin()
+  // A letter under the ball waits until the ball is gone.
+  for (let step = 0; step < STEPS_PER_SECOND / 2 && hero.down.size > 0; step++) hero.step()
+  assert.equal(hero.down.size, 0)
+  while (hero.down.size < 1) {
+    hero.press('left', hero.since % 0.5 < 0.2)
+    hero.step()
+  }
+  hero.begin()
+  for (let step = 0; step < 20; step++) hero.step()
+  assert.ok(hero.down.size > 0, 'later, it changes nothing')
+})
+
+test('a window that changes its size keeps the letters that are down and the buttons that are held', () => {
+  const old = new Hero(layoutAt(1440, 900), {}, chanceOf(5))
+  for (let step = 0; old.down.size < 3; step++) {
+    if (step % 60 === 0) for (const side of ['left', 'right'] as const) old.press(side, step % 120 === 0)
+    old.step()
+  }
+  old.press('left', true)
+  old.press('right', false)
+  const next = new Hero(layoutAt(390, 750))
+  next.follow(old)
+  assert.deepEqual([...next.down], [...old.down])
+  for (let step = 0; step < STEPS_PER_SECOND / 4; step++) next.step()
+  assert.ok(next.world.moved('left') > 25, 'the left button is still held')
+  assert.ok(next.world.moved('right') > 27, 'the right one is not')
+
+  const sleeping = new Hero(layoutAt(1440, 900))
+  sleeping.rest()
+  const other = new Hero(layoutAt(1000, 900))
+  other.follow(sleeping)
+  assert.ok(other.isAsleep)
+})
+
+test('the lights lie on free floor: under the text, over the flippers, and beside the bumpers', () => {
+  let shown = 0
+  for (const [width, height] of [...WIDE, ...TALL]) {
+    const layout = layoutAt(width, height)
+    const { lights, light, line, pivot, isWide, flipperLength } = layout
+    if (lights.length === 0) continue
+    shown++
+    assert.equal(lights.length, LETTERS.length)
+    const bumpers = new Hero(layout).world.solids.filter(({ id }) => id.startsWith('bumper')).map(({ shapes: [shape] }) => (shape?.is === 'wall' ? { at: shape.path[0]!, r: shape.thick / 2 } : assert.fail()))
+    for (const [i, [x, y]] of lights.entries()) {
+      const where = `${width} x ${height}, light ${i + 1}`
+      assert.ok(y + light < line - (isWide ? 11 : 22), `${where} touches the text`)
+      assert.ok(y - light > pivot[1] + flipperLength * Math.sin((26 * Math.PI) / 180) - (Math.abs(x) > 30 ? 0 : 20), `${where} is under a flipper`)
+      for (const { at, r } of bumpers) assert.ok(Math.hypot(at[0] - x, at[1] - y) > r + light, `${where} is under a bumper`)
+      const next = lights[i + 1]
+      if (next) assert.ok(Math.hypot(next[0] - x, next[1] - y) > 2 * light, `${where} touches the next one`)
+    }
+  }
+  assert.ok(shown > 12, `only ${shown} windows have lights`)
+})

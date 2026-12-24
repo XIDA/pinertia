@@ -1,0 +1,8 @@
+/* Atkinson Hyperlegible Next and Mono by the Braille Institute, SIL Open Font License. From this server, never from another one. */
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+@import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css';
+
+:root {
+  --words: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --values: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
+}

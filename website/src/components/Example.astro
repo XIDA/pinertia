@@ -1,0 +1,49 @@
+---
+// One file of examples/. It shows a picture, and runs in its own frame only when the visitor starts it: an example takes every touch on it,
+// and one with Three.js is large. Without a script, the button leads to the example alone.
+import { BASE, REPOSITORY } from '../../site.ts'
+interface Props {
+  name: string
+  title: string
+  /** How wide its table is, as a share of its height. */
+  wide?: number
+}
+const { name, title, wide = 0.7 } = Astro.props
+const address = `${BASE}/examples/${name}.html`
+---
+
+<div class="example not-content" style={`--wide: ${wide}`} data-example>
+  <img src={`${BASE}/pictures/${name}.webp`} alt="" width="1104" height="720" loading="lazy" />
+  <a class="play" href={address}>Play<span class="sr-only">: {title}</span></a>
+</div>
+<p><span data-stop hidden><button type="button" class="stop">Stop</button> · </span><a href={address}>Open it alone</a> · <a href={`${REPOSITORY}/blob/main/examples/${name}.html`}>See its source</a></p>
+
+<script>
+  // At most one runs at a time.
+  let stop = (): void => {}
+  for (const box of document.querySelectorAll<HTMLElement>('[data-example]')) {
+    const play = box.querySelector<HTMLAnchorElement>('.play')!
+    const own = box.nextElementSibling!.querySelector<HTMLElement>('[data-stop]')!
+    play.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return
+      event.preventDefault()
+      stop()
+      const frame = document.createElement('iframe')
+      frame.title = play.textContent.replace('Play: ', '')
+      frame.src = play.href
+      // It needs the focus to hear the keys.
+      frame.addEventListener('load', () => frame.contentWindow?.focus())
+      box.append(frame)
+      own.hidden = false
+      stop = () => {
+        frame.remove()
+        own.hidden = true
+        stop = () => {}
+      }
+    })
+    own.querySelector('button')!.addEventListener('click', () => {
+      stop()
+      play.focus()
+    })
+  }
+</script>
