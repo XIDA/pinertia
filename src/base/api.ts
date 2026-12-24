@@ -401,7 +401,7 @@ export interface World {
   ballBounce: number
   /** How well two balls grip each other, 0 to 1. Normally 0.2, a chosen value. */
   ballFriction: number
-  /** Extra acceleration for one ball: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count. */
+  /** Extra acceleration for one ball: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count. Nobody asks it for a ball that the game holds. */
   force: ((ball: Ball) => XYZ | null) | null
   /** Adds a solid or a sensor, or replaces the one with the same id. An error, and nothing changes, if a ball or a 'pushed' solid is in its place. For a solid that comes and goes during the game, use `switch`. */
   put(solid: Solid | Sensor): void
@@ -431,7 +431,7 @@ export interface World {
   blocked(id: string): boolean
   /** The ball with this id as it is now, or null if it is not in the world, for example because it was taken out. */
   ball(id: number): Ball | null
-  /** Puts a new ball into the world and returns its id, which no other ball of this world ever had. An error, and no ball, if a solid or a ball is in its place, or if the world has `maxBalls` already. */
+  /** Puts a new ball into the world and returns its id, which no other ball of this world had since the last `load`. An error, and no ball, if a solid or a ball is in its place, or if the world has `maxBalls` already. */
   add(ball: NewBall): number
   /** Puts a ball somewhere else, where it lies still or gets a new speed and spin. An error if its place is taken. */
   place(ball: number, to: BallState): void

@@ -39,7 +39,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `gravity` | For the whole world, in m/s², `[0, 0, -9.81]` at the start. `slope(6.5)` is that of a table that leans by 6.5 degrees. Set all three at once: the list that it gives is frozen |
 | `ballBounce` | The share of the speed that two balls keep when they hit each other, 0 to 1. Normally 0.5 |
 | `ballFriction` | How well two balls grip each other, 0 to 1. Normally 0.2 |
-| `force` | A function that gets a `Ball` and returns an extra acceleration, or null: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count |
+| `force` | A function that gets a `Ball` and returns an extra acceleration, or null: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count. Nobody asks it for a ball that the game holds |
 | `put(solid)` | Adds a `Solid` or a `Sensor`, or replaces the one with the same `id`. An error, and nothing changes, if a ball or a `pushed` solid is in its place. For a solid that comes and goes during the game, use `switch` |
 | `remove(id)` | Takes a solid out of the world |
 | `switch(id, on)` | Switches a solid on or off. Returns false, and it stays off, while something is in its place |
@@ -53,7 +53,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `q(id)` | Where a moving solid is now: degrees, or mm for `slide` |
 | `where(id)` | Where a `led` or `pushed` solid is now, as `PlaceNow` |
 | `blocked(id)` | True if a moving solid had to wait in the last step, or if a `pushed` one was squeezed |
-| `add(ball)` | Puts a `NewBall` into the world and returns its id, which no other ball of this world ever had. An error if its place is taken |
+| `add(ball)` | Puts a `NewBall` into the world and returns its id, which no other ball of this world had since the last `load`. An error if its place is taken |
 | `place(ball, to)` | Puts a ball somewhere else, where it lies still or gets a new speed and spin. An error if its place is taken |
 | `push(what, by)` | Adds to the speed of a ball, or of a `pushed` solid, where only x and y count |
 | `hold(ball, on)` | Holds a ball, or lets it go. Solids go through a held ball, and balls bounce off it. Returns false, and still holds it, if it shall go while something is in its place |
