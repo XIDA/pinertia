@@ -22,10 +22,11 @@ const LONGEST_LEAP = 1000
  * If a heavy thing pinches a light one, the rounds only look like that, and the leap goes far past the answer. The rounds after it cannot
  * bring that back, and the light one is shot away with energy from nothing. The energy tells it: each round takes some away, so on the
  * way of the leap it falls until the best place and rises behind it. A leap that ends higher than it began goes back to the best place.
+ * Returns true if it leapt, because then all speeds have changed.
  */
-export function leapAhead(world: SolverWorld, roundsDone: number): void {
+export function leapAhead(world: SolverWorld, roundsDone: number): boolean {
   const turn = roundsDone % LEAP_EVERY
-  if (turn < LEAP_EVERY - 3) return
+  if (turn < LEAP_EVERY - 3) return false
   let both = 0
   let last = 0
   for (const contact of world.contacts) {
@@ -46,7 +47,7 @@ export function leapAhead(world: SolverWorld, roundsDone: number): void {
     contact.seenRubY = contact.rubY
     contact.seenRubZ = contact.rubZ
   }
-  if (turn < LEAP_EVERY - 1 || !(both > SLOW * last) || both >= last) return
+  if (turn < LEAP_EVERY - 1 || !(both > SLOW * last) || both >= last) return false
   const share = Math.min(both / (last - both), LONGEST_LEAP)
   for (const contact of world.contacts) {
     if (!contact.live) continue
@@ -60,6 +61,7 @@ export function leapAhead(world: SolverWorld, roundsDone: number): void {
   goOnByLeap(world, 1)
   const after = powerOfLeap(world)
   if (before + after > 0) goOnByLeap(world, before < 0 ? before / (before - after) - 1 : -1)
+  return true
 }
 
 function goOnByLeap(world: SolverWorld, share: number): void {
