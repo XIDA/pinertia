@@ -75,7 +75,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `fit(at, radius, from?, except?)` | The nearest free place for a ball that grew here from the radius `from`, on its side of every wall, or null. Only solids that never move count, without those in `except`. No ball counts |
 | `touching(ball)` | The ids of the solids that a ball touches now |
 | `save()` | The exact state, as a `SavedWorld` |
-| `load(saved)` | Goes back to a save. The world needs the same solids, put in the same order. A save holds no events, so `hits`, `crossings`, `touches`, `ballHits`, and `freed` are empty until the next step, `strained` is null, and `blocked` is false |
+| `load(saved)` | Goes back to a save. The world needs the same solids, in any order. If one of them differs, it is an error, and nothing changes. A save holds no events, so `hits`, `crossings`, `touches`, `ballHits`, and `freed` are empty until the next step, `strained` is null, and `blocked` is false |
 
 ## Solids
 

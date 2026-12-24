@@ -144,17 +144,18 @@ function refuseHoles(kind: string, rows: readonly Row[], fields: readonly string
   })
 }
 
-/** Either all of it or, with an error, nothing. Like the parts, outlines of balls belong to the solids, so the caller sets them, and then calls listAgain(). */
-export function loadGame(world: SolverWorld, saved: SavedGame): void {
-  if (saved.parts.length !== world.parts.length || saved.movers.length !== world.movers.length) {
-    no('wrong-save', 'This saved game', 'it is from a world with other solids', 'put the same solids in the same order first')
-  }
+/**
+ * Either all of it or, with an error, nothing. `arrange` gives the parts and movers their places of the save. Like the parts, outlines of balls
+ * belong to the solids, so the caller sets them, and then calls listAgain().
+ */
+export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => void): void {
   refuseHoles('world', [saved.world], WORLD_FIELDS)
   refuseHoles('part', saved.parts, PART_FIELDS)
   refuseHoles('mover', saved.movers, MOVER_FIELDS)
   refuseHoles('ball', saved.balls, BALL_FIELDS)
   refuseHoles('contact', saved.contacts, CONTACT_FIELDS)
   refuseHoles('contact', saved.turns ?? [], TURN_FIELDS)
+  arrange()
   write(world, WORLD_FIELDS, saved.world)
   saved.parts.forEach((row, i) => write(world.parts[i]!, PART_FIELDS, row))
   if (!world.gridReady) buildGrid(world)

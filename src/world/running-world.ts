@@ -31,7 +31,7 @@ import { behavior } from '../base/version.ts'
 import { no } from '../base/errors.ts'
 import type { Movement } from './movement.ts'
 import { Pushed, type SavedPushed } from './pushed.ts'
-import { NEAR, PlacedSolid, Solids } from './solids.ts'
+import { NEAR, PlacedSolid, Solids, type SavedSolids } from './solids.ts'
 import { NORMAL_BOUNCE, PASS } from '../solver/ask-game.ts'
 import { easeIn } from '../solver/push-limit.ts'
 import { listAgain } from '../solver/grid.ts'
@@ -55,7 +55,7 @@ interface Press {
   after: Seconds
 }
 interface Saved {
-  layout: string
+  solids: SavedSolids
   engine: SavedGame
   balls: SavedBalls
   off: string[]
@@ -550,7 +550,7 @@ export class RunningWorld implements World {
     this.mayChange('save')
     this.isWhole()
     const data: Saved = {
-      layout: this.solidList.layout,
+      solids: this.solidList.save(),
       engine: saveGame(this.solver),
       balls: this.ballList.save(),
       off: [...this.solidList.all].filter((placed) => !placed.on).map((placed) => placed.solid.id),
@@ -576,10 +576,8 @@ export class RunningWorld implements World {
       )
     }
     const data = saved.data as Saved
-    if (data.layout !== this.solidList.layout) {
-      no('wrong-save', who, 'it is from a world with other solids', 'put the same solids in the same order first')
-    }
-    loadGame(this.solver, data.engine)
+    this.solidList.check(data.solids)
+    loadGame(this.solver, data.engine, () => this.solidList.arrange(data.solids))
     this.pushed.load(data.pushed)
     listAgain(this.solver)
     this.goals = new Map(data.goals)

@@ -412,7 +412,17 @@ world.step()
 world.load(JSON.parse(saved)) // back to the moment of the save
 ```
 
-A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids in the same order. Everything goes on exactly as it would have without the save, to the last bit.
+A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids. Everything goes on exactly as it would have without the save, to the last bit.
+
+If one solid is not as it was, `load` throws `wrong-save`: the game could not go on exactly, and a ball could be inside of a wall. To try out a table, `put` the changed solid into the running world, which needs no save. And to go on with a save in a changed table, load it into the old solids first:
+
+```js
+const { solids } = world // as they were at the save
+const next = createWorld()
+for (const solid of solids) next.put(solid)
+next.load(world.save())
+next.put(flipper('left', -98, 1)) // stops with `place-taken` if a ball is in the way
+```
 
 **A recording** needs even less: the start, and what the player did in which step. Play the same calls again, and you get the same game. Three things must be the same:
 
@@ -454,7 +464,7 @@ try {
 | `change-in-step` | `decide` or `force` called something that changes the world | Remember it, and do it after `step` |
 | `bad-answer` | `decide` or `force` gave an answer that does not work | Answer as the types say. A speed is 0 or more |
 | `unfinished-step` | An earlier error in `decide` or `force` stopped a step in the middle | Load a save, or start with a new world |
-| `wrong-save` | The save is broken, or belongs to other solids or another `behavior` | Put the same solids in the same order, and use the version that saved it |
+| `wrong-save` | The save is broken, or belongs to other solids or another `behavior` | Put the solids of the save, and use the version that saved it |
 | `lost-number` | A place or speed is not a number any more | If you pulled a solid extremely hard, pull less. Otherwise it is our fault: please report it with a save from before the step |
 
 ## Test your game

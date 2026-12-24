@@ -481,6 +481,6 @@ export interface World {
   step(): void
   /** Never changes the world. */
   save(): SavedWorld
-  /** Goes back to a save, in a world with the same solids, put in the same order. The events of the last step are gone afterwards. */
+  /** Goes back to a save, in a world with the same solids, in any order. If one of them differs, it is an error, and nothing changes. The events of the last step are gone afterwards. */
   load(saved: SavedWorld): void
 }
