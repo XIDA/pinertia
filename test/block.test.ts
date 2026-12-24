@@ -71,7 +71,10 @@ test('nothing starts inside of a pushed solid', () => {
   assert.throws(() => physics.put(solid('post1', post(120, 0))), /inside of/, 'a new version of an old one')
   assert.ok(near(physics.room([200, 0, 20], 1), -6, 0.01), 'the old version is still there')
   const id = physics.add(state([300, 0, 20]))
-  assert.throws(() => physics.put(pushed('on the ball', [310, 0], square)), /^PinertiaError: on the ball: ball 1 is in its place\./)
+  assert.throws(
+    () => physics.put(pushed('on the ball', [310, 0], square)),
+    /^PinertiaError: on the ball: ball 1 is in its place\./,
+  )
   assert.throws(() => physics.place(id, state([100, 0, 20])), /Fix:/)
 })
 

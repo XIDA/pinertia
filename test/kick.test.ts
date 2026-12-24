@@ -53,7 +53,13 @@ test('a kick gives the same bits as the `decide` that answers its speed, also af
 })
 
 test('only a hit faster than `above` is kicked, and a ball that lies there is not', () => {
-  for (const [speed, kick, out] of [[0.1, 1.6, 1.6], [0.04, 1.6, 0], [0.14, { speed: 1.6, above: 0.15 }, 0.07], [0.16, { speed: 1.6, above: 0.15 }, 1.6]] as [number, Kick, number][]) { // prettier-ignore
+  for (const [speed, kick, out] of [
+    [0.1, 1.6, 1.6],
+    [0.04, 1.6, 0],
+    [0.14, { speed: 1.6, above: 0.15 }, 0.07],
+    [0.16, { speed: 1.6, above: 0.15 }, 1.6],
+  ] as [number, Kick, number][]) {
+    // prettier-ignore
     const physics = open([solid('kicker', wall([[-50, 0], [50, 0]]), { kick })], STILL) // prettier-ignore
     physics.add(state([0, 5 + R + 0.1, 20], [0, -speed, 0]))
     const hits = run(physics, 4)

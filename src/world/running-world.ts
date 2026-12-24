@@ -110,6 +110,8 @@ export class RunningWorld implements World {
   /** The same for 'led' solids. */
   private places = new Map<string, Place>()
   private presses: Press[] = []
+  /** Those of the step that runs now, for `isPowered` inside of `decide`. */
+  private due: readonly Press[] = []
   private readonly waited = new Set<string>()
   private newHits: Hit[] = []
   /** Balls still have the `force` of the last step. */
@@ -169,7 +171,8 @@ export class RunningWorld implements World {
   get gravity(): XYZ {
     const { gravityX, gravityY, gravityZ } = this.solver
     const [x, y, z] = this.seenGravity
-    if (x !== gravityX || y !== gravityY || z !== gravityZ) this.seenGravity = Object.freeze([gravityX, gravityY, gravityZ] as const)
+    if (x !== gravityX || y !== gravityY || z !== gravityZ)
+      this.seenGravity = Object.freeze([gravityX, gravityY, gravityZ] as const)
     return this.seenGravity
   }
   set gravity(gravity: XYZ) {
@@ -346,7 +349,8 @@ export class RunningWorld implements World {
 
   isPowered(id: string): boolean {
     const coil = this.coilOf(id)
-    return this.presses.findLast((press) => press.id === id)?.on ?? coil.on
+    const isOfIt = (press: Press): boolean => press.id === id
+    return (this.presses.findLast(isOfIt) ?? this.due.findLast(isOfIt) ?? coil).on
   }
 
   private coilOf(id: string): Mover {
@@ -573,6 +577,7 @@ export class RunningWorld implements World {
     this.goals = new Map(data.goals)
     this.places = new Map(copyOfPlaces(data.places))
     this.presses = data.presses.map((press) => ({ ...press }))
+    this.due = []
     this.sensors.load(data.sensors)
     this.lettingGo.load(data.waits)
     for (const placed of this.solidList.all) placed.on = !data.off.includes(placed.solid.id)
@@ -624,13 +629,14 @@ export class RunningWorld implements World {
   private runWithPresses(): void {
     this.before = 0
     if (this.presses.length === 0) return this.runUntil(STEP)
-    const due = this.presses.filter((press) => press.after < STEP).sort((a, b) => a.after - b.after)
+    this.due = this.presses.filter((press) => press.after < STEP)
     this.presses = this.presses.filter((press) => press.after >= STEP).map((press) => ({ ...press, after: press.after - STEP }))
-    for (const { id, on, after } of due) {
+    for (const { id, on, after } of this.due.toSorted((a, b) => a.after - b.after)) {
       this.runUntil(after)
       this.solidList.get(id).movement!.mover.on = on
     }
     this.runUntil(STEP)
+    this.due = []
   }
 
   private runUntil(time: Seconds): void {

@@ -80,6 +80,15 @@ test('`isPowered` is what `power` said last, so a toggle works at any moment', (
   }
 })
 
+test('`isPowered` says so in the step of the press, too, before the coil is on', () => {
+  const heard: boolean[] = []
+  const world = open([...solids(), solid('bell', post(0, 200), { decide: () => (heard.push(world.isPowered('bat')), 'bounce') })])
+  world.add(state([0, 200 - 5 - R - 1, R], [0, 2, 0]))
+  world.power('bat', true, 0.004)
+  world.step()
+  assert.deepEqual(heard, [true])
+})
+
 test('`ball` gives one ball as it is in `balls`, and null when it is gone', () => {
   const world = open([], STILL, 2)
   const [first, second] = [world.add(state([0, 0, R], [1, 0, 0])), world.add(state([100, 0, R]))]

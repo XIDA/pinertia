@@ -2,7 +2,24 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { type Answer, type Bounce, type Hit, limits, type Motion, type Shape, type XYZ } from '../src/index.ts'
-import { ballOf, dice, flipper, floor, near, open, post, R, run, runToHit, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
+import {
+  ballOf,
+  dice,
+  flipper,
+  floor,
+  near,
+  open,
+  post,
+  R,
+  run,
+  runToHit,
+  SLOPE,
+  solid,
+  state,
+  STEP,
+  STILL,
+  wall,
+} from './support.ts'
 
 const SHOTS = 1000
 

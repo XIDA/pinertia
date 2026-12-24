@@ -82,7 +82,12 @@ function game(seed: number, worlds: readonly World[]): boolean {
   const gravity = d.pick<XYZ>([[0, -1.11, -9.74], [0, 0, -9.81], [0, -4, -9]]) // prettier-ignore
   for (const world of worlds) world.gravity = gravity
   const room = solid('room', wall([...box(-HALF - 40, -HALF - 40, HALF + 40, HALF + 40), [-HALF - 40, -HALF - 40]], 6, 0, 90))
-  const solids: (Solid | Sensor)[] = [floor(-500, -500, 500, 500), room, flipper('left', -90, -200, 1), flipper('right', 90, -200, -1)]
+  const solids: (Solid | Sensor)[] = [
+    floor(-500, -500, 500, 500),
+    room,
+    flipper('left', -90, -200, 1),
+    flipper('right', 90, -200, -1),
+  ]
   const count = Math.floor(d.between(0, 25))
   for (let i = 0; i < count; i++) solids.push(randomSolid(d, `s${i}`))
   const placed = solids.filter((one) => both('put', (world) => void world.put(one)) === undefined)

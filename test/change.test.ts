@@ -6,7 +6,24 @@ import { gapTo } from '../src/testing/reference.ts'
 import { Watch, watchFor } from '../src/testing/watch.ts'
 import { changeWatched } from './change-watched.ts'
 import { KINDS, randomShape } from './random-shapes.ts'
-import { ballOf, dice, flipper, floor, near, open, post, R, run, SLOPE, sensor, solid, state, STEP, STILL, wall } from './support.ts'
+import {
+  ballOf,
+  dice,
+  flipper,
+  floor,
+  near,
+  open,
+  post,
+  R,
+  run,
+  SLOPE,
+  sensor,
+  solid,
+  state,
+  STEP,
+  STILL,
+  wall,
+} from './support.ts'
 
 const SCENES = process.env['LONG'] ? 4000 : 300
 /** How deep a ball may lie after it grew, in mm. The solver says 0.01, and two geometries never agree to the last digit. */

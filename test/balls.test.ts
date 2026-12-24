@@ -2,7 +2,24 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { type XYZ } from '../src/index.ts'
-import { ballOf, dice, floor, isPut, near, open, post, R, run, SLOPE, sensor, solid, state, STEP, STILL, wall } from './support.ts'
+import {
+  ballOf,
+  dice,
+  floor,
+  isPut,
+  near,
+  open,
+  post,
+  R,
+  run,
+  SLOPE,
+  sensor,
+  solid,
+  state,
+  STEP,
+  STILL,
+  wall,
+} from './support.ts'
 import { refusesTakenPlaces } from './taken-places.ts'
 
 const DOWN: XYZ = [0, 0, -9.81]
