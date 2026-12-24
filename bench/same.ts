@@ -1,156 +1,38 @@
 // Plays random games with this version and an older one, and says at the first bit that is not the same.
 // node bench/same.ts <commit> [number of games] [first seed]
-import { isDeepStrictEqual } from 'node:util'
-import type { Motion, NewBall, Shape, Sensor, Solid, World, XY, XYZ } from '../src/index.ts'
+import type { SavedWorld, World } from '../src/index.ts'
 import { createWorld } from '../src/index.ts'
-import { box, pushed, randomOutline } from '../test/pushed-shapes.ts'
-import { dice, flipper, floor, sensor, solid, wall } from '../test/support.ts'
+import { randomGame } from '../test/random-game.ts'
 import { ROOT, unpack } from './report.ts'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { Create } from './scenes.ts'
 
-const STEPS = 300
-const HALF = 260
-type Dice = ReturnType<typeof dice>
-
 const [commit = 'HEAD', games = '100', seeds = '1'] = process.argv.slice(2)
 const old = (await import(pathToFileURL(join(ROOT, unpack(commit)!, 'src/index.ts')).href)) as { createWorld: Create }
 
-function randomSolid(d: Dice, id: string): Solid | Sensor {
-  const at: XY = [d.between(-HALF, HALF), d.between(-HALF, HALF)]
-  const near = (): XY => [at[0] + d.between(-70, 70), at[1] + d.between(-70, 70)]
-  const shapes: Shape[] = [
-    { is: 'wall', path: [at], thick: 2 * d.between(3, 30), bottom: 0, top: 50 },
-    { is: 'wall', path: [at, near()], thick: 2 * d.between(1, 9), bottom: 0, top: 50 },
-    { is: 'wall', path: [at, near(), near()], thick: 2 * d.between(1, 9), bottom: d.pick([0, 5]), top: 45 },
-    {
-      is: 'arc',
-      at,
-      radius: d.between(20, 120),
-      start: d.between(0, 360),
-      sweep: d.pick([90, 200, 360]),
-      thick: 6,
-      bottom: 0,
-      top: 50,
-    },
-    { is: 'road', path: [[...at, 0], [...near(), 30], [at[0] + 130, at[1] + 130, 40]], width: 45, side: 20 }, // prettier-ignore
-  ]
-  const answer = d.pick([0.5, 2, 'pass', 'bounce'] as const)
-  const more: Partial<Solid> = {
-    bounce: d.pick([0, 0.5, 0.9, { slow: 0.8, fast: 0.4 }]),
-    grip: d.pick([0, 0.2, 0.8]),
-    brake: d.pick([0, 0, 0.05]),
-    ...(d.next() < 0.3 && { decide: ({ away }) => (away[0] > 0 ? answer : 'bounce') }),
-  }
-  const kind = d.pick(['still', 'still', 'still', 'turn', 'slide', 'carried', 'hinge', 'sensor', 'pushed'])
-  const middle: XYZ = [...at, 0]
-  if (kind === 'pushed') {
-    const { corners, r } = randomOutline(d)
-    const options = { r, weight: d.pick([0.3, 1, 5]), brake: d.pick([0, 0.05]), within: box(-HALF, -HALF, HALF, HALF), more }
-    return pushed(id, [at[0] * 0.7, at[1] * 0.7], corners, options)
-  }
-  if (kind === 'still') return solid(id, d.pick(shapes), more)
-  if (kind === 'sensor') return sensor(id, d.pick(shapes))
-  if (kind === 'carried') return solid(id, d.pick(shapes.slice(0, 3)), { ...more, motion: { is: 'carried', at: middle } })
-  const motions: Record<string, Motion> = {
-    turn: { is: 'turn', at: middle, axis: d.pick<XYZ>([[0, 0, 1], [1, 0, 0]]) }, // prettier-ignore
-    slide: { is: 'slide', along: d.pick<XYZ>([[0, 0, 1], [1, 0, 0]]) }, // prettier-ignore
-    hinge: { is: 'hinge', at: middle, stops: [-40, 40], tipWeight: 0.2, ...(d.next() < 0.5 && { tipSpeed: { up: 9, down: 3 } }) },
-  }
-  return solid(id, d.pick(shapes.slice(0, 3)), { ...more, motion: motions[kind]! })
+/** What a save says about the solids, and about the sign of a 0, may have another form in each version. All the rest must be the same. */
+function partsOf(save: SavedWorld): { solids: object; rest: string } {
+  const { solids, layout, ...rest } = save.data as Record<string, unknown>
+  return { solids: { solids, layout }, rest: JSON.stringify(rest).replaceAll('"-0"', '0') }
 }
 
-const randomBall = (d: Dice): NewBall => ({
-  at: [d.between(-HALF, HALF), d.between(-HALF, HALF), d.pick([13.6, 13.6, 13.6, 60])],
-  velocity: [d.between(-3, 3), d.between(-3, 3), 0],
-  spin: [d.between(-900, 900), 0, 0],
-  ...(d.next() < 0.3 && { radius: d.between(6, 13.5), mass: d.between(0.2, 3) }),
-  ...(d.next() < 0.1 && { gravity: [0, 2, -5] }),
-  ...(d.next() < 0.1 && { tag: 'ghost', ignores: [''] }),
-})
-
-/** The answer of the engine, or the code of its error, which must be the same, too. */
-function answerOf(ask: () => unknown): unknown {
-  try {
-    return ask()
-  } catch (error) {
-    return (error as { code?: string }).code ?? String(error)
-  }
-}
-
-/** The same game for two worlds. `both` gives each call to both of them, and compares what comes back. False if an error ended it, in both. */
-function game(seed: number, worlds: readonly World[]): boolean {
-  const d = dice(seed)
-  let step = -1
-  const both = <T>(what: string, ask: (world: World) => T): T => {
-    const [now, then] = worlds.map((world) => answerOf(() => ask(world)))
-    if (!isDeepStrictEqual(now, then)) throw new Error(`Seed ${seed}, step ${step}: ${what} is not the same.`)
-    return now as T
-  }
-  const gravity = d.pick<XYZ>([[0, -1.11, -9.74], [0, 0, -9.81], [0, -4, -9]]) // prettier-ignore
-  for (const world of worlds) world.gravity = gravity
-  const room = solid('room', wall([...box(-HALF - 40, -HALF - 40, HALF + 40, HALF + 40), [-HALF - 40, -HALF - 40]], 6, 0, 90))
-  const solids: (Solid | Sensor)[] = [
-    floor(-500, -500, 500, 500),
-    room,
-    flipper('left', -90, -200, 1),
-    flipper('right', 90, -200, -1),
-  ]
-  const count = Math.floor(d.between(0, 25))
-  for (let i = 0; i < count; i++) solids.push(randomSolid(d, `s${i}`))
-  const placed = solids.filter((one) => both('put', (world) => void world.put(one)) === undefined)
-  const moving = placed.filter(({ motion }) => motion)
-  const balls = Math.floor(d.pick([d.between(1, 8), d.between(1, 8), d.between(8, 60)]))
-  for (let i = 0; i < 3 * balls && worlds[0]!.balls.length < balls; i++) {
-    const ball = randomBall(d)
-    both('add', (world) => world.add(ball))
-  }
-  // The solids may leave no room for any ball.
-  if (worlds[0]!.balls.length === 0) return true
-  for (step = 0; step < STEPS; step++) {
-    if (step % 48 === 0) for (const side of ['left', 'right']) both('power', (world) => world.power(side, step % 96 === 0, 0.001)) // prettier-ignore
-    for (const { id, motion } of moving) {
-      const by = d.between(-2, 4)
-      const way: XY = [d.between(-4, 4), d.between(-4, 4)]
-      if (motion!.is === 'turn') both('aim', (world) => world.aim(id, world.moved(id) + by))
-      else if (motion!.is === 'slide')
-        both('aim', (world) => world.aim(id, Math.max(-20, Math.min(60, world.moved(id) + by - 1))))
-      else if (motion!.is === 'carried')
-        both('carry', (world) => {
-          const { at, angle } = world.where(id)
-          world.carry(id, { at: [at[0] + way[0], at[1] + way[1]], angle: angle + by })
-        })
-      else if (motion!.is === 'pushed' && step % 60 === 0) both('push', (world) => world.push(id, [way[0] / 3, way[1] / 3, 0]))
-    }
-    if (step % 40 === 20) {
-      const { id } = d.pick(worlds[0]!.balls)
-      const by: XYZ = [d.between(-3, 3), d.between(-3, 3), 0]
-      both('push', (world) => world.push(id, by))
-      const size = d.between(8, 16)
-      if (d.next() < 0.3) both('change', (world) => world.change(id, { radius: size }))
-      if (d.next() < 0.3) both('hold', (world) => world.hold(id, !world.balls.find((ball) => ball.id === id)!.held))
-      const { id: some } = d.pick(placed)
-      if (d.next() < 0.2) both('switch', (world) => world.switch(some, step % 80 === 20))
-      both('room', (world) => world.room([by[0] * 80, by[1] * 80, 14], 13.5))
-      both('ahead', (world) => world.ahead([by[1] * 80, by[0] * 80, 14], [by[0] * 200, by[1] * 200, 0], 13.5))
-    }
-    // Often, because a save also holds what a game shows only much later, such as the order of what is near.
-    if (step % 10 === 0 || step === 151) {
-      const saves = worlds.map((world) => world.save())
-      if (!isDeepStrictEqual(saves[0], saves[1])) throw new Error(`Seed ${seed}, step ${step}: the save is not the same.`)
-      // Each one goes on from the save of the other one.
-      if (step === 151) worlds.forEach((world, i) => world.load(JSON.parse(JSON.stringify(saves[1 - i]))))
-    }
-    const error = both<unknown>('step', (world) => world.step())
-    for (const what of ['balls', 'hits', 'crossings', 'ballHits', 'touches', 'strained', 'freed'] as const)
-      both(what, (world) => world[what])
-    for (const { id } of moving) both('q', (world) => [world.moved(id), world.blocked(id)])
-    if (error) return false
-  }
-  return true
+/** Looks often, because a save also holds what a game shows only much later, such as the order of what is near. */
+function compareSaves(worlds: readonly World[], step: number): void {
+  if (step % 10 !== 0 && step !== 151) return
+  const saves = worlds.map((world) => partsOf(world.save()))
+  if (saves[0]!.rest !== saves[1]!.rest) throw new Error(`Step ${step}: the save is not the same.`)
+  if (step !== 151) return
+  // Each one goes on from the save of the other one.
+  worlds.forEach((world, i) => {
+    const data = { ...saves[i]!.solids, ...(JSON.parse(saves[1 - i]!.rest) as object) }
+    world.load({ ...world.save(), data })
+  })
 }
 
 let whole = 0
-for (let i = 0; i < Number(games); i++) if (game(Number(seeds) + i, [createWorld(), old.createWorld()])) whole++
+for (let i = 0; i < Number(games); i++) {
+  const worlds = [createWorld(), old.createWorld()]
+  if (randomGame(Number(seeds) + i, worlds, (step) => compareSaves(worlds, step))) whole++
+}
 console.log(`${games} games from seed ${seeds} on are the same, and ${whole} of them went to the end.`)

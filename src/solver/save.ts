@@ -1,5 +1,5 @@
 // Save and load a running game. The solids themselves are not saved: put the same ones first, then load.
-// The saved state is plain data. It can go through JSON and back: all numbers are finite, and numbers survive JSON exactly.
+// The saved state is plain data. It can go through JSON and back: all numbers are finite, and numbers survive JSON exactly, except -0.
 // After loading, the game goes on with the same bits as if it had never been saved.
 
 import { no } from '../base/errors.ts'
@@ -98,6 +98,9 @@ const BALL_FIELDS = [
 const CONTACT_FIELDS = ['ball', 'part', 'other', 'corner', 'lastPush', 'lastRubX', 'lastRubY', 'lastRubZ'] as const
 const TURN_FIELDS = ['lastTurnX', 'lastTurnY', 'lastTurnZ'] as const
 
+/** Stands for -0, of which JSON makes 0. The balls would move the same way without it, but a spin of -0 would come back as 0. */
+const MINUS_ZERO = '-0'
+
 type Row = (number | boolean | string)[]
 
 export interface SavedGame {
@@ -174,7 +177,7 @@ export function loadGame(world: SolverWorld, saved: SavedGame): void {
 }
 
 function read<T>(from: T, fields: readonly (keyof T)[]): Row {
-  return fields.map((field) => from[field] as number | boolean | string)
+  return fields.map((field) => (Object.is(from[field], -0) ? MINUS_ZERO : (from[field] as number | boolean | string)))
 }
 
 function write<T>(to: T, fields: readonly (keyof T)[], row: Row): void {
@@ -186,6 +189,6 @@ function write<T>(to: T, fields: readonly (keyof T)[], row: Row): void {
       'load it with the version that saved it',
     )
   fields.forEach((field, i) => {
-    to[field] = row[i]! as T[keyof T]
+    to[field] = (row[i] === MINUS_ZERO ? -0 : row[i]!) as T[keyof T]
   })
 }
