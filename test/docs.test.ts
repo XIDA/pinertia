@@ -61,7 +61,7 @@ setTimeout(() => {
 const scriptOf = (page: string, three: string): string =>
   /<script type="module">([^]*?)<\/script>/
     .exec(page)![1]!
-    .replace("import * as THREE from 'three'", `const THREE = ${three}`)
+    .replace("await import('three')", three)
     .replace("import { controls } from './controls.js'", () => read('examples/controls.js').replace('export ', ''))
 function play(page: string, hasFlipper: boolean): void {
   const whole = scriptOf(page, 'anything')
@@ -138,14 +138,16 @@ test('the keys and fingers of the examples hold a flipper until the last one let
   assert.equal(after('pointerup', { pointerId: 2 }), '')
 })
 
-test('the page in 3D says in words that it has no WebGL', () => {
-  const none = "{ WebGLRenderer: class { constructor() { throw new Error('no WebGL') } } }"
-  const said = run(`globalThis.addEventListener = () => {}
+test('the page in 3D says in words that it has no WebGL or no Three.js', () => {
+  const saidWith = (three: string): string =>
+    run(`globalThis.addEventListener = () => {}
     const page = { addEventListener() {} }
     globalThis.document = { querySelector: () => page }
     process.on('uncaughtException', ({ message }) => console.log(message, page.innerHTML))
-    ${scriptOf(read('examples/table-three.html'), none)}`)
-  assert.match(said, /^no WebGL This page needs WebGL.*<a href="table.html">/)
+    ${scriptOf(read('examples/table-three.html'), three)}`)
+  const none = "{ WebGLRenderer: class { constructor() { throw new Error('no WebGL') } } }"
+  assert.match(saidWith(none), /^no WebGL This page needs WebGL.*<a href="table.html">/)
+  assert.match(saidWith("await Promise.reject(new Error('no net'))"), /^no net Three.js did not load.*<a href="table.html">/)
 })
 
 test('the two pictures of the table have the same table and game', () => {

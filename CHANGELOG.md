@@ -38,7 +38,7 @@ Since 0.1.0-dev.4:
 - `tipWeight` is 0.2 if you leave it out, and `down` of `tipSpeed` is half of `up`.
 - `world.room` at a place inside of several solids gives the depth in the deepest one, in whatever order they came.
 - `world.put` throws `place-taken` while a ball is in the way, as `add` does. It returned false, and a table could miss a wall without a word.
-- In the examples, no flipper stays up when the window loses the focus, and the page in 3D says it in words if there is no WebGL.
+- In the examples, no flipper stays up when the window loses the focus, and the page in 3D says it in words if there is no WebGL or Three.js does not load.
 - `world.free` is gone. It released nothing that JavaScript does not release by itself, and a step after it crashed.
 
 Known limits:

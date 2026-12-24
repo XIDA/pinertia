@@ -23,8 +23,6 @@
   <script type="module">
     import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
     import { controls } from './controls.js'
-    // From a CDN, see above. With an install of your own, it is "./node_modules/three/build/three.module.js" there.
-    import * as THREE from 'three'
 
     // The table, in mm. x points right, y up the table, and z up from the floor.
     const wall = (path, thick = 10) => ({ is: 'wall', path, thick, top: 40 })
@@ -119,11 +117,15 @@
 
     // The picture. The scene uses the axes and millimeters of the engine, so all places go over as they are.
     const text = document.querySelector('p')
-    let renderer
+    let THREE, renderer
+    let missing = 'Three.js did not load from its CDN.'
     try {
+      // From a CDN, see above. With an install of your own, it is "./node_modules/three/build/three.module.js" there.
+      THREE = await import('three')
+      missing = 'This page needs WebGL, and this browser does not give it.'
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
     } catch (error) {
-      text.innerHTML = 'This page needs WebGL, and this browser does not give it. <a href="table.html">The same table in 2D</a> works without it.'
+      text.innerHTML = `${missing} <a href="table.html">The same table in 2D</a> works without it.`
       throw error // nothing below can go on
     }
     const scene = new THREE.Scene()
