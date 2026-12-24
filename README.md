@@ -76,10 +76,12 @@ It prints:
 | --- | --- |
 | Balls are fast, and walls are thin | Boxes tumble, or things have joints, ropes, or cloth |
 | The game has flippers, bumpers, ramps, or gates | Bodies pile up in towers |
-| Each shot must be the same again | Hundreds of bodies move at once |
+| Each shot must be the same again | More than about 100 balls are in play |
 | A few balls are in play | Shapes come from a mesh or a height map |
 
 Balls are the only bodies that turn and fly freely. A solid can also be pushed around by balls, but then it only slides on its level and never turns.
+
+A game with 60 pictures in a second has 16.7 ms for each. On a desktop PC, 100 balls that fly around take about 1.5 ms of it. 100 balls that fall into one pile take about 6 ms, and up to 25 ms in the worst moments, so there a picture comes late. A phone needs longer.
 
 ## Quick start
 
