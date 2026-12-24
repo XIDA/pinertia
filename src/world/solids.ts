@@ -86,6 +86,14 @@ export class PlacedSolid {
   gap(point: XYZ, q = this.q): Mm {
     return this.distance(seenBy(this.solid.motion, point, q, this.middle))
   }
+  /** The same as `gap` for points that are at most `reach` away from this one, as the solid stands now. */
+  gapNear(point: XYZ, reach: Mm): DistanceTo {
+    const pieces = this.gaps()
+    // On the way there, one piece can come nearer by `reach`, and the nearest one can go away by as much.
+    const most = Math.min(...pieces.map((gap) => gap(point))) + 2 * reach + ROUNDING
+    const near = pieces.filter((gap) => gap(point) <= most)
+    return (there) => near.reduce((nearest, gap) => Math.min(nearest, gap(there)), Infinity)
+  }
   /** The same for each of its pieces, as the solid stands now. */
   gaps(): DistanceTo[] {
     const { q, middle } = this
