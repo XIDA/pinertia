@@ -68,6 +68,7 @@ world.put(flipper('right', 100, -1))
 world.power('left', true, 0.002) // the button goes down 2 ms after now
 world.power('left', false, 0.1) // and up again after 100 ms
 world.step()
+world.isPowered('left') // true: its coil is on now
 ```
 
 ## Draw between two steps
@@ -166,7 +167,9 @@ world.put({
 
 Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back.
 
-`put` replaces a solid with the same name. It returns `false` and changes nothing while a ball is in the way. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place.
+`put` replaces a solid with the same name. It returns `false` and changes nothing while a ball is in the way. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place. `world.isOn(id)` says which of the two it is.
+
+`world.solids` has all solids as you put them, in the same order. A drawing can start from it, so your game needs no list of its own.
 
 ## Moving solids
 
@@ -329,7 +332,7 @@ world.put({
 
 ## Balls
 
-`add` returns the number of the new ball. Without a `velocity` and a `spin`, it lies still. All balls are in `world.balls`:
+`add` returns the number of the new ball. Without a `velocity` and a `spin`, it lies still. All balls are in `world.balls`, and `world.ball(id)` is one of them, or null if it is not in the world any more:
 
 ```js
 world.place(ball, { at: [100, 500, 13.5], velocity: [0, 1, 0] }) // somewhere else, at once, and with only `at` it lies still there

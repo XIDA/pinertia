@@ -149,6 +149,7 @@ const NEW = state(at(300, 300), [0, FAST, 0])
 /** At least one for each name in the interface. A name with a word behind it is another case of the same method. */
 export const cases: Record<string, Case> = {
   balls: { reads: ({ balls }) => balls },
+  solids: { reads: ({ solids }) => solids.map(({ id, shapes }) => ({ id, shapes })) },
   hits: { reads: ({ hits }) => hits, onlyFirst: true },
   touches: { reads: ({ touches }) => touches, onlyFirst: true },
   ballHits: { reads: ({ ballHits }) => ballHits, onlyFirst: true },
@@ -190,8 +191,11 @@ export const cases: Record<string, Case> = {
   pull: { next: (physics) => physics.pull('crate', [20, 5, 0]) },
   power: { next: (physics) => physics.power('bat', false) },
   'power, later': { next: (physics) => physics.power('bat', false, 0.006) },
+  isOn: { reads: (physics) => ['drop', 'gate', 'spare', 'off'].map((id) => physics.isOn(id)) },
+  isPowered: { reads: (physics) => physics.isPowered('bat'), onlyFirst: true },
   q: { reads: (physics) => ['slide', 'turn', 'bat'].map((id) => physics.q(id)), onlyFirst: true },
   blocked: { reads: (physics) => ['slide', 'turn', 'led', 'bat'].map((id) => physics.blocked(id)), onlyFirst: true },
+  ball: { reads: (physics) => physics.ball(FLYER) },
   add: { now: (physics) => physics.add({ ...NEW, tag: 'new' }) },
   'add, in the way': { now: (physics) => physics.add(state(at(-30, 130))) },
   place: { now: (physics) => physics.place(FLYER, state(at(100, 0), [0, FAST, 0], [100, 0, 0])) },

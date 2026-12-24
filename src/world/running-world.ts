@@ -36,7 +36,7 @@ import { listAgain } from '../solver/grid.ts'
 import { loadGame, saveGame, type SavedGame } from '../solver/save.ts'
 import { meeting } from '../solver/shape-touch.ts'
 import { step } from '../solver/step.ts'
-import { SolverWorld } from '../solver/world.ts'
+import { SolverWorld, type Mover } from '../solver/world.ts'
 import { dot, lengthOf, plus, times } from '../base/vectors.ts'
 
 const M = 0.001
@@ -97,7 +97,7 @@ export class RunningWorld implements World {
   freed: World['freed'] = []
   private ownForce: World['force'] = null
   private readonly solver = new SolverWorld()
-  private readonly solids: Solids
+  private readonly solidList: Solids
   private readonly ballList: Balls
   private readonly pushed: Pushed
   private readonly sensors: Sensors
@@ -123,16 +123,16 @@ export class RunningWorld implements World {
   constructor({ maxBalls = Infinity }: WorldOptions) {
     if (!(maxBalls >= 1))
       no('bad-input', 'A world', `it has room for ${maxBalls} balls`, 'use 1 or more for `maxBalls`, or leave it out')
-    this.solids = new Solids(this.solver)
+    this.solidList = new Solids(this.solver)
     this.ballList = new Balls(this.solver, maxBalls)
-    this.pushed = new Pushed(this.solver, this.solids)
-    this.sensors = new Sensors(this.solver, this.solids, this.ballList)
+    this.pushed = new Pushed(this.solver, this.solidList)
+    this.sensors = new Sensors(this.solver, this.solidList, this.ballList)
     this.metBalls = new BallHits(this.ballList, TOUCHING)
     this.solver.onBallHit = (first, second, speed, x, y, z) =>
       this.metBalls.add(first, second, speed, this.before + this.solver.now, [x, y, z])
-    this.lettingGo = new LettingGo(this.solids, this.ballList, this.pushed, TOUCHING)
+    this.lettingGo = new LettingGo(this.solidList, this.ballList, this.pushed, TOUCHING)
     this.solver.onHit = (part, ball, arrives, x, y, z) => {
-      const placed = this.solids.ofPart(part)
+      const placed = this.solidList.ofPart(part)
       if (!this.pushed.isOne(ball)) return this.answer(placed.solid, ball, arrives, x, y, z)
       this.pushed.hitPart(ball, placed, arrives, this.before + this.solver.now, [x, y, z])
       return NORMAL_BOUNCE
@@ -159,6 +159,9 @@ export class RunningWorld implements World {
 
   get balls(): readonly Ball[] {
     return this.ballList.forGame()
+  }
+  get solids(): readonly Solid[] {
+    return Array.from(this.solidList.all, ({ solid }) => solid)
   }
   get gravity(): XYZ {
     return [this.solver.gravityX, this.solver.gravityY, this.solver.gravityZ]
@@ -197,12 +200,12 @@ export class RunningWorld implements World {
     this.mayChange('put')
     checkSolid(given)
     const solid = copyOfSolid(given)
-    const others = [...this.solids.all].map((placed) => placed.solid).filter(({ id }) => id !== solid.id)
+    const others = [...this.solidList.all].map((placed) => placed.solid).filter(({ id }) => id !== solid.id)
     checkGrounds(solid, others)
     const placed = new PlacedSolid(solid)
     if (!solid.sensor && this.isBallIn(placed)) return false
     if (this.pushed.hasAny || solid.motion?.is === 'pushed') this.checkInWay(solid)
-    if (this.solids.has(solid.id)) this.remove(solid.id)
+    if (this.solidList.has(solid.id)) this.remove(solid.id)
     this.enter(placed)
     return true
   }
@@ -217,14 +220,14 @@ export class RunningWorld implements World {
   }
 
   private enter(placed: PlacedSolid): void {
-    this.solids.add(placed)
+    this.solidList.add(placed)
     this.pushed.add(placed)
   }
 
   remove(id: string): void {
     this.mayChange('remove')
-    if (this.solids.has(id)) this.pushed.remove(this.solids.get(id))
-    this.solids.remove(id)
+    if (this.solidList.has(id)) this.pushed.remove(this.solidList.get(id))
+    this.solidList.remove(id)
     this.goals.delete(id)
     this.places.delete(id)
     this.lettingGo.forget(id)
@@ -234,20 +237,20 @@ export class RunningWorld implements World {
 
   switch(id: string, on: boolean): boolean {
     this.mayChange('switch')
-    const placed = this.solids.get(id)
+    const placed = this.solidList.get(id)
     if (on && !placed.on && !placed.solid.sensor && (this.isBallIn(placed) || this.pushed.inWay(placed))) return false
     if (!on) {
       this.sensors.forget(id)
       this.lettingGo.forget(id)
     }
-    this.solids.switch(placed, on)
+    this.solidList.switch(placed, on)
     this.pushed.switch(placed, on)
     return true
   }
 
   aim(id: string, q: number): void {
     this.mayChange('aim')
-    const { solid, movement } = this.solids.get(id)
+    const { solid, movement } = this.solidList.get(id)
     if (!movement || solid.motion?.is === 'hinge' || solid.motion?.is === 'led')
       return no('wrong-motion', id, 'it cannot be aimed', "give it the motion 'turn' or 'slide', or use `lead` for 'led'")
     if (!Number.isFinite(q)) no('bad-input', id, `it was aimed at ${q}`, 'use a normal number')
@@ -318,13 +321,26 @@ export class RunningWorld implements World {
     this.places.delete(id)
   }
 
+  isOn(id: string): boolean {
+    return this.solidList.get(id).on
+  }
+
   power(id: string, on: boolean, after: Seconds = 0): void {
     this.mayChange('power')
-    const { motion } = this.solids.get(id).solid
-    if (motion?.is !== 'hinge' || !motion.tipSpeed)
-      no('wrong-motion', id, 'it has no coil', "give it the motion 'hinge' with a tipSpeed")
+    this.coilOf(id)
     if (!(after >= 0 && after < Infinity)) no('bad-input', id, `the press comes after ${after} s`, 'use 0 or more')
     this.presses.push({ id, on, after })
+  }
+
+  isPowered(id: string): boolean {
+    return this.coilOf(id).on
+  }
+
+  private coilOf(id: string): Mover {
+    const { solid, movement } = this.solidList.get(id)
+    if (solid.motion?.is !== 'hinge' || !solid.motion.tipSpeed)
+      no('wrong-motion', id, 'it has no coil', "give it the motion 'hinge' with a tipSpeed")
+    return movement!.mover
   }
 
   q(id: string): number {
@@ -333,6 +349,11 @@ export class RunningWorld implements World {
 
   blocked(id: string): boolean {
     return this.waited.has(this.movingSolid(id).solid.id)
+  }
+
+  ball(id: number): Ball | null {
+    if (typeof id !== 'number') no('bad-input', `Ball ${id}`, 'its id is no number', 'use the number that `add` returned')
+    return this.ballList.seen.find((ball) => ball.id === id) ?? null
   }
 
   add(ball: NewBall): number {
@@ -390,9 +411,9 @@ export class RunningWorld implements World {
 
   /** `at` itself if it is free, or the nearest free place for a ball that grows there. Balls do not count. */
   private roomToGrow(at: XYZ, from: Mm, radius: Mm, except: (placed: PlacedSolid) => boolean): XYZ | null {
-    if (this.solids.room(at, except) - radius >= -NEAR) return at
+    if (this.solidList.room(at, except) - radius >= -NEAR) return at
     if (!(radius > from)) return null
-    const others = [...this.solids.all].filter((placed) => placed.isObstacle && !except(placed))
+    const others = [...this.solidList.all].filter((placed) => placed.isObstacle && !except(placed))
     return placeToGrow(
       at,
       from,
@@ -426,7 +447,7 @@ export class RunningWorld implements World {
 
   room(at: XYZ, radius: Mm, ball?: number): Mm {
     const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
-    return this.solids.room(at, ({ number }) => passes.includes(number)) - radius
+    return this.solidList.room(at, ({ number }) => passes.includes(number)) - radius
   }
 
   ahead(from: XYZ, by: XYZ, radius: Mm, but?: number): Ahead | null {
@@ -437,7 +458,7 @@ export class RunningWorld implements World {
       no('bad-input', who, 'it is farther than 1,000 km', 'lengths are in mm')
     if (!(radius > 0)) no('bad-input', who, `the radius is ${radius}`, 'use more than 0')
     const passes = but === undefined ? [] : this.ballList.passedBy(but)
-    return lookAhead(this.solver, this.solids, this.ballList, from, by, radius, passes, but)
+    return lookAhead(this.solver, this.solidList, this.ballList, from, by, radius, passes, but)
   }
 
   fit(at: XYZ, radius: Mm, from: Mm = radius, except: readonly string[] = []): XYZ | null {
@@ -458,7 +479,7 @@ export class RunningWorld implements World {
       !placed.isFar(at, radius + TOUCHING) &&
       !passes.includes(placed.number) &&
       placed.gap(at) - radius < TOUCHING
-    return [...this.solids.all].filter(touches).map((placed) => placed.solid.id)
+    return [...this.solidList.all].filter(touches).map((placed) => placed.solid.id)
   }
 
   step(): void {
@@ -477,7 +498,7 @@ export class RunningWorld implements World {
     this.applyForce()
     this.runWithPresses()
     if (this.waited.size > 0) this.waited.clear()
-    for (const { solid, moverId } of this.solids.moving)
+    for (const { solid, moverId } of this.solidList.moving)
       if (this.solver.movers[moverId]!.timesBlocked !== waits[moverId]) this.waited.add(solid.id)
     for (const { solid } of this.pushed.squeezed()) this.waited.add(solid.id)
     this.newHits = oncePerSide(this.newHits)
@@ -497,10 +518,10 @@ export class RunningWorld implements World {
     this.mayChange('save')
     this.isWhole()
     const data: Saved = {
-      layout: this.solids.layout,
+      layout: this.solidList.layout,
       engine: saveGame(this.solver),
       balls: this.ballList.save(),
-      off: [...this.solids.all].filter((placed) => !placed.on).map((placed) => placed.solid.id),
+      off: [...this.solidList.all].filter((placed) => !placed.on).map((placed) => placed.solid.id),
       sensors: this.sensors.save(),
       goals: [...this.goals],
       places: copyOfPlaces(this.places),
@@ -523,7 +544,7 @@ export class RunningWorld implements World {
       )
     }
     const data = saved.data as Saved
-    if (data.layout !== this.solids.layout) {
+    if (data.layout !== this.solidList.layout) {
       no('wrong-save', who, 'it is from a world with other solids', 'put the same solids in the same order first')
     }
     loadGame(this.solver, data.engine)
@@ -534,8 +555,8 @@ export class RunningWorld implements World {
     this.presses = data.presses.map((press) => ({ ...press }))
     this.sensors.load(data.sensors)
     this.lettingGo.load(data.waits)
-    for (const placed of this.solids.all) placed.on = !data.off.includes(placed.solid.id)
-    this.solids.layGrounds()
+    for (const placed of this.solidList.all) placed.on = !data.off.includes(placed.solid.id)
+    this.solidList.layGrounds()
     this.hits = []
     this.touches = []
     this.ballHits = []
@@ -548,7 +569,7 @@ export class RunningWorld implements World {
   }
 
   private driveSolids(): void {
-    for (const { solid, movement } of this.solids.moving) {
+    for (const { solid, movement } of this.solidList.moving) {
       if (!movement || solid.motion?.is === 'hinge') continue
       if (solid.motion?.is === 'led') {
         this.driveLed(movement, this.places.get(solid.id))
@@ -587,7 +608,7 @@ export class RunningWorld implements World {
     this.presses = this.presses.filter((press) => press.after >= STEP).map((press) => ({ ...press, after: press.after - STEP }))
     for (const { id, on, after } of due) {
       this.runUntil(after)
-      this.solids.get(id).movement!.mover.on = on
+      this.solidList.get(id).movement!.mover.on = on
     }
     this.runUntil(STEP)
   }
@@ -612,7 +633,7 @@ export class RunningWorld implements World {
     for (let i = 0; i < movers.length; i++) {
       const mover = movers[i]!
       if (Number.isFinite(mover.position + mover.speed + mover.ox + mover.oy)) continue
-      const broken = [...this.solids.all].find(({ movement }) => movement?.mover === mover)!
+      const broken = [...this.solidList.all].find(({ movement }) => movement?.mover === mover)!
       no('lost-number', broken.solid.id, 'its place or speed is not a number after this step', FIX_NUMBERS)
     }
     const lost = this.pushed.broken()
@@ -702,26 +723,26 @@ export class RunningWorld implements World {
   }
 
   private movingSolid(id: string): PlacedSolid {
-    const placed = this.solids.get(id)
+    const placed = this.solidList.get(id)
     if (!placed.solid.motion) no('wrong-motion', id, 'it does not move', 'give it a motion')
     return placed
   }
 
   private ledSolid(id: string): PlacedSolid {
-    const placed = this.solids.get(id)
+    const placed = this.solidList.get(id)
     if (placed.solid.motion?.is !== 'led') no('wrong-motion', id, 'it is not led', "give it the motion 'led'")
     return placed
   }
 
   private pushedSolid(id: string): PlacedSolid {
-    const placed = this.solids.get(id)
+    const placed = this.solidList.get(id)
     if (!placed.body) no('wrong-motion', id, 'nothing can push or pull it', "give it the motion 'pushed'")
     return placed
   }
 
   /** It has a middle that goes anywhere. */
   private roamingSolid(id: string): PlacedSolid {
-    return this.solids.get(id).body ? this.solids.get(id) : this.ledSolid(id)
+    return this.solidList.get(id).body ? this.solidList.get(id) : this.ledSolid(id)
   }
 
   /** A ball that the game holds is only in the way of a pushed solid. All others leave it alone, and it is let go when there is room. */
@@ -743,7 +764,7 @@ export class RunningWorld implements World {
         )
       return
     }
-    const [name] = [...this.solids.all].filter((placed) => placed.isObstacle && placed.gap(at) - radius < -near)
+    const [name] = [...this.solidList.all].filter((placed) => placed.isObstacle && placed.gap(at) - radius < -near)
     no(
       'place-taken',
       who,

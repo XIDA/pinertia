@@ -64,6 +64,8 @@ function play(spoils: boolean): string[] {
   const ask = (): void => {
     look(world.balls)
     look(world.balls)
+    look(world.solids)
+    look(world.ball(other))
     look(world.hits)
     look(world.ballHits)
     look(world.touches)

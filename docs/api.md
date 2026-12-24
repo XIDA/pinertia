@@ -43,6 +43,8 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `remove(id)` | Takes a solid out of the world |
 | `switch(id, on)` | Switches a solid on or off. Returns false, and it stays off, while something is in its place |
 | `power(id, on, after?)` | Switches the coil of a `hinge`, `after` this time since the start of the next step |
+| `isOn(id)` | Is this solid switched on? |
+| `isPowered(id)` | Is the coil of this `hinge` on now? A press counts from the step in which it happens |
 | `aim(id, q)` | For `turn` and `slide`: be at `q` at the end of the next step. It waits if it would squeeze a ball |
 | `lead(id, to)` | For `led`: be at this `Place` at the end of the next step. It waits if it would squeeze a ball |
 | `pull(id, by)` | For `pushed`: this acceleration in the next step. All calls before the step add up. Only x and y count |
@@ -57,7 +59,9 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `change(ball, to)` | Gives a ball another size, weight, or other `OwnValues`. One that grows comes out of what it touches, and stays on its side of every wall. Returns false and changes nothing if it finds no free place, if another ball is there, or if the ball grows while it passes a solid |
 | `tag(ball, tag)` | Gives a ball another tag |
 | `take(ball)` | Takes a ball out of the world |
+| `ball(id)` | The ball with this id as it is now, or null if it is not in the world, for example because it was taken out |
 | `balls` | All balls as they are now |
+| `solids` | All solids as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. They are frozen |
 | `hits` | What balls hit in the last step, by time. A touch slower than `limits.restSpeed` is silent, unless `decide` sends the ball away faster |
 | `ballHits` | Hits between two balls in the last step, by time. Balls that lie on each other are silent |
 | `touches` | Touches of `pushed` solids in the last step, by time |

@@ -31,7 +31,7 @@ export function insideStep(world: PlayingWorld): readonly MomentInStep[] {
     no('bad-input', 'insideStep', 'this is no world of this engine', 'give what `createWorld` returned')
   const solver = world['solver']
   const balls = world['ballList']
-  const moving = [...world['solids'].all].filter(({ solid }) => solid.motion)
+  const moving = [...world['solidList'].all].filter(({ solid }) => solid.motion)
   const roaming = moving.filter(({ solid }) => solid.motion?.is === 'led' || solid.motion?.is === 'pushed')
   const moments: MomentInStep[] = []
   const add = (at: Seconds): void => {

@@ -341,6 +341,8 @@ export interface WorldOptions {
 export interface World {
   /** All balls as they are now. */
   readonly balls: readonly Ball[]
+  /** All solids as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. They are frozen. */
+  readonly solids: readonly Solid[]
   /** What balls hit in the last step, by time, then solid, then ball. A touch slower than `limits.restSpeed` is silent, unless `decide` sends the ball away faster. */
   readonly hits: readonly Hit[]
   /** Touches of pushed solids in the last step, one entry for each of the two, by time. */
@@ -370,6 +372,8 @@ export interface World {
   remove(id: string): void
   /** Switches a solid. Returns false, and it stays off, while something is in its place. */
   switch(id: string, on: boolean): boolean
+  /** Is this solid switched on? */
+  isOn(id: string): boolean
   /** For 'turn' and 'slide': be at q at the end of the next step. It waits instead if it would squeeze a ball, see `blocked`. */
   aim(id: string, q: number): void
   /** For 'led': be at this place at the end of the next step, straight there and the short way round. It waits instead if it would squeeze a ball, so always start from `where`. */
@@ -382,10 +386,14 @@ export interface World {
   jump(id: string, to: Place): void
   /** Switches the coil of a hinge, `after` this time since the start of the next step. */
   power(id: string, on: boolean, after?: Seconds): void
+  /** Is the coil of this hinge on now? A press counts from the step in which it happens. */
+  isPowered(id: string): boolean
   /** Where a moving solid is now. */
   q(id: string): number
   /** True if a solid had to wait in the last step, or for 'pushed', if it was squeezed. */
   blocked(id: string): boolean
+  /** The ball with this id as it is now, or null if it is not in the world, for example because it was taken out. */
+  ball(id: number): Ball | null
   /** Puts a new ball into the world and returns its id, which no other ball of this world ever had. An error, and no ball, if a solid or a ball is in its place, or if the world has `maxBalls` already. */
   add(ball: NewBall): number
   /** Puts a ball somewhere else, where it lies still or gets a new speed and spin. An error if its place is taken. */
