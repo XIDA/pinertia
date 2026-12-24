@@ -353,8 +353,9 @@ export class RunningWorld implements World {
 
   isPowered(id: string): boolean {
     const coil = this.coilOf(id)
-    const isOfIt = (press: Press): boolean => press.id === id
-    return (this.presses.findLast(isOfIt) ?? this.due.findLast(isOfIt) ?? coil).on
+    // Those of this step come before all that wait longer. Of two at the same time, the later call is carried out last.
+    const presses = [...this.due, ...this.presses.toSorted(byAfter)]
+    return (presses.findLast((press) => press.id === id) ?? coil).on
   }
 
   private coilOf(id: string): Mover {
@@ -636,9 +637,9 @@ export class RunningWorld implements World {
   private runWithPresses(): void {
     this.before = 0
     if (this.presses.length === 0) return this.runUntil(STEP)
-    this.due = this.presses.filter((press) => press.after < STEP)
+    this.due = this.presses.filter((press) => press.after < STEP).sort(byAfter)
     this.presses = this.presses.filter((press) => press.after >= STEP).map((press) => ({ ...press, after: press.after - STEP }))
-    for (const { id, on, after } of this.due.toSorted((a, b) => a.after - b.after)) {
+    for (const { id, on, after } of this.due) {
       this.runUntil(after)
       this.solidList.get(id).movement!.mover.on = on
     }
@@ -811,6 +812,7 @@ function kicked(kick: Solid['kick'], speed: Speed): Speed | undefined {
 }
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const byAfter = (a: Press, b: Press): number => a.after - b.after
 const byTime = (a: Hit, b: Hit): number => a.after - b.after || compare(a.solid, b.solid) || a.ball - b.ball
 
 /** Opens an empty world, with the gravity of a level floor. A wrong name such as `world.ballbounce = 0.9` is an error, and no new field that nobody reads. */

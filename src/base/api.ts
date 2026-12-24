@@ -439,7 +439,10 @@ export interface World {
   jump(id: string, to: Pose): void
   /** Switches the coil of a hinge, `after` this time since the start of the next step. */
   power(id: string, on: boolean, after?: Seconds): void
-  /** What `power` said last for this hinge, also while that press still waits for its step or its `after`. So `power(id, !isPowered(id))` is a toggle at any moment. */
+  /**
+   * Is the coil of this hinge on after all calls of `power` so far, also those that still wait for the next step or their `after`? So `power(id, !isPowered(id))`
+   * is a toggle, if it does not come before a press that waits.
+   */
   isPowered(id: string): boolean
   /** Where a moving solid is now. */
   moved(id: string): number

@@ -44,6 +44,7 @@ Since 0.1.0-dev.4:
 - `world.load` throws `wrong-save` if a solid is not the one of the save. It took every solid with the same name, also one that now stood on a ball. A
   save from before does not fit any more.
 - A save keeps the sign of a 0 through JSON.
+- `world.isPowered` is the state after all presses, also those that wait. It changed by itself when a press with an earlier `after` was given last.
 - `world.free` is gone. It released nothing that JavaScript does not release by itself, and a step after it crashed.
 
 Known limits:

@@ -46,7 +46,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `switch(id, on)` | Switches a solid on or off. Returns false, and it stays off, while something is in its place |
 | `power(id, on, after?)` | Switches the coil of a `hinge`, `after` this time since the start of the next step |
 | `isOn(id)` | Is this solid switched on? |
-| `isPowered(id)` | What `power` said last for this `hinge`, also while that press still waits for its step or its `after` |
+| `isPowered(id)` | Is the coil of this `hinge` on after all calls of `power` so far, also those that still wait for the next step or their `after`? |
 | `aim(id, q)` | For `turn` and `slide`: be at `q` at the end of the next step. It waits if it would squeeze a ball |
 | `carry(id, to)` | For `carried`: be at this `Pose` at the end of the next step. It waits if it would squeeze a ball |
 | `pull(id, by)` | For `pushed`: this acceleration in the next step. All calls before the step add up. Only x and y count |
