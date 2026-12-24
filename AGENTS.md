@@ -31,6 +31,7 @@ npm run types       # types
 npm test            # the fast tests, before each commit
 npm run test:all    # all tests, before a pull request
 npm run test:long   # all tests with many more scenes, after a change of the solver
+npm run bench:pair -- main # is a step faster than in that commit, and is that more than chance?
 npm run bench:shots # does a ball go through a wall or a flipper? The documents may quote this table
 ```
 
