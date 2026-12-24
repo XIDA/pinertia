@@ -53,7 +53,10 @@ export class Watch {
   /** Steps in which the solver gave up. */
   strained = 0
 
-  /** `deep`: how far in is a fault, in mm. `off`: solids that a game took away for now, which the judge hears from the game and not from the solver. */
+  /**
+   * `deep`: how far in is a fault, in mm, normally 0.0105. `inside`: how the judge looks into a step, normally `insideStep`. `off`: solids that a game took away
+   * for now, which the judge hears from the game and not from the solver.
+   */
   constructor(
     world: PlayingWorld,
     solids: readonly (Solid | Sensor)[],

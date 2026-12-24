@@ -1,6 +1,6 @@
 # Guide
 
-Everything that Pinertia can do, with short pieces of code. Each name with all of its fields is in the [API page](api.md).
+Everything that Pinertia can do, with short pieces of code. Each name with all of its fields is in the [API](https://xida.github.io/pinertia/api/).
 
 All pieces of code of this page, one after the other, are one program that runs in Node. A test does that.
 
@@ -45,6 +45,8 @@ world.gravity = slope(6.5)
 A new world is empty, and its gravity is `[0, 0, -9.81]`, as on a level floor. The floor of a table stays level here too, and its slope is part of the gravity. `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees: `[0, -1.11, -9.75]`, with all digits, and the same bits in every browser.
 
 `world.step()` goes on by exactly 1/240 of a second. Call it 240 times for each second of play, however many pictures your game draws. Everything that you read afterwards, such as `world.balls` and `world.hits`, belongs to the end of this step.
+
+The engine is deterministic: the same calls give the same game, to the last bit. And it works out the moment of each hit inside of the step. This is called continuous collision detection, and it keeps a fast ball from tunneling through a thin wall.
 
 For a game with pictures, [`Play`](#draw-between-two-steps) makes these calls.
 
@@ -105,6 +107,7 @@ frame(1000 / 60, () => {})
 - What your game puts somewhere else with `place`, `jump`, or `load` is drawn there at once, and never on the way.
 - `go` has no limit: `go(60)` plays a minute. So limit the time yourself, as `since` does. Slow motion is a smaller time, such as `0.2 * since(now)`, for `go` and for `after`. A pause is no `go` at all.
 - `play.go(1 / STEPS_PER_SECOND)` is always exactly one step, for a test or to go on step by step.
+- Your function cannot end `go` early. If the game is over in one of the steps, remember it, and act on it after `go`.
 
 A press keeps its exact time with `play.after`. Give it the same `since`, or the flipper goes up late after a pause:
 
@@ -161,6 +164,14 @@ world.put({
 | 45 | 0.50 |
 | 15 | 0.60 |
 | 1 | 0.64 |
+
+In TypeScript, give a helper such as `at` its type, `(points: XY[]): Shape`, and one that makes a whole solid `: Solid`. Otherwise `is` is only a `string`, and `put` does not take it.
+
+**A road that bends** needs three things, or a ball stops on it:
+
+- **One road for the whole way.** It is as wide in a bend as elsewhere. Where two roads meet at an angle `a`, a ball finds only `width * (1 + cos(a)) / 2`. Two roads of 35 mm stop every ball of 27 mm from 57 degrees on, and two of 28 mm from 22 degrees on.
+- **A bend that is not too tight.** `put` refuses a road that folds over itself: the middle line needs a radius of more than half the width. A turn of 90 degrees with a radius of 1 ball leaves about half of the speed, with 3 balls about two thirds.
+- **A slope everywhere.** With a `spinBrake` of 0.002, a ball that leans on the side wall lies still where the corner of floor and wall falls by less than 0.2 degrees. In a bend, that corner can be more level than the middle of the road. So give each piece at least 1 degree, also at its highest place, and seen on the tilted table.
 
 Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back.
 
@@ -266,7 +277,7 @@ for (let step = 0; step < 60; step++) {
 }
 ```
 
-No solid moves faster than `limits.solidSpeed`, which is 12 m/s. That is 50 mm in one step.
+A coil, `aim`, and `carry` move no solid faster than `limits.solidSpeed`, which is 12 m/s. That is 50 mm in one step.
 
 **`carried`** is for something that goes anywhere. `world.where(id)` says where it is, and `carry` where it shall be after the next step:
 
@@ -357,7 +368,7 @@ console.log(points)
 
 `speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. A ball that `kick` or `decide` sends away faster than that is always reported: one that lay there and was kicked has a `speed` of nearly 0. `after` is the time since the start of the step, and `place` is where it was.
 
-A solid with `sensor: true` stops nothing. It only reports in `world.crossings` when a ball goes in and out, for lanes, holes, and drains. So it has no `bounce` and no `grip`. In TypeScript, it has the type `Sensor`, and a list of a whole table is a `(Solid | Sensor)[]`:
+A solid with `sensor: true` stops nothing. It only reports in `world.crossings` when the middle of a ball goes in and out, for lanes, holes, and drains. So the middle must pass between its `bottom` and `top`: that of a steel ball is 13.5 mm above its floor. It has no `bounce` and no `grip`. In TypeScript, it has the type `Sensor`, and a list of a whole table is a `(Solid | Sensor)[]`:
 
 ```js
 world.put({
@@ -375,7 +386,7 @@ for (const { what, solid } of world.crossings) if (what === 'enter' && solid ===
 
 ## Rules of a solid
 
-**A `kick`** sends a ball away with this speed in m/s, whatever its own speed was. This is a bumper or a slingshot:
+**A `kick`** sends a ball straight away from the surface with this speed in m/s, however fast it came. Only `grip` changes its speed along the surface. This is a bumper or a slingshot:
 
 ```js
 world.put({
@@ -395,7 +406,7 @@ It kicks after each hit that `world.hits` reports, so faster than `limits.restSp
 | --- | --- |
 | `'bounce'` | A normal bounce. The same as without `decide` |
 | `'pass'` | The ball goes through until it has left the solid |
-| A number | The ball leaves the solid with this speed in m/s |
+| A number | The ball leaves with this speed in m/s, straight away from the surface |
 
 So a one-way gate is one line. `away` points from the solid to the ball:
 
@@ -433,7 +444,7 @@ world.change(ball, { ignores: ['ghost'] }) // the two go through each other
 world.remove(other)
 ```
 
-A held ball stays where it is, whatever hits it. Other balls bounce off it, and solids go through it. A `push` still adds to its speed, and it flies off with that speed when you let it go. So give it the speed that you want with `place` before. `hold(ball, false)` returns `false`, and the ball stays held, while something is in its place.
+A held ball stays where it is, whatever hits it. Other balls bounce off it, a `pushed` solid stops at it, and all other solids go through it. A `push` still adds to its speed, and it flies off with that speed when you let it go. So give it the speed that you want with `place` before. `hold(ball, false)` returns `false`, and the ball stays held, while something is in its place.
 
 `force` is asked for each ball that is not held in each step, and its answer in m/s² comes on top of gravity. This is a magnet:
 
@@ -482,12 +493,12 @@ world.step()
 world.load(JSON.parse(saved)) // back to the moment of the save
 ```
 
-A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids in the same order. Everything goes on exactly as it would have without the save, to the last bit.
+A save holds the state of the balls and the solids, but not the solids themselves. So build the world with the same calls first, also with the solids that you removed later. `load` refuses other names and another order, but it does not see that a solid with the same name stands elsewhere now. Everything goes on exactly as it would have without the save, to the last bit. Only a picture can differ: how a ball is turned for `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps `turned` itself.
 
 **A recording** needs even less: the start, and what the player did in which step. Play the same calls again, and you get the same game. Three things must be the same:
 
 - The solids, in the same order, and the calls between the steps.
-- The answers of `decide` and `force`. They may not use the clock or `Math.random`. And if a recording goes to another browser, use no `Math.sin`, `Math.hypot`, or `**` there or for the numbers of a call: their last digit may differ. `+ - * /`, `Math.sqrt`, and `Math.abs` have one exact result, and so has the magnet above.
+- The answers of `decide` and `force`. They may not use the clock or `Math.random`. And if a recording goes to another browser, use no `Math.sin`, `Math.hypot`, or `**` there or for the numbers of a call: their last digit may differ. `+ - * /`, `Math.sqrt`, and `Math.abs` have one exact result, and so has the magnet in [Balls](#balls).
 - The `behavior` of the engine. It is a number that goes up when the same calls give another result. Store it with each recording:
 
 ```js

@@ -36,6 +36,7 @@ export class Play {
   /** Those of them that move. To go through all solids of a table takes longer. */
   private moving: readonly { readonly id: string; readonly roams: boolean }[] = []
 
+  /** One for each world that is drawn. */
   constructor(world: World) {
     this.world = world
   }

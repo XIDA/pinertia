@@ -1,0 +1,13 @@
+node_modules/
+out/
+.astro/
+# Made by build/pages.ts
+src/content/docs/api/
+src/content/docs/guide/
+public/dist/
+public/examples/
+public/llms.txt
+
+src/content/docs/start.md
+src/content/docs/licenses.md
+src/made/

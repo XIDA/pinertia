@@ -13,7 +13,7 @@ import type {
   Shape,
   Solid,
 } from '../base/api.ts'
-import type { XY, XYZ } from '../base/units.ts'
+import type { Mm, XY, XYZ } from '../base/units.ts'
 import { bendsOf } from './box.ts'
 import { distanceTo } from './distance.ts'
 import {
@@ -99,13 +99,24 @@ export function checkVector(who: string, what: string, v: XYZ, code: ErrorCode =
   if (!isVector) no(code, who, `${what} is not three normal numbers`, 'give x, y, z')
 }
 
+/** A text such as 'false' would count as true. */
+export function checkSwitch(who: string, what: string, on: boolean): void {
+  if (typeof on !== 'boolean') no('bad-input', who, `${what} is ${on}`, 'use true or false')
+}
+
+/** A question about a place: 0 asks for a point. */
+export function checkQuestion(who: string, at: XYZ, radius: Mm): void {
+  checkVector(who, 'the place', at)
+  if (!(radius >= 0 && radius < Infinity)) no('bad-input', who, `the radius is ${radius}`, 'use 0 or more')
+}
+
 /** What two balls do when they hit each other. */
 export function checkBallHits(name: 'ballBounce' | 'ballGrip', share: number): void {
   if (!(share >= 0 && share <= 1)) no('bad-input', name, `it is ${share}`, 'use a share from 0 to 1')
 }
 
 export function checkSolid(solid: Solid | Sensor): void {
-  const who = solid.id
+  const who = solid?.id
   if (typeof who !== 'string' || !who) no('bad-input', 'A solid', 'it has no id', 'give it a unique name')
   if (!Array.isArray(solid.shapes) || solid.shapes.length === 0)
     no('bad-input', who, 'it has no shapes', 'give a list with at least one shape')
@@ -504,6 +515,7 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
 }
 
 export function checkBall(who: string, ball: BallState | NewBall): void {
+  if (!ball) no('bad-input', who, `it is ${ball}`, 'give an object with at least `at`')
   const { gravity, bounce, grip, ignores, ...rest } = ball as OwnValues
   checkOwn(who, { gravity, bounce, grip, ignores })
   checkFields(who, 'ball', rest)

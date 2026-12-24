@@ -38,11 +38,14 @@ export type Shape =
   /** A raised road along a center line with heights: ramps, wire ramps, bridges. Across, it is always level. */
   | {
       readonly is: 'road'
-      /** Two or more points of its center line, which is straight between them. At none of them, it turns by more than 120 degrees. */
+      /**
+       * Two or more points of its center line, which is straight between them, each at least 0.1 mm from the one before it, seen from above.
+       * At none of them, it turns by more than 120 degrees, and a wide road needs a wide bend: it never folds over itself.
+       */
       readonly path: readonly XYZ[]
-      /** From one side to the other. */
+      /** From one side to the other, more than 0. */
       readonly width: Mm
-      /** Height of its side walls. 0 for none. Along a `path` they stand upright, so where it is steep, they are lower for a ball. */
+      /** Height of its side walls, 0 or more. 0 for none. Along a `path` they stand upright, so where it is steep, they are lower for a ball. */
       readonly side: Mm
       /** Only of a road without a `path`. */
       readonly pieces?: undefined
@@ -84,7 +87,7 @@ export type Shape =
   /** Upright and filled: everything nearer than `round` to the area between the `corners`, which has no dent. Only for the motion 'pushed', which has exactly one block. */
   | {
       readonly is: 'block'
-      /** One or more points, in the order of the edge. */
+      /** One or more points, at least 0.01 mm apart, in the order of the edge. */
       readonly corners: readonly XY[]
       /** How far the body goes around them, more than 0. */
       readonly round: Mm
@@ -94,6 +97,7 @@ export type Shape =
       readonly top: Mm
     }
 
+/** The shape `road` alone, along a `path` or in `pieces`. */
 export type Road = Extract<Shape, { is: 'road' }>
 
 /** A piece of a road. */
@@ -201,22 +205,22 @@ export type Motion =
         /** Back to the rest, with the coil off. More than 0, up to `limits.solidSpeed`. Normally half of `up`, which is chosen. */
         readonly down?: Speed
       }
-      /** How hard it is to push back, felt at its far end, in normal balls. Normally 0.2, a chosen value for a flipper. */
+      /** How hard it is to push back, felt at its far end, in normal balls. More than 0. Normally 0.2, a chosen value for a flipper. */
       readonly tipWeight?: number
     }
 
-/** What a solid answers at the moment of a hit: a normal bounce, let the ball through, or the speed with which the ball leaves. After 'pass', the ball is free of the whole solid until it has left all of its shapes. */
+/** What a solid answers at the moment of a hit: a normal bounce, let the ball through, or the speed with which the ball leaves, straight away from the surface. After 'pass', the ball is free of the whole solid until it has left all of its shapes. */
 export type Answer = 'bounce' | 'pass' | Speed
 
 /**
  * A solid that kicks balls away, such as a bumper. A plain number is the speed in m/s with which a ball leaves it, straight away from the surface, after each hit
  * faster than `limits.restSpeed`, 0.05 m/s: these are all hits that `hits` reports, and a ball that only lies there is not kicked. With `above`,
- * the hit must be faster than that. A slower one bounces normally.
+ * the hit must be faster than that. A slower one bounces normally. The speed along the surface comes on top: only `grip` changes it.
  */
 export type Kick =
   | Speed
   | {
-      /** With which the ball leaves, from 0 on. */
+      /** With which the ball leaves, straight away from the surface. From 0 on. */
       readonly speed: Speed
       /** The hit must be faster than this, from 0 on. Normally 0.05, as with a plain number. */
       readonly above?: Speed
@@ -256,14 +260,14 @@ export interface Solid {
   readonly sensor?: false
   /** Free for the game. A pushed solid that touches this one hears it, see `Touch`. */
   readonly tag?: string
-  /** Kicks away each ball that hits it, see `Kick`. The same as a `decide` that answers this speed, but plain data. Not together with `decide`. */
+  /** Kicks away each ball that hits it, see `Kick`. For most bumpers, this is enough, and it is plain data. Not together with `decide`. */
   readonly kick?: Kick
   /** Asked during the step, at the moment of the hit and before the bounce. It may only ask the world, and never change it. Without it: 'bounce'. */
   readonly decide?: (hit: Hit, ball: Ball) => Answer
 }
 
 /**
- * It stops no ball, and only reports 'enter' and 'leave'. So it has no `bounce`, `grip`, `kick`, or `decide`. With a `brake` and only floors, it is a
+ * It stops no ball, and only reports 'enter' and 'leave' of its middle. So the middle must pass between `bottom` and `top`: that of a steel ball is 13.5 above its floor. It has no `bounce`, `grip`, `kick`, or `decide`. With a `brake` and only floors, it is a
  * ground, such as sand or ice: it reports nothing, and the floor of the same height has this `brake` there.
  */
 export interface Sensor {
@@ -472,7 +476,12 @@ export interface World {
   /** Hits between two balls in the last step, by time. Balls that lie on each other are silent. */
   readonly ballHits: readonly BallHit[]
   /** Balls that a 'carried' solid lets pass from the end of the last step on, see `letsGo`. */
-  readonly freed: readonly { readonly ball: number; readonly solid: string }[]
+  readonly freed: readonly {
+    /** The id of the ball. */
+    readonly ball: number
+    /** The id of the solid. */
+    readonly solid: string
+  }[]
   /** Normally null. The place of a ball that had too many contacts in the last step and waited for the rest of it. Without `ball`, it was a 'pushed' solid. */
   readonly strained: {
     /** The id of the ball. */
@@ -506,11 +515,11 @@ export interface World {
   pull(id: string, by: XYZ): void
   /** Puts a 'carried' or 'pushed' solid somewhere else at once. Only while it is switched off. */
   jump(id: string, to: Pose): void
-  /** Switches the coil of a hinge, `after` this time since the start of the next step. */
+  /** Switches the coil of a hinge, `after` this time since the start of the next step: 0 or more, and normally 0. */
   power(id: string, on: boolean, after?: Seconds): void
   /** What `power` said last for this hinge, also while that press still waits for its step or its `after`. So `power(id, !isPowered(id))` is a toggle at any moment. */
   isPowered(id: string): boolean
-  /** Where a moving solid is now. */
+  /** Where a moving solid is now: in degrees, or in mm for 'slide'. Always 0 for 'pushed'. */
   moved(id: string): number
   /** True if a solid had to wait in the last step, or for 'pushed', if it was squeezed. */
   blocked(id: string): boolean
@@ -530,16 +539,16 @@ export interface World {
    * if it finds no free place, if another ball is there, or if the ball grows while it passes a solid.
    */
   change(ball: number, to: BallSize & OwnValues): boolean
-  /** Holds a ball, or lets it go. A held ball stays where it is: solids go through it, and balls bounce off it. Returns false, and still holds it, if it shall go while a solid or a ball is in its place. To touch one is no reason. */
+  /** Holds a ball, or lets it go. A held ball stays where it is: balls bounce off it, a 'pushed' solid stops at it, and all others go through it. Returns false, and still holds it, if it shall go while a solid or a ball is in its place. To touch one is no reason. */
   hold(ball: number, on: boolean): boolean
   /** Is this place free for a ball of this size? `but` is a ball that does not count, because it will move here. */
   isFree(at: XYZ, radius: Mm, but?: number): boolean
   /** Free space around a ball of this size, up to the nearest solid. Below 0, a solid is there. With `ball`, solids that this ball passes now do not count. */
   room(at: XYZ, radius: Mm, ball?: number): Mm
-  /** What a ball of this size hits first if it goes straight from `from` by `by`, or null. Everything stands still, and gravity does not count. `but` is the ball that asks. */
+  /** What a ball of this size, more than 0, hits first if it goes straight from `from` by `by`, or null. Everything stands still, and gravity does not count. `but` is the ball that asks. No number of a place may be more than 1,000 km. */
   ahead(from: XYZ, by: XYZ, radius: Mm, but?: number): Ahead | null
   /**
-   * Where a ball of this size can lie here if only the solids count that never move: `at` if it is free, or else, for a ball that grew here from the
+   * Where a ball of this size, more than 0, can lie here if only the solids count that never move: `at` if it is free, or else, for a ball that grew here from the
    * radius `from`, the nearest free place on its side of every wall. Null if it finds none. `except` names solids that do not count either, and no ball
    * counts. It changes nothing.
    */
@@ -550,6 +559,6 @@ export interface World {
   step(): void
   /** Never changes the world. */
   save(): SavedWorld
-  /** Goes back to a save, in a world with the same solids, put in the same order. The events of the last step are gone afterwards. */
+  /** Goes back to a save, in a world that got its solids by the same calls. It does not see that a solid with the same name stands elsewhere now. The events of the last step are gone afterwards. */
   load(saved: SavedWorld): void
 }

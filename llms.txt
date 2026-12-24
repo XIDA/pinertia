@@ -85,5 +85,5 @@ A test in Node can replace `world.step()` with `new Watch(world, solids).step()`
 ## Docs
 
 - [Guide](https://github.com/XIDA/pinertia/blob/main/docs/guide.md): everything with short pieces of code
-- [API](https://github.com/XIDA/pinertia/blob/main/docs/api.md): each public name once
+- [API](https://xida.github.io/pinertia/api/): each public name with all of its fields
 - [Examples](https://github.com/XIDA/pinertia/tree/main/examples)

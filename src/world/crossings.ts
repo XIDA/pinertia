@@ -19,9 +19,14 @@ export interface Moment extends Bend {
 }
 export interface MovingSensor {
   gap(point: XYZ, time: Seconds): Mm
+  /** The same gap for every point that is at most `reach` away from `point`, from fewer pieces. */
+  gapNear(point: XYZ, reach: Mm): MovingSensor['gap']
   /** No point of the sensor that is this near to `point` moves faster, in mm per second. */
   speedAt(point: XYZ): number
 }
+
+/** So many looks are normal. A ball that goes along the border needs thousands, and then it is worth it to look only at the pieces nearby. Chosen. */
+const MANY_LOOKS = 32
 
 /** Between two bends, the ball flies straight with an even speed. */
 export function crossings(way: readonly Bend[], sensor: MovingSensor, wasInside: boolean): Moment[] {
@@ -36,14 +41,20 @@ export function crossings(way: readonly Bend[], sensor: MovingSensor, wasInside:
     const speed = lengthOf(velocity)
     // The gap cannot change faster than this, so the search may jump as far as the gap allows.
     const fastest = speed + Math.max(sensor.speedAt(from.at), sensor.speedAt(to.at)) + 1e-9
-    for (let gone = 0; ;) {
+    let near: MovingSensor['gap'] | null = null
+    for (let gone = 0, looks = 1; ; looks++) {
       const at = plus(from.at, velocity, gone)
-      const gap = sensor.gap(at, from.time + gone)
+      if (looks === MANY_LOOKS) {
+        const half = (lasts - gone) / 2
+        near = sensor.gapNear(plus(at, velocity, half), speed * half)
+      }
+      const time = from.time + gone
+      const gap = near ? near(at, time) : sensor.gap(at, time)
       const edge = inside ? 2 * EDGE : EDGE
       if (gap <= edge !== inside) {
         inside = !inside
         const away = times(velocity, speed > 0 ? (inside ? -1 : 1) / speed : 0)
-        found.push({ what: inside ? 'enter' : 'leave', time: from.time + gone, at, speed, away })
+        found.push({ what: inside ? 'enter' : 'leave', time, at, speed, away })
       }
       if (gone >= lasts) break
       gone = Math.min(lasts, gone + Math.max(EDGE, Math.abs(gap - edge)) / fastest)

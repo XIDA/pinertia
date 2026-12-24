@@ -1,0 +1,44 @@
+// The check of the finished site finds what would be broken for a visitor. Each fault is put into a tiny site here.
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { test } from 'node:test'
+
+const GOOD = {
+  'index.html': '<a href="/pinertia/start/#here">Start</a>',
+  'start/index.html': '<h2 id="here">Here</h2>',
+  // The documents of the repository link to it.
+  'api/index.html': '',
+  'examples/one.html':
+    '<script type="importmap">{ "imports": { "engine": "../dist/engine.js" } }</script><script type="module">import { a } from \'engine\'\nimport { b } from \'./help.js\'</script>',
+  'examples/help.js': 'export const b = 1',
+  'dist/engine.js': 'export const a = 1',
+}
+
+/** What the check says about a site with these files. */
+function faultsOf(files: Readonly<Record<string, string>>): string {
+  const folder = mkdtempSync(join(tmpdir(), 'pinertia-check-'))
+  try {
+    for (const [name, text] of Object.entries(files)) {
+      mkdirSync(join(folder, dirname(name)), { recursive: true })
+      writeFileSync(join(folder, name), text)
+    }
+    return spawnSync(process.execPath, [join(import.meta.dirname, '../build/check.ts'), folder], { encoding: 'utf8' }).stderr
+  } finally {
+    rmSync(folder, { recursive: true })
+  }
+}
+
+test('a site without a fault', () => assert.equal(faultsOf(GOOD), ''))
+
+for (const [what, change, says] of [
+  ['a page that is not there', { 'index.html': '<a href="/pinertia/begin/">' }, /index\.html: \/pinertia\/begin\/ leads nowhere/],
+  ['a place that is not there', { 'index.html': '<a href="/pinertia/start/#there">' }, /has no such place/],
+  ['something from another server', { 'index.html': '<img src="https://example.com/a.png">' }, /is loaded from another server/],
+  ['a module that is not there', { 'examples/one.html': '<script type="module">import \'./other.js\'</script>' }, /the module \.\/other\.js is not there/],
+  ['a name that nobody explains', { 'examples/one.html': '<script type="module">import \'engine\'</script>' }, /nobody says where the module engine is/],
+  ['the same in a file of its own', { 'examples/help.js': 'import three from \'three\'' }, /examples\/help\.js: nobody says where the module three is/],
+] as const)
+  test(`the check finds ${what}`, () => assert.match(faultsOf({ ...GOOD, ...change }), says))
