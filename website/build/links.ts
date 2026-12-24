@@ -1,6 +1,6 @@
 // Turns the links of the documents in the repository into links of the site.
 import { posix } from 'node:path'
-import { BASE, REPOSITORY } from '../site.ts'
+import { BASE, REPOSITORY, SITE } from '../site.ts'
 
 /** As GitHub names a heading. */
 export const slugOf = (title: string): string =>
@@ -15,11 +15,11 @@ export const slugOf = (title: string): string =>
  */
 export function withLinks(text: string, folder: string, parts: ReadonlySet<string>, own: (anchor: string) => string): string {
   return text.replace(/\]\(([^)\s]+)\)/g, (whole, link: string) => {
+    if (link.startsWith(`${SITE}${BASE}/`)) return `](${link.slice(SITE.length)})`
     if (/^https?:/.test(link)) return whole
     const [name = '', anchor = ''] = link.split('#')
     if (name === '') return `](${own(anchor)})`
     const file = posix.join(folder, name)
-    if (file === 'docs/api.md') return `](${BASE}/api/)`
     if (file === 'docs/guide.md') {
       if (anchor && !parts.has(anchor)) throw new Error(`A link goes to #${anchor}, which is no part of the guide.\nFix: name a part of docs/guide.md.`)
       return `](${BASE}/guide/${anchor || 'units-and-axes'}/)`

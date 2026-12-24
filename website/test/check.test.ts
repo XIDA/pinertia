@@ -9,6 +9,8 @@ import { test } from 'node:test'
 const GOOD = {
   'index.html': '<a href="/pinertia/start/#here">Start</a>',
   'start/index.html': '<h2 id="here">Here</h2>',
+  // The documents of the repository link to it.
+  'api/index.html': '',
   'examples/one.html':
     '<script type="importmap">{ "imports": { "engine": "../dist/engine.js" } }</script><script type="module">import { a } from \'engine\'\nimport { b } from \'./help.js\'</script>',
   'examples/help.js': 'export const b = 1',

@@ -42,6 +42,13 @@ for (const [page, text] of pages) {
     else if (anchor && idsOf.has(file) && !idsOf.get(file)!.has(anchor)) faults.push(`${page}: ${address} has no such place`)
   }
 }
+/* Files of the repository link to the site, too. */
+for (const name of ['README.md', 'llms.txt', 'docs/guide.md'])
+  for (const [, path, anchor] of readFileSync(join(ROOT, name), 'utf8').matchAll(new RegExp(`${SITE}(${BASE}/[^#)\\s"]*)#?([^)\\s"]*)`, 'g'))) {
+    links++
+    const file = fileOf(path!)
+    if (!file || (anchor && !idsOf.get(file)?.has(anchor))) faults.push(`${name}: ${path}${anchor && `#${anchor}`} leads nowhere`)
+  }
 /** The scripts and lists of scripts that stand in a page itself. */
 const inside = [...pages].map(([page, text]) => [page, [...text.matchAll(/<(script|style)\b[^>]*>([^]*?)<\/\1>/g)].map(([, , one]) => one!).join('\n')] as const)
 for (const [page, text] of inside)

@@ -1,6 +1,6 @@
 # Guide
 
-Everything that Pinertia can do, with short pieces of code. Each name with all of its fields is in the [API page](api.md).
+Everything that Pinertia can do, with short pieces of code. Each name with all of its fields is in the [API](https://xida.github.io/pinertia/api/).
 
 All pieces of code of this page, one after the other, are one program that runs in Node. A test does that.
 
