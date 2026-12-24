@@ -9,9 +9,9 @@ import { R } from './support.ts'
 import { createWorld, STEPS_PER_SECOND } from '../src/index.ts'
 
 /** For 4 balls, with some moments in which a flipper presses on them. */
-const MOST_BYTES = 10_500
+const MOST_BYTES = 7_700
 /** The same for the whole engine, with the sensors and the game's answers. */
-const MOST_IN_ALL = 18_500
+const MOST_IN_ALL = 12_100
 /**
  * V8 sometimes builds the game's answer (`decide` in running-world.ts) into this function, and then counts the garbage of both here. That depends
  * on how busy the computer is.
