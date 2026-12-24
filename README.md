@@ -88,8 +88,8 @@ Balls are the only bodies that turn and fly freely. A solid can also be pushed a
 Until there is an npm package, build the package yourself. You need Git, npm, and Node 20 or newer:
 
 ```sh
-git clone https://github.com/XIDA/Pinertia
-cd Pinertia
+git clone https://github.com/XIDA/pinertia
+cd pinertia
 npm install
 npm pack
 ```
@@ -97,7 +97,7 @@ npm pack
 `npm pack` writes the file `pinertia-0.1.0-dev.3.tgz`. Install it in your project:
 
 ```sh
-npm install ../Pinertia/pinertia-0.1.0-dev.3.tgz
+npm install ../pinertia/pinertia-0.1.0-dev.3.tgz
 ```
 
 Installing straight from the GitHub address does not work: the built files are not in the repository.

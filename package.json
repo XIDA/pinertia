@@ -15,11 +15,11 @@
     "ball",
     "typescript"
   ],
-  "homepage": "https://github.com/XIDA/Pinertia#readme",
-  "bugs": "https://github.com/XIDA/Pinertia/issues",
+  "homepage": "https://github.com/XIDA/pinertia#readme",
+  "bugs": "https://github.com/XIDA/pinertia/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/XIDA/Pinertia.git"
+    "url": "git+https://github.com/XIDA/pinertia.git"
   },
   "license": "MIT",
   "author": "XIDA GmbH",

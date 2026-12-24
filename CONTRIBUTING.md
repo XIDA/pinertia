@@ -1,6 +1,6 @@
 # Contributing
 
-Questions, bug reports, and pull requests are welcome in the [issues](https://github.com/XIDA/Pinertia/issues) and [pull requests](https://github.com/XIDA/Pinertia/pulls). They are public, so leave out anything private. Security problems go [another way](SECURITY.md).
+Questions, bug reports, and pull requests are welcome in the [issues](https://github.com/XIDA/pinertia/issues) and [pull requests](https://github.com/XIDA/pinertia/pulls). They are public, so leave out anything private. Security problems go [another way](SECURITY.md).
 
 What you send us for inclusion comes under the [MIT License](LICENSE), and you confirm that you have the right to give it.
 
