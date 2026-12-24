@@ -1,7 +1,11 @@
 // Sensors see every ball that crosses them, once in and once out, at the right time.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { dice, near, open, run, solid, state, STEP, wall } from './support.ts'
+import type { Shape } from '../src/index.ts'
+import type { XYZ } from '../src/base/units.ts'
+import { crossings } from '../src/world/crossings.ts'
+import { PlacedSolid } from '../src/world/solids.ts'
+import { dice, near, open, R, run, solid, state, STEP, wall } from './support.ts'
 
 const line = (y: number, r: number) => solid('line', wall([[-60, y], [60, y]], r), { sensor: true }) // prettier-ignore
 
@@ -88,4 +92,45 @@ test('a sensor that moves or is round sees balls too, and forgets them when it i
   physics.switch('ring', false)
   physics.place(id, state([0, 0, 20]))
   assert.deepEqual(run(physics, 1), [])
+})
+
+test('a ball that goes along the border of a long sensor looks only at the pieces nearby, and sees the same', () => {
+  const d = dice(9)
+  const shapes: Shape[] = [
+    wall(
+      Array.from({ length: 40 }, (_, i) => [i * 25, i % 3] as const),
+      6,
+      0,
+      R,
+    ),
+    { is: 'arc', at: [500, 80], radius: 60, start: 20, sweep: 200, r: 3, from: 0, to: 30 },
+  ]
+  const placed = new PlacedSolid(solid('zone', shapes, { sensor: true }))
+  let looks = 0
+  const crossingsOn = (from: XYZ, to: XYZ, isFast: boolean) =>
+    crossings(
+      [
+        { time: 0, at: from },
+        { time: STEP, at: to },
+      ],
+      {
+        gap: (point) => (looks++, placed.gap(point)),
+        gapNear: (point, reach) => (isFast ? placed.gapNear(point, reach) : (there) => placed.gap(there)),
+        speedAt: () => 0,
+      },
+      false,
+    )
+  let seen = 0
+  for (let i = 0; i < 300; i++) {
+    const [x, y] = [d.between(0, 900), d.between(-9, 9)]
+    // Half of them exactly as high as the sensor.
+    const from: XYZ = [x, y, i % 2 ? R : R + d.between(-0.02, 0.02)]
+    const to: XYZ = [x + d.between(-45, 45), y + d.between(-1, 1), from[2]]
+    looks = 0
+    const found = crossingsOn(from, to, true)
+    assert.ok(looks < 40, `${looks} looks at all of its pieces`)
+    assert.deepEqual(found, crossingsOn(from, to, false))
+    seen += found.length
+  }
+  assert.ok(seen > 100, `only ${seen} crossings`)
 })

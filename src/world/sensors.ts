@@ -161,6 +161,10 @@ function movingSensor(placed: PlacedSolid, lasts: Seconds): MovingSensor {
   const change = (placed.q - start) / lasts
   return {
     gap: (point: XYZ, time) => placed.gap(point, start + change * time),
+    // One that moves changes the way that it sees, so it looks at all of its pieces.
+    gapNear(point, reach) {
+      return motion ? this.gap : placed.gapNear(point, reach)
+    },
     speedAt: (point) => {
       if (!motion || change === 0) return 0
       return motion.is === 'slide' ? Math.abs(change) : Math.abs(change) * RADIANS * lengthOf(minus(point, motion.at))
