@@ -5,7 +5,7 @@
 import { no } from '../base/errors.ts'
 import { buildGrid } from './grid.ts'
 import { Meetings } from './meetings.ts'
-import { Ball, Contact, type SolverWorld } from './world.ts'
+import { Ball, Contact, Mover, type SolverWorld } from './world.ts'
 
 const WORLD_FIELDS = [
   'gravityX',
@@ -24,7 +24,6 @@ const WORLD_FIELDS = [
   'stepsGivenUp',
   'overlaps',
 ] as const
-const PART_FIELDS = ['role', 'asksGame'] as const
 const MOVER_FIELDS = [
   'on',
   'position',
@@ -105,7 +104,6 @@ type Row = (number | boolean | string)[]
 
 export interface SavedGame {
   world: Row
-  parts: Row[]
   movers: Row[]
   balls: Row[]
   /** For each ball, the owners that let it through. */
@@ -121,9 +119,8 @@ export function saveGame(world: SolverWorld): SavedGame {
   if (!world.gridReady) buildGrid(world)
   return {
     world: read(world, WORLD_FIELDS),
-    parts: world.parts.map((part) => read(part, PART_FIELDS)),
-    movers: world.movers.map((mover) => read(mover, MOVER_FIELDS)),
-    balls: world.balls.map((ball) => read(ball, BALL_FIELDS)),
+    movers: world.movers.map(rowOfMover),
+    balls: world.balls.map(rowOfBall),
     passing: world.balls.map((ball) => [...ball.passing]),
     ...(world.balls.some(({ through }) => through.length) && { through: world.balls.map(({ through }) => [...through]) }),
     contacts: world.contacts.map((contact) => read(contact, CONTACT_FIELDS)),
@@ -145,24 +142,21 @@ function refuseHoles(kind: string, rows: readonly Row[], fields: readonly string
 }
 
 /**
- * Either all of it or, with an error, nothing. `arrange` gives the parts and movers their places of the save. Like the parts, outlines of balls
- * belong to the solids, so the caller sets them, and then calls listAgain().
+ * Either all of it or, with an error, nothing. `arrange` gives the parts and movers their places of the save. The parts and the outlines of balls
+ * belong to the solids, so the caller sets what is switched off and the outlines, and then calls listAgain().
  */
 export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => void): void {
   refuseHoles('world', [saved.world], WORLD_FIELDS)
-  refuseHoles('part', saved.parts, PART_FIELDS)
   refuseHoles('mover', saved.movers, MOVER_FIELDS)
   refuseHoles('ball', saved.balls, BALL_FIELDS)
   refuseHoles('contact', saved.contacts, CONTACT_FIELDS)
   refuseHoles('contact', saved.turns ?? [], TURN_FIELDS)
   arrange()
   write(world, WORLD_FIELDS, saved.world)
-  saved.parts.forEach((row, i) => write(world.parts[i]!, PART_FIELDS, row))
   if (!world.gridReady) buildGrid(world)
   saved.movers.forEach((row, i) => write(world.movers[i]!, MOVER_FIELDS, row))
   world.balls = saved.balls.map((row, i) => {
-    const ball = new Ball()
-    write(ball, BALL_FIELDS, row)
+    const ball = ballIn(row)
     ball.passing = [...saved.passing[i]!]
     ball.through = [...(saved.through?.[i] ?? [])]
     return ball
@@ -175,6 +169,19 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
     if (saved.turns) write(contact, TURN_FIELDS, saved.turns[i]!)
     return contact
   })
+}
+
+export const rowOfBall = (ball: Ball): Row => read(ball, BALL_FIELDS)
+export const rowOfMover = (mover: Mover): Row => read(mover, MOVER_FIELDS)
+export function ballIn(row: Row): Ball {
+  const ball = new Ball()
+  write(ball, BALL_FIELDS, row)
+  return ball
+}
+export function moverIn(row: Row): Mover {
+  const mover = new Mover()
+  write(mover, MOVER_FIELDS, row)
+  return mover
 }
 
 function read<T>(from: T, fields: readonly (keyof T)[]): Row {

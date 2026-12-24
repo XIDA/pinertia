@@ -28,8 +28,8 @@ const groundsOf = ({ shapes, brake = 0, spinBrake }: Solid | Sensor): (Ground & 
     shape.is === 'floor' ? [{ z: shape.z, brake, spinBrake, corners: shape.outline.flat().map((side) => side * M) }] : [],
   )
 
-/** Which solid it is, and where its parts are in the solver: id, mark, number, mover, parts. */
-type SavedSolid = [string, number, number, number, number[]]
+/** Which solid it is, and where its parts are in the solver: id, mark, motion, number, mover, parts, and how its mover counts, see `scale`. */
+type SavedSolid = [string, number, string, number, number, number[], number]
 export interface SavedSolids {
   solids: SavedSolid[]
   freeParts: number[]
@@ -268,14 +268,26 @@ export class Solids {
     }
   }
 
+  /** After a load: what is on in a save, without the rest of `switch`. */
+  switchAll(isOn: (id: string) => boolean): void {
+    for (const placed of this.all) {
+      placed.on = isOn(placed.solid.id)
+      this.showParts(placed)
+    }
+    this.layGrounds()
+  }
+
+  private showParts({ body, partIds, on }: PlacedSolid): void {
+    // The parts of a pushed one are only its fence, and nothing else sees them.
+    if (!body) for (const partId of partIds) this.world.parts[partId]!.role = on ? 'solid' : 'off'
+  }
+
   switch(placed: PlacedSolid, on: boolean): void {
     placed.on = on
     this.changes++
-    // Its parts are only its fence, and nothing else sees them.
-    if (placed.body) return
     // It may be somewhere else when it comes back.
     if (!on && placed.solid.motion?.is === 'carried') this.forget(placed)
-    for (const partId of placed.partIds) this.world.parts[partId]!.role = on ? 'solid' : 'off'
+    this.showParts(placed)
     if (isGround(placed.solid)) this.layGrounds()
   }
 
@@ -292,26 +304,30 @@ export class Solids {
 
   save(): SavedSolids {
     return {
-      solids: Array.from(this.byId, ([id, { mark, number, moverId, partIds }]) => [id, mark, number, moverId, [...partIds]]),
+      solids: Array.from(this.byId, ([id, { mark, solid, movement, number, moverId, partIds }]) => [
+        id,
+        mark,
+        solid.motion?.is ?? (solid.sensor ? 'sensor' : ''),
+        number,
+        moverId,
+        [...partIds],
+        Math.sign(movement?.scale ?? 1),
+      ]),
       freeParts: [...this.freeParts],
       freeMovers: [...this.freeMovers],
     }
   }
 
-  /** Stops if the save is from other solids. */
-  check({ solids }: SavedSolids): void {
+  /** The solids that are only here, only in the save, or not the same in both, and what is wrong with them. */
+  changed({ solids }: SavedSolids): Map<string, string> {
     const marks = new Map(solids.map(([id, mark]) => [id, mark]))
+    const found = new Map<string, string>()
     for (const id of new Set([...marks.keys(), ...this.byId.keys()])) {
       const mark = this.byId.get(id)?.mark
       if (mark === marks.get(id)) continue
-      const what = mark === undefined ? 'is not in this world' : marks.has(id) ? 'is not as it was' : 'is new'
-      no(
-        'wrong-save',
-        'This saved game',
-        `the solid ${id} ${what}`,
-        'load it into the solids of the save, and `put` what is new after that',
-      )
+      found.set(id, mark === undefined ? 'is not in this world' : marks.has(id) ? 'is not as it was' : 'is new')
     }
+    return found
   }
 
   /** Gives each solid its places of the save. The place of a part decides which of two hits at the same time comes first, and depends on all that was put and removed. */
@@ -319,9 +335,9 @@ export class Solids {
     if (JSON.stringify({ solids, freeParts, freeMovers }) === JSON.stringify(this.save())) return
     const { world } = this
     const parts = world.parts
-    world.parts = [...freeParts, ...solids.flatMap(([, , , , places]) => places)].map(offPart)
+    world.parts = [...freeParts, ...solids.flatMap(([, , , , , places]) => places)].map(offPart)
     world.movers = [...freeMovers, ...this.moving].map(offMover)
-    const all = solids.map(([id, , number, moverId, partIds]) => {
+    const all = solids.map(([id, , , number, moverId, partIds]) => {
       const placed = this.get(id)
       placed.partIds.forEach((from, i) => {
         world.parts[partIds[i]!] = Object.assign(parts[from]!, { owner: number, mover: moverId })

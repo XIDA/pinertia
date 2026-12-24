@@ -382,6 +382,17 @@ export interface SavedWorld {
   readonly data: unknown
 }
 
+/** For `load`. */
+export interface LoadOptions {
+  /**
+   * True: go on although the solids have changed. It is for tools that change a table while it runs, not a way to bring the save of a player into a new
+   * version of a game. A changed solid with the same id and motion goes on as it was, in its new form, and all others start as after `put`. If the middle
+   * of a ball is inside of a changed solid, it is an error, and nothing changes. `load` does not know the way from the old to the new place: a wall that
+   * jumps over a ball leaves it on the other side, and a floor that rises above the middle of a ball lets it fall. Normally false.
+   */
+  readonly solidsMayDiffer?: boolean
+}
+
 /** For `createWorld`. */
 export interface WorldOptions {
   /** 1 or more. One ball more is an error. Normally there is no limit. */
@@ -489,6 +500,9 @@ export interface World {
   step(): void
   /** Never changes the world. */
   save(): SavedWorld
-  /** Goes back to a save, in a world with the same solids, in any order. If one of them differs, it is an error, and nothing changes. The events of the last step are gone afterwards. */
-  load(saved: SavedWorld): void
+  /**
+   * Goes back to a save, in a world with the same solids, in any order. If one of them differs, it is an error, and nothing changes. Gravity, `ballBounce`,
+   * and `ballGrip` come from the save, too. The events of the last step are gone afterwards.
+   */
+  load(saved: SavedWorld, options?: LoadOptions): void
 }

@@ -11,10 +11,11 @@ import type { Create } from './scenes.ts'
 const [commit = 'HEAD', games = '100', seeds = '1'] = process.argv.slice(2)
 const old = (await import(pathToFileURL(join(ROOT, unpack(commit)!, 'src/index.ts')).href)) as { createWorld: Create }
 
-/** What a save says about the solids, and about the sign of a 0, may have another form in each version. All the rest must be the same. */
-function partsOf(save: SavedWorld): { solids: object; rest: string } {
-  const { solids, layout, ...rest } = save.data as Record<string, unknown>
-  return { solids: { solids, layout }, rest: JSON.stringify(rest).replaceAll('"-0"', '0') }
+/** What a save says about the solids and their parts, and about the sign of a 0, may have another form in each version. All the rest must be the same. */
+function partsOf(save: SavedWorld): { solids: object; parts: unknown; rest: string } {
+  const { solids, layout, engine, ...others } = save.data as Record<string, unknown>
+  const { parts, ...game } = engine as Record<string, unknown>
+  return { solids: { solids, layout }, parts, rest: JSON.stringify({ ...others, engine: game }).replaceAll('"-0"', '0') }
 }
 
 /** Looks often, because a save also holds what a game shows only much later, such as the order of what is near. */
@@ -25,7 +26,9 @@ function compareSaves(worlds: readonly World[], step: number): void {
   if (step !== 151) return
   // Each one goes on from the save of the other one.
   worlds.forEach((world, i) => {
-    const data = { ...saves[i]!.solids, ...(JSON.parse(saves[1 - i]!.rest) as object) }
+    const { engine, ...others } = JSON.parse(saves[1 - i]!.rest) as { engine: object }
+    const { solids, parts } = saves[i]!
+    const data = { ...solids, ...others, engine: { ...engine, ...(parts !== undefined && { parts }) } }
     world.load({ ...world.save(), data })
   })
 }

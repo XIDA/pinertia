@@ -5,6 +5,7 @@ import type {
   BallState,
   Crossing,
   Hit,
+  LoadOptions,
   NewBall,
   OwnValues,
   World,
@@ -20,7 +21,7 @@ import type {
 import type { Mm, Seconds, Speed, XYZ } from '../base/units.ts'
 import { lookAhead } from './ahead.ts'
 import { BallHits } from './ball-hits.ts'
-import { Balls, STEEL_RADIUS, type SavedBalls } from './balls.ts'
+import { Balls, STEEL_RADIUS } from './balls.ts'
 import {
   checkBall,
   checkBallHits,
@@ -34,18 +35,19 @@ import {
 } from './check.ts'
 import { copyOfSolid } from './copy.ts'
 import { placeToGrow } from './growing.ts'
-import { Sensors, type SavedSensors } from './sensors.ts'
-import { LettingGo, type SavedWaits } from './letting-go.ts'
+import { Sensors } from './sensors.ts'
+import { LettingGo } from './letting-go.ts'
 import { limits, REST_SPEED, STEP, STEPS_PER_SECOND } from '../base/limits.ts'
 import { behavior } from '../base/version.ts'
 import { no } from '../base/errors.ts'
 import type { Movement } from './movement.ts'
-import { Pushed, type SavedPushed } from './pushed.ts'
-import { NEAR, PlacedSolid, Solids, type SavedSolids } from './solids.ts'
+import { Pushed } from './pushed.ts'
+import { carryOver, type Press, type Saved } from './saved.ts'
+import { NEAR, PlacedSolid, Solids } from './solids.ts'
 import { NORMAL_BOUNCE, PASS } from '../solver/ask-game.ts'
 import { easeIn } from '../solver/push-limit.ts'
 import { listAgain } from '../solver/grid.ts'
-import { loadGame, saveGame, type SavedGame } from '../solver/save.ts'
+import { loadGame, saveGame } from '../solver/save.ts'
 import { meeting } from '../solver/shape-touch.ts'
 import { step } from '../solver/step.ts'
 import { SolverWorld, type Mover } from '../solver/world.ts'
@@ -58,24 +60,6 @@ const TOUCHING: Mm = 0.5
 const SAME_SIDE = 0.7
 /** Rounding would eat the size of a ball long before the numbers end. */
 const FARTHEST_LOOK: Mm = 1e9
-
-interface Press {
-  id: string
-  on: boolean
-  after: Seconds
-}
-interface Saved {
-  solids: SavedSolids
-  engine: SavedGame
-  balls: SavedBalls
-  off: string[]
-  sensors: SavedSensors
-  goals: [string, number][]
-  places: [string, Pose][]
-  presses: Press[]
-  waits: SavedWaits
-  pushed: SavedPushed
-}
 
 /** The form of `SavedWorld`. */
 const FORMAT = 2
@@ -597,7 +581,7 @@ export class RunningWorld implements World {
     return { behavior, format: FORMAT, data }
   }
 
-  load(saved: SavedWorld): void {
+  load(saved: SavedWorld, { solidsMayDiffer = false }: LoadOptions = {}): void {
     this.mayChange('load')
     const who = 'This saved game'
     if (!saved) no('wrong-save', who, `it is ${saved}`, 'look whether there is one before you load it')
@@ -619,7 +603,17 @@ export class RunningWorld implements World {
     const data = (saved.data ?? {}) as Saved
     const missing = PARTS_OF_A_SAVE.find((part) => data[part] === undefined || data[part] === null)
     if (missing) no('wrong-save', who, `its \`data\` has no "${missing}"`, 'use another save, or look for what cut this one')
-    this.solidList.check(data.solids)
+    const changed = this.solidList.changed(data.solids)
+    if (changed.size > 0) {
+      if (solidsMayDiffer) return this.loadChanged(saved, data, [...changed.keys()])
+      const [[id, what]] = changed as unknown as [[string, string]]
+      no(
+        'wrong-save',
+        who,
+        `the solid ${id} ${what}`,
+        'use the solids of the save, or `{ solidsMayDiffer: true }` to go on in a table that you have changed',
+      )
+    }
     loadGame(this.solver, data.engine, () => this.solidList.arrange(data.solids))
     this.pushed.load(data.pushed)
     listAgain(this.solver)
@@ -629,8 +623,7 @@ export class RunningWorld implements World {
     this.due = []
     this.sensors.load(data.sensors)
     this.lettingGo.load(data.waits)
-    for (const placed of this.solidList.all) placed.on = !data.off.includes(placed.solid.id)
-    this.solidList.layGrounds()
+    this.solidList.switchAll((id) => !data.off.includes(id))
     this.hits = []
     this.crossings = []
     this.touches = []
@@ -641,6 +634,26 @@ export class RunningWorld implements World {
     this.ballList.load(data.balls)
     this.pulls = true
     this.isInStep = false
+  }
+
+  private loadChanged(saved: SavedWorld, data: Saved, changed: readonly string[]): void {
+    const own = this.save()
+    this.load({ ...saved, data: carryOver(data, own.data as Saved, this.solidList) })
+    for (const { id, held, x, y, z } of this.ballList.seen) {
+      const passes = this.ballList.passedBy(id)
+      const inside = [...this.solidList.all].find(
+        (placed) =>
+          changed.includes(placed.solid.id) && placed.isObstacle && !passes.includes(placed.number) && placed.gap([x, y, z]) < 0,
+      )
+      if (held || !inside) continue
+      this.load(own)
+      no(
+        'place-taken',
+        inside.solid.id,
+        `the middle of ball ${id} is in its place now, so nobody knows on which side the ball belongs`,
+        'put the ball or the solid somewhere else before you load',
+      )
+    }
   }
 
   private driveSolids(): void {

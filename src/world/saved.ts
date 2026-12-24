@@ -1,0 +1,98 @@
+// What a save of a world holds, and how a running game goes on in a world whose solids are not the same any more.
+import type { Pose } from '../base/api.ts'
+import type { Seconds } from '../base/units.ts'
+import type { SavedBalls } from './balls.ts'
+import type { SavedWaits } from './letting-go.ts'
+import type { SavedPushed } from './pushed.ts'
+import type { SavedSensors } from './sensors.ts'
+import type { SavedSolids, Solids } from './solids.ts'
+import { emptyPlace } from '../solver/places.ts'
+import { ballIn, moverIn, rowOfBall, rowOfMover, type SavedGame } from '../solver/save.ts'
+
+export interface Press {
+  id: string
+  on: boolean
+  after: Seconds
+}
+export interface Saved {
+  solids: SavedSolids
+  engine: SavedGame
+  balls: SavedBalls
+  off: string[]
+  sensors: SavedSensors
+  goals: [string, number][]
+  places: [string, Pose][]
+  presses: Press[]
+  waits: SavedWaits
+  pushed: SavedPushed
+}
+
+/**
+ * The save for a world whose solids are not the same any more. `own` is what that world says of itself. A solid with the same id and motion goes on as it
+ * was, in its new form. All others are as in `own`. The balls forget what they touched, and the solver finds it again.
+ */
+export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
+  const old = new Map(saved.solids.solids.map((row) => [row[0], row]))
+  const goesOn = new Set<string>()
+  const numbers = new Map<number, number>()
+  const movers = [...own.engine.movers]
+  for (const [id, , motion, number, moverId, , way] of own.solids.solids) {
+    const was = old.get(id)
+    if (was?.[2] !== motion) continue
+    goesOn.add(id)
+    numbers.set(was[3], number)
+    if (moverId < 0) continue
+    const mover = moverIn(saved.engine.movers[was[4]]!)
+    const { ox, oy, low, high } = solids.get(id).movement!.mover
+    if (was[6] !== way) {
+      // The stops are the other way round now, and the solver counts from the rest position.
+      mover.position *= -1
+      mover.speed *= -1
+      mover.acceleration *= -1
+      mover.speedToCome *= -1
+    }
+    // Only a 'carried' one is somewhere else than its solid says. A flipper turns around its new pivot.
+    if (motion !== 'carried') Object.assign(mover, { ox, oy })
+    mover.position = Math.max(low, Math.min(high, mover.position))
+    mover.atStop &&= mover.position === low || mover.position === high
+    movers[moverId] = rowOfMover(mover)
+  }
+
+  const balls = saved.engine.balls.map((row) => {
+    const ball = ballIn(row)
+    return rowOfBall(Object.assign(ball, { curvePart: -1, carrierPart: -1, squeezedBy: -1, justPlaced: !ball.parked }))
+  })
+  // A pushed solid has a place between the balls.
+  const pushed = saved.pushed.filter(({ id }) => goesOn.has(id))
+  for (const { place } of saved.pushed) balls[place] = rowOfBall(emptyPlace())
+  for (const body of own.pushed) {
+    const was = pushed.find(({ id }) => id === body.id)
+    const now = ballIn(own.engine.balls[body.place]!)
+    if (was) {
+      const { active, x, y, vx, vy } = ballIn(saved.engine.balls[was.place]!)
+      Object.assign(now, { active, x, y, vx, vy })
+    } else pushed.push({ ...body, place: balls.length })
+    balls[was?.place ?? balls.length] = rowOfBall(now)
+  }
+  const { passing, through, world } = saved.engine
+  const isKept = ([id]: readonly [string, ...unknown[]]): boolean => goesOn.has(id)
+  return {
+    solids: own.solids,
+    engine: {
+      world,
+      movers,
+      balls,
+      passing: balls.map((_, i) => passing[i]?.flatMap((number) => numbers.get(number) ?? []) ?? []),
+      ...(through && { through }),
+      contacts: [],
+    },
+    balls: saved.balls,
+    off: [...saved.off.filter((id) => goesOn.has(id)), ...own.off.filter((id) => !goesOn.has(id))],
+    sensors: saved.sensors.filter(isKept),
+    goals: saved.goals.filter(isKept),
+    places: saved.places.filter(isKept),
+    presses: saved.presses.filter(({ id }) => goesOn.has(id)),
+    waits: saved.waits.filter(isKept),
+    pushed,
+  }
+}
