@@ -20,6 +20,7 @@
 | `src/world/` | The interface around the solver: names, checks, and questions, in mm |
 | `src/testing/` | The judge for tests, with its own geometry |
 | `test/` | Tests. A slow file is called `*.slow.test.ts` |
+| `tools/` | Makes the one file for pages without a bundler |
 | `docs/`, `examples/` | For users |
 
 Imports go only down: `testing`, `play`, and `index`, `world`, `solver`, `base`. A test checks it.
