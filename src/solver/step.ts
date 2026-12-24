@@ -20,7 +20,7 @@ import { solveTogether } from './joint-solve.ts'
 import { aMotorWorks, arriveAtStop, chooseTickLength, letGoAtRest, runMotor } from './motor.ts'
 import { moveOn } from './moving.ts'
 import { isSqueezed } from './push-limit.ts'
-import { findNextEvent, next } from './next-event.ts'
+import { findNextEvent, finishSearch, next } from './next-event.ts'
 import { hitShape } from './hit-shape.ts'
 import { gapToPart, standAt, standBack } from './shape-touch.ts'
 import { calmSwinging } from './swing.ts'
@@ -47,6 +47,8 @@ export function step(world: SolverWorld, time: number): void {
       world.now = Math.max(world.now, world.nextMotorTick)
       continue
     }
+    // Only a first hit on a fixed part changes nothing but its own ball.
+    if (next.kind !== 'part' || world.balls[next.first]!.momentContacts > 0 || eventsLeft === 0) finishSearch(world)
     if (--eventsLeft < 0 && holdBusiest(world)) eventsLeft = EVENTS_AFTER_HOLD
     if (eventsLeft < 0) {
       giveUp(world)

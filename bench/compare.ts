@@ -2,6 +2,7 @@
 // npm run bench                                       this version alone
 // npm run bench -- <commit> [scene,scene] [rounds]    against that commit, in turns, each time in a new process
 // The computer does other things, too. So only compare two versions that ran in turns, and believe no change that is smaller than its chance.
+// The number after ± is only how far one measurement is from the middle one. For a change of a few percent, use pair.ts.
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { compare, head, namesOf, ROOT, unpack, type Column, type Result } from './report.ts'

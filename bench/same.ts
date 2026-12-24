@@ -118,7 +118,8 @@ function game(seed: number, worlds: readonly World[]): boolean {
       both('room', (world) => world.room([by[0] * 80, by[1] * 80, 14], 13.5))
       both('ahead', (world) => world.ahead([by[1] * 80, by[0] * 80, 14], [by[0] * 200, by[1] * 200, 0], 13.5))
     }
-    if (step === 150 || step === 151) {
+    // Often, because a save also holds what a game shows only much later, such as the order of what is near.
+    if (step % 10 === 0 || step === 151) {
       const saves = worlds.map((world) => world.save())
       if (!isDeepStrictEqual(saves[0], saves[1])) throw new Error(`Seed ${seed}, step ${step}: the save is not the same.`)
       // Each one goes on from the save of the other one.

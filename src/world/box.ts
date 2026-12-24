@@ -14,13 +14,16 @@ export function boxAround(shapes: readonly Shape[]): Box {
   return { low: side(Math.min), high: side(Math.max) }
 }
 
-/** Nothing in the box is nearer than this, in mm. 0 inside of it. */
-export function leastDistance({ low, high }: Box, point: XYZ): Mm {
-  // Without a list, because most steps ask this for each ball and each sensor.
-  const far = Math.max(0, low[0] - point[0], point[0] - high[0])
-  const wide = Math.max(0, low[1] - point[1], point[1] - high[1])
-  const tall = Math.max(0, low[2] - point[2], point[2] - high[2])
-  return Math.sqrt(far * far + wide * wide + tall * tall)
+/** True only if everything in the box is farther away than this. It asks each direction alone, because most steps ask this for each ball and each sensor. */
+export function isFarFrom({ low, high }: Box, point: XYZ, distance: Mm): boolean {
+  return (
+    low[0] - point[0] > distance ||
+    point[0] - high[0] > distance ||
+    low[1] - point[1] > distance ||
+    point[1] - high[1] > distance ||
+    low[2] - point[2] > distance ||
+    point[2] - high[2] > distance
+  )
 }
 
 /** Points whose box holds the whole shape. */
