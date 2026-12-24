@@ -236,7 +236,9 @@ export class Solids {
   room(point: XYZ, except: (placed: PlacedSolid) => boolean = () => false): Mm {
     let nearest = Infinity
     for (const placed of this.byId.values()) {
-      if (placed.isObstacle && !placed.isFar(point, nearest) && !except(placed)) nearest = Math.min(nearest, placed.gap(point))
+      if (!placed.isObstacle || except(placed)) continue
+      // Inside of one solid, another one may be deeper, and its box knows nothing of a depth.
+      if (!placed.isFar(point, Math.max(0, nearest))) nearest = Math.min(nearest, placed.gap(point))
     }
     return nearest
   }
