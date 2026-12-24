@@ -34,6 +34,10 @@ interface Watched {
   readonly outside: (point: XYZ) => number
 }
 
+/**
+ * Judges a world with its own geometry: it finds a ball that is inside of a solid or of another ball, or that went through one. It follows each ball inside of
+ * each step, so it is slow, and only for tests. Give it all solids of the world, and use one for the whole game.
+ */
 export class Watch {
   private readonly world: PlayingWorld
   private readonly deep: number
@@ -67,7 +71,7 @@ export class Watch {
     this.seeThrough()
   }
 
-  /** Does one step. Returns what went wrong. */
+  /** Does one step, in place of that of the world. Returns the first fault as a text, or undefined. */
   step(): string | undefined {
     const { world } = this
     for (const { ball, solid } of world.freed) this.passing.add(`${ball} ${solid}`)

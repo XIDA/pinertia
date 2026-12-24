@@ -28,10 +28,13 @@ export const ERROR_CODES = [
   'lost-number',
 ] as const
 
+/** Why the engine refused a call, or stopped a step. A code never gets another meaning. */
 export type ErrorCode = (typeof ERROR_CODES)[number]
 
+/** Every error that the engine throws on purpose. Its `message` names the solid or the ball, and ends with a line that starts with `Fix:`. */
 export class PinertiaError extends Error {
   override readonly name = 'PinertiaError'
+  /** For a program that reacts to it. */
   readonly code: ErrorCode
 
   constructor(code: ErrorCode, message: string) {

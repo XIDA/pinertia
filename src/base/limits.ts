@@ -6,6 +6,7 @@ export const STEPS_PER_SECOND: number = 240
 /** How long one step lasts, calculated from it. */
 export const STEP: Seconds = 1 / STEPS_PER_SECOND
 
+/** Speeds in m/s at which the engine stops or falls silent. They are fixed. */
 export const limits = Object.freeze({
   /**
    * No solid moves faster by itself. An `aim` or `lead` that needs more is an error with the code 'too-fast', and a `tipSpeed` above it is one

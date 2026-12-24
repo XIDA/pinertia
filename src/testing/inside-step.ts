@@ -9,6 +9,7 @@ import { no } from '../base/errors.ts'
 /** A game may put its own calls in place of those that save, because it saves more than the world. */
 export type PlayingWorld = Omit<World, 'save' | 'load'>
 
+/** Where everything is at one moment inside of a step. */
 export interface MomentInStep {
   /** Time since the start of the step. */
   readonly at: Seconds
