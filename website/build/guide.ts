@@ -1,0 +1,88 @@
+// Makes pages from the documents of the repository: one for each part of docs/guide.md, and the first steps from README.md.
+// The words stay as they are. Only what a page needs from the ones before it is added.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Page } from './api.ts'
+import { DRAWINGS } from './drawings.ts'
+import { firstSentence, slugOf, withLinks } from './links.ts'
+import { BASE } from '../site.ts'
+
+/** The parts of a document, each from one `##` to the next. */
+function partsOf(text: string): Map<string, string> {
+  const parts = text.split(/^## /m).slice(1)
+  return new Map(parts.map((part) => [part.slice(0, part.indexOf('\n')).trim(), part.slice(part.indexOf('\n') + 1).trim()]))
+}
+
+/** The names that a program makes at its outer level, and the solids that it puts into the world. */
+const madeIn = (code: string): string[] => [
+  ...[...code.matchAll(/^import \{([^}]+)\}/gm)].flatMap(([, names]) => names!.split(',').map((name) => name.trim())),
+  ...[...code.matchAll(/^(?:const|let|function) (\w+)/gm)].map(([, name]) => name!),
+  ...[...code.matchAll(/^world\.put\(\{\s*id: ('\w+')/gm)].map(([, id]) => id!),
+]
+const uses = (code: string, name: string): boolean =>
+  name.startsWith("'") ? new RegExp(`world\\.\\w+\\(${name}`).test(code) : new RegExp(`(?<![.\\w'])${name}(?![\\w':])`).test(code.replace(/\/\/.*$/gm, ''))
+
+/** All code of the guide is one program. So each page says what it uses from the ones before it. */
+function needsOf(parts: ReadonlyMap<string, string>): Map<string, string> {
+  const madeBy = new Map<string, string>()
+  const needs = new Map<string, string>()
+  for (const [title, text] of parts) {
+    const code = [...text.matchAll(/^```js\n([^]*?)^```/gm)].map(([, one]) => one!).join('\n')
+    const own = madeIn(code)
+    const from = new Map<string, string[]>()
+    for (const [name, maker] of madeBy) if (!own.includes(name) && uses(code, name)) from.set(maker, [...(from.get(maker) ?? []), `\`${name.replaceAll("'", '')}\``])
+    const each = [...from].map(([maker, names]) => `${new Intl.ListFormat('en-US').format(names)} from [${maker}](${BASE}/guide/${slugOf(maker)}/)`)
+    if (each.length > 0) needs.set(title, `*All code of this guide is one program. This part uses ${new Intl.ListFormat('en-US').format(each)}.*`)
+    for (const name of own) if (!madeBy.has(name)) madeBy.set(name, title)
+  }
+  return needs
+}
+
+/** The text of a part with its drawings, which only the site has. */
+function withDrawings(title: string, text: string): string {
+  const drawing = DRAWINGS[title]
+  if (!drawing) return text
+  const at = text.indexOf(`\n${drawing.before}`)
+  if (at < 0) throw new Error(`docs/guide.md has no line "${drawing.before}" in "${title}".\nFix: change DRAWINGS in website/build/drawings.ts.`)
+  return `${text.slice(0, at)}\n${drawing.html()}\n${text.slice(at)}`
+}
+
+export function guidePages(root: string): Page[] {
+  const parts = partsOf(readFileSync(join(root, 'docs/guide.md'), 'utf8'))
+  const slugs = new Set([...parts.keys()].map(slugOf))
+  const needs = needsOf(parts)
+  for (const title of Object.keys(DRAWINGS)) if (!parts.has(title)) throw new Error(`docs/guide.md has no part "${title}".\nFix: change DRAWINGS in website/build/drawings.ts.`)
+  return [...parts].map(([title, text]) => ({
+    path: `guide/${slugOf(title)}`,
+    title,
+    description: firstSentence(text),
+    body: withLinks(withDrawings(title, text), 'docs', slugs, (anchor) => `${BASE}/guide/${anchor}/`).replace(/^```js/m, (start) => (needs.has(title) ? `${needs.get(title)}\n\n${start}` : start)),
+  }))
+}
+
+/** The parts of the README that help at the start. */
+const FIRST = ['Quick start', 'When to use it', 'With other engines and libraries', 'For AI agents']
+
+export function startPage(root: string): Page {
+  const parts = partsOf(readFileSync(join(root, 'README.md'), 'utf8'))
+  const slugs = new Set([...partsOf(readFileSync(join(root, 'docs/guide.md'), 'utf8')).keys()].map(slugOf))
+  const text = FIRST.map((title) => {
+    const part = parts.get(title)
+    if (!part) throw new Error(`README.md has no part "${title}".\nFix: change FIRST in website/build/guide.ts.`)
+    // The first part gives the page its name, so its own headings move up.
+    return title === FIRST[0] ? part.replace(/^###/gm, '##') : `## ${title}\n\n${part}`
+  }).join('\n\n')
+  // The first example, and what it prints.
+  const [example] = /```js\n[^]*?```\n[^]*?```text\n[^]*?```/.exec(readFileSync(join(root, 'README.md'), 'utf8'))!
+  return {
+    path: 'start',
+    title: 'First steps',
+    description: 'Install Pinertia from its source, run the first example in Node, and play it in a browser.',
+    body: withLinks(
+      text.replace('Save the example above as `table.mjs`', () => `Save this as \`table.mjs\``).replace(/(run `node table\.mjs`\.)/, (line) => `${line}\n\n${example}`),
+      '.',
+      slugs,
+      (anchor) => `#${anchor}`,
+    ),
+  }
+}

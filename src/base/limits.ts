@@ -15,7 +15,7 @@ export const limits = Object.freeze({
   solidSpeed: 12,
   /** In a world with a 'carried' solid, no bounce of a moving solid makes a ball faster than this, or than it was. */
   thrownSpeed: 25,
-  /** Slower than this, nothing bounces, and `hits`, `touches`, and `ballHits` are silent. */
+  /** Slower than this, nothing bounces, and `hits`, `touches`, and `ballHits` are silent, unless a `kick` or `decide` sends the ball away faster. */
   restSpeed: 0.05,
 } as const satisfies Readonly<Record<string, Speed>>)
 

@@ -1,0 +1,306 @@
+---
+// The homepage. All words are plain HTML and stay readable without a script. The tables on top of them are in src/table.
+import '../styles/fonts.css'
+import '../styles/home.css'
+import logo from '../../../docs/logo-light.svg?raw'
+import facts from '../made/facts.json'
+import Legal from '../components/Legal.astro'
+import Slider from '../components/Slider.astro'
+import Table from '../components/Table.astro'
+import { BASE, REPOSITORY, SITE } from '../../site.ts'
+import { pathOf, pointsOf } from '../table/lines.ts'
+import { atNextPicture, BACK, inMs, NORMAL, PRESSES, SHOT_START, SHOT_TABLE, shotSolids, ShotTable, shotWords, TARGET } from '../table/shot.ts'
+import { LENGTH, Tape, TAPE_TABLE, tapeSolids } from '../table/tape.ts'
+import { circlesOf, firstSpeed, fly, RADIUS, SPEEDS, START, THICKER, wallAt, wordsOf } from '../table/thin.ts'
+import { STEPS_PER_SECOND, version } from 'pinertia'
+import { description } from '../../../package.json'
+
+const title = 'Pinertia: 3D physics engine for pinball and other fast-paced ball games'
+// The page draws the logo in its own colors.
+const drawn = logo
+  .replace(/<title>.*?<\/title>/, '')
+  .replaceAll('#17202b', 'var(--ink)')
+  .replaceAll('#e2492f', 'var(--coral)')
+  .replace('<circle cx="247"', '<circle class="last-dot" cx="247"')
+
+// The first fan of shots is played when the site is built, so it is there without a script, too.
+const shots = new ShotTable()
+const from = atNextPicture(PRESSES.normal) - 1 / 60
+const fan = Array.from({ length: 17 }, (_, i) => shots.shot(Math.round((from + i / 1000) * 1e6) / 1e6))
+const lineOf = (name: string, points: string, kind: string): string => `<polyline data-name="${name}" class="${kind}" points="${points}"/>`
+const fanLines =
+  fan.map((shot, i) => lineOf(`fan ${i}`, pointsOf(shot.way), 'fan')).join('') +
+  lineOf('next', pointsOf(shots.shot(atNextPicture(PRESSES.normal)).way), 'next') +
+  lineOf('own', pointsOf(shots.shot(PRESSES.normal).way), 'own')
+// The same for the game on the tape. Every second step is enough for a line.
+const tape = new Tape()
+tape.play()
+const game = `<path data-name="way" class="way" d="${pathOf(tape.way(0, LENGTH).map((piece) => piece.filter((_, i) => i % 2 === 0)))}"/>`
+// The same for the thin wall.
+const lane = { width: 780, height: 130 }
+const wall = wallAt(lane.width)
+const speed = firstSpeed(lane.width)
+const flight = fly(speed, START, wall)
+const circles = Object.entries(circlesOf(flight, wall))
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={`${SITE}${BASE}/`} />
+    <link rel="icon" href={`${BASE}/favicon.svg`} type="image/svg+xml" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={`${SITE}${BASE}/`} />
+    <meta property="og:image" content={`${SITE}${BASE}/share.png`} />
+    <meta property="og:image:alt" content="The logo of Pinertia as solids on a pinball table, with a coral ball as the dot of its last i" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      // Before the first picture: the same choice of light and dark as in the documentation.
+      {
+        let chosen = null
+        try {
+          chosen = localStorage.getItem('starlight-theme')
+        } catch {}
+        const system = matchMedia('(prefers-color-scheme: dark)')
+        const root = document.documentElement
+        const follow = () => (root.dataset.theme = (chosen ? chosen === 'dark' : system.matches) ? 'dark' : 'light')
+        follow()
+        system.addEventListener('change', follow)
+        document.addEventListener('click', ({ target }) => {
+          if (!target.closest('#theme')) return
+          chosen = root.dataset.theme === 'dark' ? 'light' : 'dark'
+          follow()
+          try {
+            localStorage.setItem('starlight-theme', chosen)
+          } catch {}
+        })
+        // The tables are on their way. Without a script, nobody waits for them.
+        root.dataset.stage = 'wait'
+        // A script that never comes must not leave an empty table.
+        setTimeout(() => root.dataset.stage === 'wait' && (root.dataset.stage = 'off'), 10_000)
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#shot">Skip the table</a>
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <header class="hero" id="hero">
+      <nav class="menu" aria-label="Main">
+        <a href={`${BASE}/start/`}>Docs</a>
+        <a href={`${BASE}/api/`}>API</a>
+        <a href={`${BASE}/examples/`}>Examples</a>
+        <a href={REPOSITORY}>GitHub</a>
+        <button type="button" id="theme" class="plain" aria-label="Change between light and dark"><span class="when-light">Dark</span><span class="when-dark">Light</span></button>
+      </nav>
+      <h1 aria-label="Pinertia" set:html={drawn} />
+      <p class="line">3D physics engine for pinball <span>and other fast-paced ball games</span></p>
+      <svg class="lights needs-stage" id="lights" viewBox="0 0 1 1" height="1" aria-hidden="true"></svg>
+      <div class="hole" id="hole"></div>
+      <div class="field"></div>
+      <div class="cards" id="cards">
+        <div class="card what">
+          <p class="slogan">A ball in motion stays in play.</p>
+          <p class="why">Precise, lightweight, and written in TypeScript. A press counts to the millisecond, thin walls stop fast balls, and the engine has only {facts.kilobytes}&nbsp;kB.</p>
+          <p class="buttons"><a class="button" href={`${BASE}/start/`}>First steps</a><a class="button second" href="#shot">See it work</a></p>
+        </div>
+        <div class="card how needs-stage">
+          <p id="goal">Hit all eight letters.</p>
+          <p class="keys"><span class="with-keys">Press <kbd>←</kbd> and <kbd>→</kbd>, or click a side.</span><span class="with-finger">Tap a side of the table.</span></p>
+          <p><button type="button" class="plain" id="pause">Pause</button></p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="station" id="shot">
+        <div class="words">
+          <h2>One millisecond changes the shot</h2>
+          <p>
+            Most screens show a new picture every 16.7&nbsp;ms, but a finger does not wait for it. Pinertia takes the exact time of a press and works out the shot inside of
+            the step. Each thin line is the same ball, with the press 1&nbsp;ms later.
+          </p>
+        </div>
+        <div class="tries">
+          <div class="needs-stage controls">
+            <p class="buttons"><button type="button" class="button" id="shot-go">Roll the ball</button></p>
+            <p class="hint" id="shot-hint">Then press again when the ball is on the flipper.</p>
+            <Slider id="shot-press" label="Press after" min={PRESSES.first * 10000} max={PRESSES.last * 10000} value={PRESSES.normal * 10000} words={inMs(PRESSES.normal)} widest={`before ${inMs(PRESSES.first)}`} />
+          </div>
+          <p class="result" id="shot-result" aria-live="off">
+            {shotWords(...([PRESSES.normal, PRESSES.normal + 0.001, atNextPicture(PRESSES.normal)] as const).map((press) => shots.shot(press)) as Parameters<typeof shotWords>)}
+          </p>
+          <ul class="legend">
+            <li><svg viewBox="0 0 40 8"><path class="own" d="M0 4H40" /></svg>Your press</li>
+            <li><svg viewBox="0 0 40 8"><path class="fan" d="M0 4H40" /></svg>All others between two pictures of a screen, 1 ms apart</li>
+            <li><svg viewBox="0 0 40 8"><path class="next" d="M0 4H40" /></svg>Your press, if it counted only at the next picture</li>
+          </ul>
+        </div>
+        <Table
+          id="shot-table"
+          label="A ball rolls down a lane to a flipper. Lines show where it flies for different moments of the press. They spread out like a fan, and each one arrives at another place."
+          area={SHOT_TABLE}
+          solids={shotSolids()}
+          lines={fanLines}
+        >
+          <path class="target" d={`M${TARGET.x - TARGET.half},${-(BACK - 6)}h${2 * TARGET.half}`} />
+        </Table>
+      </section>
+
+      <section class="station wide" id="wall">
+        <div class="words">
+          <h2>A wall of 0.1&nbsp;mm stops a ball at 300&nbsp;m/s</h2>
+          <p>
+            The engine goes on in steps of 1/240 of a second. Between two of them, a fast ball could tunnel through a thin wall. So Pinertia works out the moment of the hit
+            inside of the step. This is called continuous collision detection.
+          </p>
+        </div>
+        <div class="table lane" id="wall-table">
+          <svg viewBox={`0 ${-lane.height} ${lane.width} ${lane.height}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="A ball flies at a thin wall and bounces back. Circles show where it is at the end of each step.">
+            <g data-lines></g>
+            <g class="print">
+              {circles.map(([name, places]) => <g class={name}>{places.map((x) => <circle cx={x.toFixed(2)} cy={-lane.height / 2} r={RADIUS} />)}</g>)}
+              <path class="wall" d={`M${wall},-14V${14 - lane.height}`} />
+            </g>
+          </svg>
+        </div>
+        <div class="controls columns">
+          <div class="needs-stage">
+            <Slider id="wall-slider" label="Speed" of="of the ball" min={SPEEDS.least} max={SPEEDS.most} value={speed} words={`${speed} m/s`} widest={`${SPEEDS.most} m/s`} />
+            <p class="buttons"><button type="button" class="button" id="wall-go" aria-label="Shoot at the wall">Shoot</button><button type="button" class="button second" id="wall-many">Shoot 1,000 balls</button></p>
+          </div>
+          <div class="result">
+            <p id="wall-result" aria-live="off">{wordsOf(speed, flight, wall)}</p>
+            <p id="wall-count" role="status"></p>
+          </div>
+          <div>
+            <ul class="legend">
+              <li><svg viewBox="0 0 16 16"><circle class="ends" cx="8" cy="8" r="6.5" /></svg>The ball at the end of a step</li>
+              <li><svg viewBox="0 0 16 16"><circle class="hit" cx="8" cy="8" r="6.5" /></svg>The hit, inside of a step</li>
+              <li><svg viewBox="0 0 16 16"><circle class="blind" cx="8" cy="8" r="6.5" /></svg>Where it would be if nobody looked in between</li>
+            </ul>
+            <p class="needs-stage">Shown <span id="wall-slower">50</span> times slower than it is, and the wall {THICKER} times thicker.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="station turned" id="tape">
+        <div class="words">
+          <h2>Go back, and the same game plays again</h2>
+          <p>
+            The engine is deterministic: the same calls give the same game, to the last bit. The thin line is a whole game. Let it play, and it is the same again. A save holds
+            every ball and each moving part, so you can go back to any moment. Press a flipper there, and it becomes another game.
+          </p>
+        </div>
+        <div class="tries">
+          <div class="needs-stage controls">
+            <Slider id="tape-slider" label="Time" min={0} max={LENGTH} value={0} words="0.00 s" widest="00.00 s" />
+            <p class="buttons">
+              <button type="button" class="button" id="tape-go">Play</button>
+              <button type="button" class="button second" id="tape-left">Left flipper</button>
+              <button type="button" class="button second" id="tape-right">Right flipper</button>
+            </p>
+          </div>
+          <p class="result" id="tape-result">The line shows a whole game of {LENGTH / STEPS_PER_SECOND} seconds. It was played when this page was made.</p>
+          <ul class="legend needs-stage">
+            <li><svg viewBox="0 0 40 8"><path class="last" d="M0 4H40" /></svg>The last second</li>
+            <li><svg viewBox="0 0 40 8"><path class="way" d="M0 4H40" /></svg>The whole game, as far as it is known</li>
+            <li><svg viewBox="0 0 40 8"><path class="old" d="M0 4H40" /></svg>How it went on before you pressed a flipper</li>
+          </ul>
+        </div>
+        <Table id="tape-table" label="A small pinball table with a ramp, three bumpers, and two flippers. A line shows the way of the ball." area={TAPE_TABLE} solids={tapeSolids()} lines={game} />
+      </section>
+
+      <section class="station" id="code">
+        <div class="words">
+          <h2>A flipper is plain data</h2>
+          <p>This is all of the flipper from the shots above: a name, a shape, a material, and how it moves. Change the numbers, and the same ball flies another way.</p>
+        </div>
+        <div class="tries">
+          <div class="needs-stage controls sliders">
+            <Slider id="slide-speed" label="Speed" of="of the flipper" min={2} max={12} step={0.5} value={NORMAL.tipSpeed} words={`${NORMAL.tipSpeed} m/s`} widest="11.5 m/s" />
+            <Slider id="slide-end" label="End position" min={0} max={50} value={NORMAL.end} words={`${NORMAL.end}°`} widest="50°" />
+            <Slider id="slide-bounce" label="Bounce" min={0} max={0.9} step={0.05} value={NORMAL.bounce} words={String(NORMAL.bounce)} widest="0.85" />
+            <p class="buttons"><button type="button" class="button" id="code-go" aria-label="Shoot with this flipper">Shoot</button></p>
+          </div>
+        </div>
+        <div class="code-part"><pre class="code" tabindex="0"><code>{`world.put({
+  id: 'flipper',
+  shapes: [{
+    is: 'wall',
+    path: [[-100, 100], [-30, 100]],
+    thick: 18, thickEnd: 12,
+    bottom: 3, top: 24,
+  }],
+  motion: {
+    is: 'hinge',
+    at: [-100, 100, 0],
+    stops: [-25, `}<b id="code-end">{NORMAL.end}</b>{`],
+    tipSpeed: { up: `}<b id="code-speed">{NORMAL.tipSpeed}</b>{` },
+  },
+  bounce: `}<b id="code-bounce">{NORMAL.bounce}</b>{`,
+  grip: 0.4,
+})
+world.add({ at: [${SHOT_START.join(', ')}] })
+// The button goes down ${PRESSES.normal} s later.
+world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
+        <p class="hint">The slope, the floor, and the lane come before it. <a href={`${REPOSITORY}/blob/main/website/src/table/shot.ts`}>See the whole table</a>.</p></div>
+        <Table id="code-table" label="The flipper of the code, with the way of its shot." area={SHOT_TABLE} solids={shotSolids()} lines={lineOf('own', pointsOf(shots.shot(PRESSES.normal).way), 'own')} />
+      </section>
+
+      <section class="station plainly" id="use">
+        <div>
+          <h2>Is it for your game?</h2>
+          <div class="choice">
+            <div>
+              <h3>Use Pinertia when</h3>
+              <ul>
+                <li>Balls are fast, and walls are thin</li>
+                <li>The game has flippers, bumpers, ramps, or gates</li>
+                <li>Each shot must be the same again</li>
+                <li>A few balls are in play</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Use another engine when</h3>
+              <ul>
+                <li>Boxes tumble, or things have joints, ropes, or cloth</li>
+                <li>Bodies pile up in towers</li>
+                <li>More than about 100 balls move at once: that is slow today</li>
+                <li>Shapes come from a mesh or a height map</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h2>Get it</h2>
+          <p>
+            For JavaScript and TypeScript, in browsers and in Node. {facts.kilobytes}&nbsp;kB in a bundle after gzip, with no dependencies. This is an early version, and its API may still change. There is no npm package yet, so build it from the
+            source:
+          </p>
+          <pre class="code" tabindex="0"><code>{`git clone ${REPOSITORY}\ncd pinertia\nnpm install\nnpm pack`}</code></pre>
+          <p class="buttons"><a class="button" href={`${BASE}/start/`}>First steps</a><a class="button second" href={`${BASE}/examples/`}>Examples</a></p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Pinertia {version} · <a href={`${REPOSITORY}/blob/main/LICENSE`}>MIT License</a>, XIDA GmbH · <a href={`${REPOSITORY}/tree/main/website/src/table`}>Source of these tables</a> · <a href={`${BASE}/licenses/`}>Licenses of this site</a> · <a href={`${BASE}/llms.txt`}>llms.txt</a></p>
+      <Legal />
+    </footer>
+    <script>
+      // The words come first. The 3D picture follows when the browser has time.
+      const start = () =>
+        import('../table/home.ts').catch(() => {
+          document.documentElement.dataset['stage'] = 'off'
+        })
+      if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1500 })
+      else setTimeout(start, 200)
+    </script>
+  </body>
+</html>

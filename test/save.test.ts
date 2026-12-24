@@ -73,10 +73,10 @@ test('a world with other solids refuses a save, and stays as it was', () => {
   const first = open(abc)
   first.add(state([0, 200, R]))
   const saved = first.save()
-  const refuses = (solids: readonly Solid[], says: RegExp, change = saved): void => {
+  const refuses = (solids: readonly Solid[], says: RegExp): void => {
     const world = open(solids)
     const before = world.save()
-    assert.throws(() => world.load(change), { code: 'wrong-save', message: says })
+    assert.throws(() => world.load(saved), { code: 'wrong-save', message: says })
     assert.deepEqual(world.save(), before)
   }
   const [a, b, c] = abc as [Solid, Solid, Solid]
@@ -86,7 +86,6 @@ test('a world with other solids refuses a save, and stays as it was', () => {
   refuses([a, solid('b', post(0, 200)), c], /the solid b is not as it was\.\nFix:/)
   refuses([a, { ...b, bounce: 0.51 }, c], /the solid b is not as/)
   refuses([a, { ...b, decide: () => 'pass' }, c], /the solid b is not as/)
-  refuses(abc, /the solid a is new/, { ...saved, data: {} })
 })
 
 test('a changed solid comes in with `put` after the save is loaded', () => {

@@ -1,0 +1,50 @@
+// The homepage is src/pages/index.astro. Everything else is documentation by Starlight.
+import starlight from '@astrojs/starlight'
+import { defineConfig } from 'astro/config'
+import { rmSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import engine from '../package.json' with { type: 'json' }
+import { BASE, REPOSITORY, SITE } from './site.ts'
+
+export default defineConfig({
+  site: SITE,
+  base: BASE,
+  trailingSlash: 'always',
+  integrations: [
+    starlight({
+      title: 'Pinertia',
+      description: engine.description,
+      logo: { light: '../docs/logo-light.svg', dark: '../docs/logo-dark.svg', replacesTitle: true },
+      favicon: '/favicon.svg',
+      customCss: ['./src/styles/fonts.css', './src/styles/docs.css'],
+      social: [{ icon: 'github', label: 'GitHub', href: REPOSITORY }],
+      sidebar: [
+        { label: 'Start', items: ['start', 'examples'] },
+        { label: 'Guide', items: [{ autogenerate: { directory: 'guide' } }] },
+        { label: 'API', items: [{ autogenerate: { directory: 'api' } }] },
+      ],
+      components: { Footer: './src/components/Footer.astro' },
+      credits: false,
+      // A long line of code is easier to read with a break than behind the edge.
+      expressiveCode: { defaultProps: { wrap: true } },
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: `${SITE}${BASE}/share.png` } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'The logo of Pinertia as solids on a pinball table' } },
+      ],
+    }),
+    {
+      // Pagefind also writes other windows for its search. Starlight has its own, so no page loads them.
+      name: 'without-unused-search-windows',
+      hooks: {
+        'astro:build:done': ({ dir }) => {
+          for (const name of ['highlight.js', 'ui.js', 'ui.css', 'modular-ui.js', 'modular-ui.css', 'component-ui.js', 'component-ui.css']) rmSync(new URL(`pagefind/pagefind-${name}`, dir))
+        },
+      },
+    },
+  ],
+  vite: {
+    // The site always runs the engine as it is in this repository.
+    resolve: { alias: Object.fromEntries([['pinertia/play', 'play'], ['pinertia', 'index']].map(([name, file]) => [name, fileURLToPath(new URL(`../src/${file}.ts`, import.meta.url))])) },
+    server: { fs: { allow: ['..'] } },
+  },
+})

@@ -22,6 +22,7 @@
 | `test/` | Tests. A slow file is called `*.slow.test.ts` |
 | `tools/` | Makes the one file for pages without a bundler |
 | `docs/`, `examples/` | For users |
+| `website/` | The homepage and the documentation, a package of its own. See its [README](website/README.md) |
 
 Imports go only down: `testing`, `play`, and `index`, `world`, `solver`, `base`. A test checks it.
 
@@ -61,7 +62,8 @@ npm run bench:shots # does a ball go through a wall or a flipper? The documents 
 ## Writing
 
 - American English, simple words, short sentences, no em dashes.
-- Change `docs/`, `llms.txt`, and `CHANGELOG.md` together with the code. A test runs the code in them and compares the API page with the exports.
+- Change `docs/`, `llms.txt`, and `CHANGELOG.md` together with the code. A test runs the code in them.
+- Each public name and each field has a comment in `src`: it is the text of the API on the website, and of every editor. A test checks it.
 - No private paths, and no names of people.
 
 ## Git

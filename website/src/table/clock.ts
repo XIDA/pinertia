@@ -1,0 +1,110 @@
+// One clock for all tables of the page. Only a table that is on the screen runs, and when none has something to do, nothing is drawn.
+import { Pace } from './pace.ts'
+import type { Stage } from './stage.ts'
+
+/** After a longer break than this, in seconds, the game goes on without a rush. */
+const BREAK = 0.1
+/** So long, in ms, a job may work after each picture. */
+const PIECE = 7
+
+/** A table on the page. */
+export interface Part {
+  readonly element: HTMLElement
+  /** Its game goes on by this time, in seconds. */
+  go(seconds: number): void
+  /** Puts everything where it is now, so many seconds after the last picture. */
+  show(seconds: number): void
+  /** It has something to do. */
+  readonly isAwake: boolean
+}
+
+/** Works until `isLate`, and returns true when all is done. */
+export type Job = (isLate: () => boolean) => boolean
+
+export class Clock {
+  /** Nothing can be drawn now, so nothing runs. */
+  isOff = false
+  /** Up to here, the time is counted: the last picture, or the start of the clock. Infinity while it rests. */
+  private last = Infinity
+  private isRunning = false
+  /** Each table, and the part of the page with its buttons. */
+  private readonly parts = new Map<Part, Element>()
+  private readonly visible = new Set<Element>()
+  private readonly watcher: IntersectionObserver
+  private readonly stage: Stage
+  private readonly pace: Pace
+  private readonly jobs: Job[] = []
+
+  constructor(stage: Stage) {
+    this.stage = stage
+    this.pace = new Pace(stage)
+    this.watcher = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) isIntersecting ? this.visible.add(target) : this.visible.delete(target)
+      this.wake()
+    })
+    addEventListener('scroll', () => this.wake(), { passive: true })
+    document.addEventListener('visibilitychange', () => this.wake())
+  }
+
+  /** The table runs while something of this `area` is on the screen, so also when one sees only its buttons. */
+  add(part: Part, area: Element = part.element): void {
+    this.parts.set(part, area)
+    this.watcher.observe(area)
+  }
+
+  /** Does a long job in small pieces, so that the pictures go on. */
+  work(job: Job): void {
+    this.jobs.push(job)
+    this.wake()
+  }
+
+  /** So many seconds after the last picture something happened, for example a press of a key. Less than 0 if the browser tells it late. A clock that rests starts at this moment. */
+  since(event: Event): number {
+    this.wake(event)
+    return Math.min((event.timeStamp - this.last) / 1000, BREAK)
+  }
+
+  /** Something has changed: at least one more picture is needed. The time starts at the moment of the `event`, or with the next picture. */
+  wake(event?: Event): void {
+    if (this.isOff || document.hidden) return
+    if (event && this.last === Infinity) this.last = event.timeStamp
+    if (this.isRunning) return
+    this.isRunning = true
+    requestAnimationFrame(this.frame)
+  }
+
+  /** Draws everything once more as it is, for a page that has just changed its size. */
+  redraw(): void {
+    this.show(0)
+    this.stage.draw()
+  }
+
+  private get up(): Part[] {
+    return [...this.parts].flatMap(([part, area]) => (this.visible.has(area) ? [part] : []))
+  }
+
+  private show(seconds: number): void {
+    for (const part of this.up) part.show(seconds)
+  }
+
+  private readonly frame = (now: number): void => {
+    // A press can be a little later than the picture that it asks for. The time never goes back.
+    const from = this.last === Infinity ? now : this.last
+    const passed = Math.max(0, now - from) / 1000
+    const seconds = Math.min(passed, BREAK)
+    this.last = Math.max(now, from)
+    const { up, jobs } = this
+    for (const part of up) if (part.isAwake) part.go(seconds)
+    this.show(seconds)
+    this.stage.draw()
+    if (passed > 0 && jobs.length === 0) this.pace.add(passed)
+    const end = performance.now() + PIECE
+    const isLate = (): boolean => performance.now() >= end
+    while (jobs.length > 0 && !isLate()) if (jobs[0]!(isLate)) jobs.shift()
+    if ((jobs.length > 0 || up.some((part) => part.isAwake)) && !document.hidden && !this.isOff) requestAnimationFrame(this.frame)
+    else {
+      this.isRunning = false
+      this.last = Infinity
+    }
+  }
+}

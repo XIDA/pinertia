@@ -1,4 +1,4 @@
-// Everything that the documents say to a user is true: their code runs, and the API page has each public name once.
+// Everything that the documents say to a user is true: their code runs, and each public name says what it is.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -158,7 +158,7 @@ test('the two pictures of the table have the same table and game', () => {
 })
 
 test('no link inside of the repository leads nowhere', () => {
-  const pages = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/guide.md', 'docs/api.md']
+  const pages = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/guide.md']
   /** As GitHub names a heading. */
   const anchorsOf = (page: string): string[] =>
     [...read(page).matchAll(/^#+ (.+)$/gm)].map(([, title]) =>
@@ -184,49 +184,35 @@ function rowsAfter(page: string, heading: string): string[] {
   return [...part.matchAll(/^\| `(\w[\w-]*\??)[^`]*` \|/gm)].map(([, name]) => name!)
 }
 
-test('the API page has each public name and each field once', () => {
-  const page = read('docs/api.md')
-  const [api, units, moment] = ['src/base/api.ts', 'src/base/units.ts', 'src/testing/inside-step.ts'].map(read) as [
-    string,
-    string,
-    string,
-  ]
-  const wrong: string[] = []
-  const compare = (heading: string, wanted: readonly string[]): void => {
-    const rows = rowsAfter(page, heading)
-    if (rows.toSorted().join() !== wanted.toSorted().join())
-      wrong.push(`${heading}: it has ${rows.toSorted()}, and the code has ${wanted.toSorted()}`)
+test('each public name and each field has a comment in the source, which is the text of the API on the website', () => {
+  const missing: string[] = []
+  const names: string[] = []
+  const look = (file: string, isPublic: (name: string) => boolean): void => {
+    const lines = read(file).split('\n')
+    const needsComment = (line: number, name: string): void => {
+      names.push(name)
+      if (!lines[line - 1]!.endsWith('*/')) missing.push(`${file}:${line + 1} ${name}`)
+    }
+    lines.forEach((line, start) => {
+      const [, kind, name] = /^export (?:declare )?(const|function|class|interface|type) (\w+)/.exec(line) ?? []
+      if (!kind || !isPublic(name!)) return
+      needsComment(start, name!)
+      if (kind === 'function') return
+      // Only a type has fields inside of fields. In all others, what stands deeper is code.
+      const field = /interface|type/.test(kind) ? /^\s+(?:readonly )?(\w+)\??(?:\(|: )/ : /^ {2}(?!private |constructor)(?:readonly |get )?(\w+)(?:\(|: )/
+      for (let i = start + 1; i < lines.length && !/^\S/.test(lines[i]!); i++) {
+        const [, own] = field.exec(lines[i]!) ?? []
+        // The kind of a shape or a motion: its comment stands above the brace.
+        if (own && !/^\s+readonly is: '/.test(lines[i]!)) needsComment(i, `${name}.${own}`)
+      }
+    })
   }
-  const interfaces = [...`${api}\n${moment}`.matchAll(/^export interface (\w+)[^{]*\{\n([^]*?)^\}/gm)]
-  for (const [, name, body] of interfaces) {
-    const fields = [...body!.matchAll(/^ {2}(?:readonly )?(\w+\??)[(:]/gm)].map(([, field]) => field!)
-    compare(name === 'World' ? '## `World`' : `### \`${name}\``, fields)
-  }
-  for (const kind of ['Shape', 'Motion']) {
-    const [, body] = new RegExp(`^export type ${kind} =\\n([^]*?)\\n\\n`, 'm').exec(api)!
-    compare(`### \`${kind}\``, [...body!.matchAll(/is: '(\w+)'/g)].map(([, name]) => name!)) // prettier-ignore
-  }
-  compare('## Small types', [...units.matchAll(/^export type (\w+)/gm)].map(([, name]) => name!)) // prettier-ignore
-
-  const entry = (name: string): string[] =>
-    [...read(name).matchAll(/^export \{([^}]+)\}/gm)].flatMap(([, names]) =>
-      names!.split(',').map((one) => one.replace(/\btype\b/, '').trim()),
-    )
-  compare('## `pinertia`', entry('src/index.ts'))
-  compare(
-    '## `pinertia/testing`',
-    entry('src/testing.ts').filter((name) => !['MomentInStep', 'PlayingWorld'].includes(name)),
-  )
-  const calls = [...read('src/play.ts').matchAll(/^ {2}(?!constructor)(\w+)\(/gm)].map(([, name]) => name!)
-  assert.ok(calls.length > 3)
-  compare('### `Play`', calls)
-  compare('## `pinertia/play`', ['Play', 'Quaternion'])
-  const types = [...api.matchAll(/^export (?:type|interface) (\w+)/gm)].map(([, name]) => name!)
-  for (const name of [...types, 'MomentInStep', 'PlayingWorld']) {
-    const headings = page.match(new RegExp(`^##+ \`${name}\`$`, 'gm'))
-    if (headings?.length !== 1) wrong.push(`${name} has ${headings?.length ?? 0} headings`)
-  }
-  assert.deepEqual(wrong, [], 'Fix: change docs/api.md.')
+  for (const entry of ['src/index.ts', 'src/testing.ts'])
+    for (const [, list, from] of read(entry).matchAll(/^export (?:type )?(\*|\{[^}]+\}) from '\.\/(.+)'/gm))
+      look(`src/${from}`, (name) => list === '*' || new RegExp(`\\b${name}\\b`).test(list!))
+  look('src/play.ts', () => true)
+  for (const name of ['createWorld', 'World.step', 'Motion.tipSpeed', 'Mm', 'limits.restSpeed', 'ErrorCode', 'Play.go', 'Watch.step']) assert.ok(names.includes(name), `it looks at ${name}`)
+  assert.deepEqual(missing, [], 'Fix: write a /** comment */ above each of them.')
 })
 
 test('the guide has each error code with its repair', () => {
