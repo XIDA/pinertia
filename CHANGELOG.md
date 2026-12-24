@@ -18,8 +18,6 @@ In work, and not released yet. The first version:
 
 Known limits:
 
-- A pushed solid with a `brake` can gain a little energy when it turns around at the border of its area and hits another one in the same
-  step: 0.001 J, once in 180 long scenes. `test/pushed-braked.slow.test.ts` plays this scene.
 - A light gate at its stop between two balls can add energy: if one ball knocks it off its stop, it can hit the other one in the same moment much too
   hard. With a gate that weighs 0.05 balls, a ball at rest left with 11.5 m/s after a hit of 3.3 m/s, in 5 of 69 random queues at such a gate.
 - Three or more balls that lie on each other can jump when a press has a time less than 0.03 ms after the start of a step or before its end: 3 balls

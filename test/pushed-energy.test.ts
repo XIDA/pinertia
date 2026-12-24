@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { World, Solid, XYZ } from '../src/index.ts'
-import { MANY, pushed, randomOutline } from './pushed-shapes.ts'
-import { dice, energyOf, floor, open, R, STILL } from './support.ts'
+import { box, LEVEL, MANY, pushed, randomOutline } from './pushed-shapes.ts'
+import { dice, energyOf, floor, open, R, STEP, STILL } from './support.ts'
 
 const LOW = 20
 const HIGH = 40
@@ -61,4 +61,26 @@ test('one hit never adds energy', () => {
 test('neither does a ball that the solid presses on the floor', () => {
   const found = gains(1500 * MANY, [floor()], [R, 40])
   assert.deepEqual(found, [], `${found.length} hits gave energy, at most ${Math.max(...found.map(([, gain]) => gain))}`)
+})
+
+test('a brake only takes energy, also from a crate that turns around at the edge of its area and hits another one in the same step', () => {
+  const square = box(-20, -20, 20, 20)
+  for (const brake of [0.05, 0.3, 1])
+    for (const share of [0.2, 0.5, 0.8, 0.95])
+      for (const speed of [0.5, 1, 3]) {
+        const options = { brake, more: { bounce: 1 } }
+        const flies = pushed('flies', [0, 0], square, { ...options, within: box(-100, -30, 25.01, 30) })
+        // It comes there after this share of a step.
+        const stands = pushed('stands', [-50 - speed * share * STEP * 1000, 0], square, options)
+        const physics = open([flies, stands], LEVEL)
+        physics.push('flies', [speed, 0, 0])
+        const energy = (): number => ['flies', 'stands'].reduce((sum, id) => sum + physics.where(id).velocity[0] ** 2 / 2, 0)
+        let before = energy()
+        for (let i = 0; i < 20; i++) {
+          physics.step()
+          const now = energy()
+          assert.ok(now <= before + 1e-9, `brake ${brake}, share ${share}, ${speed} m/s, step ${i}: ${now} J/kg after ${before}`)
+          before = now
+        }
+      }
 })

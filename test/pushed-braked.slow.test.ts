@@ -11,11 +11,6 @@ import { WatchPushed } from './watch-pushed.ts'
 /** Joule that lift a ball by 0.0001 mm. The solver is not more exact than that. */
 const EXACT = 0.08 * 9.81 * 1e-7
 const WITHIN = box(-140, -50, 240, 690)
-/**
- * A known fault: a crate turns around at the border of its area and hits another crate in the same step. Then its brake gives a little energy
- * in place of taking some, here 0.00105 J. This scene is only in the long run.
- */
-const KNOWN_FAULT = { seed: 92, step: 235, most: 0.0011 }
 
 type Dice = ReturnType<typeof dice>
 
@@ -68,14 +63,6 @@ test('a bat that hits rows of crates with brakes', () => {
       const [stood, before] = [bat!.atStop, energyIn(world)]
       assert.equal(watch.step(), undefined, `seed ${seed}, step ${k}`)
       const more = energyIn(world) - before
-      if (seed === KNOWN_FAULT.seed && k === KNOWN_FAULT.step) {
-        assert.ok(
-          more > EXACT,
-          'The known fault is gone.\nFix: delete KNOWN_FAULT, and its line under the known limits in the changelog.',
-        )
-        assert.ok(more < KNOWN_FAULT.most, `the known fault is larger: ${more} J`)
-        continue
-      }
       assert.ok(!stood || !bat!.atStop || bat!.speed !== 0 || more < EXACT, `seed ${seed}, step ${k}: ${more} J from nothing`)
       touches += physics.touches.filter((touch) => touch.solid === 'bat').length
     }

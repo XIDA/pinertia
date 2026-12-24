@@ -17,7 +17,11 @@ export function applyForces(world: SolverWorld, ball: Ball, time: number): void 
   ball.vz += ball.az * time
 }
 
-/** `brake` is in m/s² here: only what presses the shape on the table brakes it. The slope never pulls it. First the game pulls it, then the brake takes speed away, so a pull weaker than the brake moves nothing that stands. */
+/**
+ * `brake` is in m/s² here: only what presses the shape on the table brakes it. The slope never pulls it. First the game pulls it, then the brake
+ * takes speed away, so a pull weaker than the brake moves nothing that stands. The brake counts as one push at the start of the step, and
+ * `ax` and `ay` do not hold it: as a force it would keep its direction when the shape turns around, and give back what it took.
+ */
 function applyOwnForces(ball: Ball, brake: number, time: number): void {
   const { vx, vy } = ball
   ball.mostBraked = brake * time
@@ -27,8 +31,8 @@ function applyOwnForces(ball: Ball, brake: number, time: number): void {
   const left = speed <= brake * time ? 0 : 1 - (brake * time) / speed
   const x = pulledX * left
   const y = pulledY * left
-  ball.ax = (x - vx) / time
-  ball.ay = (y - vy) / time
+  ball.ax = left > 0 ? ball.pullX : 0
+  ball.ay = left > 0 ? ball.pullY : 0
   ball.az = 0
   ball.vx = x
   ball.vy = y
