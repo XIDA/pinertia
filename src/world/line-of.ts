@@ -6,7 +6,7 @@ import { no } from '../base/errors.ts'
 import { angleOf } from '../solver/math.ts'
 import { checkRoad } from './check.ts'
 import { roadEdges, type PathRoad } from './geometry.ts'
-import { awayAt, FINE, stopsOf, wayAt } from './pieces.ts'
+import { awayAt, FINE, leftOf, stopsOf, wayAt } from './pieces.ts'
 
 const UP: XYZ = [0, 0, 1]
 
@@ -19,7 +19,14 @@ export function lineOf(road: Road, off: Mm = FINE): RoadPoint[] {
   if (!(off > 0 && off < Infinity)) no('bad-input', 'lineOf', `\`off\` is ${off}`, 'use a distance in mm, more than 0')
   if (road.path) return alongPath(road)
   const { angle } = road
-  return stopsOf(road, off).map((stop) => ({ ...stop, angle, along: wayAt(road, stop.slope), up: awayAt(road, stop.slope) }))
+  const left = leftOf(road)
+  return stopsOf(road, off).map((stop) => ({
+    ...stop,
+    angle,
+    along: wayAt(road, stop.slope),
+    left,
+    up: awayAt(road, stop.slope),
+  }))
 }
 
 function alongPath(road: PathRoad): RoadPoint[] {
@@ -32,6 +39,6 @@ function alongPath(road: PathRoad): RoadPoint[] {
     // In a bend, the line across halves it, and so does the slope.
     const slope = (slopes[Math.max(0, i - 1)]! + slopes[Math.min(slopes.length - 1, i)]!) / 2
     const angle = angleOf(right[0] - left[0], left[1] - right[1]) / RADIANS
-    return { at: path[i]!, angle, slope, width, along: wayAt({ angle }, slope), up: UP }
+    return { at: path[i]!, angle, slope, width, along: wayAt({ angle }, slope), left: leftOf({ angle }), up: UP }
   })
 }

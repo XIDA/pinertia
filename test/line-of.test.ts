@@ -11,9 +11,8 @@ const mean = (a: XYZ, b: XYZ, share = 0.5): XYZ => [0, 1, 2].map((i) => a[i]! + 
 const apart = (a: XYZ, b: XYZ): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 /** As a game draws it: left and right edge, and the upper ends of the walls. */
-function drawn({ at, angle, width, up }: RoadPoint, side: number): XYZ[] {
-  const across: XYZ = [-Math.sin((angle * Math.PI) / 180), Math.cos((angle * Math.PI) / 180), 0]
-  const edges = [plus(at, across, width / 2), plus(at, across, -width / 2)]
+function drawn({ at, width, left, up }: RoadPoint, side: number): XYZ[] {
+  const edges = [plus(at, left, width / 2), plus(at, left, -width / 2)]
   return [...edges, ...edges.map((edge) => plus(edge, up, side))]
 }
 
@@ -58,9 +57,10 @@ test('along a path, the drawn corners are the true ones, also where it turns', (
     assert.equal(line.length, shape.path.length)
     for (const corner of line.flatMap((point) => drawn(point, shape.side)))
       assert.ok(Math.min(...corners.map((one) => apart(one, corner))) < 1e-6)
-    for (const { along, angle, slope } of line) {
+    for (const { along, left, angle, slope } of line) {
       const [a, s] = [(angle * Math.PI) / 180, (slope * Math.PI) / 180]
       assert.ok(apart(along, [Math.cos(a) * Math.cos(s), Math.sin(a) * Math.cos(s), Math.sin(s)]) < 1e-12)
+      assert.ok(apart(left, [-Math.sin(a), Math.cos(a), 0]) < 1e-12)
     }
   }
 })

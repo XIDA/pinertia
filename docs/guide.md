@@ -206,12 +206,10 @@ import { lineOf } from 'pinertia'
 
 const side = 20
 const edges = lineOf({ is: 'road', at: [120, 100, 0], angle: 90, width: 40, side, pieces: [{ go: 60 }, { up: 30, radius: 200 }] }).map(
-  ({ at, angle, width, up }) => {
-    const turn = (angle * Math.PI) / 180
-    const across = [-Math.sin(turn), Math.cos(turn), 0] // to the left, and always level
-    const edge = (far) => at.map((x, i) => x + across[i] * far)
-    const [left, right] = [edge(width / 2), edge(-width / 2)]
-    return { left, right, leftTop: left.map((x, i) => x + up[i] * side), rightTop: right.map((x, i) => x + up[i] * side) }
+  ({ at, width, left, up }) => {
+    const corner = (across, high) => at.map((x, i) => x + left[i] * across + up[i] * high)
+    const half = width / 2
+    return { left: corner(half, 0), right: corner(-half, 0), leftTop: corner(half, side), rightTop: corner(-half, side) }
   },
 )
 ```

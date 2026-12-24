@@ -129,6 +129,8 @@ export interface RoadPoint {
   readonly width: Mm
   /** The way on in space, with length 1: `angle` and `slope` as a direction. */
   readonly along: XYZ
+  /** The way across to its left edge, always level, with length 1. */
+  readonly left: XYZ
   /** The way from the floor along the side walls, with length 1. */
   readonly up: XYZ
 }

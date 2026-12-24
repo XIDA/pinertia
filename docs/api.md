@@ -120,10 +120,11 @@ The type of the shape `road` alone.
 | Field | What it is |
 | --- | --- |
 | `at` | The middle of the floor there, `[x, y, z]` |
-| `angle` | The way on, seen from above. Across, a road is always level: `[-sin(angle), cos(angle), 0]` goes to its left edge |
+| `angle` | The way on, seen from above. The next road starts with it |
 | `slope` | How steep it goes on there. After a loop, this is 360 more |
 | `width` | From one edge to the other. Where a `path` turns, this is more than the `width` of the road |
 | `along` | `angle` and `slope` as a direction in space of length 1 |
+| `left` | The direction across to the left edge, of length 1. It is always level |
 | `up` | The direction of the side walls, of length 1: upright along a `path`, and square on the floor of `pieces` |
 
 ### `Motion`

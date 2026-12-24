@@ -18,7 +18,7 @@ export interface Stop {
 
 type Heading = Pick<PieceRoad, 'angle'>
 const ahead = ({ angle }: Heading): XYZ => [cos(angle), sin(angle), 0]
-const leftOf = ({ angle }: Heading): XYZ => [-sin(angle), cos(angle), 0]
+export const leftOf = ({ angle }: Heading): XYZ => [-sin(angle), cos(angle), 0]
 /** The way of the floor where it has this slope, and the direction square to the floor. */
 export const wayAt = (road: Heading, slope: Degrees): XYZ => plus(times(ahead(road), cos(slope)), UP, sin(slope))
 export const awayAt = (road: Heading, slope: Degrees): XYZ => plus(times(ahead(road), -sin(slope)), UP, cos(slope))
