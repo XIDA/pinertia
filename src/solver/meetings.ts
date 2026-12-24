@@ -1,7 +1,19 @@
 // What the search for the next meeting of two balls remembers. next-event.ts uses it.
 // A time stays as it was calculated until one of the two changes. Calculated again from a later place, it would round differently.
 // See B. D. Lubachevsky, "How to simulate billiards and similar systems", 1991.
-import { FAR } from './constants.ts'
+
+/** A ball, or a shape with its heights. */
+interface Body {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+  readonly vx: number
+  readonly vy: number
+  readonly vz: number
+  readonly radius: number
+  readonly held: boolean
+  readonly outline: { readonly low: number; readonly high: number } | null
+}
 
 /** What a body is for the others. */
 export const GONE = 0
@@ -9,15 +21,25 @@ export const FREE = 1
 export const KEPT = 2
 const UNKNOWN = -1
 
+/** Numbers of one box: lowest x, y, z, and highest x, y, z. */
+const BOX = 6
+/** In meters, and the same share of the way: far more than rounding can move a time. */
+const ROOM = 1e-6
+
 export class Meetings {
-  /** For each place, the times with all lower places. So a new place adds a row, and no other row moves. */
-  private readonly times: Float64Array[] = []
   /** For each place, what its body was at the last search. */
   readonly kinds: number[] = []
-  /** For each place, where in `there` the body stands that it meets first, of those before it. -1: it meets none of them. */
-  readonly firsts: number[] = []
-  /** Where in `there` the bodies stand that have changed since the last search. Only the first ones count, see next-event.ts. */
+  /** For each place, 1 while its body has changed since the last search, and the list of these places. Only the first ones of the list count. */
+  readonly isChanged: number[] = []
   readonly changed: number[] = []
+  /** For each place, the box that its body does not leave in this step, if nothing hits it. */
+  private readonly boxes: number[] = []
+
+  /** All pairs that meet in this step if nothing else happens: the higher place, the lower place, and the time on the clock of the step. */
+  readonly higher: number[] = []
+  readonly lower: number[] = []
+  readonly times: number[] = []
+  pairs = 0
 
   /** For so many balls. It remembers nothing yet. */
   constructor(count = 0) {
@@ -26,21 +48,70 @@ export class Meetings {
 
   /** There are more balls now. What it knows of the others stays. */
   makeRoom(count: number): void {
-    for (let place = this.times.length; place < count; place++) {
-      this.times.push(new Float64Array(place).fill(FAR))
+    for (let place = this.kinds.length; place < count; place++) {
       this.kinds.push(UNKNOWN)
-      this.firsts.push(-1)
+      this.isChanged.push(0)
       this.changed.push(-1)
+      for (let i = 0; i < BOX; i++) this.boxes.push(0.5)
     }
   }
 
-  /** When these two meet, on the clock of the step. FAR: never. */
-  timeOf(one: number, other: number): number {
-    return one > other ? this.times[one]![other]! : this.times[other]![one]!
+  /** Where the body in this place can be in the next `time` seconds. */
+  setBox(place: number, ball: Body, time: number): void {
+    const { boxes } = this
+    const lasts = ball.held ? 0 : time
+    const wayX = ball.vx * lasts
+    const wayY = ball.vy * lasts
+    const wayZ = ball.vz * lasts
+    const room = ROOM * (1 + Math.abs(wayX) + Math.abs(wayY) + Math.abs(wayZ))
+    const reach = ball.radius + room
+    const at = BOX * place
+    boxes[at] = ball.x + Math.min(0, wayX) - reach
+    boxes[at + 1] = ball.y + Math.min(0, wayY) - reach
+    boxes[at + 2] = ball.outline ? ball.outline.low - room : ball.z + Math.min(0, wayZ) - reach
+    boxes[at + 3] = ball.x + Math.max(0, wayX) + reach
+    boxes[at + 4] = ball.y + Math.max(0, wayY) + reach
+    boxes[at + 5] = ball.outline ? ball.outline.high + room : ball.z + Math.max(0, wayZ) + reach
   }
 
-  setTime(one: number, other: number, time: number): void {
-    if (one > other) this.times[one]![other] = time
-    else this.times[other]![one] = time
+  /** Then they cannot meet in this step. */
+  areApart(one: number, other: number): boolean {
+    const { boxes } = this
+    const a = BOX * one
+    const b = BOX * other
+    return (
+      boxes[a + 1]! > boxes[b + 4]! ||
+      boxes[b + 1]! > boxes[a + 4]! ||
+      boxes[a]! > boxes[b + 3]! ||
+      boxes[b]! > boxes[a + 3]! ||
+      boxes[a + 2]! > boxes[b + 5]! ||
+      boxes[b + 2]! > boxes[a + 5]!
+    )
+  }
+
+  add(higher: number, lower: number, time: number): void {
+    this.higher[this.pairs] = higher
+    this.lower[this.pairs] = lower
+    this.times[this.pairs++] = time
+  }
+
+  /** Forgets all pairs of the bodies that have changed. */
+  dropChanged(): void {
+    const { higher, lower, times, isChanged } = this
+    let kept = 0
+    for (let i = 0; i < this.pairs; i++) {
+      if (isChanged[higher[i]!]! + isChanged[lower[i]!]! > 0) continue
+      higher[kept] = higher[i]!
+      lower[kept] = lower[i]!
+      times[kept++] = times[i]!
+    }
+    this.pairs = kept
+  }
+
+  /** Does pair i come before pair k? Of equal times, the pair with the lower `higher` one wins, and then the one with the lower `lower` one. */
+  isBefore(i: number, k: number): boolean {
+    const { higher, lower, times } = this
+    if (times[i] !== times[k]) return times[i]! < times[k]!
+    return higher[i] === higher[k] ? lower[i]! < lower[k]! : higher[i]! < higher[k]!
   }
 }

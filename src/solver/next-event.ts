@@ -162,67 +162,51 @@ function searchCarriedParts(world: SolverWorld, ball: Ball): void {
 }
 
 /**
- * Which two of all balls and shapes meet first? Each one remembers whom it meets first of those before it in `there`. Only the pairs of what has
- * changed cost a search. Of equal times, the pair wins whose later one comes first, and then the one whose other one comes first.
+ * Which two of all balls and shapes meet first? Only the pairs that meet in this step are remembered, and only the pairs of what has changed cost
+ * a search. Of equal times, the pair wins whose later one comes first in `there`, and then the one whose other one comes first.
  */
 function findNextMeeting(world: SolverWorld): void {
-  const { there, meetings } = world
+  const { meetings } = world
   const changes = noteChanges(world)
-  for (let at = 0; at < there.length; at++) {
-    const id = there[at]!
-    if (changes > 0) updateFirst(world, at, changes)
-    const first = meetings.firsts[id]!
-    if (first >= 0 && meetings.timeOf(id, there[first]!) < next.time) setNextMeeting(world, id, there[first]!)
-  }
+  if (changes > 0) searchMeetings(world, changes)
+  let first = -1
+  for (let i = 0; i < meetings.pairs; i++) if (first < 0 || meetings.isBefore(i, first)) first = i
+  if (first >= 0 && meetings.times[first]! < next.time) setNextMeeting(world, first)
 }
 
 /** Lists what has changed in `meetings.changed`, and returns how many there are. */
 function noteChanges(world: SolverWorld): number {
   const { there, balls, meetings } = world
-  const { kinds, changed } = meetings
+  const { kinds, changed, isChanged } = meetings
   let changes = 0
-  for (let at = 0; at < there.length; at++) {
-    const id = there[at]!
+  for (const id of there) {
     const ball = balls[id]!
     const kind = ball.active ? FREE : ball.parked ? KEPT : GONE
     if (!ball.search && kind === kinds[id]) continue
     kinds[id] = kind
-    changed[changes++] = at
+    changed[changes++] = id
+    isChanged[id] = 1
+    meetings.setBox(id, ball, world.stepLength - world.now)
   }
   return changes
 }
 
-/** Whom does the body at this place of `there` meet first, of those before it? Only `changes` bodies have changed. */
-function updateFirst(world: SolverWorld, at: number, changes: number): void {
+/** Searches each pair in which one of the first `changes` bodies of `meetings.changed` is. */
+function searchMeetings(world: SolverWorld, changes: number): void {
   const { there, meetings } = world
-  const { changed, firsts } = meetings
-  const id = there[at]!
-  let first = firsts[id]!
-  let hasChanged = false
-  let isFirstOld = false
+  const { changed, isChanged } = meetings
+  meetings.dropChanged()
   for (let i = 0; i < changes; i++) {
-    if (changed[i] === at) hasChanged = true
-    if (changed[i] === first) isFirstOld = true
+    const id = changed[i]!
+    // From now on, the pairs of this one are done for all others.
+    isChanged[id] = 2
+    for (const other of there) {
+      if (isChanged[other] === 2 || meetings.areApart(id, other)) continue
+      if (id > other) searchMeeting(world, id, other)
+      else searchMeeting(world, other, id)
+    }
   }
-  if (hasChanged) for (let other = 0; other < at; other++) searchMeeting(world, id, there[other]!)
-  else for (let i = 0; i < changes; i++) if (changed[i]! < at) searchMeeting(world, id, there[changed[i]!]!)
-  if (hasChanged || isFirstOld) {
-    first = -1
-    for (let other = 0; other < at; other++) first = earlier(world, id, first, other)
-  } else {
-    for (let i = 0; i < changes; i++) if (changed[i]! < at) first = earlier(world, id, first, changed[i]!)
-  }
-  firsts[id] = first
-}
-
-/** Which of these two places in `there` does it meet first? -1 is nobody. */
-function earlier(world: SolverWorld, id: number, first: number, other: number): number {
-  const { there, meetings } = world
-  const time = meetings.timeOf(id, there[other]!)
-  if (time >= FAR) return first
-  if (first < 0) return other
-  const best = meetings.timeOf(id, there[first]!)
-  return time < best || (time === best && other < first) ? other : first
+  for (let i = 0; i < changes; i++) isChanged[changed[i]!] = 0
 }
 
 /** `id` comes later in `there` than `otherId`. */
@@ -230,19 +214,23 @@ function searchMeeting(world: SolverWorld, id: number, otherId: number): void {
   const { meetings } = world
   const kind = meetings.kinds[id]!
   const otherKind = meetings.kinds[otherId]!
+  if (kind === GONE || otherKind === GONE || (kind === KEPT && otherKind === KEPT)) return
   const ball = world.balls[id]!
   const other = world.balls[otherId]!
-  let time = -1
-  if (kind !== GONE && otherKind !== GONE && !(kind === KEPT && otherKind === KEPT) && !goesThrough(ball, otherId))
-    time = ball.outline || other.outline ? timeToShape(ball, other, world.stepLength - world.now) : timeUntilMeeting(ball, other)
-  meetings.setTime(id, otherId, time < 0 ? FAR : world.now + time)
+  if (goesThrough(ball, otherId)) return
+  const time =
+    ball.outline || other.outline ? timeToShape(ball, other, world.stepLength - world.now) : timeUntilMeeting(ball, other)
+  // What comes after the step is searched again in the next one.
+  if (time >= 0 && world.now + time < world.stepLength) meetings.add(id, otherId, world.now + time)
 }
 
 /** The later one of the two comes first, except that what can move comes before what the game holds, and a shape before a ball. */
-function setNextMeeting(world: SolverWorld, id: number, otherId: number): void {
+function setNextMeeting(world: SolverWorld, pair: number): void {
   const { meetings, balls } = world
+  const id = meetings.higher[pair]!
+  const otherId = meetings.lower[pair]!
   const isTurned = meetings.kinds[id] === KEPT || (balls[otherId]!.outline !== null && balls[id]!.outline === null)
-  setNext(meetings.timeOf(id, otherId), 'balls', isTurned ? otherId : id, isTurned ? id : otherId)
+  setNext(meetings.times[pair]!, 'balls', isTurned ? otherId : id, isTurned ? id : otherId)
 }
 
 /** Time until two balls meet. */
