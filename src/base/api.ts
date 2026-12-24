@@ -366,8 +366,8 @@ export interface World {
   ballFriction: number
   /** Extra acceleration for one ball: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count. */
   force: ((ball: Ball) => XYZ | null) | null
-  /** Adds a solid, or replaces the one with the same id. Returns false and changes nothing while a ball is there. */
-  put(solid: Solid): boolean
+  /** Adds a solid, or replaces the one with the same id. An error, and nothing changes, if a ball or a 'pushed' solid is in its place. For a solid that comes and goes during the game, use `switch`. */
+  put(solid: Solid): void
   /** Takes a solid out of the world. */
   remove(id: string): void
   /** Switches a solid. Returns false, and it stays off, while something is in its place. */

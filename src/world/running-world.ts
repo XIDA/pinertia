@@ -196,18 +196,24 @@ export class RunningWorld implements World {
     this.solver.ballFriction = share
   }
 
-  put(given: Solid): boolean {
+  put(given: Solid): void {
     this.mayChange('put')
     checkSolid(given)
     const solid = copyOfSolid(given)
     const others = [...this.solidList.all].map((placed) => placed.solid).filter(({ id }) => id !== solid.id)
     checkGrounds(solid, others)
     const placed = new PlacedSolid(solid)
-    if (!solid.sensor && this.isBallIn(placed)) return false
+    const inside = solid.sensor ? undefined : this.ballIn(placed)
+    if (inside)
+      no(
+        'place-taken',
+        solid.id,
+        `ball ${inside.id} is in its place`,
+        'take the ball away first, or put the solid there from the start and use `switch`, which returns false while a ball is there',
+      )
     if (this.pushed.hasAny || solid.motion?.is === 'pushed') this.checkInWay(solid)
     if (this.solidList.has(solid.id)) this.remove(solid.id)
     this.enter(placed)
-    return true
   }
 
   /** Puts it there for a moment under another name, because only the solver knows how far two solids are apart. */
@@ -238,7 +244,7 @@ export class RunningWorld implements World {
   switch(id: string, on: boolean): boolean {
     this.mayChange('switch')
     const placed = this.solidList.get(id)
-    if (on && !placed.on && !placed.solid.sensor && (this.isBallIn(placed) || this.pushed.inWay(placed))) return false
+    if (on && !placed.on && !placed.solid.sensor && (this.ballIn(placed) || this.pushed.inWay(placed))) return false
     if (!on) {
       this.sensors.forget(id)
       this.lettingGo.forget(id)
@@ -746,9 +752,9 @@ export class RunningWorld implements World {
   }
 
   /** A ball that the game holds is only in the way of a pushed solid. All others leave it alone, and it is let go when there is room. */
-  private isBallIn(placed: PlacedSolid): boolean {
+  private ballIn(placed: PlacedSolid): Ball | undefined {
     const isPushed = placed.solid.motion?.is === 'pushed'
-    return this.ballList.seen.some(({ held, x, y, z, radius }) => (isPushed || !held) && placed.gap([x, y, z]) - radius < -NEAR)
+    return this.ballList.seen.find(({ held, x, y, z, radius }) => (isPushed || !held) && placed.gap([x, y, z]) - radius < -NEAR)
   }
 
   private checkFree(who: string, at: XYZ, radius: Mm, but: number | NewBall): void {

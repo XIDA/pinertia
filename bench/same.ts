@@ -85,7 +85,7 @@ function game(seed: number, worlds: readonly World[]): boolean {
   const solids = [floor(-500, -500, 500, 500), room, flipper('left', -90, -200, 1), flipper('right', 90, -200, -1)]
   const count = Math.floor(d.between(0, 25))
   for (let i = 0; i < count; i++) solids.push(randomSolid(d, `s${i}`))
-  const placed = solids.filter((one) => both('put', (world) => world.put(one)) === true)
+  const placed = solids.filter((one) => both('put', (world) => void world.put(one)) === undefined)
   const moving = placed.filter(({ motion }) => motion)
   const balls = Math.floor(d.pick([d.between(1, 8), d.between(1, 8), d.between(8, 60)]))
   for (let i = 0; i < 3 * balls && worlds[0]!.balls.length < balls; i++) {

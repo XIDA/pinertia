@@ -167,7 +167,7 @@ test('a saved game finds each pushed solid again, also if a ball or another tabl
   const two = [pushed('a', [-60, 0], square), pushed('b', [60, 0], [[0, 0]], { r: 25, weight: 3 })]
   const one = open([walls], LEVEL, 40)
   for (let i = 0; i < 3; i++) one.add(state([i * 50 - 50, -120, R], [1, 2 + i, 0]))
-  for (const it of two) assert.equal(one.put(it), true)
+  for (const it of two) one.put(it)
   run(one, 100)
   one.take(one.balls[1]!.id)
   one.pull('b', [3, 0, 0])

@@ -17,7 +17,7 @@ export interface Scene {
 function open(create: Create, solids: readonly Solid[], gravity: XYZ = SLOPE): World {
   const world = create()
   world.gravity = gravity
-  for (const one of solids) if (!world.put(one)) throw new Error(`There is no room for ${one.id}.`)
+  for (const one of solids) world.put(one)
   return world
 }
 

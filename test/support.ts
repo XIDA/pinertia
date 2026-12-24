@@ -31,6 +31,17 @@ export function open(solids: readonly Solid[] = [], gravity: XYZ = STILL, maxBal
   return physics
 }
 
+/** Was there room for it? */
+export function isPut(physics: World, it: Solid): boolean {
+  try {
+    physics.put(it)
+    return true
+  } catch (error) {
+    if ((error as { code?: string }).code !== 'place-taken') throw error
+    return false
+  }
+}
+
 export function solid(id: string, shapes: Shape | readonly Shape[], more: Partial<Solid> = {}): Solid {
   return { id, bounce: 0.5, grip: 0.2, shapes: 'is' in shapes ? [shapes] : shapes, ...more }
 }

@@ -167,7 +167,7 @@ world.put({
 
 Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back.
 
-`put` replaces a solid with the same name. It returns `false` and changes nothing while a ball is in the way. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place. `world.isOn(id)` says which of the two it is.
+`put` replaces a solid with the same name. If a ball is in the way, it is an error and nothing changes. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place. `world.isOn(id)` says which of the two it is.
 
 `world.solids` has all solids as you put them, in the same order. A drawing can start from it, so your game needs no list of its own.
 
@@ -384,11 +384,10 @@ world.fit([-240, 600, 13.5], 13.5, 5) // the nearest free place for a ball that 
 
 | Call | If it cannot | Why |
 | --- | --- | --- |
-| `put`, `switch` | They return `false` while a ball is in the way, and nothing changes. `switch` does so for a `pushed` solid, too | It is normal in play: a drop target comes up while a ball lies there. Try again after the next step |
+| `switch` | It returns `false` while a ball or a `pushed` solid is in the way, and nothing changes | It is normal in play: a drop target comes up while a ball lies there. Try again after the next step |
 | `hold(ball, false)`, `change` | They return `false`, and nothing changes | The same: the ball has no room now, and may have it in a moment |
 | `aim`, `lead` | The solid waits, and `blocked` is true after the step | The same: it goes on when the ball is gone |
-| `add`, `place` | An error with the code `place-taken` | Your game counts on this ball. If nobody looked at a `false`, the ball would be lost. Ask `isFree` first if something may be there |
-| `put` for a solid that starts inside of a `pushed` one, or the other way round | An error with the code `place-taken` | It is a mistake in the table, and waiting does not repair it |
+| `add`, `place`, `put` | An error with the code `place-taken`, and nothing changes | Your game counts on this ball or solid. If nobody looked at a `false`, it would be missing. Ask `isFree` before `add` and `place` if something may be there. For a solid that comes and goes, use `switch` |
 | `ahead`, `fit` | They return `null` | It is an answer: nothing is in the way, or no place is free |
 | Every call with a wrong value or name | An error | It is a mistake in the code, and it would be the same after each step |
 

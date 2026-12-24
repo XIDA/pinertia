@@ -20,6 +20,7 @@ Since 0.1.0-dev.4:
 
 - A ball at rest that `decide` kicks away is in `hits`. It was silent.
 - `world.solids`, `world.isOn(id)`, `world.isPowered(id)`, and `world.ball(id)` are new.
+- `world.put` throws `place-taken` while a ball is in the way, as `add` does. It returned false, and a table could miss a wall without a word.
 - `world.free` is gone. It released nothing that JavaScript does not release by itself, and a step after it crashed.
 
 Known limits:

@@ -39,7 +39,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `ballBounce` | The share of the speed that two balls keep when they hit each other, 0 to 1. Normally 0.5 |
 | `ballFriction` | How well two balls grip each other, 0 to 1. Normally 0.2 |
 | `force` | A function that gets a `Ball` and returns an extra acceleration, or null: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count |
-| `put(solid)` | Adds a solid, or replaces the one with the same `id`. Returns false and changes nothing while a ball is there |
+| `put(solid)` | Adds a solid, or replaces the one with the same `id`. An error, and nothing changes, if a ball or a `pushed` solid is in its place. For a solid that comes and goes during the game, use `switch` |
 | `remove(id)` | Takes a solid out of the world |
 | `switch(id, on)` | Switches a solid on or off. Returns false, and it stays off, while something is in its place |
 | `power(id, on, after?)` | Switches the coil of a `hinge`, `after` this time since the start of the next step |

@@ -124,10 +124,10 @@ test('refused and replaced solids use up no places', () => {
   const size = (): number => JSON.stringify(physics.save()).split('[').length
   const turnOver = (count: number): void => {
     for (let i = 0; i < count; i++) {
-      assert.equal(physics.put(solid('on a ball', post(0, 0))), false)
+      assert.throws(() => physics.put(solid('on a ball', post(0, 0))), /^PinertiaError: on a ball: ball 1 is in its place\.\nFix: /)
       assert.throws(() => physics.put(solid('wrong', post(100, 0), { grip: NaN })))
-      assert.equal(physics.put(solid('fixed', post(100 + (i % 7), 0))), true)
-      assert.equal(physics.put(solid('slides', post(200 + (i % 7), 0), { motion: { is: 'slide', along: [0, 1, 0] } })), true)
+      physics.put(solid('fixed', post(100 + (i % 7), 0)))
+      physics.put(solid('slides', post(200 + (i % 7), 0), { motion: { is: 'slide', along: [0, 1, 0] } }))
       if (i % 100 === 0) physics.step()
     }
   }

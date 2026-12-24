@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Solid } from '../src/index.ts'
 import { box, LEVEL, pushed } from './pushed-shapes.ts'
-import { floor, open, post, R, solid, state } from './support.ts'
+import { floor, isPut, open, post, R, solid, state } from './support.ts'
 
 const crate = pushed('it', [0, 0], box(-20, -20, 20, 20))
 const fixed = solid('it', post(0, 0))
@@ -15,7 +15,7 @@ function over(it: Solid, isHeld: boolean): { put: boolean; switch: boolean } {
   const physics = open([ground], LEVEL, 1)
   const ball = physics.add(state([5, 0, R]))
   if (isHeld) physics.hold(ball, true)
-  const put = physics.put(it)
+  const put = isPut(physics, it)
   const other = open([ground, it], LEVEL, 1)
   other.switch('it', false)
   const second = other.add(state([5, 0, R]))

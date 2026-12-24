@@ -7,7 +7,7 @@ Rules that are easy to get wrong:
 - Lengths are in mm, speeds in m/s, accelerations in m/s², angles in degrees. A steel ball has the radius 13.5.
 - x points right, y up the table, z up from the floor. The floor stays level: the slope is in `gravity`. A ball that lies on the floor has z = 13.5.
 - Call `world.step()` 240 times for each second of play, and not once for each picture.
-- `add` and `place` throw if the place is taken. `put`, `switch`, `change`, and `hold` return false instead. A ball without `velocity` lies still, also after `place`.
+- `add`, `place`, and `put` throw if the place is taken. `switch`, `change`, and `hold` return false instead, because it is normal in play. A ball without `velocity` lies still, also after `place`.
 - `aim` and `lead` count for one step only. Call them before each step, and start from `world.q(id)` or `world.where(id)`.
 - `decide` and `force` may only ask the world. Change it after `step()`.
 - The right flipper is the left one with its shape pointing left, and `stops` with the other signs.
