@@ -94,10 +94,10 @@ npm install
 npm pack
 ```
 
-`npm pack` writes the file `pinertia-0.1.0-dev.3.tgz`. Install it in your project:
+`npm pack` writes the file `pinertia-0.1.0-dev.4.tgz`. Install it in your project:
 
 ```sh
-npm install ../pinertia/pinertia-0.1.0-dev.3.tgz
+npm install ../pinertia/pinertia-0.1.0-dev.4.tgz
 ```
 
 Installing straight from the GitHub address does not work: the built files are not in the repository.
