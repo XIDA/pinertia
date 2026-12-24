@@ -106,7 +106,8 @@ function game(seed: number, worlds: readonly World[]): boolean {
         })
       else if (motion!.is === 'pushed' && step % 60 === 0) both('push', (world) => world.push(id, [way[0] / 3, way[1] / 3, 0]))
     }
-    if (step % 40 === 20) {
+    // A game in which every ball fell off goes on with its solids alone.
+    if (step % 40 === 20 && worlds[0]!.balls.length > 0) {
       const { id } = d.pick(worlds[0]!.balls)
       const by: XYZ = [d.between(-3, 3), d.between(-3, 3), 0]
       both('push', (world) => world.push(id, by))
