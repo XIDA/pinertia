@@ -1,6 +1,6 @@
 // Two versions of the engine side by side: the source of an older one, both measured in turns, and a table with the chance of each number.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { scenes } from './scenes.ts'
 
@@ -14,8 +14,11 @@ export function unpack(commit: string): string | null {
   const git = (...words: readonly string[]): Buffer => execFileSync('git', words, { cwd: ROOT, maxBuffer: 1e8 })
   const folder = `bench/versions/${git('rev-parse', '--short', commit).toString().trim()}`
   if (!existsSync(join(ROOT, folder))) {
-    mkdirSync(join(ROOT, folder), { recursive: true })
-    execFileSync('tar', ['-xf', '-'], { cwd: join(ROOT, folder), input: git('archive', commit, 'src') })
+    // Under its own name only when it is complete, because another run may wait for it.
+    const part = join(ROOT, `${folder}-${process.pid}`)
+    mkdirSync(part, { recursive: true })
+    execFileSync('tar', ['-xf', '-'], { cwd: part, input: git('archive', commit, 'src') })
+    if (!existsSync(join(ROOT, folder))) renameSync(part, join(ROOT, folder))
   }
   return folder
 }
