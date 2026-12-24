@@ -56,3 +56,4 @@ Known limits:
 - A ball that rolls around the round end of a very light gate, here 0.02 balls, can have up to 4% too much energy for a few steps.
 - The same solids in another order, or the whole table turned by 90 degrees, can play differently after a while: hits at the same moment then come in
   another order, and a round post is 0.001 mm longer in x than in y.
+- Balls that jam at one end of a table can move a pile that lies still at the other end, by up to 0.2 mm.
