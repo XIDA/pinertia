@@ -1,8 +1,8 @@
 // What happens at a hit: speeds, answers of `decide`, reports, and times.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Answer, Bounce, Hit, Motion, Shape, XYZ } from '../src/index.ts'
-import { ballOf, dice, flipper, floor, near, open, post, R, run, runToHit, solid, state, STEP, STILL, wall } from './support.ts'
+import { type Answer, type Bounce, type Hit, limits, type Motion, type Shape, type XYZ } from '../src/index.ts'
+import { ballOf, dice, flipper, floor, near, open, post, R, run, runToHit, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
 
 const SHOTS = 1000
 
@@ -23,6 +23,24 @@ test('a bumper sees the exact speed and gives the exact speed back', () => {
     const away = (vx * -far + vy * beside) / 38.5
     assert.ok(near(seen, toward, 1e-6), `${seen} instead of ${toward} m/s`)
     assert.ok(near(away, 0.8 + toward * 0.5, 1e-6), `${away} m/s away after ${toward} m/s`)
+  }
+})
+
+test('a ball at rest that `decide` kicks away is a hit, and one that stays at rest is none', () => {
+  const answers: [count: number, answer: (hit: Hit) => Answer][] = [
+    [1, () => 1.6],
+    [0, () => 0],
+    [0, ({ speed }) => speed / 2],
+    [0, () => 'bounce'],
+  ]
+  for (const [count, decide] of answers) {
+    const kicker = solid('kicker', wall([[-50, 0], [50, 0]], 5, -50), { decide }) // prettier-ignore
+    const physics = open([kicker, floor()], SLOPE)
+    physics.add(state([0, 5 + R, R]))
+    const hits = run(physics, 20)
+    assert.equal(hits.length, count, String(decide))
+    assert.ok(hits.every(({ solid: id, speed }) => id === 'kicker' && speed < limits.restSpeed))
+    assert.equal(ballOf(physics).vy > 1, count > 0, 'it was kicked')
   }
 })
 

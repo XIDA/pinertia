@@ -58,7 +58,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `tag(ball, tag)` | Gives a ball another tag |
 | `take(ball)` | Takes a ball out of the world |
 | `balls` | All balls as they are now |
-| `hits` | What balls hit in the last step, by time |
+| `hits` | What balls hit in the last step, by time. A touch slower than `limits.restSpeed` is silent, unless `decide` sends the ball away faster |
 | `ballHits` | Hits between two balls in the last step, by time. Balls that lie on each other are silent |
 | `touches` | Touches of `pushed` solids in the last step, by time |
 | `freed` | Balls that a `led` solid lets pass from now on, because it squeezed them for too long: a list of `{ ball, solid }` |

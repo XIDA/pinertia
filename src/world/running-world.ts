@@ -682,12 +682,13 @@ export class RunningWorld implements World {
     this.ballList.haveMoved()
     const answer = (solid.decide && this.ask(solid.id, 'decide', () => solid.decide!(hit, ball))) ?? 'bounce'
     const passed = answer === 'pass'
-    if (speed > REST_SPEED || passed) this.newHits.push(passed ? { ...hit, passed } : hit)
-    if (passed) return PASS
-    if (answer === 'bounce') return NORMAL_BOUNCE
+    const out = passed ? PASS : answer === 'bounce' ? NORMAL_BOUNCE : answer
     // Plain JavaScript may answer `true` or '3', which would count as a number.
-    if (typeof answer === 'number' && answer >= 0 && answer < Infinity) return answer
-    return no('bad-answer', solid.id, `decide answered ${answer}`, "answer 'bounce', 'pass', or a speed from 0 on in m/s")
+    if (answer !== 'pass' && answer !== 'bounce' && !(typeof answer === 'number' && answer >= 0 && answer < Infinity))
+      no('bad-answer', solid.id, `decide answered ${answer}`, "answer 'bounce', 'pass', or a speed from 0 on in m/s")
+    // A ball that lies there can be kicked away. An answer that leaves it at rest comes in each step, and is as silent as the touch.
+    if (speed > REST_SPEED || out > REST_SPEED || passed) this.newHits.push(passed ? { ...hit, passed } : hit)
+    return out
   }
 
   /**

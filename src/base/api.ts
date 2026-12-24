@@ -341,7 +341,7 @@ export interface WorldOptions {
 export interface World {
   /** All balls as they are now. */
   readonly balls: readonly Ball[]
-  /** What balls hit in the last step, by time, then solid, then ball. A touch slower than `limits.restSpeed` is silent. */
+  /** What balls hit in the last step, by time, then solid, then ball. A touch slower than `limits.restSpeed` is silent, unless `decide` sends the ball away faster. */
   readonly hits: readonly Hit[]
   /** Touches of pushed solids in the last step, one entry for each of the two, by time. */
   readonly touches: readonly Touch[]

@@ -280,7 +280,7 @@ for (let step = 0; step < STEPS_PER_SECOND; step++) {
 console.log(points)
 ```
 
-`speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. The `enter` and `leave` of a sensor, and a ball that `decide` lets pass, are reported at any speed.
+`speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. The `enter` and `leave` of a sensor, and a ball that `decide` lets pass or sends away faster than that, are reported at any speed: a ball that lay there and was kicked has a `speed` of nearly 0.
 
 A solid with `sensor: true` stops nothing. It only reports `enter` and `leave`, for lanes, holes, and drains:
 
