@@ -39,6 +39,9 @@ export interface SavedSolids {
 const offPart = (): Part => Object.assign(new Part(), { role: 'off' })
 const offMover = (): Mover => Object.assign(new Mover(), { drivenByCode: true })
 
+/** What should be 0 is often 1e-14 after a `Math.sin`, and that has no digits to round. */
+const rounded = (value: number): number => (Math.abs(value) < 1e-9 ? 0 : Math.fround(value))
+
 export class PlacedSolid {
   readonly solid: Solid | Sensor
   readonly movement: Movement | null
@@ -73,11 +76,18 @@ export class PlacedSolid {
   get forGame(): Solid | Sensor {
     return (this.shown ??= copyOfSolid(this.solid, Object.freeze))
   }
-  /** Another one if the solid was written in another way, also if only a normal value was left out (FNV-1a, 32 bits). Of `decide`, it only knows if there is one. */
+  /**
+   * Another one if the solid was written in another way, also if only a normal value was left out (FNV-1a, 32 bits). Of `decide`, it only knows if there
+   * is one. The last digits do not count, because `Math.sin` of the game may give others in another browser: each number is rounded to 24 bits. A number
+   * that differs by its last bit gets over a border of that rounding once in 2^29 times. For 1,000 such numbers, this is one table of 540,000.
+   */
   get mark(): number {
     if (this.ownMark !== null) return this.ownMark
-    let mark = 0x811c9dc5
-    const text = JSON.stringify(this.solid, (_, value: unknown) => (typeof value === 'function' ? '' : value))
+    // The last digits could decide how many parts it has, and those of the save must fit.
+    let mark = 0x811c9dc5 ^ this.partIds.length
+    const text = JSON.stringify(this.solid, (_, value: unknown) =>
+      typeof value === 'function' ? '' : typeof value === 'number' ? rounded(value) : value,
+    )
     for (let i = 0; i < text.length; i++) mark = Math.imul(mark ^ text.charCodeAt(i), 0x01000193)
     return (this.ownMark = mark)
   }

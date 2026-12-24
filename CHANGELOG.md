@@ -41,7 +41,8 @@ Since 0.1.0-dev.4:
 - `world.room` at a place inside of several solids gives the depth in the deepest one, in whatever order they came.
 - `world.put` throws `place-taken` while a ball is in the way, as `add` does. It returned false, and a table could miss a wall without a word.
 - In the examples, no flipper stays up when the window loses the focus, and the page in 3D says it in words if there is no WebGL or Three.js does not load.
-- A save fits every world with the same solids, also if others were removed before, or if they were put in another order. It was refused.
+- A save fits every world with the same solids, also if others were removed before, or if they were put in another order. It was refused. Numbers that differ
+  only by their last digit are the same: `Math.sin` may give another one in each browser.
 - `world.load` throws `wrong-save` if a solid is not the one of the save. It took every solid with the same name, also one that now stood on a ball. A
   save from before does not fit any more.
 - A save keeps the sign of a 0 through JSON.
