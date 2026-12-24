@@ -31,11 +31,13 @@ const [commit = '', chosen = '', slower = '4,6'] = process.argv.slice(2)
 const names = namesOf(chosen, ['one-ball', 'six-balls', '40-shaken', 'pins-moving'])
 const old = unpack(commit)
 
+/** The helpers of the tests ask `process` how long to play. */
+const PAGE = '<!doctype html><script>process = { env: {} }</script>'
 // The two headers give the page an exact clock.
 const headers = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp', 'Cache-Control': 'no-store' }
 const server = createServer(async (request, response) => {
   const path = normalize(new URL(request.url!, 'http://page').pathname)
-  if (!path.endsWith('.ts')) return void response.writeHead(200, { ...headers, 'Content-Type': 'text/html' }).end('<!doctype html>')
+  if (!path.endsWith('.ts')) return void response.writeHead(200, { ...headers, 'Content-Type': 'text/html' }).end(PAGE)
   const code = stripTypeScriptTypes(await readFile(join(ROOT, path), 'utf8'))
   response.writeHead(200, { ...headers, 'Content-Type': 'text/javascript' }).end(code)
 }).listen(0, '127.0.0.1')
