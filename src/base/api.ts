@@ -423,7 +423,7 @@ export interface World {
   jump(id: string, to: Place): void
   /** Switches the coil of a hinge, `after` this time since the start of the next step. */
   power(id: string, on: boolean, after?: Seconds): void
-  /** Is the coil of this hinge on now? A press counts from the step in which it happens. */
+  /** What `power` said last for this hinge, also while that press still waits for its step or its `after`. So `power(id, !isPowered(id))` is a toggle at any moment. */
   isPowered(id: string): boolean
   /** Where a moving solid is now. */
   q(id: string): number

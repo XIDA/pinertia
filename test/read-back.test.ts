@@ -37,9 +37,9 @@ test('`isOn` and `isPowered` say what is now, also after `load`', () => {
   world.switch('target', false)
   world.switch('eye', false)
   world.power('bat', true, 0.005)
-  assert.equal(world.isPowered('bat'), false, 'the press comes in the second step')
+  assert.equal(world.isPowered('bat'), true, 'also before the press comes, in the second step')
   world.step()
-  assert.equal(world.isPowered('bat'), false)
+  assert.equal(world.isPowered('bat'), true)
   const early = world.save()
   world.step()
   assert.equal(world.isPowered('bat'), true)
@@ -51,11 +51,29 @@ test('`isOn` and `isPowered` say what is now, also after `load`', () => {
   world.step()
   assert.deepEqual([areOn(world), world.isPowered('bat')], [['bat', 'target', 'door'], false])
   world.load(early)
-  assert.deepEqual([areOn(world), world.isPowered('bat')], [['bat', 'door'], false])
+  assert.deepEqual([areOn(world), world.isPowered('bat')], [['bat', 'door'], true], 'the press of the save still waits')
+  const q = world.q('bat')
   world.step()
-  assert.equal(world.isPowered('bat'), true, 'the press of the save')
+  assert.ok(world.isPowered('bat') && world.q('bat') !== q)
   assert.throws(() => world.isOn('nobody'), /nobody[^]*Fix:/)
   assert.throws(() => world.isPowered('door'), /^PinertiaError: door: it has no coil[^]*Fix:/)
+})
+
+test('`isPowered` is what `power` said last, so a toggle works at any moment', () => {
+  for (const after of [0, 0.001, 0.05]) {
+    const world = open(solids())
+    const toggle = (): boolean => {
+      world.power('bat', !world.isPowered('bat'), after)
+      return world.isPowered('bat')
+    }
+    assert.deepEqual([toggle(), toggle(), toggle()], [true, false, true])
+    const saved = world.save()
+    run(world, 20)
+    assert.equal(world.isPowered('bat'), true)
+    assert.equal(toggle(), false)
+    world.load(saved)
+    assert.equal(world.isPowered('bat'), true, 'directly after `load`')
+  }
 })
 
 test('`ball` gives one ball as it is in `balls`, and null when it is gone', () => {

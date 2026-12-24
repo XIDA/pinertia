@@ -345,7 +345,8 @@ export class RunningWorld implements World {
   }
 
   isPowered(id: string): boolean {
-    return this.coilOf(id).on
+    const coil = this.coilOf(id)
+    return this.presses.findLast((press) => press.id === id)?.on ?? coil.on
   }
 
   private coilOf(id: string): Mover {
