@@ -12,8 +12,6 @@ interface Piece {
   readonly corners: readonly XYZ[]
   /** From which corner to which one. */
   readonly edges: readonly (readonly [from: number, to: number])[]
-  /** For each edge and then for each corner: the ways into its own surface that it knows from the start, and then those of the others, too. */
-  readonly beside: number[][]
   /** The ways into its surface from one of its corners, and from the edge between two of them. */
   readonly fromCorner: (at: number) => readonly XYZ[]
   readonly fromEdge: (a: number, b: number) => XYZ
@@ -26,7 +24,9 @@ export function joinSeams(parts: readonly Part[]): void {
   )
   // Every piece asks for every other one, so the boxes lie in one list. A long road has hundreds of triangles.
   const boxes = Float64Array.from(pieces.flatMap(({ part: { minX, minY, minZ, maxX, maxY, maxZ } }) => [minX, minY, minZ, maxX, maxY, maxZ])) // prettier-ignore
-  for (const [me, { part, corners, edges, beside }] of pieces.entries()) {
+  for (const [me, { part, corners, edges }] of pieces.entries()) {
+    // For each edge and then for each corner. The end of a bend knows its own ways already, see pieces.ts.
+    const beside: number[][] = part.kind === 'line' ? part.beside.map((ways) => [...ways]) : [[], [], [], [], [], []]
     for (let k = 0; k < pieces.length; k++) {
       if (k === me || isApart(boxes, 6 * me, 6 * k)) continue
       const other = pieces[k]!
@@ -51,7 +51,6 @@ function triangle(part: Part): Piece {
     part,
     corners,
     edges: EDGES,
-    beside: [[], [], [], [], [], []],
     fromCorner: (at) => corners.filter((_, i) => i !== at).map((to) => unit(minus(to, corners[at]!))),
     fromEdge: (a, b) => {
       const along = unit(minus(corners[b]!, corners[a]!))
@@ -69,7 +68,6 @@ function endOfBend(part: Part): Piece {
     part,
     corners: [at, plus(at, [part.xx, part.xy, part.xz], part.length)],
     edges: [[0, 1]],
-    beside: part.beside.map((ways) => [...ways]),
     fromCorner: (i) => own[1 + i]!,
     fromEdge: () => own[0]![0]!,
   }
