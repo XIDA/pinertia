@@ -24,7 +24,9 @@ const SAME_HEIGHT = 1e-6
 /** Its outlines, as the solver wants them. */
 const groundsOf = ({ shapes, brake = 0, spinBrake }: Solid): (Ground & { z: Mm })[] =>
   shapes.flatMap((shape) =>
-    shape.is === 'floor' ? [{ z: shape.z, brake, spinBrake, corners: shape.outline.flat().map((side) => side * M) }] : [],
+    shape.is === 'floor' && shape.z !== undefined
+      ? [{ z: shape.z, brake, spinBrake, corners: shape.outline.flat().map((side) => side * M) }]
+      : [],
   )
 
 export class PlacedSolid {

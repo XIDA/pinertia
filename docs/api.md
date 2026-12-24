@@ -21,6 +21,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `limits` | `solidSpeed` 12: no solid moves faster by itself. `thrownSpeed` 25: in a world with a `led` solid, no bounce of a moving solid makes a ball faster than this, or than it was. `restSpeed` 0.05: slower than this, nothing bounces or is reported |
 | `behavior` | A number that goes up when the same calls give another result. Recordings and saves belong to one of them |
 | `version` | The version of the package |
+| `lineOf(road, off?)` | The finished line of a `Road` as a list of `RoadPoint`, to draw it, and to go on where it ends. Straight lines between the points are nowhere farther than `off` mm from the true road, normally 0.1 |
 | `PinertiaError` | Every error that the engine throws on purpose. Its `code` is an `ErrorCode`, and its `message` ends with a repair |
 | `ErrorCode` | The type of these codes. The [guide](guide.md#errors) has all of them with their repair |
 
@@ -97,9 +98,33 @@ For a solid with a `motion`, the shapes are given as they stand for `q` = 0.
 | --- | --- |
 | `wall` | `path`: points `[x, y]`, one or more. `r`: half of its thickness. `rEnd?`: the same at the last point. `from`, `to`: heights |
 | `arc` | `at`: the middle `[x, y]`. `radius`: to the middle of its thickness. `start`, `sweep`: angles, up to 360. `r`: half of its thickness. `from`, `to`: heights |
-| `road` | `path`: two or more points `[x, y, z]`. `width`. `side`: the height of its side walls, 0 for none |
+| `road` | `path`: two or more points `[x, y, z]`. `width`. `side`: the height of its side walls, which stand upright, 0 for none |
+| `road` | Without a `path`, in pieces. `at`: where the middle of its floor starts, `[x, y, z]`. `angle`: its direction seen from above. `slope?`: how steep it starts, normally 0. `pieces`: a list of `RoadPiece`. `width`. `side`: the height of its side walls, which stand square on the floor, 0 for none |
 | `floor` | `outline`: three or more points `[x, y]` without a dent. `z`: its height |
+| `floor` | Without `z`, it leans. `outline`: three or more points `[x, y, z]` in one plane, without a dent |
 | `block` | `corners`: points `[x, y]` without a dent. `r`: how far the body goes around them, more than 0. `from`, `to`: heights. Only for the motion `pushed`, which has exactly one |
+
+### `Road`
+
+The type of the shape `road` alone.
+
+### `RoadPiece`
+
+| Kind | Its other fields |
+| --- | --- |
+| `go`: straight on, in mm | `width?`: that at its end, normally the same as at its start |
+| `up`: a bend by these degrees, from -360 for down to 360 | `radius`: that of its floor. `shift?`: how far it goes to the left on its way, below 0 to the right. `width?`: as for `go` |
+
+### `RoadPoint`
+
+| Field | What it is |
+| --- | --- |
+| `at` | The middle of the floor there, `[x, y, z]` |
+| `angle` | The way on, seen from above. Across, a road is always level: `[-sin(angle), cos(angle), 0]` goes to its left edge |
+| `slope` | How steep it goes on there. After a loop, this is 360 more |
+| `width` | From one edge to the other. Where a `path` turns, this is more than the `width` of the road |
+| `along` | `angle` and `slope` as a direction in space of length 1 |
+| `up` | The direction of the side walls, of length 1: upright along a `path`, and square on the floor of `pieces` |
 
 ### `Motion`
 

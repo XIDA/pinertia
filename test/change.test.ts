@@ -5,7 +5,7 @@ import type { Ball, BallSize, Solid, World, XYZ } from '../src/index.ts'
 import { gapTo } from '../src/testing/reference.ts'
 import { Watch, watchFor } from '../src/testing/watch.ts'
 import { changeWatched } from './change-watched.ts'
-import { KINDS, randomShape } from './random-shapes.ts'
+import { KINDS, randomShape, WITHOUT_LOOPS } from './random-shapes.ts'
 import { ballOf, dice, flipper, floor, near, open, post, R, run, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
 
 const SCENES = process.env['LONG'] ? 4000 : 300
@@ -21,11 +21,15 @@ const wayBetween = (a: XYZ, b: XYZ): number => Math.hypot(a[0] - b[0], a[1] - b[
 /** Everything about the world, so that nothing can change unseen. */
 const all = (physics: World): string => JSON.stringify([physics.save(), physics.balls])
 
-function randomSolids(d: Dice): Solid[] {
+function randomSolids(d: Dice, seed: number): Solid[] {
+  const kinds = seed < SCENES ? WITHOUT_LOOPS : KINDS
   const count = d.pick([1, 3, 8])
-  const some = Array.from({ length: count }, (_, i) => solid(`solid ${i}`, randomShape(d.pick(KINDS), d).shape))
+  const some = Array.from({ length: count }, (_, i) => solid(`solid ${i}`, randomShape(d.pick(kinds), d).shape))
   return d.next() < 0.7 ? [floor(), ...some] : some
 }
+
+/** So many scenes come after the others, and have loops. */
+const WITH_LOOPS = SCENES / 2
 
 /** A place where a ball of this size is in nothing, but not far from something. */
 function randomPlace(physics: World, d: Dice, radius: number, most: number): XYZ | null {
@@ -39,9 +43,9 @@ function randomPlace(physics: World, d: Dice, radius: number, most: number): XYZ
 
 test('a ball that gets another size among random solids is in nothing afterwards, or nothing has changed', () => {
   let [grown, moved, refused] = [0, 0, 0]
-  for (let seed = 0; seed < SCENES; seed++) {
+  for (let seed = 0; seed < SCENES + WITH_LOOPS; seed++) {
     const d = dice(seed)
-    const solids = randomSolids(d)
+    const solids = randomSolids(d, seed)
     const physics = open(solids, d.pick([STILL, SLOPE]), 2)
     const radius = d.pick([d.between(0.5, 4), d.between(5, 20), R])
     const at = randomPlace(physics, d, radius, 3)
@@ -77,9 +81,9 @@ test('a ball that gets another size among random solids is in nothing afterwards
 
 test('it goes to the nearest free place: no place that is nearer and in reach is free', () => {
   let tried = 0
-  for (let seed = 0; seed < SCENES; seed++) {
+  for (let seed = 0; seed < SCENES + WITH_LOOPS; seed++) {
     const d = dice(seed + 1e6)
-    const solids = randomSolids(d)
+    const solids = randomSolids(d, seed)
     const physics = open(solids)
     const radius = d.pick([d.between(3, 20), R])
     // One that grows more can miss a nearer place, see growing.ts.

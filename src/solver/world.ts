@@ -6,7 +6,7 @@ import { BALL_BOUNCE, BALL_FRICTION, FAR, FINEST_MOTOR_TICK } from './constants.
 import { Meetings } from './meetings.ts'
 import type { Outline } from './outline.ts'
 
-export type PartKind = 'triangle' | 'flipper' | 'cylinder' | 'ring' | 'wire'
+export type PartKind = 'triangle' | 'flipper' | 'cylinder' | 'ring' | 'wire' | 'line'
 
 /** solid: balls bounce off. off: not there, for example an open trap door. fence: there only for the shape with the same owner. */
 export type PartRole = 'solid' | 'off' | 'fence'
@@ -80,6 +80,13 @@ export class Part extends Frame {
   /** Round parts: cosine of half of their angle. -1 is a full circle. The middle of the arc lies on the x axis. */
   cosHalfAngle = -1
   side: CylinderSide = 'hollow'
+  /** Only of a bend of a road, and else 0: half of its angle. No shape that balls push can touch it. */
+  halfAngle = 0
+  /** So far does a bend go along its axis with each radian, see twisted.ts. */
+  rise = 0
+  /** The same for the two edges of a cylinder. `low` and `high` count in the middle of its angle. */
+  lowRise = 0
+  highRise = 0
   /** Triangle: products of its two sides, worked out once. */
   sideXX = 0
   sideYY = 0

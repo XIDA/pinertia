@@ -1,12 +1,13 @@
 // The simple pieces of every shape: bars, round ends, and triangles.
 // Solver parts, distances, and checks all start from these, so they cannot disagree about where a shape is.
-import type { Shape, Solid } from '../base/api.ts'
+import type { RoadPiece, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 import { cos, distance, sin } from '../base/math.ts'
 
 export type Wall = Extract<Shape, { is: 'wall' }>
 export type Arc = Extract<Shape, { is: 'arc' }>
-export type Road = Extract<Shape, { is: 'road' }>
+export type PathRoad = Extract<Shape, { is: 'road'; path: readonly XYZ[] }>
+export type PieceRoad = Extract<Shape, { is: 'road'; pieces: readonly RoadPiece[] }>
 export type Floor = Extract<Shape, { is: 'floor' }>
 export type Block = Extract<Shape, { is: 'block' }>
 
@@ -17,6 +18,10 @@ export interface Bar {
   readonly rA: Mm
   readonly rB: Mm
 }
+
+/** The corners of a floor in space. */
+export const cornersOf = ({ outline, z }: Floor): XYZ[] => outline.map(([x, y, own]) => [x, y, z ?? own!])
+
 export type Triangle = readonly [XYZ, XYZ, XYZ]
 
 /** Of a block, these are its sides. The area between them is filled as well, see distance.ts. */
@@ -45,14 +50,14 @@ export function endsOf({ at, radius, start, sweep }: Arc): XY[] {
   return [start, start + sweep].map((angle): XY => [at[0] + radius * cos(angle), at[1] + radius * sin(angle)])
 }
 
-export function trianglesOf(shape: Road | Floor): Triangle[] {
+export function trianglesOf(shape: PathRoad | Floor): Triangle[] {
   if (shape.is === 'road') return roadTriangles(shape)
-  const [first, ...rest] = shape.outline.map(([x, y]): XYZ => [x, y, shape.z])
+  const [first, ...rest] = cornersOf(shape)
   return rest.slice(1).map((point, i) => [first!, rest[i]!, point])
 }
 
 /** Two flat triangles between two points of the path, and two more for each side wall. */
-function roadTriangles(road: Road): Triangle[] {
+function roadTriangles(road: PathRoad): Triangle[] {
   const edges = roadEdges(road)
   return edges.slice(1).flatMap(([c, d], i): Triangle[] => {
     const [a, b] = edges[i]!
@@ -67,7 +72,7 @@ function roadTriangles(road: Road): Triangle[] {
 }
 
 /** Left and right edge at each point. In a bend, both edges meet on the line that halves it, so the road keeps its width. */
-export function roadEdges({ path, width }: Road): [XYZ, XYZ][] {
+export function roadEdges({ path, width }: PathRoad): [XYZ, XYZ][] {
   const leftOf = (i: number): XY => {
     const [a, b] = [path[i]!, path[i + 1]!]
     const [x, y] = [b[0] - a[0], b[1] - a[1]]

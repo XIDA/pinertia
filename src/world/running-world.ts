@@ -19,8 +19,8 @@ import type { Mm, Seconds, Speed, XYZ } from '../base/units.ts'
 import { lookAhead } from './ahead.ts'
 import { BallHits } from './ball-hits.ts'
 import { Balls, STEEL_RADIUS, type SavedBalls } from './balls.ts'
-import { checkBall, checkBallHits, checkChange, checkGrounds, checkPlace, checkSolid, checkVector } from './check.ts'
 import { copyOfSolid } from './copy.ts'
+import { checkBall, checkBallHits, checkBends, checkChange, checkGrounds, checkPlace, checkSolid, checkVector } from './check.ts'
 import { placeToGrow } from './growing.ts'
 import { Sensors, type SavedSensors } from './sensors.ts'
 import { LettingGo, type SavedWaits } from './letting-go.ts'
@@ -199,6 +199,7 @@ export class RunningWorld implements World {
     const solid = copyOfSolid(given)
     const others = [...this.solids.all].map((placed) => placed.solid).filter(({ id }) => id !== solid.id)
     checkGrounds(solid, others)
+    checkBends(solid, others)
     const placed = new PlacedSolid(solid)
     if (!solid.sensor && this.isBallIn(placed)) return false
     if (this.pushed.hasAny || solid.motion?.is === 'pushed') this.checkInWay(solid)

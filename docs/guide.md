@@ -160,13 +160,63 @@ world.put({
 | --- | --- |
 | `wall` | Upright along a line, `2 * r` thick, with round ends, from height `from` to `to`. A line of one point is a post. With `rEnd`, its last point is thinner or thicker, as for a flipper |
 | `arc` | Upright and exactly round. It starts at the angle `start` and goes on to the left for `sweep` degrees. 360 is a ring |
-| `road` | A ramp or bridge along a line with heights. It is level across and has side walls that are `side` high |
-| `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors |
+| `road` | A ramp or bridge. It is level across and has side walls that are `side` high. It goes along a `path` of points with heights, or in `pieces` that also bend up and down, exactly round: loops, half pipes, hills, see [below](#loops-half-pipes-and-round-hills) |
+| `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors. Without `z`, each corner is `[x, y, z]`, and the floor leans. Several around a hole are a funnel |
 | `block` | Filled, with rounded corners. Only for a solid that balls push around, see [Moving solids](#moving-solids) |
 
 Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back.
 
 `put` replaces a solid with the same name. It returns `false` and changes nothing while a ball is in the way. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place.
+
+### Loops, half pipes, and round hills
+
+A `road` in `pieces` starts `at` the middle of its floor and goes to one `angle`, never to a side. Each piece goes on where the last one ended: `go` is straight on, and `up` is a bend by so many degrees, or down if it is below 0. A ball feels no edge between them.
+
+```js
+world.put({
+  id: 'loop',
+  shapes: [
+    {
+      is: 'road',
+      at: [120, 100, 0],
+      angle: 90, // to larger y
+      width: 40,
+      side: 20,
+      pieces: [{ go: 60 }, { up: 360, radius: 80, shift: 60 }, { go: 100 }],
+    },
+  ],
+  bounce: 0.3,
+  grip: 0.2,
+})
+```
+
+- **A loop** needs a `shift` to one side, at least as wide as the road, or it comes down on its own start. A ball that rolls gets around if it is faster than `sqrt(27 / 7 * 9.81 * r)`, with `r = (radius - 13.5) / 1000` for a steel ball: 1.6 m/s here. Below that, it falls off as a real one does. The side walls lead it to the side, and rubbing on them costs speed, so shoot a little harder or give them a low `grip`.
+- **A ramp** without a kink is `[{ up: 20, radius: 300 }, { go: 200 }, { up: -20, radius: 300 }]`. **A half pipe** starts with `slope: -90` and has `{ up: 180, radius }`, or a `go` between two bends of 90. **A hill** is a bend up, one down of twice as much, and one up.
+- `width` in a piece is that at its end, so a road can get narrow. It works in bends, too.
+- To go on with a bend to a side, end the road level and start another one there, along a `path`. `lineOf` says where, see [below](#draw-a-road). In the same solid, a ball feels no edge there.
+- The lower side is as solid as the upper side. Open ends and edges have no thickness.
+- It may move with `turn`, `slide`, and `hinge`. A `pushed` solid cannot stand on a bend, so `put` says no if its `within` reaches one.
+
+### Draw a road
+
+`lineOf(road)` gives the finished line of any road, also along a `path`: points from its start to its end, so close together that straight lines between them are nowhere farther than 0.1 mm from the road on which the balls roll. For another distance, give it as the second number.
+
+```js
+import { lineOf } from 'pinertia'
+
+const side = 20
+const edges = lineOf({ is: 'road', at: [120, 100, 0], angle: 90, width: 40, side, pieces: [{ go: 60 }, { up: 30, radius: 200 }] }).map(
+  ({ at, angle, width, up }) => {
+    const turn = (angle * Math.PI) / 180
+    const across = [-Math.sin(turn), Math.cos(turn), 0] // to the left, and always level
+    const edge = (far) => at.map((x, i) => x + across[i] * far)
+    const [left, right] = [edge(width / 2), edge(-width / 2)]
+    return { left, right, leftTop: left.map((x, i) => x + up[i] * side), rightTop: right.map((x, i) => x + up[i] * side) }
+  },
+)
+```
+
+The last point is where the next road starts: `const { at, angle, slope, width } = lineOf(first).at(-1)`, and then `{ is: 'road', at, angle, slope, width, side, pieces }`.
 
 ## Moving solids
 

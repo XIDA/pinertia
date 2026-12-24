@@ -6,6 +6,7 @@ import { flight, search } from './flight.ts'
 import { lengthOf } from './math.ts'
 import { alongX, alongY, alongZ, distanceTo, SNUG, surface } from './shapes.ts'
 import { staysOnOneSide, timeToCount } from './triangle-time.ts'
+import { wayOntoTwisted } from './twisted.ts'
 import type { Part } from './world.ts'
 import { STEP } from '../base/limits.ts'
 
@@ -53,6 +54,7 @@ export function timeToMeet(
 
 /** Time until the ball of `flight` touches the part, or NO_CONTACT if not within its `most` seconds. */
 export function timeToPart(part: Part): number {
+  if (part.halfAngle > 0) return timeToBend(part)
   if (part.kind === 'ring') return timeToRing(part)
   if (part.kind === 'cylinder') return timeToCylinder(part)
   if (lengthOf(flight.vx, flight.vy, flight.vz) < NOT_MOVING) return NO_CONTACT
@@ -168,6 +170,50 @@ function timeIntoSnugArc(part: Part): number {
   return first
 }
 
+/** The parts of a bend of a road: its floor, its walls, and its edges. */
+function timeToBend(part: Part): number {
+  if (part.kind === 'cylinder') {
+    const time = timeToCylinder(part)
+    return time === NO_CONTACT && part.side === 'hollow' ? timeOntoBend(part) : time
+  }
+  if (part.kind === 'ring' && part.rise === 0) return timeToRing(part)
+  return lengthOf(flight.vx, flight.vy, flight.vz) < NOT_MOVING ? NO_CONTACT : timeToWire(part)
+}
+
+/**
+ * A ball that rolls onto a bend of a road. The floor before it goes on into the bend without a kink, so the ball touches the bend just where
+ * it begins, and may be in it by a hair. The way to the wall alone never finds that, and nobody else would look: the seam itself is no obstacle.
+ */
+function timeOntoBend(part: Part): number {
+  const { x, y, z, vx, vy, vz, radius, most } = flight
+  const cosine = Math.max(-1, part.cosHalfAngle)
+  const sine = Math.sqrt(1 - cosine * cosine)
+  const lx = alongX(part, x - part.ox, y - part.oy, z - part.oz)
+  const ly = alongY(part, x - part.ox, y - part.oy, z - part.oz)
+  const ux = alongX(part, vx, vy, vz)
+  const uy = alongY(part, vx, vy, vz)
+  const a = ux * ux + uy * uy
+  const outward = lx * ux + ly * uy
+  const reach = part.radius - radius
+  // A ball that hops a little over the seam comes down on the wall later, and else it is there as soon as it is in the bend.
+  const wall = (-outward + Math.sqrt(Math.max(0, outward * outward - a * (lx * lx + ly * ly - reach * reach)))) / a
+  let first = NO_CONTACT
+  for (let side = -1; side <= 1; side += 2) {
+    const beside = side * ly * cosine - lx * sine
+    const speed = side * uy * cosine - ux * sine
+    if (beside < 0 || speed >= 0) continue
+    const t = Math.max((beside + TOUCH) / -speed, wall)
+    if (t > most || (first !== NO_CONTACT && t >= first)) continue
+    const qx = lx + ux * t
+    const qy = ly + uy * t
+    const deep = Math.sqrt(qx * qx + qy * qy) - reach
+    // The piece before may hold a ball up to DEEPEST_REST deep. Chosen: twice as much is still that ball, and not one behind the wall.
+    const isAtWall = deep > -TOUCH && deep < 2 * DEEPEST_REST && qx * ux + qy * uy > 0
+    if (isAtWall && isOnPart(part, x + vx * t, y + vy * t, z + vz * t)) first = t
+  }
+  return first
+}
+
 /** Parts without hollows. The surface can only fall away from the ball, so "gap / speed" never passes the contact. */
 function timeToRounded(part: Part): number {
   const { x, y, z, vx, vy, vz, radius, most, limit } = flight
@@ -189,7 +235,9 @@ function timeToRounded(part: Part): number {
 }
 
 /**
- * A bent wire. The surface may come closer faster and faster, so "gap / speed" could pass the contact.
+ * A bent wire, or a screw surface. It may come closer faster and faster, so "gap / speed" could pass the contact. A screw surface bends by
+ * rise / (r * r + rise * rise) at most (M. do Carmo, "Differential Geometry of Curves and Surfaces", on the helicoid), and that is never
+ * more than 1 / r, as for a wire.
  * bending is the most that the approach can speed up. The round goes as far as the ball can go even then.
  */
 function timeToWire(part: Part): number {
@@ -221,7 +269,7 @@ function timeToWire(part: Part): number {
       const room = gap > 0 ? gap : 0
       forward = Math.max(Math.min(timeToClose(room, v, bending), longest), room / speed)
     } else {
-      forward = gapToWireEnd(part, cx, cy, cz, radius) / speed
+      forward = (part.rise === 0 ? gapToWireEnd(part, cx, cy, cz, radius) : wayOnto(part, cx, cy, cz, gap)) / speed
       if (forward < leap) forward = leapt = Math.min(leap, most - t)
       if (forward <= 0) return NO_CONTACT
     }
@@ -245,6 +293,13 @@ function distanceFromAxis(part: Part, x: number, y: number, z: number): number {
   const pz = z - part.oz
   const up = alongZ(part, px, py, pz)
   return Math.sqrt(Math.max(1e-12, px * px + py * py + pz * pz - up * up))
+}
+
+function wayOnto(part: Part, x: number, y: number, z: number, gap: number): number {
+  const px = x - part.ox
+  const py = y - part.oy
+  const pz = z - part.oz
+  return wayOntoTwisted(part, alongX(part, px, py, pz), alongY(part, px, py, pz), flight.radius, gap + flight.radius)
 }
 
 function gapToWireEnd(part: Part, x: number, y: number, z: number, radius: number): number {

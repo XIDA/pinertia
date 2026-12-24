@@ -1,15 +1,17 @@
-// Random walls, arcs, roads, and floors, and points on them where a hole would be: ends, edges, and corners.
-import type { Shape, XY, XYZ } from '../src/index.ts'
-import { facesOf } from '../src/testing/reference.ts'
-import type { dice } from './support.ts'
+// Random walls, arcs, roads, floors, and loops, and points on them where a hole would be: ends, edges, and corners.
+import type { RoadPiece, Shape, XY, XYZ } from '../src/index.ts'
+import { facesOf, sectionsOf } from '../src/testing/reference.ts'
+import { R, type dice } from './support.ts'
 
 type Dice = ReturnType<typeof dice>
 export interface RandomShape {
   readonly shape: Shape
   /** A point on its surface or inside of it. */ readonly spot: () => XYZ
 }
-export type Kind = Shape['is']
-export const KINDS: readonly Kind[] = ['wall', 'arc', 'road', 'floor']
+export type Kind = Shape['is'] | 'road in pieces' | 'leaning floor'
+export const KINDS: readonly Kind[] = ['wall', 'arc', 'road', 'floor', 'road in pieces', 'leaning floor']
+/** For scenes in which something rare must happen, which loops leave less room for. */
+export const WITHOUT_LOOPS = KINDS.slice(0, 4)
 
 const out = (at: readonly number[], angle: number, far: number): XY => [
   at[0]! + Math.cos(angle) * far,
@@ -23,6 +25,8 @@ export function randomShape(kind: Kind, d: Dice): RandomShape {
   const height = (): number => d.pick([from, to, d.between(from, to)])
   if (kind === 'wall') return randomWall(d, r, from, to, height)
   if (kind === 'arc') return randomArc(d, r, from, to, height)
+  if (kind === 'road in pieces') return randomPieces(d, from)
+  if (kind === 'leaning floor') return randomLeaning(d, from)
   return kind === 'road' ? randomRoad(d, from) : randomFloor(d, from)
 }
 
@@ -79,7 +83,60 @@ function randomFloor(d: Dice, z: number): RandomShape {
   return onFaces(d, { is: 'floor', outline, z })
 }
 
-function onFaces(d: Dice, shape: Extract<Shape, { is: 'road' | 'floor' }>): RandomShape {
+function randomLeaning(d: Dice, z: number): RandomShape {
+  const { shape } = randomFloor(d, z)
+  if (shape.is !== 'floor') throw new Error('no floor')
+  const [dx, dy] = [d.pick([0, d.between(-3, 3)]), d.between(-3, 3)]
+  // Its plane goes through the middle of its outline, up to almost upright.
+  return onFaces(d, { is: 'floor', outline: shape.outline.map(([x, y]): XYZ => [x, y, z + x * dx + y * dy]) })
+}
+
+/** Loops, waves, half pipes, and hills, also narrow, wide, and to the side as far as a road may. */
+function randomPieces(d: Dice, z: number): RandomShape {
+  const side = d.pick([0, d.between(1, 6), d.between(6, 40)])
+  let width = d.between(20, 80)
+  const first = width
+  const pieces = Array.from({ length: d.pick([1, 1, 2, 3]) }, (): RoadPiece => {
+    const next = d.pick([width, width, d.between(20, 80)])
+    const wider = Math.abs(next - width) / 2
+    const mean = (next + width) / 2
+    width = next
+    const to = d.next() < 0.5 && wider === 0 ? {} : { width }
+    if (d.next() < 0.3) return { go: d.between(5, 90), ...to }
+    const isLoop = d.next() < 0.3
+    const up = d.pick([1, 1, -1]) * (isLoop ? 360 : d.pick([d.between(20, 90), d.between(60, 355)]))
+    const radius = (up > 0 ? side : 0) + d.pick([d.between(3, 30), R, d.between(30, 60), d.between(60, 150)])
+    const most = (Math.abs(up) * Math.PI * (up > 0 ? radius - side : radius)) / 360 - wider
+    // A piece that is too short to become so much wider gets a longer way.
+    if (most < 1 || (isLoop && most < mean)) return { go: d.between(5, 90), ...to }
+    const far =
+      isLoop && (wider > 0 || d.next() < 0.7)
+        ? d.between(mean, Math.min(most, mean * 2))
+        : isLoop
+          ? 0
+          : d.pick([0, d.next() * Math.min(most, 60)])
+    return { up, radius, ...(far > 0 && { shift: far * d.pick([1, -1]) }), ...to }
+  })
+  const shape: Shape = {
+    is: 'road',
+    at: [d.between(-20, 20), d.between(-20, 20), z],
+    angle: d.between(-400, 400),
+    ...(d.next() < 0.5 && { slope: d.between(-90, 90) }),
+    width: first,
+    side,
+    pieces,
+  }
+  const sections = sectionsOf(shape)
+  const spot = (): XYZ => {
+    const [left, right, leftTop, rightTop] = d.pick(sections)(d.pick([0, 1, d.next(), d.next(), d.next(), d.next()]))
+    const [a, b] = side > 0 ? d.pick([[left, right], [left, leftTop], [right, rightTop]] as const) : [left, right] // prettier-ignore
+    const share = d.pick([0, 1, d.next(), d.next()])
+    return [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share, a[2] + (b[2] - a[2]) * share]
+  }
+  return { shape, spot }
+}
+
+function onFaces(d: Dice, shape: Parameters<typeof facesOf>[0]): RandomShape {
   const faces = facesOf(shape)
   const mix = (a: XYZ, b: XYZ, share: number): XYZ => [
     a[0] + (b[0] - a[0]) * share,

@@ -2,7 +2,7 @@
 
 import { brakeRolling, brakeSpin, brakeUnder } from './brake.ts'
 import { FAR } from './constants.ts'
-import { keepEnergy, letHopEnd, outgoingSpeed } from './curve.ts'
+import { goesOnFrom, keepEnergy, letHopEnd, outgoingSpeed } from './curve.ts'
 import { askGame, NORMAL_BOUNCE, PASS } from './ask-game.ts'
 import { bouncedSpeed, correctionNow, impact, loosenessAt, restSpeedAt, speedToReport } from './impact.ts'
 import { angle, dot, sinCos } from './math.ts'
@@ -48,7 +48,7 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
 
   // Part of the incoming speed only comes from following the curve. It is no impact.
   const bendSpeed = strength > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, rx, ry, rz)
-  const oldCurveSpeed = curveSpeedFrom(ball, partId, mover !== null)
+  const oldCurveSpeed = curveSpeedFrom(world, ball, partId, mover !== null)
   const incoming = Math.min(0, vn + oldCurveSpeed)
   const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
   const correction = correctionNow(world, pull, mover ? -leverNormal * mover.acceleration * (world.now - mover.speedTime) : 0)
@@ -177,9 +177,9 @@ function pushMover(
   return true
 }
 
-function curveSpeedFrom(ball: Ball, partId: number, carried: boolean): number {
+function curveSpeedFrom(world: SolverWorld, ball: Ball, partId: number, carried: boolean): number {
   if (carried) return ball.carrierPart === partId ? ball.carrierSpeed : 0
-  return ball.curvePart === partId ? ball.curveSpeed : 0
+  return goesOnFrom(world, ball.curvePart, partId) ? ball.curveSpeed : 0
 }
 
 /**

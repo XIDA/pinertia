@@ -2,7 +2,10 @@
 import type { Shape } from '../base/api.ts'
 import type { Mm, XYZ } from '../base/units.ts'
 import { cos, isInside, sin } from '../base/math.ts'
-import { barsOf, endsOf, trianglesOf, type Arc, type Bar, type Triangle } from './geometry.ts'
+import { barsOf, endsOf, trianglesOf, type Arc, type Bar, type PieceRoad, type Triangle } from './geometry.ts'
+import { partOf } from './shapes.ts'
+import { sidesOf } from './pieces.ts'
+import { distanceTo as toPart, surface } from '../solver/shapes.ts'
 import { cross, dot, lengthOf, minus, plus } from '../base/vectors.ts'
 
 export type DistanceTo = (point: XYZ) => Mm
@@ -19,6 +22,7 @@ export function distanceTo(shapes: readonly Shape[]): DistanceTo {
 /** The same shapes in pieces, for a search that must see more than the nearest side. A piece has no dent, except for an arc, whose ends count twice. */
 export function distancesTo(shapes: readonly Shape[]): DistanceTo[] {
   return shapes.flatMap((shape): DistanceTo[] => {
+    if (shape.is === 'road' && shape.pieces) return distancesToPieces(shape)
     if (shape.is === 'road' || shape.is === 'floor')
       return trianglesOf(shape).map((triangle) => (point) => toTriangle(point, triangle))
     const bars = shape.is === 'wall' ? barsOf(shape) : shape.is === 'arc' ? roundEndsOf(shape) : []
@@ -31,7 +35,24 @@ export function distancesTo(shapes: readonly Shape[]): DistanceTo[] {
   })
 }
 
+const M = 0.001
+
+/** The solver has the only formula for a screw, so it is asked. */
+const distancesToPieces = (road: PieceRoad): DistanceTo[] =>
+  sidesOf(road).map((side) => {
+    const parts = side.map((spec) => partOf(spec))
+    return ([x, y, z]) =>
+      parts.reduce((nearest, part) => {
+        const distance = toPart(part, x * M, y * M, z * M) / M
+        return surface.onPart ? Math.min(nearest, distance) : nearest
+      }, Infinity)
+  })
+
 function distanceToShape(shape: Shape): DistanceTo {
+  if (shape.is === 'road' && shape.pieces) {
+    const sides = distancesToPieces(shape)
+    return (point) => sides.reduce((nearest, distance) => Math.min(nearest, distance(point)), Infinity)
+  }
   if (shape.is === 'arc') {
     const flat = flatToArc(shape)
     return ([x, y, z]) => standing(flat(x, y), z, shape.from, shape.to)

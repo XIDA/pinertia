@@ -1,6 +1,15 @@
 // Rough bounds of a solid for the judge (watch.ts), so that far solids need no exact distance.
-import type { Shape, Solid } from '../base/api.ts'
+import type { RoadPiece, Shape, Solid } from '../base/api.ts'
 import type { XYZ } from '../base/units.ts'
+import { sectionsOf } from './reference.ts'
+
+type PieceRoad = Extract<Shape, { is: 'road'; pieces: readonly RoadPiece[] }>
+
+/** Points around a road in pieces. A bend goes out of the box around them by less than 1 mm for each 100 mm of its radius. */
+const around = (road: PieceRoad): XYZ[] =>
+  sectionsOf(road).flatMap((section) => Array.from({ length: 33 }, (_, i) => section(i / 32)).flat())
+const bulge = ({ pieces, side }: PieceRoad): number =>
+  Math.max(...pieces.map((piece) => ('up' in piece ? (piece.radius + side) / 100 : 0)))
 
 /** How far the surface moves for 1 mm or 1 degree, at most. */
 export function reachOf({ motion, shapes }: Solid): number {
@@ -8,8 +17,8 @@ export function reachOf({ motion, shapes }: Solid): number {
   if (motion.is === 'slide' || motion.is === 'pushed') return 1
   const far = shapes.flatMap((shape) => {
     if (shape.is === 'arc') return [Math.hypot(shape.at[0] - motion.at[0], shape.at[1] - motion.at[1]) + shape.radius + shape.r]
-    const points = shape.is === 'floor' ? shape.outline : shape.is === 'block' ? shape.corners : shape.path
-    return points.map(([x, y]) => Math.hypot(x - motion.at[0], y - motion.at[1]) + 60)
+    const points = shape.is === 'road' && shape.pieces ? around(shape) : shape.is === 'floor' ? shape.outline : shape.is === 'block' ? shape.corners : shape.path // prettier-ignore
+    return points.map(([x, y]: readonly [number, number, number?]) => Math.hypot(x - motion.at[0], y - motion.at[1]) + 60)
   })
   return (Math.max(...far) * Math.PI) / 180
 }
@@ -36,7 +45,9 @@ export function outsideOf({ shapes, motion }: Solid): (point: XYZ) => number {
     if (shape.is === 'arc') add(...shape.at, shape.from, shape.to, shape.radius + shape.r)
     else if (shape.is === 'wall')
       for (const [x, y] of shape.path) add(x, y, shape.from, shape.to, Math.max(shape.r, shape.rEnd ?? 0))
-    else if (shape.is === 'floor') for (const [x, y] of shape.outline) add(x, y, shape.z, shape.z, 0)
+    else if (shape.is === 'floor') for (const [x, y, z = shape.z!] of shape.outline) add(x, y, z, z, 0)
+    else if (shape.is === 'road' && shape.pieces)
+      for (const [x, y, z] of around(shape)) add(x, y, z - bulge(shape), z + bulge(shape), bulge(shape))
     else if (shape.is === 'block') for (const [x, y] of shape.corners) add(x, y, shape.from, shape.to, shape.r)
     // The edge of a sharp bend lies up to three half widths beside the path.
     else for (const [x, y, z] of shape.path) add(x, y, z, z + shape.side, shape.width * 1.5)

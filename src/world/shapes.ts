@@ -5,10 +5,11 @@ import type { Mm, XYZ } from '../base/units.ts'
 import { cos, sin } from '../base/math.ts'
 import { barsOf, endsOf, trianglesOf, type Arc, type Bar } from './geometry.ts'
 import { largestShare, lossOf } from '../base/rubber.ts'
-import { joinSeams } from './seams.ts'
+import { joinSeams, threes } from './seams.ts'
+import { sidesOf, type Sizes, type Spec } from './pieces.ts'
 import { no } from '../base/errors.ts'
 import { measurePart } from '../solver/bounds.ts'
-import { Part, type PartKind } from '../solver/world.ts'
+import { Part } from '../solver/world.ts'
 import { dot, minus, times, unit } from '../base/vectors.ts'
 
 const M = 0.001
@@ -25,28 +26,21 @@ export interface Axes {
 }
 export const WORLD_AXES: Axes = { at: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: UP }
 
-type Sizes = Partial<Omit<Part, 'kind' | 'mover'>>
-type Add = (kind: PartKind, at: XYZ, x: XYZ, y: XYZ, z: XYZ, sizes?: Sizes) => void
+type Add = (...spec: Spec) => void
 
 /** All solver parts of a solid, seen from `axes`. */
 export function partsOf(solid: Solid, axes: Axes): Part[] {
   const parts: Part[] = []
-  const add: Add = (kind, at, x, y, z, sizes = {}) => {
-    const part = new Part()
-    const [ox, oy, oz] = times(seenFrom(axes, minus(at, axes.at)), M)
-    const [xx, xy, xz] = seenFrom(axes, x)
-    const [yx, yy, yz] = seenFrom(axes, y)
-    const [zx, zy, zz] = seenFrom(axes, z)
-    Object.assign(part, { kind, ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz, ...sizes })
+  const add: Add = (kind, at, x, y, z, sizes: Sizes = {}) => {
+    const part = partOf([kind, at, x, y, z, sizes], axes)
     part.bounce = largestShare(solid.bounce)
     part.loss = lossOf(solid.bounce)
     part.friction = solid.grip
     part.brake = solid.brake ?? 0
     part.spinBrake = solid.spinBrake ?? 0
     part.asksGame = true
-    measurePart(part)
     // A triangle that stands upright is a side wall of a road. It would slow a ball that rolls along it.
-    if (kind === 'triangle' && x[0] * y[1] - x[1] * y[0] === 0) part.spinBrake = 0
+    if (sizes.spinBrake === 0 || (kind === 'triangle' && x[0] * y[1] - x[1] * y[0] === 0)) part.spinBrake = 0
     parts.push(part)
   }
   for (const shape of solid.shapes) addShape(shape, add)
@@ -54,11 +48,25 @@ export function partsOf(solid: Solid, axes: Axes): Part[] {
   return parts
 }
 
+/** Only its place and form, and nothing of the material. */
+export function partOf([kind, at, x, y, z, sizes]: Spec, axes = WORLD_AXES): Part {
+  const part = new Part()
+  const [ox, oy, oz] = times(seenFrom(axes, minus(at, axes.at)), M)
+  const [xx, xy, xz] = seenFrom(axes, x)
+  const [yx, yy, yz] = seenFrom(axes, y)
+  const [zx, zy, zz] = seenFrom(axes, z)
+  Object.assign(part, { kind, ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz, ...sizes })
+  if (part.beside.length > 0) part.beside = part.beside.map((ways) => threes(ways).flatMap((way) => seenFrom(axes, way)))
+  measurePart(part)
+  return part
+}
+
 const seenFrom = (axes: Axes, v: XYZ): XYZ => [dot(axes.x, v), dot(axes.y, v), dot(axes.z, v)]
 
 function addShape(shape: Shape, add: Add): void {
   if (shape.is === 'wall') for (const bar of barsOf(shape)) addBar(bar, shape.from, shape.to, add)
   else if (shape.is === 'arc') addArc(shape, add)
+  else if (shape.is === 'road' && shape.pieces) for (const spec of new Set(sidesOf(shape).flat())) add(...spec)
   else if (shape.is === 'block')
     no('bad-input', 'A block', "only a solid with the motion 'pushed' has one", "use the shape 'wall'")
   else for (const [a, b, c] of trianglesOf(shape)) add('triangle', a, times(minus(b, a), M), times(minus(c, a), M), UP)

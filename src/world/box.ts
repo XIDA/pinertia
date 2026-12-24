@@ -1,7 +1,13 @@
 // A box around the shapes of a solid. The exact distance is slow, and nobody needs it for a solid that is far away.
 import type { Shape } from '../base/api.ts'
 import type { Mm, XYZ } from '../base/units.ts'
-import { barsOf, trianglesOf } from './geometry.ts'
+import { barsOf, trianglesOf, type PieceRoad } from './geometry.ts'
+import { partOf } from './shapes.ts'
+import { sidesOf } from './pieces.ts'
+import { times } from '../base/vectors.ts'
+import type { Part } from '../solver/world.ts'
+
+const M = 0.001
 
 export interface Box {
   readonly low: XYZ
@@ -26,8 +32,28 @@ export function isFarFrom({ low, high }: Box, point: XYZ, distance: Mm): boolean
   )
 }
 
+const boxOf = ({ minX, minY, minZ, maxX, maxY, maxZ }: Part): Box => ({
+  low: times([minX, minY, minZ], 1 / M),
+  high: times([maxX, maxY, maxZ], 1 / M),
+})
+const partsOfRoad = (road: PieceRoad): Part[] =>
+  sidesOf(road)
+    .flat()
+    .map((spec) => partOf(spec))
+
+/** Boxes around everything round in the roads among these shapes. */
+export const bendsOf = (shapes: readonly Shape[]): Box[] =>
+  shapes.flatMap((shape) =>
+    shape.is === 'road' && shape.pieces
+      ? partsOfRoad(shape)
+          .filter(({ halfAngle }) => halfAngle > 0)
+          .map(boxOf)
+      : [],
+  )
+
 /** Points whose box holds the whole shape. */
 function cornersOf(shape: Shape): XYZ[] {
+  if (shape.is === 'road' && shape.pieces) return partsOfRoad(shape).flatMap((part) => Object.values(boxOf(part)))
   if (shape.is === 'floor' || shape.is === 'road') return trianglesOf(shape).flat()
   const { from, to } = shape
   const around = ([x, y]: readonly number[], r: Mm): XYZ[] => [[x! - r, y! - r, from], [x! + r, y! + r, to]] // prettier-ignore

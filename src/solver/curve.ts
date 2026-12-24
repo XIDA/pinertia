@@ -64,8 +64,15 @@ export function outgoingSpeed(world: SolverWorld, part: Part, ball: Ball, rx: nu
     // part hardly moves on it, and would get endless tiny pieces.
     let time = bendingOfSurface * longest > LONGEST_BEND_ANGLE * speed ? (LONGEST_BEND_ANGLE * speed) / bendingOfSurface : longest
     // Near the end of the curve, take shorter pieces: else the ball gets a push for a curve that is not there.
-    for (let i = 0; i < 6; i++) {
-      distanceNow(world, part, ball.x + tx * time, ball.y + ty * time, ball.z + tz * time)
+    // The piece turns by its angle a, but this place only by atan(a), which is less by up to 1.4 percent. A bend of a road goes on into
+    // something else, and there the rest would be an impact. And the last hop must be low, or it goes over the first millimeters of that:
+    // ten halves make it a thousandth of the longest one. Chosen.
+    const isBend = part.halfAngle > 0
+    const beyond = isBend ? 1.02 : 1
+    const rounds = isBend ? 10 : 6
+    for (let i = 0; i < rounds; i++) {
+      const far = time * beyond
+      distanceNow(world, part, ball.x + tx * far, ball.y + ty * far, ball.z + tz * far)
       if (surface.onPart) break
       time *= 0.5
     }
@@ -77,6 +84,10 @@ export function outgoingSpeed(world: SolverWorld, part: Part, ball: Ball, rx: nu
   surface.nz = nz
   return push
 }
+
+/** The next bend of a road goes on where the last one ended, so what the ball followed there is no impact here. `last` is the part that it followed. */
+export const goesOnFrom = (world: SolverWorld, last: number, part: number): boolean =>
+  last === part || (last >= 0 && world.parts[part]!.halfAngle > 0 && world.parts[last]!.halfAngle > 0)
 
 /** A faster ball hops higher than TOUCH anyway. */
 const MOST_HOP_SPEED = 1e-3

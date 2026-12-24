@@ -95,7 +95,7 @@ const CASES: Record<string, (d: Dice) => Shot> = {
     }
   },
   'hard shots at edges and joints from all sides': (d) => {
-    const path = (d.pick([LOOP, BRIDGE]) as Extract<Shape, { is: 'road' }>).path
+    const path = (d.pick([LOOP, BRIDGE]) as Extract<Shape, { path: readonly XYZ[] }>).path
     const i = d.pick(path.slice(1).map((_, k) => k))
     const [a, b, share] = [path[i]!, path[i + 1]!, d.pick([0, 0.01, d.next()])]
     const goal = a.map((from, k) => from + (b[k]! - from) * share + d.between(-26, 26)) as unknown as XYZ
