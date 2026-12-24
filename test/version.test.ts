@@ -15,7 +15,7 @@ test('the number of the behavior belongs to its bits', () => {
   const numbers: number[] = []
   play(physics, 0, SECONDS * STEPS_PER_SECOND, () => {
     for (const { x, y, z, vx, vy, vz, sx, sy, sz } of physics.balls) numbers.push(x, y, z, vx, vy, vz, sx, sy, sz)
-    for (const { at, speed, place, away } of physics.hits) numbers.push(at, speed, ...place, ...away)
+    for (const { after: at, speed, place, away } of physics.hits) numbers.push(at, speed, ...place, ...away)
   })
   physics.free()
   const now = checksum(numbers)

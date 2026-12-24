@@ -120,7 +120,7 @@ for (const [name, make] of Object.entries(CASES)) {
     let count = 0
     for (let i = 0; i < SHOTS; i++) {
       const shot = make(d)
-      while (physics.balls.length > 0) physics.take(physics.balls[0]!.id)
+      while (physics.balls.length > 0) physics.remove(physics.balls[0]!.id)
       for (const id of ['left', 'right']) physics.power(id, false)
       for (let k = 0; shot.press && k < 60; k++) physics.step()
       if (!shot.balls.every(({ at }) => physics.room(at, R) >= 0)) continue

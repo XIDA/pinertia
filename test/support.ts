@@ -37,7 +37,7 @@ export function open(solids: readonly Solid[] = [], gravity: XYZ = STILL, maxBal
 export function solid(id: string, shapes: Shape | readonly Shape[], more: Partial<Solid> = {}): Solid {
   return { id, bounce: 0.5, grip: 0.2, shapes: 'is' in shapes ? [shapes] : shapes, ...more }
 }
-export const wall = (path: readonly XY[], r = 5, from = 0, to = 40): Shape => ({ is: 'wall', path, r, from, to })
+export const wall = (path: readonly XY[], r = 5, from = 0, to = 40): Shape => ({ is: 'wall', path, thick: 2 * r, bottom: from, top: to })
 export const post = (x: number, y: number, r = 5): Shape => wall([[x, y]], r)
 export const floor = (x0 = -500, y0 = -500, x1 = 500, y1 = 1000): Solid =>
   solid('floor', {
@@ -102,7 +102,7 @@ export function run(physics: World, steps: number, before?: (step: number) => vo
   for (let i = 0; i < steps; i++) {
     before?.(i)
     physics.step()
-    seen.push(...physics.hits.map((hit) => ({ ...hit, at: hit.at + i * STEP })))
+    seen.push(...physics.hits.map((hit) => ({ ...hit, after: hit.after + i * STEP })))
   }
   return seen
 }

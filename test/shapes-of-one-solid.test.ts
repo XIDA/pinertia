@@ -12,7 +12,7 @@ const SHOTS = process.env['LONG'] ? 5000 : 150
 type Dice = ReturnType<typeof dice>
 
 /** Around the top of the center: from 45 to 135 degrees, or a full circle. */
-const round = (at: XY, radius: Mm, r: Mm, sweep: number): Shape => ({ is: 'arc', at, radius, start: sweep < 360 ? 45 : 0, sweep, r, from: 0, to: 60 }) // prettier-ignore
+const round = (at: XY, radius: Mm, r: Mm, sweep: number): Shape => ({ is: 'arc', at, radius, start: sweep < 360 ? 45 : 0, sweep, thick: 2 * r, bottom: 0, top: 60 }) // prettier-ignore
 
 /** Half of it, in mm. In a thick wall, a ball can be between both sides and touch none. */
 const thickness = (d: Dice): Mm => d.pick([d.between(0.5, 5), d.between(14, 20)])

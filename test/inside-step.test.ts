@@ -30,10 +30,10 @@ test('the first moment is the start, the last one is what the world shows, and t
   assert.deepEqual(placeOf(moments[0]!, ball), [0, 0, R])
   const { x, y, z } = physics.balls[0]!
   assert.deepEqual(placeOf(moments.at(-1)!, ball), [x, y, z])
-  near(moments.at(-1)!.at, STEP, 1e-12)
-  for (const [i, { at }] of moments.slice(1).entries()) assert.ok(at >= moments[i]!.at)
+  near(moments.at(-1)!.after, STEP, 1e-12)
+  for (const [i, { after: at }] of moments.slice(1).entries()) assert.ok(at >= moments[i]!.after)
   const [hit] = physics.hits
-  assert.ok(moments.some((moment) => Math.abs(moment.at - hit!.at) < 1e-12))
+  assert.ok(moments.some((moment) => Math.abs(moment.after - hit!.after) < 1e-12))
 })
 
 test('a flipper that is pressed in the middle of a step hits a ball: along the whole way, the ball only touches it', () => {
@@ -47,7 +47,7 @@ test('a flipper that is pressed in the middle of a step hits a ball: along the w
   let pressed = false
   for (let k = 0; k < 24; k++) {
     const moments = insideStep(physics)
-    if (k === 0) pressed = moments.some(({ at }) => Math.abs(at - STEP / 3) < 1e-9)
+    if (k === 0) pressed = moments.some(({ after: at }) => Math.abs(at - STEP / 3) < 1e-9)
     for (const [i, to] of moments.slice(1).entries()) {
       const from = moments[i]!
       for (let share = 0; share <= 1; share += 1 / 64) {

@@ -40,7 +40,7 @@ function told(
   const speeds = places.map(([x], i): XYZ => [i ? ((x - places[i - 1]![0]) / time) * lie : 0, 0, 0])
   count.begin((shot ?? speeds[1]![0]) / 1000, 0)
   const trail = places.map((place, i): MomentInStep => ({
-    at: i * time,
+    after: i * time,
     balls: new Map([[1, [...place, R]]]),
     velocities: new Map([[1, speeds[i]!]]),
     q: new Map(),

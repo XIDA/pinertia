@@ -33,13 +33,13 @@ function comeAndGo(isFull: boolean): World {
   const placeOf = (n: number): XYZ => [-75 + (n % 5) * 37, 100 + Math.floor(n / 5) * 37, R]
   if (isFull) {
     const all = Array.from({ length: 60 }, (_, n) => physics.add(state(placeOf(n))))
-    for (const id of all) physics.take(id)
+    for (const id of all) physics.remove(id)
   }
   const ids: number[] = []
   for (let i = 0; i < 480; i++) {
     const at = [((i * 37) % 160) - 80, 860, R] as const
     if (i % 4 === 0 && physics.isFree(at, R)) ids.push(physics.add(state(at, [0, -1, 0])))
-    if (i % 60 === 59) physics.take(ids.splice(i % ids.length, 1)[0]!)
+    if (i % 60 === 59) physics.remove(ids.splice(i % ids.length, 1)[0]!)
     physics.power('bat', i % 60 < 20)
     physics.step()
   }
@@ -75,6 +75,6 @@ test('a game can have an own limit', () => {
   physics.add(state([0, 0, R]))
   const second = physics.add(state([100, 0, R]))
   assert.throws(() => physics.add(state([200, 0, R])), /full with 2 balls[^]*Fix:/)
-  physics.take(second)
+  physics.remove(second)
   physics.add(state([200, 0, R]))
 })

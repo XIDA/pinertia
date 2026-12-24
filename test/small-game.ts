@@ -3,7 +3,7 @@ import type { World, XYZ } from '../src/index.ts'
 import { flipper, floor, open, post, R, SLOPE, solid, state, wall } from './support.ts'
 
 export const small = (): World => {
-  const round = solid('round', { is: 'arc', at: [0, 700], radius: 250, start: 0, sweep: 180, r: 5, from: 0, to: 60 })
+  const round = solid('round', { is: 'arc', at: [0, 700], radius: 250, start: 0, sweep: 180, thick: 10, bottom: 0, top: 60 })
   const sides = solid('sides', [wall([[-250, 60], [-250, 700]], 5, 0, 60), wall([[250, 700], [250, 60]], 5, 0, 60)]) // prettier-ignore
   const lanes = solid('lanes', [wall([[-250, 170], [-90, 100]], 5, 0, 30), wall([[250, 170], [90, 100]], 5, 0, 30)]) // prettier-ignore
   const gate = solid('gate', wall([[-250, 450], [-120, 450]], 2), { decide: (hit) => (hit.away[1] < 0 ? 'pass' : 'bounce') }) // prettier-ignore
@@ -30,7 +30,7 @@ export function play(physics: World, from: number, to: number, after: () => void
   for (let k = from; k < to; k++) {
     if (k % 97 === 0) physics.power('left', (k / 97) % 2 === 0, 0.0007)
     if (k % 131 === 0) physics.power('right', (k / 131) % 2 === 0, 0.0053)
-    physics.aim('arm', physics.q('arm') + 3)
+    physics.aim('arm', physics.moved('arm') + 3)
     if (k % 500 === 250) physics.gravity = [k % 1000 === 250 ? 0.2 : -0.2, SLOPE[1], SLOPE[2]]
     physics.step()
     for (const { id, y, z } of physics.balls) {

@@ -8,7 +8,7 @@ import { flipper, floor, open, R, SLOPE, solid, state, wall } from './support.ts
 /** A bat that asks at each hit what is ahead of the ball, or does not ask. */
 function table(asks: boolean): World {
   const bat = flipper('bat', -40, 0, 1)
-  const led = solid('led', wall([[-30, 200], [30, 200]], 6), { motion: { is: 'led', at: [0, 0, 0] } }) // prettier-ignore
+  const led = solid('led', wall([[-30, 200], [30, 200]], 6), { motion: { is: 'carried', at: [0, 0, 0] } }) // prettier-ignore
   const physics: World = open(
     [
       floor(),

@@ -75,7 +75,7 @@ test('a ball that passed a gate, left it by a hair, and comes back through it', 
       { share: 0.2, balls: { 1: [0, -R - 0.5, R] as const } },
       { share: 0.6, balls: { 1: [0, R + 0.5 + room, R] as const } },
     ]
-    const hits = [{ solid: 'thin', passed: true, at: 0.2 / 240 }]
+    const hits = [{ solid: 'thin', passed: true, after: 0.2 / 240 }]
     const rail = solid('rail', wall([[-100, 2 * R + 0.5 + room + 5], [100, 2 * R + 0.5 + room + 5]], 5)) // prettier-ignore
     return judge([thin, rail], { balls: { 1: [0, -16, R] } }, { via, hits, balls: { 1: [0, -16, R] } })
   }

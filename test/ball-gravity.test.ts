@@ -134,7 +134,7 @@ test('it stays with a ball that is placed, held, and let go, and a new ball in i
   physics.step()
   assert.equal(physics.hold(ball, false), true)
   assert.deepEqual(ballOf(physics).gravity, MOON)
-  physics.take(ball)
+  physics.remove(ball)
   physics.add(state([0, 0, R]))
   physics.step()
   assert.equal(ballOf(physics).gravity, null)
@@ -167,6 +167,6 @@ test('the arrow is copied, and a wrong one is refused', () => {
     assert.throws(() => physics.change(ball, { gravity }), /Fix:/)
     assert.deepEqual(ballOf(physics).gravity, [0, 0, -5])
   }
-  physics.take(ball)
+  physics.remove(ball)
   assert.throws(() => physics.add({ ...state([0, 0, R]), gravity: [0, 0, NaN] }), /Fix:/)
 })

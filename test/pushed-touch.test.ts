@@ -45,8 +45,8 @@ test('of two led solids that squeeze it, it hears each only once, and it says th
   const seen: string[] = []
   let squeezed = 0
   for (let k = 0; k < 480; k++) {
-    physics.aim('left', physics.q('left') + 0.4)
-    physics.aim('right', physics.q('right') - 0.4)
+    physics.aim('left', physics.moved('left') + 0.4)
+    physics.aim('right', physics.moved('right') - 0.4)
     assert.equal(watch.step(), undefined, `step ${k}`)
     seen.push(...physics.touches.filter(({ solid }) => solid === 'it').map(({ other }) => other))
     if (physics.blocked('it')) squeezed++
@@ -95,7 +95,7 @@ function busy(seed: number): { readonly physics: World; readonly ids: readonly s
   const within = box(-245, -245, 245, 245)
   const fixed = [
     solid('room', wall([...box(-250, -250, 250, 250), [-250, -250]], 5, 0, 200), { tag: 'wall' }),
-    solid('round', { is: 'arc', at: [-150, 150], radius: 95, start: 90, sweep: 90, r: 5, from: 0, to: 40 }),
+    solid('round', { is: 'arc', at: [-150, 150], radius: 95, start: 90, sweep: 90, thick: 10, bottom: 0, top: 40 }),
     flipper('left', -100, -150, 1),
     flipper('right', 100, -150, -1),
     solid('arm', wall([[-50, 0], [50, 0]], 4), { motion: { is: 'turn', at: [0, 0, 0] } }), // prettier-ignore
@@ -117,7 +117,7 @@ function busy(seed: number): { readonly physics: World; readonly ids: readonly s
 function act({ physics, ids }: Awaited<ReturnType<typeof busy>>, k: number): void {
   if (k % 40 === 0) physics.power('left', k % 80 === 0)
   if (k % 30 === 0) physics.power('right', k % 60 === 0)
-  physics.aim('arm', physics.q('arm') + 1.5)
+  physics.aim('arm', physics.moved('arm') + 1.5)
   if (k % 50 === 0) physics.push(ids[(k / 50) % ids.length]!, [2, (k % 7) - 3, 0])
   physics.pull(ids[Math.floor(k / 90) % ids.length]!, [(k % 90) / 15 - 3, 3, 0])
   if (k === 200) physics.switch('p2', false)
@@ -169,7 +169,7 @@ test('a saved game finds each pushed solid again, also if a ball or another tabl
   for (let i = 0; i < 3; i++) one.add(state([i * 50 - 50, -120, R], [1, 2 + i, 0]))
   for (const it of two) assert.equal(one.put(it), true)
   run(one, 100)
-  one.take(one.balls[1]!.id)
+  one.remove(one.balls[1]!.id)
   one.pull('b', [3, 0, 0])
   const other = open([walls, ...two], LEVEL, 40)
   other.load(JSON.parse(JSON.stringify(one.save())))
@@ -195,7 +195,7 @@ test('a wall that brakes rolling balls does nothing to a pushed solid in its cor
 })
 
 test('a pushed solid is squeezed by a stopped part only while it is there, and it counts from its side, not from its ends', () => {
-  const bar = solid('bar', wall([[-50, 30], [50, 30]], 5, 0, 40), { motion: { is: 'led', at: [0, 30, 0] } }) // prettier-ignore
+  const bar = solid('bar', wall([[-50, 30], [50, 30]], 5, 0, 40), { motion: { is: 'carried', at: [0, 30, 0] } }) // prettier-ignore
   const physics = open([bar, pushed('it', [0, 0], [[-40, 0], [40, 0]], { r: 5 })]) // prettier-ignore
   if (!(physics instanceof RunningWorld)) throw new Error('This is no world of this engine.')
   const world = physics['solver']

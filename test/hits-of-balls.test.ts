@@ -29,7 +29,7 @@ test('the bounce of two balls is what the table says, and 0.92 without a word', 
 test('without friction, a spinning ball does not turn the one that it hits', () => {
   for (const grip of [0, 0.2]) {
     const physics = open([], STILL, 2)
-    physics.ballFriction = grip
+    physics.ballGrip = grip
     physics.add(state([0, 0, 0], [2, 0, 0], [0, 0, 3000]))
     physics.add(state([2 * R + 5, 0, 0]))
     for (let i = 0; i < 10; i++) physics.step()
@@ -41,14 +41,14 @@ test('a value that cannot be is refused, and a save keeps the values', () => {
   const physics = open()
   for (const wrong of [-0.1, 1.1, NaN]) {
     assert.throws(() => (physics.ballBounce = wrong), /ballBounce: it is [^]*Fix:/)
-    assert.throws(() => (physics.ballFriction = wrong), /ballFriction: it is [^]*Fix:/)
+    assert.throws(() => (physics.ballGrip = wrong), /ballFriction: it is [^]*Fix:/)
   }
-  assert.deepEqual([physics.ballBounce, physics.ballFriction], [0.92, 0.15])
+  assert.deepEqual([physics.ballBounce, physics.ballGrip], [0.92, 0.15])
   physics.ballBounce = 0.5
-  physics.ballFriction = 0.2
+  physics.ballGrip = 0.2
   const other = open()
   other.load(JSON.parse(JSON.stringify(physics.save())))
-  assert.deepEqual([other.ballBounce, other.ballFriction], [0.5, 0.2])
+  assert.deepEqual([other.ballBounce, other.ballGrip], [0.5, 0.2])
 })
 
 /** Throws eight balls into a box without gravity. Returns the most that all balls together gained in one step, as a share. */
@@ -57,7 +57,7 @@ function mostGained(bounce: number, seed: number, change?: (physics: World) => v
   const surface = { bounce: d.pick([0.5, 0.95]), grip: d.pick([0, 0.2, 0.8]) }
   const physics = open([solid('box', BOX, surface)], STILL, 8)
   physics.ballBounce = bounce
-  physics.ballFriction = d.pick([0, 0.15, 0.2, 0.8])
+  physics.ballGrip = d.pick([0, 0.15, 0.2, 0.8])
   for (let i = 0; i < 8; i++) {
     const at = [-60 + 40 * (i % 4), i < 4 ? -30 : 30, 100] as const
     const spin = [d.between(-3000, 3000), d.between(-3000, 3000), d.between(-3000, 3000)] as const
@@ -102,7 +102,7 @@ test('a pile of ten balls comes to rest, however well they bounce', () => {
   for (const bounce of BOUNCES) {
     const physics = open([floor(), funnel, side], SLOPE, 10)
     physics.ballBounce = bounce
-    physics.ballFriction = 0.15
+    physics.ballGrip = 0.15
     for (let i = 0; i < 10; i++) physics.add(state([-110 + 50 * (i % 5) + (i > 4 ? 13 : 0), i < 5 ? 200 : 260, R]))
     for (let i = 0; i < 20 / STEP; i++) physics.step()
     let fastest = 0

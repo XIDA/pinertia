@@ -50,9 +50,9 @@ function room(seed: number, ask: Ask): World {
       solid('floor', { is: 'floor', z: 0, outline: box(-300, -300, 300, 300) }, { brake: 0.01 }),
       deciding(solid('room', wall([...ROOM, ROOM[0]!], 5, 0, 60), { bounce: 0.8 })),
       deciding(solid('ramp', { is: 'floor', z: 6, outline: box(100, 100, 180, 180) })),
-      deciding(solid('cup', { is: 'arc', at: [-150, 150], radius: 15, start: 0, sweep: 360, r: 3, from: 0, to: 20 })),
+      deciding(solid('cup', { is: 'arc', at: [-150, 150], radius: 15, start: 0, sweep: 360, thick: 6, bottom: 0, top: 20 })),
       deciding(flipper('bat', -40, -150, 1)),
-      deciding(solid('star', wall([...star, star[0]!], 4), { motion: { is: 'led', at: [0, 0, 0] } })),
+      deciding(solid('star', wall([...star, star[0]!], 4), { motion: { is: 'carried', at: [0, 0, 0] } })),
       deciding(solid('gate', wall([[-60, -100], [60, -100]], 6), { motion: { is: 'slide', along: [0, 1, 0] } })), // prettier-ignore
     ],
     d.pick([LEVEL, [0, -1.11, -9.74] as XYZ]),
@@ -86,9 +86,9 @@ function drive(physics: World, step: number): void {
   physics.power('bat', step % 40 < 15)
   // From where they are, because they wait for a ball in their way.
   const forth = Math.sin(step / 20)
-  physics.aim('gate', physics.q('gate') + 2 * forth)
+  physics.aim('gate', physics.moved('gate') + 2 * forth)
   const { at: [x, y], angle } = physics.where('star') // prettier-ignore
-  physics.lead('star', { at: [x + 2 * forth, y + forth], angle: angle + 1 })
+  physics.carry('star', { at: [x + 2 * forth, y + forth], angle: angle + 1 })
 }
 
 /** Another table of the same game, for example one that plays the shot in advance. */
@@ -104,7 +104,7 @@ const questions: Record<string, Ask> = {
   room: (physics, { x, y, z }) => physics.room([x + 30, y, z], 5),
   fit: (physics, { x, y, z, radius }) => physics.fit([x, y + 3, z], radius + 2, radius),
   touching: (physics) => physics.balls.map(({ id }) => physics.touching(id)),
-  where: (physics) => [physics.where('star'), physics.q('bat'), physics.blocked('gate')],
+  where: (physics) => [physics.where('star'), physics.moved('bat'), physics.blocked('gate')],
   'a step of another table': () => {
     drive(twin, twinSteps++)
     twin.step()
@@ -118,7 +118,7 @@ for (const [name, ask] of Object.entries(questions)) {
       const asks = room(seed, (physics, ball) => (count++, ask(physics, ball)))
       const plain = room(seed, () => {})
       const see = (physics: World): string =>
-        JSON.stringify([physics.balls, physics.hits, physics.touches, physics.where('star'), physics.q('bat')])
+        JSON.stringify([physics.balls, physics.hits, physics.touches, physics.where('star'), physics.moved('bat')])
       for (let step = 0; step < 150; step++) {
         for (const physics of [asks, plain]) {
           drive(physics, step)

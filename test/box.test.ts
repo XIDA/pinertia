@@ -8,8 +8,8 @@ import { dice, floor, open, R, solid, state, wall } from './support.ts'
 
 const solids: Solid[] = [
   floor(-200, -200, 200, 300),
-  solid('bend', { is: 'arc', at: [0, 100], radius: 150, start: 20, sweep: 140, r: 5, from: 0, to: 60 }),
-  solid('thinner', { ...wall([[-100, 0], [40, 60]], 12, 3, 30), rEnd: 4 } as Solid['shapes'][number]), // prettier-ignore
+  solid('bend', { is: 'arc', at: [0, 100], radius: 150, start: 20, sweep: 140, thick: 10, bottom: 0, top: 60 }),
+  solid('thinner', { ...wall([[-100, 0], [40, 60]], 12, 3, 30), thickEnd: 8 } as Solid['shapes'][number]), // prettier-ignore
   solid('road', { is: 'road', path: [[80, -100, 0], [120, 60, 50], [20, 160, 80]], width: 50, side: 25 }), // prettier-ignore
   solid('two', [wall([[-150, 200], [-150, 250]], 2, 0, 90), wall([[150, -150]], 20)]), // prettier-ignore
 ]
@@ -45,7 +45,7 @@ test('room and touching are the same as for each solid alone', () => {
     const expected = solids.filter((_, k) => alone[k]!.room(near, R) < 0.5).map((one) => one.id)
     if (expected.length) touched++
     assert.deepEqual([...all.touching(id)].sort(), expected.sort())
-    all.take(id)
+    all.remove(id)
   }
   assert.ok(touched > 200, `only ${touched} touched something`)
 })

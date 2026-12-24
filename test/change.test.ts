@@ -183,12 +183,12 @@ test('a held ball can grow and stays held', () => {
 
 test('moving solids count where they are now, for `change` but not for `fit`', () => {
   const arm = solid('arm', wall([[-60, 0], [60, 0]], 5), { motion: { is: 'turn', at: [0, 0, 0] } }) // prettier-ignore
-  const led = solid('led', post(200, 0, 10), { motion: { is: 'led', at: [200, 0, 0] } })
-  const box = solid('box', { is: 'block', corners: [[-10, 290], [10, 290], [10, 310], [-10, 310]], r: 1, from: 0, to: 40 }, { motion: { is: 'pushed', at: [0, 300, 0], weight: 1, brake: 0.1, within: [[-300, 100], [300, 100], [300, 600], [-300, 600]] } }) // prettier-ignore
+  const led = solid('led', post(200, 0, 10), { motion: { is: 'carried', at: [200, 0, 0] } })
+  const box = solid('box', { is: 'block', corners: [[-10, 290], [10, 290], [10, 310], [-10, 310]], round: 1, bottom: 0, top: 40 }, { motion: { is: 'pushed', at: [0, 300, 0], weight: 1, brake: 0.1, within: [[-300, 100], [300, 100], [300, 600], [-300, 600]] } }) // prettier-ignore
   const physics = open([floor(), arm, led, box, flipper('bat', -300, 0, 1)], SLOPE, 1)
   for (let q = 2; q <= 90; q += 2) {
     physics.aim('arm', q)
-    physics.lead('led', { at: [200, q / 2], angle: 0 })
+    physics.carry('led', { at: [200, q / 2], angle: 0 })
     physics.step()
   }
   const places: [string, XYZ, XYZ][] = [
@@ -205,7 +205,7 @@ test('moving solids count where they are now, for `change` but not for `fit`', (
     assert.equal(physics.change(id, { radius: 18 }), true, name)
     const now = placeOf(ballOf(physics))
     assert.ok(wayBetween(now, wanted) < 0.05, `${name}: ${now}`)
-    physics.take(id)
+    physics.remove(id)
   }
 })
 

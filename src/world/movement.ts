@@ -28,7 +28,7 @@ export function movementOf(solid: Solid, motion: Exclude<Motion, { is: 'pushed' 
     const x = motion.along
     return driven('slide', axesOf([0, 0, 0], x, unit(cross(x, sideOf(x)))), M, 1)
   }
-  if (motion.is === 'led') {
+  if (motion.is === 'carried') {
     const { at } = motion
     return driven('turn', axesOf(at, [1, 0, 0], UP), RADIANS, farEndOf(solid, at, UP) * M)
   }
@@ -79,7 +79,7 @@ const sideOf = (v: XYZ): XYZ => (Math.abs(v[2]) > 0.9 ? [0, 1, 0] : UP)
 
 /** Where a point of the world is for a solid that stands at q, seen from its place at q = 0. `middle` is where a 'led' or 'pushed' one is. */
 export function seenBy(motion: Motion | undefined, point: XYZ, q: number, middle: XY): XYZ {
-  if (motion?.is === 'led') {
+  if (motion?.is === 'carried') {
     const [x, y] = motion.at
     return turned([point[0] - middle[0] + x, point[1] - middle[1] + y, point[2]], motion.at, UP, -q)
   }
@@ -99,10 +99,11 @@ function farEndOf(solid: Solid, at: XYZ, axis: XYZ): Mm {
   }
   const farthest = solid.shapes.map((shape) => {
     if (shape.is === 'road' || shape.is === 'floor') return Math.max(...trianglesOf(shape).flat().map(far))
-    const heights = [shape.from, shape.to]
+    const heights = [shape.bottom, shape.top]
     if (shape.is === 'wall' || shape.is === 'block')
       return Math.max(...barsOf(shape).flatMap(({ a, b, rA, rB }) => [round(...a, rA, heights), round(...b, rB, heights)]))
-    const { at: middle, radius, start, sweep, r } = shape
+    const { at: middle, radius, start, sweep } = shape
+    const r = shape.thick / 2
     const steps = 256
     const along = Array.from({ length: steps + 1 }, (_, i) => start + (sweep * i) / steps)
     return Math.max(...along.map((q) => round(middle[0] + radius * cos(q), middle[1] + radius * sin(q), r, heights)))

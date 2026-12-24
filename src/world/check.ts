@@ -1,5 +1,5 @@
 // Refuses solids and balls that cannot work, before anything changes. Each error names the solid and says how to repair it.
-import type { Bounce, BallSize, BallState, NewBall, OwnValues, Place, Shape, Solid } from '../base/api.ts'
+import type { Bounce, BallSize, BallState, NewBall, OwnValues, Pose, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 import { distanceTo } from './distance.ts'
 import { isGround, trianglesOf, type Arc, type Block, type Floor, type Road, type Wall } from './geometry.ts'
@@ -12,14 +12,14 @@ import { cross, dot, lengthOf, minus } from '../base/vectors.ts'
 const FIELDS: Readonly<Record<string, string>> = {
   solid: 'id shapes bounce grip motion? brake? spinBrake? sensor? tag? decide?',
   bounce: 'slow fast',
-  wall: 'is path r rEnd? from to',
-  arc: 'is at radius start sweep r from to',
+  wall: 'is path thick thickEnd? bottom top',
+  arc: 'is at radius start sweep thick bottom top',
   road: 'is path width side',
   floor: 'is outline z',
-  block: 'is corners r from to',
+  block: 'is corners round bottom top',
   turn: 'is at axis?',
   slide: 'is along',
-  led: 'is at letsGo?',
+  carried: 'is at letsGo?',
   pushed: 'is at weight brake within',
   hinge: 'is at axis? stops tipSpeed? tipWeight',
   tipSpeed: 'up down',
@@ -85,7 +85,7 @@ export function checkSolid(solid: Solid): void {
   for (const name of ['brake', 'spinBrake'] as const) {
     checkShare(who, name, solid[name] ?? 0)
     if (!solid[name] && !(name === 'brake' && solid.sensor && solid.brake !== undefined)) continue
-    if (solid.motion?.is === 'hinge' || solid.motion?.is === 'led')
+    if (solid.motion?.is === 'hinge' || solid.motion?.is === 'carried')
       no('bad-input', who, `a ${solid.motion.is} solid cannot have a \`${name}\``, 'leave it out')
     if (solid.motion?.is === 'pushed')
       no(
@@ -99,7 +99,7 @@ export function checkSolid(solid: Solid): void {
   if (solid.sensor) checkSensor(solid)
   if (solid.motion) checkMotion(who, solid.motion)
   if (solid.motion?.is === 'pushed' || solid.shapes.some(({ is }) => is === 'block')) checkPushed(solid)
-  const other = solid.motion?.is === 'led' && solid.shapes.find(({ is }) => is !== 'wall')
+  const other = solid.motion?.is === 'carried' && solid.shapes.find(({ is }) => is !== 'wall')
   if (other) no('bad-input', who, `a led solid cannot have the shape ${other.is}`, "build its outline from the shape 'wall'")
 }
 
@@ -132,7 +132,7 @@ function checkBounce(who: string, bounce: Bounce): void {
     )
 }
 
-export function checkPlace(who: string, { at, angle }: Place): void {
+export function checkPlace(who: string, { at, angle }: Pose): void {
   checkLength(who, 'at', at, 2)
   if (![...at, angle].every((value) => Number.isFinite(value)))
     no('bad-input', who, `its new place is ${at.join(', ')}, turned by ${angle}`, 'use normal numbers')
@@ -144,7 +144,7 @@ function checkSensor({ id, shapes, motion, decide, brake }: Solid): void {
   if (thin) no('bad-input', id, `a sensor cannot be a ${thin.is}, which has no inside`, "use the shape 'wall' or 'arc'")
   if (motion?.is === 'hinge')
     no('bad-input', id, 'a sensor cannot be a hinge, because no ball can push it', "use 'turn' or 'slide'")
-  if (motion?.is === 'led') no('bad-input', id, 'a sensor cannot be led', "use 'turn' or 'slide'")
+  if (motion?.is === 'carried') no('bad-input', id, 'a sensor cannot be led', "use 'turn' or 'slide'")
   if (decide) no('bad-input', id, 'a sensor never calls decide, because it stops no ball', 'remove `decide`, or remove `sensor`')
 }
 
@@ -169,21 +169,22 @@ function checkShape(who: string, shape: Shape): void {
 }
 
 function checkUpright(who: string, shape: Wall | Arc | Block): void {
-  if (shape.r <= 0) no('bad-input', who, `r of the ${shape.is} is ${shape.r}`, 'use more than 0')
-  if (shape.to <= shape.from)
-    no('bad-input', who, `the ${shape.is} ends at height ${shape.to} and starts at ${shape.from}`, 'make `to` larger than `from`')
+  const [name, size] = shape.is === 'block' ? ['round', shape.round] : ['thick', shape.thick]
+  if (size <= 0) no('bad-input', who, `${name} of the ${shape.is} is ${size}`, 'use more than 0')
+  if (shape.top <= shape.bottom)
+    no('bad-input', who, `the ${shape.is} ends at height ${shape.top} and starts at ${shape.bottom}`, 'make `top` larger than `bottom`')
   if (shape.is === 'block') return checkCorners(who, shape)
   if (shape.is === 'wall') {
-    if ((shape.rEnd ?? 1) <= 0) no('bad-input', who, `rEnd of the wall is ${shape.rEnd}`, 'use more than 0')
+    if ((shape.thickEnd ?? 1) <= 0) no('bad-input', who, `thickEnd of the wall is ${shape.thickEnd}`, 'use more than 0')
     shape.path.forEach((point) => checkLength(who, 'path', point, 2))
     return
   }
   checkLength(who, 'at', shape.at, 2)
-  if (shape.radius <= shape.r)
+  if (shape.radius <= shape.thick / 2)
     no(
       'bad-input',
       who,
-      `the arc has radius ${shape.radius} and is ${shape.r} thick to each side`,
+      `the arc has radius ${shape.radius} and is ${shape.thick / 2} thick to each side`,
       'use a post, or a larger radius',
     )
   if (shape.sweep <= 0 || shape.sweep > 360)
@@ -250,7 +251,7 @@ function checkOutline(who: string, field: string, what: string, outline: readonl
 /** In mm. Corners that are closer together are one corner, given twice. */
 const LEAST_SIDE = 0.01
 
-function checkCorners(who: string, { corners, r }: Block): void {
+function checkCorners(who: string, { corners, round: r }: Block): void {
   corners.forEach((point) => checkLength(who, 'corners', point, 2))
   // At the tip of a corner without rounding, no direction is the right one.
   if (r <= 0) no('bad-input', who, `r of the block is ${r}`, 'use more than 0: 0.05 mm looks sharp')
@@ -285,7 +286,7 @@ function checkPushed({ id, shapes, motion, sensor }: Solid): void {
 }
 
 /** The edge of its area only stops it from the inside. `way` is how far the block is from where it is drawn. */
-export function checkWithin(who: string, { corners, r }: Block, within: readonly XY[], [wayX, wayY]: XY): void {
+export function checkWithin(who: string, { corners, round: r }: Block, within: readonly XY[], [wayX, wayY]: XY): void {
   const toEdge = distanceTo([areaOf(within)])
   for (const [x, y] of corners)
     if (toEdge([x + wayX, y + wayY, 0]) > ROUNDED - r)
@@ -296,13 +297,13 @@ export function checkWithin(who: string, { corners, r }: Block, within: readonly
 const ROUNDED = 1e-6
 
 /** As a block without rounding, an area can say how far a point is from its edge. */
-const areaOf = (corners: readonly XY[]): Block => ({ is: 'block', corners, r: 0, from: -Infinity, to: Infinity })
+const areaOf = (corners: readonly XY[]): Block => ({ is: 'block', corners, round: 0, bottom: -Infinity, top: Infinity })
 
 function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
-  if (!['turn', 'slide', 'hinge', 'led', 'pushed'].includes(motion.is))
+  if (!['turn', 'slide', 'hinge', 'carried', 'pushed'].includes(motion.is))
     no('bad-input', who, `nobody knows the motion "${motion.is}"`, 'use turn, slide, hinge, led, or pushed')
   checkFields(who, motion.is, motion)
-  if (motion.is === 'led') return checkVector(who, 'its middle', motion.at)
+  if (motion.is === 'carried') return checkVector(who, 'its middle', motion.at)
   if (motion.is === 'pushed') {
     const { at, weight, brake, within } = motion
     checkVector(who, 'its middle', at)

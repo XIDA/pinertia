@@ -7,7 +7,7 @@ export function reachOf({ motion, shapes }: Solid): number {
   if (!motion) return 0
   if (motion.is === 'slide' || motion.is === 'pushed') return 1
   const far = shapes.flatMap((shape) => {
-    if (shape.is === 'arc') return [Math.hypot(shape.at[0] - motion.at[0], shape.at[1] - motion.at[1]) + shape.radius + shape.r]
+    if (shape.is === 'arc') return [Math.hypot(shape.at[0] - motion.at[0], shape.at[1] - motion.at[1]) + shape.radius + shape.thick / 2]
     const points = shape.is === 'floor' ? shape.outline : shape.is === 'block' ? shape.corners : shape.path
     return points.map(([x, y]) => Math.hypot(x - motion.at[0], y - motion.at[1]) + 60)
   })
@@ -33,11 +33,11 @@ export function outsideOf({ shapes, motion }: Solid): (point: XYZ) => number {
       high[i] = Math.max(high[i]!, b! + (i < 2 ? r : 0))
     })
   for (const shape of shapes) {
-    if (shape.is === 'arc') add(...shape.at, shape.from, shape.to, shape.radius + shape.r)
+    if (shape.is === 'arc') add(...shape.at, shape.bottom, shape.top, shape.radius + shape.thick / 2)
     else if (shape.is === 'wall')
-      for (const [x, y] of shape.path) add(x, y, shape.from, shape.to, Math.max(shape.r, shape.rEnd ?? 0))
+      for (const [x, y] of shape.path) add(x, y, shape.bottom, shape.top, Math.max(shape.thick, shape.thickEnd ?? 0) / 2)
     else if (shape.is === 'floor') for (const [x, y] of shape.outline) add(x, y, shape.z, shape.z, 0)
-    else if (shape.is === 'block') for (const [x, y] of shape.corners) add(x, y, shape.from, shape.to, shape.r)
+    else if (shape.is === 'block') for (const [x, y] of shape.corners) add(x, y, shape.bottom, shape.top, shape.round)
     // The edge of a sharp bend lies up to three half widths beside the path.
     else for (const [x, y, z] of shape.path) add(x, y, z, z + shape.side, shape.width * 1.5)
   }
@@ -45,5 +45,5 @@ export function outsideOf({ shapes, motion }: Solid): (point: XYZ) => number {
 }
 
 /** Also right for a hinge that leans, because it counts the height. */
-const reachFrom = ([x, y, z]: XYZ, { path, r, from, to }: Extract<Shape, { is: 'wall' }>): number =>
-  Math.max(...path.map((point) => Math.hypot(point[0] - x, point[1] - y, Math.max(Math.abs(from - z), Math.abs(to - z))))) + r
+const reachFrom = ([x, y, z]: XYZ, { path, thick, bottom: from, top: to }: Extract<Shape, { is: 'wall' }>): number =>
+  Math.max(...path.map((point) => Math.hypot(point[0] - x, point[1] - y, Math.max(Math.abs(from - z), Math.abs(to - z))))) + thick / 2

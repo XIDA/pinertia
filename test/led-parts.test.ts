@@ -2,7 +2,7 @@
 // The judge of the hits is `reference`, which shares no code with the engine.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Hit, Mm, World, Place, Shape, Solid, XY, XYZ } from '../src/index.ts'
+import type { Hit, Mm, World, Pose, Shape, Solid, XY, XYZ } from '../src/index.ts'
 import { insideStep, type PlayingWorld } from '../src/testing/inside-step.ts'
 import { reference, rotate } from '../src/testing/reference.ts'
 import { play, small } from './small-game.ts'
@@ -23,20 +23,20 @@ const star = (outer: Mm, inner: Mm, points = 5): Shape =>
 const square = (half: Mm): Shape => closed([[-half, -half], [half, -half], [half, half], [-half, half]]) // prettier-ignore
 /** Stays solid during a squeeze. letting-go.test.ts is about the normal ones. */
 const firm = (id: string, shape: Shape, more: Partial<Solid> = {}): Solid =>
-  led(id, shape, { motion: { is: 'led', at: STILL, letsGo: false }, ...more })
+  led(id, shape, { motion: { is: 'carried', at: STILL, letsGo: false }, ...more })
 const led = (id: string, shape: Shape, more: Partial<Solid> = {}): Solid =>
-  solid(id, shape, { motion: { is: 'led', at: STILL }, ...more })
+  solid(id, shape, { motion: { is: 'carried', at: STILL }, ...more })
 
 /** Leads it by this way and angle in one step, from where it is. */
 function go(physics: World, id: string, [x, y]: XY, angle: number): void {
   const now = physics.where(id)
-  physics.lead(id, { at: [now.at[0] + x, now.at[1] + y], angle: now.angle + angle })
+  physics.carry(id, { at: [now.at[0] + x, now.at[1] + y], angle: now.angle + angle })
 }
 /** mm in one step. */
 const stride = (speed: number): Mm => speed * 1000 * STEP
 
 /** Room between the ball and a solid at this place, by the judge. */
-const roomAt = (shape: Shape, { at: [x, y], angle }: Place, ball: XYZ): Mm =>
+const roomAt = (shape: Shape, { at: [x, y], angle }: Pose, ball: XYZ): Mm =>
   reference(shape)(rotate([ball[0] - x, ball[1] - y, ball[2]], STILL, [0, 0, 1], -angle)) - R
 
 test('a ball meets a low solid that slides and turns at the exact moment', () => {
@@ -54,7 +54,7 @@ test('a ball meets a low solid that slides and turns at the exact moment', () =>
     const velocity: XYZ = [ballSpeed * Math.cos(ballWay), ballSpeed * Math.sin(ballWay), 0]
     physics.add(state(from, velocity))
     let hit: Hit | undefined
-    const placeAt = (time: number): Place => ({
+    const placeAt = (time: number): Pose => ({
       at: [(way[0] * time) / STEP, (way[1] * time) / STEP],
       angle: (turn * time) / STEP,
     })
@@ -65,7 +65,7 @@ test('a ball meets a low solid that slides and turns at the exact moment', () =>
       physics.step()
       hit = physics.hits[0]
     }
-    const end = hit ? (step - 1) * STEP + hit.at : step * STEP
+    const end = hit ? (step - 1) * STEP + hit.after : step * STEP
     // Never deeper than the solver counts as a touch, at any moment before the hit.
     for (let k = 0; k < 400; k++) {
       const time = (end * k) / 400
@@ -93,13 +93,13 @@ test('a led solid that only slides or only turns is the same as today', () => {
     )
     const ways: number[][] = []
     for (const isLed of [true, false]) {
-      const motion = isLed ? { is: 'led' as const, at: STILL } : slides ? { is: 'slide' as const, along: [1, 0, 0] as const } : { is: 'turn' as const, at: STILL } // prettier-ignore
+      const motion = isLed ? { is: 'carried' as const, at: STILL } : slides ? { is: 'slide' as const, along: [1, 0, 0] as const } : { is: 'turn' as const, at: STILL } // prettier-ignore
       const physics = open([solid('it', shape, { motion })])
       physics.add(ball)
       const way: number[] = []
       for (let k = 0; k < 60; k++) {
         if (isLed) go(physics, 'it', slides ? [change, 0] : [0, 0], slides ? 0 : change)
-        else physics.aim('it', physics.q('it') + change)
+        else physics.aim('it', physics.moved('it') + change)
         physics.step()
         const { x, y, vx, vy } = ballOf(physics)
         way.push(x, y, vx * 10, vy * 10, physics.hits.length)
@@ -237,11 +237,11 @@ test('between a led solid and a gate that closes, a ball gets no faster either',
     const bounce = d.pick([0.5, 0.8, 1])
     const gate = solid('gate', wall([[60, -60], [60, 60]], 5, 0, LOW), { bounce, motion: { is: 'slide', along: [-1, 0, 0] } }) // prettier-ignore
     const at = [d.between(-60, -45), 0, 0] as const
-    const physics = open([floor(), gate, led('it', square(30), { bounce, motion: { is: 'led', at } })], SLOPE)
+    const physics = open([floor(), gate, led('it', square(30), { bounce, motion: { is: 'carried', at } })], SLOPE)
     physics.add(state([0, 0, R]))
     const [closes, comes] = [stride(d.between(4, 11.9)), stride(d.between(0, 11.9))]
     for (let k = 0; k < 20; k++) {
-      physics.aim('gate', physics.q('gate') + closes)
+      physics.aim('gate', physics.moved('gate') + closes)
       go(physics, 'it', [comes, 0], 0)
       physics.step()
       const { vx, vy } = ballOf(physics)
@@ -268,7 +268,7 @@ function judged(seed: number, inside = insideStep): string | undefined {
       const [angle, far] = [(Math.PI * k) / 5, k % 2 ? 20 : 42]
       return [x + far * Math.cos(angle), y + far * Math.sin(angle)]
     })
-    return solid(`star${i}`, wall(path, 3, 0, LOW), { bounce, motion: { is: 'led', at: [x, y, 0] } })
+    return solid(`star${i}`, wall(path, 3, 0, LOW), { bounce, motion: { is: 'carried', at: [x, y, 0] } })
   })
   const solids = [floor(), room, ...enemies]
   const physics = open(solids, SLOPE)
@@ -369,7 +369,7 @@ test('led solids that no ball touches change no bit, beside flippers that swing 
   // Outside of the walls, from 25 mm on, and below the flippers.
   const places = [[450, 100], [450, 650], [-450, 300], [0, -150]] as const // prettier-ignore
   const led = places.map(([x, y], i): Solid => {
-    const motion = { is: 'led', at: [x, y, 0] } as const
+    const motion = { is: 'carried', at: [x, y, 0] } as const
     return solid(`led${i}`, closed([[x - 30, y], [x + 30, y], [x, y + 40]]), { motion }) // prettier-ignore
   })
   const [without, beside] = [played([]), played(led)]
@@ -382,10 +382,10 @@ test('led solids that no ball touches change no bit, beside flippers that swing 
 
 test('what a led solid cannot be is an error that says how to repair it', () => {
   const physics = open([led('it', square(30))])
-  const motion = { is: 'led', at: STILL } as const
-  assert.throws(() => physics.put(solid('arc', { is: 'arc', at: [300, 0], radius: 30, start: 0, sweep: 360, r: 3, from: 0, to: 30 }, { motion })), /arc[\s\S]*Fix:/) // prettier-ignore
+  const motion = { is: 'carried', at: STILL } as const
+  assert.throws(() => physics.put(solid('arc', { is: 'arc', at: [300, 0], radius: 30, start: 0, sweep: 360, thick: 6, bottom: 0, top: 30 }, { motion })), /arc[\s\S]*Fix:/) // prettier-ignore
   assert.throws(() => physics.put(solid('sensor', wall([[300, 0], [330, 0]]), { motion, sensor: true })), /sensor[\s\S]*Fix:/) // prettier-ignore
   assert.throws(() => physics.aim('it', 3), /lead/)
-  assert.throws(() => physics.lead('it', { at: [30, 0], angle: 90 }), /m\/s[\s\S]*where/)
-  assert.throws(() => physics.lead('it', { at: [NaN, 0], angle: 0 }), /normal numbers/)
+  assert.throws(() => physics.carry('it', { at: [30, 0], angle: 90 }), /m\/s[\s\S]*where/)
+  assert.throws(() => physics.carry('it', { at: [NaN, 0], angle: 0 }), /normal numbers/)
 })

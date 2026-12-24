@@ -44,7 +44,7 @@ test('a saved game shares nothing with the running one', () => {
   // Something in every list: a held and a named ball, a goal, and a press that waits for a later step.
   first.hold(first.balls[0]!.id, true)
   first.tag(first.balls[1]!.id, 'blue')
-  first.aim('arm', first.q('arm') + 1)
+  first.aim('arm', first.moved('arm') + 1)
   first.power('left', true, 0.02)
   const saved = first.save()
   const before = new Set(insideOf(saved))
@@ -56,7 +56,7 @@ test('a saved game shares nothing with the running one', () => {
   for (const physics of [first, second]) {
     physics.tag(physics.balls[1]!.id, 'green')
     physics.power('right', true, 0.01)
-    physics.take(physics.balls[2]!.id)
+    physics.remove(physics.balls[2]!.id)
     physics.add({ ...state([0, 800, R]), tag: 'new' })
     physics.hold(physics.balls[0]!.id, false)
   }

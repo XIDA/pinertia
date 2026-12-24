@@ -12,7 +12,7 @@ export type PlayingWorld = Omit<World, 'save' | 'load'>
 /** Where everything is at one moment inside of a step. */
 export interface MomentInStep {
   /** Time since the start of the step. */
-  readonly at: Seconds
+  readonly after: Seconds
   /** Middle of each ball, by its id. */
   readonly balls: ReadonlyMap<number, XYZ>
   /** With which each ball came here, in mm per second. So a judge can check that the places are true. */
@@ -32,7 +32,7 @@ export function insideStep(world: PlayingWorld): readonly MomentInStep[] {
   const solver = world['solver']
   const balls = world['ballList']
   const moving = [...world['solids'].all].filter(({ solid }) => solid.motion)
-  const roaming = moving.filter(({ solid }) => solid.motion?.is === 'led' || solid.motion?.is === 'pushed')
+  const roaming = moving.filter(({ solid }) => solid.motion?.is === 'carried' || solid.motion?.is === 'pushed')
   const moments: MomentInStep[] = []
   const add = (at: Seconds): void => {
     const places = new Map<number, XYZ>()
@@ -51,7 +51,7 @@ export function insideStep(world: PlayingWorld): readonly MomentInStep[] {
         return [id, [x * 1000, y * 1000] as const]
       }),
     )
-    moments.push({ at, balls: places, velocities, q, middles, speeds })
+    moments.push({ after: at, balls: places, velocities, q, middles, speeds })
   }
   const start = solver.time
   add(0)

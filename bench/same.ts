@@ -21,10 +21,10 @@ function randomSolid(d: Dice, id: string): Solid {
   const at: XY = [d.between(-HALF, HALF), d.between(-HALF, HALF)]
   const near = (): XY => [at[0] + d.between(-70, 70), at[1] + d.between(-70, 70)]
   const shapes: Shape[] = [
-    { is: 'wall', path: [at], r: d.between(3, 30), from: 0, to: 50 },
-    { is: 'wall', path: [at, near()], r: d.between(1, 9), from: 0, to: 50 },
-    { is: 'wall', path: [at, near(), near()], r: d.between(1, 9), from: d.pick([0, 5]), to: 45 },
-    { is: 'arc', at, radius: d.between(20, 120), start: d.between(0, 360), sweep: d.pick([90, 200, 360]), r: 3, from: 0, to: 50 },
+    { is: 'wall', path: [at], thick: 2 * d.between(3, 30), bottom: 0, top: 50 },
+    { is: 'wall', path: [at, near()], thick: 2 * d.between(1, 9), bottom: 0, top: 50 },
+    { is: 'wall', path: [at, near(), near()], thick: 2 * d.between(1, 9), bottom: d.pick([0, 5]), top: 45 },
+    { is: 'arc', at, radius: d.between(20, 120), start: d.between(0, 360), sweep: d.pick([90, 200, 360]), thick: 6, bottom: 0, top: 50 },
     { is: 'road', path: [[...at, 0], [...near(), 30], [at[0] + 130, at[1] + 130, 40]], width: 45, side: 20 }, // prettier-ignore
   ]
   const answer = d.pick([0.5, 2, 'pass', 'bounce'] as const)
@@ -43,7 +43,7 @@ function randomSolid(d: Dice, id: string): Solid {
   }
   if (kind === 'still') return solid(id, d.pick(shapes), more)
   if (kind === 'sensor') return solid(id, d.pick(shapes), { sensor: true })
-  if (kind === 'led') return solid(id, d.pick(shapes.slice(0, 3)), { ...more, motion: { is: 'led', at: middle } })
+  if (kind === 'led') return solid(id, d.pick(shapes.slice(0, 3)), { ...more, motion: { is: 'carried', at: middle } })
   const motions: Record<string, Motion> = {
     turn: { is: 'turn', at: middle, axis: d.pick<XYZ>([[0, 0, 1], [1, 0, 0]]) }, // prettier-ignore
     slide: { is: 'slide', along: d.pick<XYZ>([[0, 0, 1], [1, 0, 0]]) }, // prettier-ignore
@@ -99,12 +99,12 @@ function game(seed: number, worlds: readonly World[]): boolean {
     for (const { id, motion } of moving) {
       const by = d.between(-2, 4)
       const way: XY = [d.between(-4, 4), d.between(-4, 4)]
-      if (motion!.is === 'turn') both('aim', (world) => world.aim(id, world.q(id) + by))
-      else if (motion!.is === 'slide') both('aim', (world) => world.aim(id, Math.max(-20, Math.min(60, world.q(id) + by - 1))))
-      else if (motion!.is === 'led')
+      if (motion!.is === 'turn') both('aim', (world) => world.aim(id, world.moved(id) + by))
+      else if (motion!.is === 'slide') both('aim', (world) => world.aim(id, Math.max(-20, Math.min(60, world.moved(id) + by - 1))))
+      else if (motion!.is === 'carried')
         both('lead', (world) => {
           const { at, angle } = world.where(id)
-          world.lead(id, { at: [at[0] + way[0], at[1] + way[1]], angle: angle + by })
+          world.carry(id, { at: [at[0] + way[0], at[1] + way[1]], angle: angle + by })
         })
       else if (motion!.is === 'pushed' && step % 60 === 0) both('push', (world) => world.push(id, [way[0] / 3, way[1] / 3, 0]))
     }
@@ -129,7 +129,7 @@ function game(seed: number, worlds: readonly World[]): boolean {
     }
     const error = both<unknown>('step', (world) => world.step())
     for (const what of ['balls', 'hits', 'ballHits', 'touches', 'strained', 'freed'] as const) both(what, (world) => world[what])
-    for (const { id } of moving) both('q', (world) => [world.q(id), world.blocked(id)])
+    for (const { id } of moving) both('q', (world) => [world.moved(id), world.blocked(id)])
     if (error) return false
   }
   return true

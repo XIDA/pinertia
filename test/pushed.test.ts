@@ -17,7 +17,7 @@ function touchesOf(physics: World, steps: number, before?: () => void): Touch[] 
   for (let i = 0; i < steps; i++) {
     before?.()
     physics.step()
-    seen.push(...physics.touches.map((touch) => ({ ...touch, at: touch.at + i * STEP })))
+    seen.push(...physics.touches.map((touch) => ({ ...touch, after: touch.after + i * STEP })))
   }
   return seen
 }
@@ -29,7 +29,7 @@ test('a ball gives its push to a solid of any weight, at the exact moment', () =
     const [hit] = run(physics, 10)
     assert.ok(hit && hit.solid === 'it' && near(hit.speed, 2, 1e-9))
     // 60 mm less its half (20), its rounding (5), and the ball.
-    assert.ok(near(hit.at, (60 - 25 - R) / 2000, 1e-9), `after ${hit.at}`)
+    assert.ok(near(hit.after, (60 - 25 - R) / 2000, 1e-9), `after ${hit.after}`)
     assert.ok(near(hit.place[0], -25, 1e-9) && near(hit.away[0], -1, 1e-12))
     const speed = (2 * 1.5) / (1 + weight)
     assert.ok(near(velocityOf(physics)[0], speed, 1e-9), `weight ${weight}: ${velocityOf(physics)[0]} and not ${speed}`)
@@ -43,7 +43,7 @@ test('it never turns, rises, or falls, and the slope does not pull it', () => {
   physics.add(state([-60, 19, 60], [3, 0, -3]))
   run(physics, 100)
   const { at, angle } = physics.where('it')
-  assert.ok(at[0] > 20 && angle === 0 && physics.q('it') === 0)
+  assert.ok(at[0] > 20 && angle === 0 && physics.moved('it') === 0)
   const still = open([floor(), it], SLOPE)
   run(still, 240)
   assert.deepEqual(still.where('it').at, [0, 0])
@@ -169,7 +169,7 @@ test('it bounces from walls with the bounce of the wall, and never leaves its ar
   assert.ok(first && second && physics.touches.length === 0)
   assert.deepEqual([first.solid, first.other, first.by], ['it', 'sides', 'wall'])
   assert.deepEqual([second.solid, second.other, second.by], ['sides', 'it', ''])
-  assert.ok(near(first.at, (95 - 25) / 2000, 1e-9) && near(first.speed, 2, 1e-9) && near(first.away[0], -1, 1e-12))
+  assert.ok(near(first.after, (95 - 25) / 2000, 1e-9) && near(first.speed, 2, 1e-9) && near(first.away[0], -1, 1e-12))
   assert.ok(near(first.place[0], 95, 1e-9) && near(second.away[0], 1, 1e-12))
   assert.ok(near(velocityOf(physics)[0], -1.2, 1e-9))
   const seen = touchesOf(physics, 200)
@@ -274,8 +274,8 @@ test('nothing is ever inside of anything in rooms full of balls, bats, arms, arc
     const fixed: Solid[] = [
       floor(-300, -300, 300, 300),
       solid('room', wall([...box(-250, -250, 250, 250), [-250, -250]], 5, 0, 200), { bounce: 0.5, tag: 'wall' }),
-      solid('ring', { is: 'arc', at: [140, 140], radius: 45, start: d.between(0, 360), sweep: d.between(60, 300), r: 4, from: 0, to: 40 }), // prettier-ignore
-      solid('round', { is: 'arc', at: [-150, 150], radius: 95, start: 90, sweep: 90, r: 5, from: 0, to: 40 }),
+      solid('ring', { is: 'arc', at: [140, 140], radius: 45, start: d.between(0, 360), sweep: d.between(60, 300), thick: 8, bottom: 0, top: 40 }), // prettier-ignore
+      solid('round', { is: 'arc', at: [-150, 150], radius: 95, start: 90, sweep: 90, thick: 10, bottom: 0, top: 40 }),
       flipper('left', -100, -150, 1),
       flipper('right', 100, -150, -1),
       solid('arm', wall([[-50, 0], [50, 0]], 4), { motion: { is: 'turn', at: [0, 0, 0] } }), // prettier-ignore
@@ -304,7 +304,7 @@ test('nothing is ever inside of anything in rooms full of balls, bats, arms, arc
     for (let k = 0; k < 240; k++) {
       if (k % 40 === 0) physics.power('left', k % 80 === 0)
       if (k % 30 === 0) physics.power('right', k % 60 === 0)
-      physics.aim('arm', physics.q('arm') + turn)
+      physics.aim('arm', physics.moved('arm') + turn)
       if (k % 60 === 0) for (const { id } of physics.balls) physics.push(id, [d.between(-3, 3), d.between(-3, 3), 0])
       assert.equal(watch.step(), undefined, `seed ${seed}, step ${k}`)
       touches += physics.touches.length

@@ -11,14 +11,14 @@ const mostFrom = (speed: number): number => 2 * speed + speed / (1 - BOUNCE)
 const lane = (half: number, bottom: number) =>
   solid('room', wall([[-half - 5, bottom], [half + 5, bottom], [half + 5, 400], [-half - 5, 400], [-half - 5, bottom]], 5, 0, 60)) // prettier-ignore
 const bar = (half: number, y: number) =>
-  solid('bar', wall([[4 - half, 0], [half - 4, 0]].map(([x]): XY => [x!, y]), 4), { motion: { is: 'led', at: [0, y, 0] } }) // prettier-ignore
+  solid('bar', wall([[4 - half, 0], [half - 4, 0]].map(([x]): XY => [x!, y]), 4), { motion: { is: 'carried', at: [0, y, 0] } }) // prettier-ignore
 
 /** Leads the bar down with this speed, and tells how fast a ball got. */
 function fastestUnder(physics: World, speed: number, lowest: number, steps: number): number {
   let fastest = 0
   for (let i = 0; i < steps; i++) {
     const { at } = physics.where('bar')
-    physics.lead('bar', { at: [0, Math.max(lowest, at[1] - speed * STEP * 1000)], angle: 0 })
+    physics.carry('bar', { at: [0, Math.max(lowest, at[1] - speed * STEP * 1000)], angle: 0 })
     physics.step()
     for (const { vx, vy, vz } of physics.balls) fastest = Math.max(fastest, Math.hypot(vx, vy, vz))
   }
@@ -42,7 +42,7 @@ test('also without any led solid: a flipper keeps no push of a jam when the gate
   let fastest = 0
   for (let i = 0; i < 400; i++) {
     const way = jammed < 60 ? -0.3 : 0.3
-    physics.aim('gate', Math.min(0, physics.q('gate') + way * STEP * 1000))
+    physics.aim('gate', Math.min(0, physics.moved('gate') + way * STEP * 1000))
     physics.step()
     if (physics.blocked('gate')) jammed++
     for (const { vx, vy, vz } of physics.balls) fastest = Math.max(fastest, Math.hypot(vx, vy, vz))
@@ -73,7 +73,7 @@ for (const [tilt, speed] of [
 ] as const) {
   test(`one ball between a wall and a smooth bar that leans by ${tilt} degrees and comes with ${speed} m/s`, () => {
     const [dx, dy, y] = [60 * Math.cos((tilt * Math.PI) / 180), 60 * Math.sin((tilt * Math.PI) / 180), 2 * R + 30]
-    const smooth = solid('bar', wall([[-dx, y - dy], [dx, y + dy]], 4), { grip: 0, motion: { is: 'led', at: [0, y, 0] } }) // prettier-ignore
+    const smooth = solid('bar', wall([[-dx, y - dy], [dx, y + dy]], 4), { grip: 0, motion: { is: 'carried', at: [0, y, 0] } }) // prettier-ignore
     const physics = open([floor(), solid('wall', wall([[-400, -5], [400, -5]], 5, 0, 60)), smooth], LEVEL, 1) // prettier-ignore
     physics.add(state([0, R + 0.5, R]))
     const fastest = fastestUnder(physics, speed, 0, Math.ceil(y / (speed * STEP * 1000)))
@@ -86,7 +86,7 @@ test('a led solid can look at something that goes around it, over 180 degrees', 
   for (let i = 0; i < 400; i++) {
     // What atan2 gives: from -180 to 180. One degree more in each step, and never faster than 0.2 m/s.
     const angle = ((i + 180) % 360) - 180
-    physics.lead('bar', { at: [0, 0], angle })
+    physics.carry('bar', { at: [0, 0], angle })
     physics.step()
   }
 })
@@ -96,7 +96,7 @@ test('after `switch` off and `jump`, a led solid has forgotten whom it squeezed'
   physics.add(state([0, R + 0.5, R]))
   const press = (): boolean => {
     const { at } = physics.where('bar')
-    physics.lead('bar', { at: [0, at[1] - 1], angle: 0 })
+    physics.carry('bar', { at: [0, at[1] - 1], angle: 0 })
     physics.step()
     return physics.blocked('bar')
   }

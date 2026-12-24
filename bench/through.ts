@@ -81,7 +81,7 @@ export class Count {
     for (const [i, moment] of trail.entries()) {
       const before = trail[i - 1]
       if (!before) continue
-      const time = moment.at - before.at
+      const time = moment.after - before.after
       const [p, q] = [places[i - 1]!, places[i]!]
       const [vx, vy] = [...moment.velocities.values()][0]!
       if (Math.hypot(q[0] - p[0] - vx * time, q[1] - p[1] - vy * time) > SAME + this.pull * STEP) isTrue = false
@@ -121,7 +121,7 @@ export type Found = Pick<Count, 'after' | 'along' | 'untrue' | 'deepest'>
 const found = ({ after, along, untrue, deepest }: Count): Found => ({ after, along, untrue, deepest })
 /** The engine plays a step, and the count looks. */
 function play(world: World, count: Count, isBehind: (...ball: Seen) => boolean, turning?: string): void {
-  const look = (): Seen => [world.balls[0]!.x, world.balls[0]!.y, turning ? world.q(turning) : 0]
+  const look = (): Seen => [world.balls[0]!.x, world.balls[0]!.y, turning ? world.moved(turning) : 0]
   const from = look()
   const trail = insideStep(world)
   const to = look()
@@ -144,7 +144,7 @@ export function shots(many: number, isOpen = false): Found & { readonly hits: nu
       const bar: Bar = [at(i), at(i + 1)]
       if (i) seams.push(bar[0])
       if (isThere) {
-        const shape = { is: 'wall', path: bar, r: thick / 2, from: 0, to: 40 } as const
+        const shape = { is: 'wall', path: bar, thick: thick, bottom: 0, top: 40 } as const
         world.put({ id: `wall ${bars.length}`, shapes: [shape], bounce: ROOM.bounce, grip: ROOM.grip })
       }
       bars.push(bar)
@@ -218,7 +218,7 @@ export function presses(
   world.gravity = [0, -BAT.pull, 0]
   world.put({
     id: 'flipper',
-    shapes: [{ is: 'wall', path: bar, r: BAT.r, from: 0, to: 40 }],
+    shapes: [{ is: 'wall', path: bar, thick: 2 * BAT.r, bottom: 0, top: 40 }],
     motion: { is: 'hinge', at: [0, 0, 0], stops: [rest, rest + BAT.turn], tipSpeed: { up: BAT.tipSpeed, down: 3 }, tipWeight: BAT.tipWeight }, // prettier-ignore
     bounce: BAT.bounce,
     grip: BAT.grip,
@@ -252,7 +252,7 @@ export function presses(
     // The flipper goes back to rest before the next press. Nobody counts here.
     world.power('flipper', false)
     for (let step = 0; step < 30; step++) world.step()
-    if (world.q('flipper') !== rest) throw new Error(`The flipper is at ${world.q('flipper')} degrees and not back at ${rest}.`)
+    if (world.moved('flipper') !== rest) throw new Error(`The flipper is at ${world.moved('flipper')} degrees and not back at ${rest}.`)
   }
   world.free()
   return { ...found(count), angles, speeds }

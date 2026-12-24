@@ -44,7 +44,7 @@ test('a ball gets its last push at once, also when it is still very near when th
     run(physics, 1)
     physics.power('bat', true, press * TICK)
     run(physics, STOPPED - 1)
-    assert.equal(physics.q('bat'), 25)
+    assert.equal(physics.moved('bat'), 25)
     const { vx, vy } = physics.balls[0]!
     physics.step()
     const later = physics.balls[0]!

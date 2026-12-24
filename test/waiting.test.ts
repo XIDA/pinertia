@@ -15,9 +15,9 @@ const arc = (inner: number, r: number, more: Partial<Arc> = {}): Shape => ({
   radius: inner + r,
   start: 0,
   sweep: 360,
-  r,
-  from: 0,
-  to: TOP,
+  thick: 2 * r,
+  bottom: 0,
+  top: TOP,
   ...more,
 })
 /** Height of a ball that lies on a hole. */
@@ -39,7 +39,7 @@ test('a pocket as wide as the ball stops the ball', () => {
     // The half circle is open at the top. Its lowest place is at y = 0, where the ball fits exactly.
     for (const play of [-0.005, 0, 0.0003, 0.005, 0.02]) {
       // With friction, a ball of nearly this size can really wedge a little higher, between the two round ends.
-      const pocket = solid('pocket', arc(radius + play, 5, { start: 180, sweep: 180, to: 50 }), { grip: 0 })
+      const pocket = solid('pocket', arc(radius + play, 5, { start: 180, sweep: 180, top: 50 }), { grip: 0 })
       const physics = open([floor(), pocket], SLOPE)
       physics.add({ ...state([0, 30, radius]), radius })
       let [low, high] = [Infinity, -Infinity]
@@ -68,7 +68,7 @@ test('a ball that is shot into a pocket as wide as it is never gets into the wal
     const speed = d.pick([0.3, 2, 18, 25, d.between(0, 25)])
     const material = { bounce: d.pick([0, 0.5]), grip: d.pick([0, 0.2]) }
     const sweep = d.pick([180, 180, 181, 182])
-    const pocket = arc(R + play, 3, { start: 270 - sweep / 2, sweep, to: 50 })
+    const pocket = arc(R + play, 3, { start: 270 - sweep / 2, sweep, top: 50 })
     const physics = open([solid('pocket', pocket, material)])
     physics.add(state([beside, 30, R], [0, -speed, 0]))
     wait(physics, 0.25, () => {
@@ -90,7 +90,7 @@ test('a ball does not sink into a pocket that goes a little over half around it'
   ]
   for (const { play, sweep, beside, speed } of cases) {
     const smooth = { bounce: 0, grip: 0 }
-    const pocket = solid('pocket', arc(R + play, 3, { start: 270 - sweep / 2, sweep, to: 90 }), smooth)
+    const pocket = solid('pocket', arc(R + play, 3, { start: 270 - sweep / 2, sweep, top: 90 }), smooth)
     const physics = open([{ ...floor(), ...smooth }, pocket], SLOPE)
     physics.add(state([beside, 30, R], [0, -speed, 0]))
     wait(physics, 0.8, () => {
@@ -104,7 +104,7 @@ test('a ball does not sink into a pocket that goes a little over half around it'
 
 test('a ball that swings in one place comes to rest', () => {
   // Between two rims, one below the other. It may not go round in a tiny circle for ever.
-  const rims = [arc(14.244, 2, { to: 60 }), arc(11.859, 2, { to: 53.482 })]
+  const rims = [arc(14.244, 2, { top: 60 }), arc(11.859, 2, { top: 53.482 })]
   const physics = open([solid('rims', rims, { grip: 0.5, bounce: 0.2 }), floor()], [0, -0.7212, -9.7835])
   physics.add(state([-0.3545, 0, 74.5]))
   wait(physics, 6)
@@ -116,7 +116,7 @@ test('a ball that swings in one place comes to rest', () => {
 })
 
 test('a ball that waited leaves as fast as one that did not', () => {
-  const bar = solid('bar', { is: 'wall', path: [[-50, 0], [50, 0]], r: 2, from: 0, to: 40 }) // prettier-ignore
+  const bar = solid('bar', { is: 'wall', path: [[-50, 0], [50, 0]], thick: 4, bottom: 0, top: 40 }) // prettier-ignore
   const speeds: number[] = []
   for (const seconds of [0, 5]) {
     const physics = open([floor(), bar], SLOPE)
@@ -185,7 +185,7 @@ test('time goes on for a ball in a hole that turns', () => {
         const motion = { is: 'turn', at: [0, 0, 0] } as const
         const physics = open([solid('ring', arc(hole, 3), { grip, motion })], SLOPE)
         physics.add(state([0, 0, onHole(hole) + 0.05]))
-        const strained = wait(physics, 3, () => physics.aim('ring', physics.q('ring') + turn * STEP))
+        const strained = wait(physics, 3, () => physics.aim('ring', physics.moved('ring') + turn * STEP))
         assert.equal(strained, 0, `hole of ${2 * hole} mm, ${turn} degrees per second, grip ${grip}`)
         physics.free()
       }
@@ -196,7 +196,7 @@ test('time goes on for a ball in a hole that turns', () => {
 test('a ball in a hole that rocks moves with it, and is as fast as it says', () => {
   const hole = 13.28
   const motion = { is: 'turn', at: [0, 0, 60], axis: [1, 0, 0] } as const
-  const physics = open([solid('ring', arc(hole, 1, { from: -10, to: 0 }), { grip: 0.05, bounce: 0, motion })], SLOPE)
+  const physics = open([solid('ring', arc(hole, 1, { bottom: -10, top: 0 }), { grip: 0.05, bounce: 0, motion })], SLOPE)
   physics.add(state([0, 0, onHole(hole) - TOP + 0.02]))
   let before = ballOf(physics)
   for (let i = 0; i < 5 / STEP; i++) {
@@ -212,7 +212,7 @@ test('a ball in a hole that rocks moves with it, and is as fast as it says', () 
 
 test('time goes on in a tube with almost no play', () => {
   for (const play of [0.0005, 0.003, 0.01, 0.03, 0.06]) {
-    const physics = open([floor(), solid('tube', arc(R + play, 3, { to: 40 }))], SLOPE)
+    const physics = open([floor(), solid('tube', arc(R + play, 3, { top: 40 }))], SLOPE)
     physics.add(state([0, 0, R + 0.0001]))
     const push = (i: number): void => void (i % 60 === 0 && physics.push(ballOf(physics).id, [1e-4, 5e-5, 0]))
     assert.equal(wait(physics, 5, push), 0, `${play} mm of play`)

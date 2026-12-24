@@ -84,8 +84,8 @@ test('a ball that flies there really hits the same solid at the same moment', ()
       physics.step()
       const hit = asked as Hit | null
       const met = physics.ballHits.find((one) => one.ball === ball || one.other === ball)
-      if (hit && !(met && met.at < hit.at)) seen = { with: hit.solid, at: (i * STEP + hit.at) / (steps * STEP), place: hit.place }
-      else if (met) seen = { with: met.ball === ball ? met.other : met.ball, at: (i * STEP + met.at) / (steps * STEP), place: met.place } // prettier-ignore
+      if (hit && !(met && met.after < hit.after)) seen = { with: hit.solid, at: (i * STEP + hit.after) / (steps * STEP), place: hit.place }
+      else if (met) seen = { with: met.ball === ball ? met.other : met.ball, at: (i * STEP + met.after) / (steps * STEP), place: met.place } // prettier-ignore
     }
     const what = `scene ${seed}: ${JSON.stringify(ahead)}, really ${JSON.stringify(seen)}`
     assert.equal(ahead ? (ahead.solid ?? ahead.ball) : null, seen && seen.with, what)
@@ -145,7 +145,7 @@ test('the question changes nothing, not one bit, and it works directly after a g
 })
 
 test('a way of 20 m through a round room, and wrong questions', () => {
-  const ring = solid('ring', { is: 'arc', at: [0, 0], radius: 10_000, start: 0, sweep: 360, r: 5, from: 0, to: 40 })
+  const ring = solid('ring', { is: 'arc', at: [0, 0], radius: 10_000, start: 0, sweep: 360, thick: 10, bottom: 0, top: 40 })
   const physics = open([ring])
   const ahead = physics.ahead([-9900, 3, 20], [20_000, 0, 0], R)!
   assert.equal(ahead.solid, 'ring')

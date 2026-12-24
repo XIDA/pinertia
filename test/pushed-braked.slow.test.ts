@@ -78,14 +78,14 @@ test('a led bar that presses rows of crates with brakes against a wall', () => {
     const d = dice(9000 + seed)
     const speed = d.pick([0.3, 1, 3])
     // With 'letsGo', it goes through a squeezed crate after a quarter of a second. That has its own test in pushed-led.slow.test.ts.
-    const bar = solid('bar', wall([[-60, 0], [120, 0]], 5), { motion: { is: 'led', at: [0, 0, 0], letsGo: false }, bounce: d.pick([0, 0.5]) }) // prettier-ignore
+    const bar = solid('bar', wall([[-60, 0], [120, 0]], 5), { motion: { is: 'carried', at: [0, 0, 0], letsGo: false }, bounce: d.pick([0, 0.5]) }) // prettier-ignore
     const { physics, watch, crates } = room(d, bar, 6)
     const world = worldOf(physics)
     // Up against the wall, and a little back again, so that everything comes free.
     for (let k = 0; k < 720; k++) {
       const { at } = physics.where('bar')
       const y = k < 400 ? Math.min(600, at[1] + Math.max(speed, 0.5) * STEP * 1000) : Math.max(0, at[1] - (k < 440 ? 1 : 0))
-      physics.lead('bar', { at: [0, y], angle: 0 })
+      physics.carry('bar', { at: [0, y], angle: 0 })
       assert.equal(watch.step(), undefined, `seed ${seed}, step ${k}`)
     }
     strained += watch.watch.strained

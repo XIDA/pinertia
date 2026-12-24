@@ -136,7 +136,7 @@ test('one ball never gets energy, in any throw, with any brake', () => {
   for (let i = 0; i < 60; i++) {
     const brake = random.pick([0.01, 0.1, 0.5, 1])
     const more = { brake, grip: random.between(0.05, 1), bounce: random.between(0, 0.8) }
-    const bowl = solid('bowl', { is: 'arc', at: [0, 300], radius: 300, start: 180, sweep: 180, r: 5, from: -200, to: 200 }, more)
+    const bowl = solid('bowl', { is: 'arc', at: [0, 300], radius: 300, start: 180, sweep: 180, thick: 10, bottom: -200, top: 200 }, more)
     const [solids, gravity]: [Solid[], XYZ] = i % 2 ? [[ground(brake, more)], SLOPE] : [[bowl], [0, -9.81, 0]]
     const physics = open(solids, gravity)
     const spin = random.direction().map((x) => x * random.between(0, 9000)) as unknown as XYZ
@@ -163,7 +163,7 @@ test('a jam of six balls comes to rest and stays there', () => {
     )) {
       const physics = open([ground(brake), cup], gravity, 6)
       physics.ballBounce = bounce
-      physics.ballFriction = friction
+      physics.ballGrip = friction
       for (let i = 0; i < 6; i++) {
         const at: XYZ = [((i % 3) - 1) * 40, 60 + R + Math.floor(i / 3) * 40 + (i % 2) * 7, R]
         physics.add(state(at, [(i - 2) * 0.2, 0.1 * i - 0.5, 0], [100 * i, 0, 500 * i]))

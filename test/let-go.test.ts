@@ -5,7 +5,7 @@ import type { World, Shape, Solid, XYZ } from '../src/index.ts'
 import { ballOf, floor, open, R, SLOPE, solid, state, STEP, wall } from './support.ts'
 
 type Arc = Extract<Shape, { is: 'arc' }>
-const arc = (radius: number, r: number, more: Partial<Arc> = {}): Arc => ({ is: 'arc', at: [0, 0], radius, r, start: 0, sweep: 360, from: 0, to: 40, ...more }) // prettier-ignore
+const arc = (radius: number, r: number, more: Partial<Arc> = {}): Arc => ({ is: 'arc', at: [0, 0], radius, thick: 2 * r, start: 0, sweep: 360, bottom: 0, top: 40, ...more }) // prettier-ignore
 const DOWN: XYZ = [0, 0, -9.81]
 const run = (physics: World, seconds: number, each?: () => void): void => {
   for (let k = 0; k < seconds / STEP; k++) {
@@ -20,8 +20,8 @@ const CARRIERS: Record<string, { shapes: Shape | Shape[]; gravity: XYZ; at: XYZ 
   'top of a target': { shapes: wall([[-20, 0], [20, 0]], 16, 0, 40), gravity: DOWN, at: [0, 0, 40 + R + 0.5] }, // prettier-ignore
   'side of a target on a sloped table': { shapes: wall([[-20, 0], [20, 0]], 3, 0, 40), gravity: SLOPE, at: [0, 3 + R + 0.5, R + 0.01] }, // prettier-ignore
   'floor in the air': { shapes: { is: 'floor', z: 40, outline }, gravity: DOWN, at: [0, 0, 40 + R + 0.5] },
-  'rim of a hole': { shapes: arc(11, 1, { from: 30, to: 40 }), gravity: DOWN, at: [0, 0, 40 + R] },
-  'hollow of an arc': { shapes: arc(40, 3, { start: 200, sweep: 140, from: 0, to: 40 }), gravity: SLOPE, at: [0, -20, R + 0.01] },
+  'rim of a hole': { shapes: arc(11, 1, { bottom: 30, top: 40 }), gravity: DOWN, at: [0, 0, 40 + R] },
+  'hollow of an arc': { shapes: arc(40, 3, { start: 200, sweep: 140, bottom: 0, top: 40 }), gravity: SLOPE, at: [0, -20, R + 0.01] },
   'a road': { shapes: { is: 'road', path: [[0, -60, 40], [0, 60, 40]], width: 40, side: 10 }, gravity: DOWN, at: [0, 0, 40 + R + 0.5] }, // prettier-ignore
   'two posts': { shapes: [wall([[-9, 0]], 3, 0, 40), wall([[9, 0]], 3, 0, 40)], gravity: SLOPE, at: [0, 16, R + 0.01] },
 }
@@ -30,8 +30,8 @@ const CARRIERS: Record<string, { shapes: Shape | Shape[]; gravity: XYZ; at: XYZ 
 const WAYS: Record<string, (physics: World) => void> = {
   'switched off': (physics) => assert.equal(physics.switch('it', false), true),
   removed: (physics) => physics.remove('it'),
-  'sinks slowly': (physics) => run(physics, 1.5, () => physics.aim('it', physics.q('it') - 0.3)),
-  'sinks fast': (physics) => run(physics, 0.1, () => physics.aim('it', physics.q('it') - 5)),
+  'sinks slowly': (physics) => run(physics, 1.5, () => physics.aim('it', physics.moved('it') - 0.3)),
+  'sinks fast': (physics) => run(physics, 0.1, () => physics.aim('it', physics.moved('it') - 5)),
 }
 
 test('a resting ball falls or rolls on when the solid under it goes away', () => {

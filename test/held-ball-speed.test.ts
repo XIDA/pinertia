@@ -6,7 +6,7 @@ import { floor, open, R, solid, state, wall } from './support.ts'
 
 /** A led wall will press ball 2 against ball 1, which is held and had this speed before. */
 function table(speed: number): World {
-  const led = solid('led', wall([[-60, 0], [60, 0]], 6), { motion: { is: 'led', at: [0, 0, 0] } }) // prettier-ignore
+  const led = solid('led', wall([[-60, 0], [60, 0]], 6), { motion: { is: 'carried', at: [0, 0, 0] } }) // prettier-ignore
   const physics = open([floor(), led], [0, -1, -9.7], 2)
   physics.add(state([0, 200, R], [speed, 0, 0]))
   physics.step()
@@ -18,7 +18,7 @@ function table(speed: number): World {
 
 function play(physics: World): void {
   const { at } = physics.where('led')
-  physics.lead('led', { at: [0, Math.min(120, at[1] + 1)], angle: 0 })
+  physics.carry('led', { at: [0, Math.min(120, at[1] + 1)], angle: 0 })
   physics.step()
 }
 
