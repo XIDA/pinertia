@@ -138,6 +138,16 @@ test('the keys and fingers of the examples hold a flipper until the last one let
   assert.equal(after('pointerup', { pointerId: 2 }), '')
 })
 
+test('the page in 3D says in words that it has no WebGL', () => {
+  const none = "{ WebGLRenderer: class { constructor() { throw new Error('no WebGL') } } }"
+  const said = run(`globalThis.addEventListener = () => {}
+    const page = { addEventListener() {} }
+    globalThis.document = { querySelector: () => page }
+    process.on('uncaughtException', ({ message }) => console.log(message, page.innerHTML))
+    ${scriptOf(read('examples/table-three.html'), none)}`)
+  assert.match(said, /^no WebGL This page needs WebGL.*<a href="table.html">/)
+})
+
 test('the two pictures of the table have the same table and game', () => {
   const gameOf = (name: string): string | undefined =>
     /\/\/ The table[^]*?(?=\/\/ The picture)/.exec(read(`examples/${name}`))?.[0]

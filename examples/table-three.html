@@ -8,6 +8,7 @@
     html, body { height: 100%; margin: 0; background: #10151c; overflow: hidden; }
     canvas { display: block; touch-action: none; }
     p { position: fixed; top: 0; left: 12px; color: #f1f4f8; font: 18px sans-serif; }
+    a { color: inherit; }
   </style>
   <canvas></canvas>
   <p></p>
@@ -118,7 +119,13 @@
 
     // The picture. The scene uses the axes and millimeters of the engine, so all places go over as they are.
     const text = document.querySelector('p')
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+    let renderer
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+    } catch (error) {
+      text.innerHTML = 'This page needs WebGL, and this browser does not give it. <a href="table.html">The same table in 2D</a> works without it.'
+      throw error // nothing below can go on
+    }
     const scene = new THREE.Scene()
     scene.background = new THREE.Color('#10151c')
     const camera = new THREE.PerspectiveCamera(40, 1, 10, 5000)
