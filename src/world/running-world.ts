@@ -29,7 +29,6 @@ import { limits, REST_SPEED, STEP, STEPS_PER_SECOND } from '../base/limits.ts'
 import { behavior } from '../base/version.ts'
 import { no } from '../base/errors.ts'
 import type { Movement } from './movement.ts'
-import { refuseOtherNames } from './no-other-names.ts'
 import { Pushed, type SavedPushed } from './pushed.ts'
 import { NEAR, PlacedSolid, Solids } from './solids.ts'
 import { NORMAL_BOUNCE, PASS } from '../solver/ask-game.ts'
@@ -795,8 +794,6 @@ export class RunningWorld implements World {
   }
 }
 
-refuseOtherNames(RunningWorld)
-
 /** The answer of a solid with a `kick`, which is that of a `decide`, or none. */
 function kicked(kick: Solid['kick'], speed: Speed): Speed | undefined {
   const { speed: out, above } = typeof kick === 'object' ? kick : { speed: kick, above: REST_SPEED }
@@ -805,5 +802,5 @@ function kicked(kick: Solid['kick'], speed: Speed): Speed | undefined {
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 
-/** Opens an empty world, with the gravity of a level floor. */
-export const createWorld = (options: WorldOptions = {}): World => new RunningWorld(options)
+/** Opens an empty world, with the gravity of a level floor. A wrong name such as `world.ballbounce = 0.9` is an error, and no new field that nobody reads. */
+export const createWorld = (options: WorldOptions = {}): World => Object.preventExtensions(new RunningWorld(options))
