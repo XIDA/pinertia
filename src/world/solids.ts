@@ -97,8 +97,7 @@ export class Solids {
   // The solver only adds. New parts take the places of removed ones, so that a world does not grow while it runs.
   private readonly freeParts: number[] = []
   private readonly freeMovers: number[] = []
-  /** Grows when a solid is added or removed. */
-  changes = 0
+  private shown: readonly (Solid | Sensor)[] | null = null
   /** What each step looks at, in the order of `all`. Most solids are none of both. */
   moving: readonly PlacedSolid[] = []
   sensors: readonly PlacedSolid[] = []
@@ -112,6 +111,11 @@ export class Solids {
   /** In the order of `put`. */
   get all(): IterableIterator<PlacedSolid> {
     return this.byId.values()
+  }
+
+  /** For the game, and the same list until a solid is added or removed, so that a loop that reads it for each picture makes no garbage. */
+  get forGame(): readonly (Solid | Sensor)[] {
+    return (this.shown ??= Object.freeze(Array.from(this.all, (placed) => placed.forGame)))
   }
 
   has(id: string): boolean {
@@ -154,7 +158,7 @@ export class Solids {
 
   /** The id must be free. */
   add(placed: PlacedSolid): void {
-    this.changes++
+    this.shown = null
     const { solid, movement } = placed
     const free = this.byNumber.indexOf(null)
     placed.number = free < 0 ? this.byNumber.length : free
@@ -187,7 +191,7 @@ export class Solids {
   }
 
   remove(id: string): void {
-    this.changes++
+    this.shown = null
     const { world } = this
     const placed = this.get(id)
     this.forget(placed)

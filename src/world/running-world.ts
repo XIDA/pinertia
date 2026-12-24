@@ -163,7 +163,7 @@ export class RunningWorld implements World {
     return this.ballList.forGame()
   }
   get solids(): readonly (Solid | Sensor)[] {
-    return Array.from(this.solidList.all, ({ forGame }) => forGame)
+    return this.solidList.forGame
   }
   /** Frozen, or `world.gravity[1] = -5` would change nothing without a word. The same list as long as it is right, so it makes no garbage. */
   get gravity(): XYZ {

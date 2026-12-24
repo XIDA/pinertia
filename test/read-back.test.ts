@@ -18,13 +18,17 @@ test('`solids` gives them back as they were put, in this order, and nobody can c
   const world = open(given)
   assert.deepEqual(world.solids, given)
   assert.equal((world.solids[3] as Solid).decide, (given[3] as Solid).decide)
+  const list = world.solids
   world.switch('target', false)
   world.aim('door', 5)
   world.step()
+  assert.equal(world.solids, list, 'it makes no garbage')
+  assert.throws(() => (list as Solid[]).push(solid('spoiled', post(0, 0))), TypeError)
   assert.deepEqual(world.solids, given, 'where it is now, and if it is on, is another question')
   assert.throws(() => Object.assign(world.solids[1]!, { bounce: 1 }), TypeError)
   assert.throws(() => (world.solids[1]!.shapes as unknown[]).push('spoiled'), TypeError)
   world.remove('target')
+  assert.equal(list.length, 4, 'what a game got before stays as it was')
   world.put(solid('bat', post(0, 0)))
   assert.deepEqual(world.solids.map(({ id }) => id), ['eye', 'door', 'bat']) // prettier-ignore
   const again = open(world.solids)

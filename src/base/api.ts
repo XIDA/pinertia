@@ -378,7 +378,7 @@ export interface WorldOptions {
 export interface World {
   /** All balls as they are now. */
   readonly balls: readonly Ball[]
-  /** All solids and sensors as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. They are frozen. */
+  /** All solids and sensors as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. A frozen list, and the same one until `put` or `remove`. */
   readonly solids: readonly (Solid | Sensor)[]
   /** What balls hit in the last step, by time, then solid, then ball. A touch slower than `limits.restSpeed` is silent, unless `kick` or `decide` sends the ball away faster. */
   readonly hits: readonly Hit[]
