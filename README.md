@@ -14,11 +14,11 @@
 A floor, a wall, a flipper, and a ball. The button goes down after 0.3 seconds:
 
 ```js
-import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
 
 // Lengths in mm, speeds in m/s, angles in degrees. x points right, y up the table, and z up from the floor.
 const world = createWorld()
-world.gravity = [0, -1.11, -9.75] // a table with a slope of 6.5 degrees
+world.gravity = slope(6.5) // a table that leans by 6.5 degrees
 
 world.put({
   id: 'floor',
@@ -54,7 +54,7 @@ for (let step = 0; step < 0.6 * STEPS_PER_SECOND; step++) {
 It prints:
 
 ```text
-0.312 s: the ball hits the flipper with 3.18 m/s
+0.312 s: the ball hits the flipper with 3.17 m/s
 0.322 s: the ball hits the flipper with 2.12 m/s
 0.519 s: the ball hits the wall with 1.95 m/s
 0.574 s: the ball hits the floor with 0.27 m/s
@@ -118,10 +118,10 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
   { "imports": { "pinertia": "./node_modules/pinertia/dist/index.js" } }
 </script>
 <script type="module">
-  import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+  import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
 
   const world = createWorld()
-  world.gravity = [0, -1.11, -9.75]
+  world.gravity = slope(6.5)
   const floor = { is: 'floor', outline: [[0, 0], [400, 0], [400, 600], [0, 600]], z: 0 }
   const wall = { is: 'wall', path: [[0, 0], [0, 600], [400, 600], [400, 0]], r: 5, from: 0, to: 40 }
   const bat = { is: 'wall', path: [[200, 100], [270, 100]], r: 9, from: 3, to: 30 }

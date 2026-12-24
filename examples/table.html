@@ -15,7 +15,7 @@
     { "imports": { "pinertia": "../dist/index.js" } }
   </script>
   <script type="module">
-    import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+    import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
 
     // The table, in mm. x points right, y up the table, and z up from the floor.
     const wall = (path, r = 5) => ({ is: 'wall', path, r, from: 0, to: 40 })
@@ -69,7 +69,7 @@
       { id: 'drain', shapes: [wall([[-200, 15], [190, 15]], 10)], sensor: true, bounce: 0, grip: 0 },
     ]
     const world = createWorld()
-    world.gravity = [0, -1.11, -9.75] // a slope of 6.5 degrees
+    world.gravity = slope(6.5) // it leans by 6.5 degrees
     for (const solid of solids) world.put(solid)
 
     // The game: three balls, 100 points for each bumper, and a new ball after the drain.

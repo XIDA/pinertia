@@ -17,6 +17,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | Name | What it is |
 | --- | --- |
 | `createWorld(options?)` | Opens an empty `World`, with the gravity of a level floor on Earth: `[0, 0, -9.81]` |
+| `slope(degrees)` | The gravity of a table that leans by so many degrees toward the player, for `world.gravity`. A pinball table has about 6.5, and 0 is a level floor. It has the same bits in every browser |
 | `STEPS_PER_SECOND` | 240. So often `step` has to be called for one second of play |
 | `limits` | `solidSpeed` 12: no solid moves faster by itself. `thrownSpeed` 25: in a world with a `led` solid, no bounce of a moving solid makes a ball faster than this, or than it was. `restSpeed` 0.05: slower than this, nothing bounces or is reported |
 | `behavior` | A number that goes up when the same calls give another result. Recordings and saves belong to one of them |
@@ -35,7 +36,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | Name | What it does |
 | --- | --- |
 | `step()` | Goes on by exactly 1/240 s |
-| `gravity` | For the whole world, in m/s², `[0, 0, -9.81]` at the start. A table with a slope of 6.5 degrees has `[0, -1.11, -9.75]` |
+| `gravity` | For the whole world, in m/s², `[0, 0, -9.81]` at the start. `slope(6.5)` is that of a table that leans by 6.5 degrees. Set all three at once: the list that it gives is frozen |
 | `ballBounce` | The share of the speed that two balls keep when they hit each other, 0 to 1. Normally 0.5 |
 | `ballFriction` | How well two balls grip each other, 0 to 1. Normally 0.2 |
 | `force` | A function that gets a `Ball` and returns an extra acceleration, or null: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count |

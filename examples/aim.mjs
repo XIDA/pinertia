@@ -1,5 +1,5 @@
 // Finds the moment to press the flipper so that the ball hits a target, and checks that no ball gets into anything. Run: node examples/aim.mjs
-import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
 import { Watch } from 'pinertia/testing'
 
 const wall = (path, r = 5) => ({ is: 'wall', path, r, from: 0, to: 40 })
@@ -21,7 +21,7 @@ const solids = [
 /** Plays one ball that rolls down the lane. The flipper is pressed after `press` seconds. */
 function play(press) {
   const world = createWorld()
-  world.gravity = [0, -1.11, -9.75]
+  world.gravity = slope(6.5)
   for (const solid of solids) world.put(solid)
   world.add({ at: [-200, 230, 13.5] })
   world.power('flipper', true, press)

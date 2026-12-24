@@ -358,7 +358,7 @@ export interface World {
     /** Where it waited. */
     readonly at: XYZ
   } | null
-  /** For the whole world. At the start [0, 0, -9.81], as on a level floor. A table with a slope of 6.5 degrees has [0, -1.11, -9.75]. */
+  /** For the whole world. At the start [0, 0, -9.81], as on a level floor. `slope(6.5)` is that of a table that leans by 6.5 degrees. Set all three at once: the list that it gives is frozen. */
   gravity: readonly [Acceleration, Acceleration, Acceleration]
   /** The share of the speed that two balls keep when they hit each other, 0 to 1. Normally 0.5, a chosen value: real steel balls keep more. */
   ballBounce: number

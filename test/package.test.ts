@@ -23,6 +23,7 @@ test('two entries give everything, and nothing more', async () => {
     'behavior',
     'createWorld',
     'limits',
+    'slope',
     'version',
   ])
   assert.deepEqual(Object.keys(await load('pinertia/testing')).sort(), ['Watch', 'gapTo', 'insideStep'])

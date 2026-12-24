@@ -13,7 +13,7 @@
     { "imports": { "pinertia": "../dist/index.js" } }
   </script>
   <script type="module">
-    import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+    import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
 
     // The table, in mm. x = 0 is its middle, and y = 0 its lower edge.
     const wall = (path, r = 5) => ({ is: 'wall', path, r, from: 0, to: 40 })
@@ -27,7 +27,7 @@
     ]
 
     const world = createWorld()
-    world.gravity = [0, -1.11, -9.75]
+    world.gravity = slope(6.5)
     world.put({
       id: 'floor',
       shapes: [{ is: 'floor', outline: [[-260, 0], [260, 0], [260, 820], [-260, 820]], z: 0 }],

@@ -5,7 +5,7 @@
 Rules that are easy to get wrong:
 
 - Lengths are in mm, speeds in m/s, accelerations in m/s², angles in degrees. A steel ball has the radius 13.5.
-- x points right, y up the table, z up from the floor. The floor stays level: the slope is in `gravity`. A ball that lies on the floor has z = 13.5.
+- x points right, y up the table, z up from the floor. The floor stays level: the slope is in the gravity, `world.gravity = slope(6.5)`. A ball that lies on the floor has z = 13.5.
 - Call `world.step()` 240 times for each second of play, and not once for each picture.
 - `add`, `place`, and `put` throw if the place is taken. `switch`, `change`, and `hold` return false instead, because it is normal in play. A ball without `velocity` lies still, also after `place`.
 - `aim` and `lead` count for one step only. Call them before each step, and start from `world.q(id)` or `world.where(id)`.
@@ -17,10 +17,10 @@ Rules that are easy to get wrong:
 A table with two flippers, a bumper, and a drain:
 
 ```js
-import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
 
 const world = createWorld()
-world.gravity = [0, -1.11, -9.75] // a slope of 6.5 degrees
+world.gravity = slope(6.5) // it leans by 6.5 degrees
 const wall = (path, r = 5) => ({ is: 'wall', path, r, from: 0, to: 40 })
 const rubber = { bounce: { slow: 0.8, fast: 0.5 }, grip: 0.4 }
 const steel = { bounce: 0.4, grip: 0.2 }

@@ -36,13 +36,13 @@ x points right, y up the table, away from the player, and z up from the floor. A
 ## The world and its steps
 
 ```js
-import { createWorld, PinertiaError, STEPS_PER_SECOND } from 'pinertia'
+import { createWorld, PinertiaError, slope, STEPS_PER_SECOND } from 'pinertia'
 
 const world = createWorld()
-world.gravity = [0, -1.11, -9.75]
+world.gravity = slope(6.5)
 ```
 
-A new world is empty, and its gravity is `[0, 0, -9.81]`, as on a level floor. The floor of a table stays level here too, and its slope is part of the gravity: for a slope of `a` degrees, it is `[0, -9.81 * sin(a), -9.81 * cos(a)]`. The numbers above are 6.5 degrees.
+A new world is empty, and its gravity is `[0, 0, -9.81]`, as on a level floor. The floor of a table stays level here too, and its slope is part of the gravity. `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees: `[0, -1.11, -9.75]`, with all digits, and the same bits in every browser.
 
 `world.step()` goes on by exactly 1/240 of a second. Call it 240 times for each second of play, however many pictures your game draws. Everything that you read afterwards, such as `world.balls` and `world.hits`, belongs to the end of this step.
 
