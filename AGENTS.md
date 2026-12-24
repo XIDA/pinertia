@@ -14,7 +14,7 @@
 
 | Path | What it is |
 | --- | --- |
-| `src/index.ts`, `src/testing.ts` | The two entries. Only what they export is public |
+| `src/index.ts`, `src/play.ts`, `src/testing.ts` | The three entries. Only what they export is public. `play.ts` is all of its entry |
 | `src/base/` | The types of the interface, units, limits, errors, and small math |
 | `src/solver/` | The motion of a step, in meters |
 | `src/world/` | The interface around the solver: names, checks, and questions, in mm |
@@ -22,7 +22,7 @@
 | `test/` | Tests. A slow file is called `*.slow.test.ts` |
 | `docs/`, `examples/` | For users |
 
-Imports go only down: `testing` and `index`, `world`, `solver`, `base`. A test checks it.
+Imports go only down: `testing`, `play`, and `index`, `world`, `solver`, `base`. A test checks it.
 
 ## Commands
 

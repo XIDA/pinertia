@@ -4,7 +4,7 @@ import type { Mm, XY, XYZ } from '../base/units.ts'
 import { boxAround, leastDistance, type Box } from './box.ts'
 import { copyOfSolid } from './copy.ts'
 import { distancesTo, distanceTo, type DistanceTo } from './distance.ts'
-import { around, isGround, type Block } from './geometry.ts'
+import { around, heightsOf, isGround, type Block } from './geometry.ts'
 import { limits } from '../base/limits.ts'
 import { no } from '../base/errors.ts'
 import { movementOf, reachOf, seenBy, type Movement } from './movement.ts'
@@ -271,7 +271,7 @@ const FENCE: Mm = 2
 
 /** Walls around this area, from the lowest to the highest place of the solid. */
 function fenceOf({ id, shapes, bounce }: Solid, within: readonly XY[]): Part[] {
-  const { bottom, top } = shapes[0] as Block
+  const [bottom, top] = heightsOf(shapes[0] as Block)
   const wall = { is: 'wall', path: around(within), thick: FENCE, bottom, top } as const
   return partsOf({ id, bounce, grip: 0, shapes: [wall] }, WORLD_AXES).map((part) =>
     Object.assign(part, { role: 'fence', asksGame: false }),

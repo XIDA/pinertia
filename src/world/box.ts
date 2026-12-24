@@ -1,7 +1,7 @@
 // A box around the shapes of a solid. The exact distance is slow, and nobody needs it for a solid that is far away.
 import type { Shape } from '../base/api.ts'
 import type { Mm, XYZ } from '../base/units.ts'
-import { barsOf, trianglesOf } from './geometry.ts'
+import { barsOf, heightsOf, trianglesOf } from './geometry.ts'
 
 export interface Box {
   readonly low: XYZ
@@ -29,8 +29,8 @@ export function leastDistance({ low, high }: Box, point: XYZ): Mm {
 /** Points whose box holds the whole shape. */
 function cornersOf(shape: Shape): XYZ[] {
   if (shape.is === 'floor' || shape.is === 'road') return trianglesOf(shape).flat()
-  const { bottom, top } = shape
-  const around = ([x, y]: readonly number[], r: Mm): XYZ[] => [[x! - r, y! - r, bottom], [x! + r, y! + r, top]] // prettier-ignore
+  const [low, high] = heightsOf(shape)
+  const around = ([x, y]: readonly number[], r: Mm): XYZ[] => [[x! - r, y! - r, low], [x! + r, y! + r, high]] // prettier-ignore
   if (shape.is === 'arc') return around(shape.at, shape.radius + shape.thick / 2)
   return barsOf(shape).flatMap(({ a, b, rA, rB }) => [...around(a, rA), ...around(b, rB)])
 }

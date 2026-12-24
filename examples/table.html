@@ -12,14 +12,15 @@
   <canvas width="480" height="800"></canvas>
   <p></p>
   <script type="importmap">
-    { "imports": { "pinertia": "../dist/index.js" } }
+    { "imports": { "pinertia": "../dist/index.js", "pinertia/play": "../dist/play.js" } }
   </script>
   <script type="module">
-    import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
+    import { createWorld, slope } from 'pinertia'
+    import { Play } from 'pinertia/play'
     import { controls } from './controls.js'
 
     // The table, in mm. x points right, y up the table, and z up from the floor.
-    const wall = (path, thick = 10) => ({ is: 'wall', path, thick, bottom: 0, top: 40 })
+    const wall = (path, thick = 10) => ({ is: 'wall', path, thick, top: 40 })
     const flipper = (id, side) => ({
       id,
       shapes: [{ is: 'wall', path: [[-80 * side, 96], [-18 * side, 96]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
@@ -45,7 +46,7 @@
         id: 'walls',
         shapes: [
           wall([[-91, 106], [-200, 180], [-200, 560]]),
-          { is: 'arc', at: [20, 560], radius: 220, start: 0, sweep: 180, thick: 10, bottom: 0, top: 40 },
+          { is: 'arc', at: [20, 560], radius: 220, start: 0, sweep: 180, thick: 10, top: 40 },
           wall([[-75, 760], [-55, 715]]), // here a new ball falls to the bumpers
           wall([[240, 560], [240, 60], [200, 60], [200, 500]]), // the lane in which a new ball waits
           wall([[200, 180], [91, 106]]),
@@ -78,8 +79,8 @@
     let score = 0
     let ballsLeft = 3
 
-    function step() {
-      world.step()
+    function rules(step) {
+      step()
       for (const { solid } of world.hits) if (solid.startsWith('bumper')) score += 100
       for (const { what, solid } of world.crossings) {
         if (what !== 'enter' || solid !== 'drain') continue
@@ -95,11 +96,12 @@
       world.push(ball, [0, 1.78 + Math.random() * 0.4, 0])
     }
 
-    // The controls. The world is a little behind the clock: `due` seconds are not played yet. So each press keeps its exact time.
-    const STEP = 1 / STEPS_PER_SECOND
+    // The controls.
+    const play = new Play(world)
     let last = performance.now()
-    let due = 0
-    const press = (id, on, { timeStamp }) => world.power(id, on, Math.max(0, due + (timeStamp - last) / 1000))
+    /** Seconds since the last picture. After a pause, the game goes on without a rush. */
+    const since = (time) => Math.min((time - last) / 1000, 0.1)
+    const press = (id, on, event) => world.power(id, on, play.after(since(event.timeStamp))) // it keeps its exact time
     const canvas = document.querySelector('canvas')
     controls(canvas, { ArrowLeft: 'left', ArrowRight: 'right' }, press)
     canvas.addEventListener('pointerdown', launch)
@@ -125,9 +127,8 @@
     }
 
     requestAnimationFrame(function frame(now) {
-      due = Math.min(due + Math.max(0, now - last) / 1000, 0.1) // after a pause, the game goes on without a rush
+      play.go(since(now), rules)
       last = now
-      for (; due >= STEP; due -= STEP) step()
 
       pen.setTransform(1, 0, 0, -1, 220, 790) // y points up on the table, and down on a canvas
       pen.clearRect(-220, -10, 480, 800)
@@ -137,15 +138,15 @@
         pen.strokeStyle = motion || id.startsWith('bumper') ? '#ff6b4a' : '#7d8ca0'
         if (motion) {
           pen.translate(motion.at[0], motion.at[1])
-          pen.rotate((world.moved(id) * Math.PI) / 180)
+          pen.rotate((play.moved(id) * Math.PI) / 180)
           pen.translate(-motion.at[0], -motion.at[1])
         }
         shapes.forEach(draw)
         pen.restore()
       }
-      const { x, y, radius } = world.balls[0]
+      const [x, y] = play.ball(ball).at
       pen.beginPath()
-      pen.arc(x, y, radius, 0, 2 * Math.PI)
+      pen.arc(x, y, 13.5, 0, 2 * Math.PI)
       pen.fillStyle = '#f1f4f8'
       pen.fill()
       text.textContent = ballsLeft > 0 ? `${score} points, ball ${4 - ballsLeft} of 3` : `${score} points. Space or a touch starts again`

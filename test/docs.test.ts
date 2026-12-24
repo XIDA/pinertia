@@ -61,7 +61,7 @@ setTimeout(() => {
 const scriptOf = (page: string, three: string): string =>
   /<script type="module">([^]*?)<\/script>/
     .exec(page)![1]!
-    .replace("import * as THREE from 'three'", `const THREE = ${three}`)
+    .replace("await import('three')", three)
     .replace("import { controls } from './controls.js'", () => read('examples/controls.js').replace('export ', ''))
 function play(page: string, hasFlipper: boolean): void {
   const whole = scriptOf(page, 'anything')
@@ -138,14 +138,16 @@ test('the keys and fingers of the examples hold a flipper until the last one let
   assert.equal(after('pointerup', { pointerId: 2 }), '')
 })
 
-test('the page in 3D says in words that it has no WebGL', () => {
-  const none = "{ WebGLRenderer: class { constructor() { throw new Error('no WebGL') } } }"
-  const said = run(`globalThis.addEventListener = () => {}
+test('the page in 3D says in words that it has no WebGL or no Three.js', () => {
+  const saidWith = (three: string): string =>
+    run(`globalThis.addEventListener = () => {}
     const page = { addEventListener() {} }
     globalThis.document = { querySelector: () => page }
     process.on('uncaughtException', ({ message }) => console.log(message, page.innerHTML))
-    ${scriptOf(read('examples/table-three.html'), none)}`)
-  assert.match(said, /^no WebGL This page needs WebGL.*<a href="table.html">/)
+    ${scriptOf(read('examples/table-three.html'), three)}`)
+  const none = "{ WebGLRenderer: class { constructor() { throw new Error('no WebGL') } } }"
+  assert.match(saidWith(none), /^no WebGL This page needs WebGL.*<a href="table.html">/)
+  assert.match(saidWith("await Promise.reject(new Error('no net'))"), /^no net Three.js did not load.*<a href="table.html">/)
 })
 
 test('the two pictures of the table have the same table and game', () => {
@@ -215,6 +217,10 @@ test('the API page has each public name and each field once', () => {
     '## `pinertia/testing`',
     entry('src/testing.ts').filter((name) => !['MomentInStep', 'PlayingWorld'].includes(name)),
   )
+  const calls = [...read('src/play.ts').matchAll(/^ {2}(?!constructor)(\w+)\(/gm)].map(([, name]) => name!)
+  assert.ok(calls.length > 3)
+  compare('### `Play`', calls)
+  compare('## `pinertia/play`', ['Play', 'Quaternion'])
   const types = [...api.matchAll(/^export (?:type|interface) (\w+)/gm)].map(([, name]) => name!)
   for (const name of [...types, 'MomentInStep', 'PlayingWorld']) {
     const headings = page.match(new RegExp(`^##+ \`${name}\`$`, 'gm'))

@@ -2,7 +2,7 @@
 import type { Bounce, BallSize, BallState, Kick, NewBall, OwnValues, Pose, Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 import { distanceTo } from './distance.ts'
-import { isGround, trianglesOf, type Arc, type Block, type Floor, type Road, type Wall } from './geometry.ts'
+import { heightsOf, isGround, trianglesOf, type Arc, type Block, type Floor, type Road, type Wall } from './geometry.ts'
 import { limits } from '../base/limits.ts'
 import { no, type ErrorCode } from '../base/errors.ts'
 import { LEAST_FAST } from '../base/rubber.ts'
@@ -14,11 +14,11 @@ const FIELDS: Readonly<Record<string, string>> = {
   sensor: 'id shapes sensor motion? brake? spinBrake? tag?',
   kick: 'speed above?',
   bounce: 'slow fast',
-  wall: 'is path thick thickEnd? bottom top',
-  arc: 'is at radius start sweep thick bottom top',
+  wall: 'is path thick thickEnd? bottom? top',
+  arc: 'is at radius start sweep thick bottom? top',
   road: 'is path width side',
   floor: 'is outline z',
-  block: 'is corners round bottom top',
+  block: 'is corners round bottom? top',
   turn: 'is at axis?',
   slide: 'is along',
   carried: 'is at letsGo?',
@@ -182,13 +182,9 @@ function checkShape(who: string, shape: Shape): void {
 function checkUpright(who: string, shape: Wall | Arc | Block): void {
   const [name, size] = shape.is === 'block' ? ['round', shape.round] : ['thick', shape.thick]
   if (size <= 0) no('bad-input', who, `${name} of the ${shape.is} is ${size}`, 'use more than 0')
-  if (shape.top <= shape.bottom)
-    no(
-      'bad-input',
-      who,
-      `the ${shape.is} ends at height ${shape.top} and starts at ${shape.bottom}`,
-      'make `top` larger than `bottom`',
-    )
+  const [low, high] = heightsOf(shape)
+  if (high <= low)
+    no('bad-input', who, `the ${shape.is} ends at height ${high} and starts at ${low}`, 'make `top` larger than `bottom`')
   if (shape.is === 'block') return checkCorners(who, shape)
   if (shape.is === 'wall') {
     if ((shape.thickEnd ?? 1) <= 0) no('bad-input', who, `thickEnd of the wall is ${shape.thickEnd}`, 'use more than 0')
