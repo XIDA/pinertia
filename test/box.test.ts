@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Solid, XY, XYZ } from '../src/index.ts'
-import { boxAround, isFarFrom } from '../src/world/box.ts'
+import { boxAround, leastDistance } from '../src/world/box.ts'
 import { gapTo, reference } from '../src/testing/reference.ts'
 import { dice, floor, near, open, R, solid, state, wall } from './support.ts'
 
@@ -14,25 +14,17 @@ const solids: Solid[] = [
   solid('two', [wall([[-150, 200], [-150, 250]], 2, 0, 90), wall([[150, -150]], 20)]), // prettier-ignore
 ]
 
-test('a solid is farther away than its box says', () => {
+test('no point of a solid is nearer than its box', () => {
   const d = dice(5)
-  let [far, near] = [0, 0]
   for (const { id, shapes } of solids) {
     const box = boxAround(shapes)
     const exact = shapes.map(reference)
     for (let i = 0; i < 3000; i++) {
       const at: XYZ = [d.between(-400, 400), d.between(-400, 500), d.between(-50, 200)]
       const nearest = Math.min(...exact.map((distance) => distance(at)))
-      const distance = d.between(0, 300)
-      if (!isFarFrom(box, at, distance)) near++
-      else {
-        far++
-        assert.ok(nearest > distance - 1e-9, `${id} at ${at.join()}`)
-      }
-      assert.ok(!isFarFrom(box, at, Math.max(0, nearest) + 1e-9), `${id} at ${at.join()}`)
+      assert.ok(leastDistance(box, at) <= Math.max(0, nearest) + 1e-9, `${id} at ${at.join()}`)
     }
   }
-  assert.ok(far > 3000 && near > 3000, `${far} far and ${near} near`)
 })
 
 test('room and touching are the same as for each solid alone', () => {

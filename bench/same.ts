@@ -97,6 +97,8 @@ function game(seed: number, worlds: readonly World[]): boolean {
     const ball = randomBall(d)
     both('add', (world) => world.add(ball))
   }
+  // The solids may leave no room for any ball.
+  if (worlds[0]!.balls.length === 0) return true
   for (step = 0; step < STEPS; step++) {
     if (step % 48 === 0) for (const side of ['left', 'right']) both('power', (world) => world.power(side, step % 96 === 0, 0.001)) // prettier-ignore
     for (const { id, motion } of moving) {

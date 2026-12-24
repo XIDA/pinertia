@@ -1,7 +1,7 @@
 // The solids of a world: their parts in the solver, their names, and how far away they are.
 import type { Sensor, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
-import { boxAround, isFarFrom, type Box } from './box.ts'
+import { boxAround, leastDistance, type Box } from './box.ts'
 import { copyOfSolid } from './copy.ts'
 import { distancesTo, distanceTo, type DistanceTo } from './distance.ts'
 import { around, isGround, type Block } from './geometry.ts'
@@ -76,7 +76,11 @@ export class PlacedSolid {
   }
   /** True only if its surface is farther away than this. False says nothing. */
   isFar(point: XYZ, distance: Mm): boolean {
-    return this.box !== null && isFarFrom(this.box, point, distance + ROUNDING)
+    return this.leastDistance(point) > distance
+  }
+  /** Its surface is at least so far away. A solid that moves says nothing. */
+  leastDistance(point: XYZ): Mm {
+    return this.box === null ? -Infinity : leastDistance(this.box, point) - ROUNDING
   }
   /** From a point to its surface. Below 0 is inside. */
   gap(point: XYZ, q = this.q): Mm {
@@ -98,6 +102,8 @@ export class Solids {
   private readonly freeParts: number[] = []
   private readonly freeMovers: number[] = []
   private shown: readonly (Solid | Sensor)[] | null = null
+  /** Grows when a solid is added, removed, or switched. */
+  changes = 0
   /** What each step looks at, in the order of `all`. Most solids are none of both. */
   moving: readonly PlacedSolid[] = []
   sensors: readonly PlacedSolid[] = []
@@ -159,6 +165,7 @@ export class Solids {
   /** The id must be free. */
   add(placed: PlacedSolid): void {
     this.shown = null
+    this.changes++
     const { solid, movement } = placed
     const free = this.byNumber.indexOf(null)
     placed.number = free < 0 ? this.byNumber.length : free
@@ -192,6 +199,7 @@ export class Solids {
 
   remove(id: string): void {
     this.shown = null
+    this.changes++
     const { world } = this
     const placed = this.get(id)
     this.forget(placed)
@@ -224,6 +232,7 @@ export class Solids {
 
   switch(placed: PlacedSolid, on: boolean): void {
     placed.on = on
+    this.changes++
     // Its parts are only its fence, and nothing else sees them.
     if (placed.body) return
     // It may be somewhere else when it comes back.
