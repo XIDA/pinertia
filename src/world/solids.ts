@@ -2,6 +2,7 @@
 import type { Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 import { boxAround, leastDistance, type Box } from './box.ts'
+import { copyOfSolid } from './copy.ts'
 import { distancesTo, distanceTo, type DistanceTo } from './distance.ts'
 import { around, isGround, type Block } from './geometry.ts'
 import { limits } from '../base/limits.ts'
@@ -35,6 +36,8 @@ export class PlacedSolid {
   partIds: readonly number[] = []
   moverId = -1
   on = true
+  /** For the game, made when it asks. The engine does not use it: a loop over a frozen list makes garbage. */
+  private shown: Solid | null = null
   /** Of a solid that balls push: its place and speed in the solver, see pushed.ts. */
   body: Ball | null = null
   private readonly distance: DistanceTo
@@ -49,6 +52,9 @@ export class PlacedSolid {
     this.box = solid.motion ? null : boxAround(solid.shapes)
   }
 
+  get forGame(): Solid {
+    return (this.shown ??= copyOfSolid(this.solid, Object.freeze))
+  }
   /** Sensors and solids that are switched off do not stop a ball. */
   get isObstacle(): boolean {
     return this.on && !this.solid.sensor
