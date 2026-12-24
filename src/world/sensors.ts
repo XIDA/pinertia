@@ -20,6 +20,10 @@ class Way {
   readonly start: [x: number, y: number, z: number] = [0.5, 0.5, 0.5]
   readonly end: [x: number, y: number, z: number] = [0.5, 0.5, 0.5]
   length = 0
+  /** Until the ball has gone so far from its start, it cannot be at any sensor. 0: nobody knows. */
+  free = 0
+  /** So this piece is too short to reach one. */
+  isFar = false
 }
 /** Names of the sensors, and the ids of the balls inside. */
 export type SavedSensors = [string, number[]][]
@@ -31,6 +35,8 @@ export class Sensors {
   private inside = new Map<string, Set<number>>()
   /** Used again in each piece, because most balls are far from every sensor. Only the first ones count. */
   private readonly ways: Way[] = []
+  /** `free` of all ways is right for this value of `solids.changes`. */
+  private changes = -1
 
   constructor(world: SolverWorld, solids: Solids, balls: Balls) {
     this.world = world
@@ -46,19 +52,34 @@ export class Sensors {
 
   /** After a piece that lasted so long. `before` is the time in this step before it. Adds what happened to `hits`. */
   finish(before: Seconds, lasts: Seconds, hits: Hit[]): void {
-    const { sensors } = this.solids
-    if (sensors.length === 0) return
+    if (this.solids.sensors.length === 0) return
+    if (this.changes !== this.solids.changes) this.lookAgain()
     const ways = this.measureWays()
-    for (const placed of sensors) {
+    let far = 0
+    for (let k = 0; k < ways; k++) {
+      const way = this.ways[k]!
+      way.isFar = way.free > way.length + 2 * EDGE
+      if (way.isFar) far++
+      else way.free = Infinity
+    }
+    if (far === 0 || far < ways) this.lookAtSensors(ways, before, lasts, hits)
+    for (let k = 0; k < ways; k++) this.ways[k]!.free -= this.ways[k]!.length
+  }
+
+  private lookAtSensors(ways: number, before: Seconds, lasts: Seconds, hits: Hit[]): void {
+    for (const placed of this.solids.sensors) {
       if (!placed.on) continue
       const { id } = placed.solid
       let inside = this.inside.get(id)
       if (!inside) this.inside.set(id, (inside = new Set()))
       for (let k = 0; k < ways; k++) {
         const way = this.ways[k]!
+        if (way.isFar) continue
         const isInside = inside.has(way.ball)
+        const least = isInside ? 0 : placed.leastDistance(way.start)
+        if (least < way.free) way.free = least
         // Most balls are far from most sensors, and this is all that happens then.
-        if (!isInside && placed.isFar(way.start, way.length + 2 * EDGE)) continue
+        if (least > way.length + 2 * EDGE) continue
         for (const { what, time, at, speed, away } of crossings(this.bendsOf(way), movingSensor(placed, lasts), isInside)) {
           if (what === 'enter') inside.add(way.ball)
           else inside.delete(way.ball)
@@ -66,6 +87,12 @@ export class Sensors {
         }
       }
     }
+  }
+
+  /** Something may be at another place than before. */
+  private lookAgain(): void {
+    for (const way of this.ways) way.free = 0
+    this.changes = this.solids.changes
   }
 
   /** A sensor that is removed or switched off forgets its balls without 'leave'. */
@@ -83,6 +110,8 @@ export class Sensors {
 
   load(saved: SavedSensors): void {
     this.inside = new Map(saved.map(([id, balls]) => [id, new Set(balls)]))
+    // Other sensors may be on now.
+    this.lookAgain()
   }
 
   /** Fills `ways`, and returns how many there are. */
@@ -99,6 +128,8 @@ export class Sensors {
       const way = (this.ways[k] ??= new Way())
       if (k === count) {
         count++
+        // The game has put the ball somewhere else, or it is another ball.
+        if (way.end[0] !== x || way.end[1] !== y || way.end[2] !== z) way.free = 0
         way.place = place
         way.ball = this.balls.idAt(place)
         way.length = 0
