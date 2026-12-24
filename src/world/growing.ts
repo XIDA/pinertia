@@ -23,19 +23,6 @@ const STARTS = [1 / 3, 2 / 3, 1]
 interface Piece {
   readonly gap: DistanceTo
   readonly least: Mm
-  /** Its last distance, and from where. */
-  seen: { readonly at: XYZ; readonly gap: Mm }
-}
-
-/**
- * The distance to a piece, or Infinity if it is not less than `most`. A distance changes at most as much as the ball goes, so mostly the last one
- * says that already.
- */
-function gapBelow(piece: Piece, point: XYZ, most: Mm): Mm {
-  const { at, gap } = piece.seen
-  if (gap - lengthOf(minus(point, at)) > most + EXACT) return Infinity
-  piece.seen = { at: point, gap: piece.gap(point) }
-  return piece.seen.gap
 }
 
 /** The ball may be on this side of a flat border: `way` from its old place, with way x normal >= least. */
@@ -57,19 +44,15 @@ export function placeToGrow(at: XYZ, from: Mm, radius: Mm, near: Mm, solids: rea
   const around = solids.flatMap((gaps): Piece[] => {
     // A ball that is in a solid already may come out of it, but not go deeper.
     const least = gaps.reduce((nearest, gap) => Math.min(nearest, gap(at)), from) - near
-    return gaps
-      .map((gap): Piece => ({ gap, least, seen: { at, gap: gap(at) } }))
-      .filter(({ seen }) => seen.gap < radius + farthest)
+    return gaps.filter((gap) => gap(at) < radius + farthest).map((gap) => ({ gap, least }))
   })
   const tightest = around.reduce((most, { least }) => Math.min(most, least), from)
   // Its middle is in a wall or almost on it, and nobody knows its side.
   if (tightest <= near) return null
   // Something round that both ends of such a piece of the way do not touch is at most `near` deep in between.
   const stride = Math.sqrt(8 * tightest * near)
-  const free = (point: XYZ): Mm =>
-    around.reduce((nearest, piece) => Math.min(nearest, gapBelow(piece, point, nearest)), Infinity) - radius
-  const spare = (point: XYZ): Mm =>
-    around.reduce((nearest, piece) => Math.min(nearest, gapBelow(piece, point, nearest + piece.least) - piece.least), Infinity)
+  const free = (point: XYZ): Mm => around.reduce((nearest, { gap }) => Math.min(nearest, gap(point)), Infinity) - radius
+  const spare = (point: XYZ): Mm => around.reduce((nearest, { gap, least }) => Math.min(nearest, gap(point) - least), Infinity)
   /** No place can be nearer than what is missing now. */
   const least = near - free(at)
   let best: XYZ | null = null
@@ -79,7 +62,7 @@ export function placeToGrow(at: XYZ, from: Mm, radius: Mm, near: Mm, solids: rea
     const borders = new Map<Piece, Border>()
     for (let round = 0; round < ROUNDS; round++) {
       for (const piece of around) {
-        const room = gapBelow(piece, place, borders.has(piece) ? Infinity : shortest + radius) - radius
+        const room = piece.gap(place) - radius
         if (room > shortest && !borders.has(piece)) continue
         const normal = awayFrom(piece.gap, place)
         if (normal) borders.set(piece, { normal, least: dot(normal, minus(place, at)) - room })
