@@ -2,7 +2,7 @@
 // node bench/same.ts <commit> [number of games] [first seed]
 import { isDeepStrictEqual } from 'node:util'
 import type { Motion, NewBall, Shape, Solid, World, XY, XYZ } from '../src/index.ts'
-import { createWorld } from '../src/index.ts'
+import { createWorld, lineOf } from '../src/index.ts'
 import { box, pushed, randomOutline } from '../test/pushed-shapes.ts'
 import { dice, flipper, floor, solid, wall } from '../test/support.ts'
 import { ROOT, unpack } from './report.ts'
@@ -27,6 +27,19 @@ function randomSolid(d: Dice, id: string): Solid {
     { is: 'arc', at, radius: d.between(20, 120), start: d.between(0, 360), sweep: d.pick([90, 200, 360]), r: 3, from: 0, to: 50 },
     { is: 'road', path: [[...at, 0], [...near(), 30], [at[0] + 130, at[1] + 130, 40]], width: 45, side: 20 }, // prettier-ignore
   ]
+  const angle = d.between(0, 360)
+  const bend = { up: d.pick([360, 180, 60, -60]), radius: d.pick([30, 60, 100]), shift: d.pick([0, 50]) }
+  const bends: Shape = {
+    is: 'road',
+    at: [...at, 0],
+    angle,
+    width: 45,
+    side: d.pick([0, 20]),
+    pieces: [{ go: 40 }, bend, { go: 30, width: 60 }],
+  }
+  const leaning: Shape = { is: 'floor', outline: [[...at, 0], [at[0] + 90, at[1], 0], [at[0] + 90, at[1] + 90, 30], [at[0], at[1] + 90, 30]] } // prettier-ignore
+  // Most of them, because only they are new, and a ball seldom goes the whole way.
+  if (d.next() < 0.4) return solid(id, d.pick([bends, bends, leaning]), { bounce: d.pick([0, 0.5]), grip: d.pick([0, 0.2, 0.8]) })
   const answer = d.pick([0.5, 2, 'pass', 'bounce'] as const)
   const more: Partial<Solid> = {
     bounce: d.pick([0, 0.5, 0.9, { slow: 0.8, fast: 0.4 }]),
@@ -91,6 +104,14 @@ function game(seed: number, worlds: readonly World[]): boolean {
   for (let i = 0; i < 3 * balls && worlds[0]!.balls.length < balls; i++) {
     const ball = randomBall(d)
     both('add', (world) => world.add(ball))
+  }
+  // One ball rolls onto each bend.
+  for (const { shapes } of placed) {
+    const [road] = shapes
+    if (road?.is !== 'road' || !road.pieces) continue
+    const { at, along } = lineOf(road)[0]!
+    const speed = d.between(1, 5)
+    both('add', (world) => world.add({ at: [at[0] + along[0] * 15, at[1] + along[1] * 15, 13.6], velocity: [along[0] * speed, along[1] * speed, 0] })) // prettier-ignore
   }
   for (step = 0; step < STEPS; step++) {
     if (step % 48 === 0) for (const side of ['left', 'right']) both('power', (world) => world.power(side, step % 96 === 0, 0.001)) // prettier-ignore
