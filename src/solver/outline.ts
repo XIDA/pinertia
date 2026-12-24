@@ -22,7 +22,7 @@ export interface Outline extends Corners {
   readonly friction: number
   /** Its own fence has the same owner. Nothing else can touch a fence. */
   readonly owner: number
-  /** Where its middle may not be: around parts and around other shapes. Made when it is needed first. */
+  /** Where its middle may not be: around parts and around other shapes. Made when it is needed first. Shapes with the same corners and heights share one. */
   readonly grown: WeakMap<object, Corners>
 }
 
@@ -111,6 +111,13 @@ export function grownBy(shape: Outline, key: object, corners: () => Corners): Co
     shape.grown.set(key, grown)
   }
   return grown
+}
+
+/** Is what grows around one of them right for the other one, too? To the last bit, or a game would depend on what was put before. */
+export function growsLike(a: Outline, b: Outline): boolean {
+  const isSame = (one: readonly number[], other: readonly number[]): boolean =>
+    one.length === other.length && one.every((side, i) => Object.is(side, other[i]))
+  return a.low === b.low && a.high === b.high && isSame(a.xs, b.xs) && isSame(a.ys, b.ys)
 }
 
 /** Corners this much farther back than the first one still touch, because the side is flat. */

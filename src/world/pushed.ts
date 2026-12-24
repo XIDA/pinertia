@@ -8,7 +8,7 @@ import { BALL_KG } from './movement.ts'
 import { NEAR, type PlacedSolid, type Solids } from './solids.ts'
 import { forgetContactsOf } from '../solver/contacts.ts'
 import { largestShare, lossOf } from '../base/rubber.ts'
-import { cornersOf, type Outline } from '../solver/outline.ts'
+import { cornersOf, growsLike, type Outline } from '../solver/outline.ts'
 import { passes } from '../solver/shape-room.ts'
 import { roomBetween } from '../solver/shape-overlap.ts'
 import { meet, meeting } from '../solver/shape-touch.ts'
@@ -69,7 +69,7 @@ export class Pushed {
     if (motion?.is !== 'pushed') return
     const { corners, r, from, to } = shapes[0] as Block
     const [x, y] = [motion.at[0] * M, motion.at[1] * M]
-    const outline: Outline = {
+    const own: Outline = {
       ...cornersOf(corners.map(([cornerX, cornerY]) => [cornerX * M - x, cornerY * M - y] as const)),
       r: r * M,
       low: from * M,
@@ -81,6 +81,9 @@ export class Pushed {
       owner: placed.number,
       grown: new WeakMap(),
     }
+    // A game has many pins of one kind, and all of them need the same.
+    const like = [...this.placed.values()].find(({ body }) => growsLike(body!.outline!, own))
+    const outline: Outline = like ? { ...own, grown: like.body!.outline!.grown } : own
     const mass = motion.weight * BALL_KG
     const reach = outline.xs.reduce(
       (far, cornerX, i) => Math.max(far, Math.sqrt(cornerX * cornerX + outline.ys[i]! * outline.ys[i]!)),
@@ -122,9 +125,15 @@ export class Pushed {
   }
 
   private overlap(a: PlacedSolid, b: PlacedSolid): boolean {
-    if (a.body && b.body) return meet(a.body, b.body) < -NEAR * M
+    // Most of them are far from each other, and an outline for each pair would take most of the time to build a table.
+    if (a.body && b.body) return !this.isFar(a.body, b.body) && meet(a.body, b.body) < -NEAR * M
     const { body, parts } = a.body ? { body: a.body, parts: b.partIds } : { body: b.body!, parts: a.partIds }
     return parts.some((id) => roomBetween(this.world, body, this.world.parts[id]!) < -NEAR * M)
+  }
+
+  private isFar(a: Ball, b: Ball): boolean {
+    const reach = a.radius + b.radius
+    return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) > reach * reach
   }
 
   where({ body }: PlacedSolid): PlaceNow {

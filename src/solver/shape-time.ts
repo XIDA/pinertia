@@ -256,7 +256,7 @@ export function timeOfPair(a: Ball, b: Ball, vx: number, vy: number, vz: number,
   if (other) {
     if (Number.isNaN(levelWith(shape, other.low, other.high))) return NO_CONTACT
     return timeToCorners(
-      grownBy(shape, other, () => other),
+      grownBy(shape, other.grown, () => other),
       shape.r + other.r,
       x,
       y,

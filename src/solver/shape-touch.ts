@@ -146,7 +146,7 @@ export function meet(a: Ball, b: Ball): number {
   const [shape, other] = [a.outline, b.outline]
   const gap =
     toCorners(
-      grownBy(shape, other, () => other),
+      grownBy(shape, other.grown, () => other),
       a.x - b.x,
       a.y - b.y,
     ) -
