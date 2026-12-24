@@ -231,16 +231,16 @@ const ramps: Scene = {
 }
 
 export const scenes: Readonly<Record<string, Scene>> = {
-  'one ball': table(1, 2400),
-  'six balls': table(6, 1440),
-  '40 spread': crowd(40, 720, 'spread'),
-  '40 in a pile': crowd(40, 720, 'pile'),
-  '40 shaken': crowd(40, 720, 'shaken'),
-  '100 spread': crowd(100, 480, 'spread'),
-  '100 in a pile': crowd(100, 360, 'pile'),
-  '100 shaken': crowd(100, 360, 'shaken'),
-  'pins moving': pins(480, true),
-  'pins at rest': pins(480, false),
+  'one-ball': table(1, 2400),
+  'six-balls': table(6, 1440),
+  '40-spread': crowd(40, 720, 'spread'),
+  '40-pile': crowd(40, 720, 'pile'),
+  '40-shaken': crowd(40, 720, 'shaken'),
+  '100-spread': crowd(100, 480, 'spread'),
+  '100-pile': crowd(100, 360, 'pile'),
+  '100-shaken': crowd(100, 360, 'shaken'),
+  'pins-moving': pins(480, true),
+  'pins-rest': pins(480, false),
   led,
   ramps,
 }
