@@ -193,7 +193,7 @@ function checkGround(id: string, shapes: readonly Shape[], motion: unknown): voi
     no(
       'bad-input',
       id,
-      'a sensor with a `brake` is a ground, and it has a shape that is no level floor',
+      'a sensor with a `brake` is a ground, and it has a shape that is no floor, or one that leans',
       "use only the shape 'floor' with its `z`, or leave out `brake`",
     )
   if (motion) no('bad-input', id, 'a ground cannot move', 'remove `motion`')

@@ -70,7 +70,7 @@ world.put(flipper('right', 100, -1))
 
 world.power('left', true, 0.002) // the button goes down 2 ms after now
 world.power('left', false, 0.1) // and up again after 100 ms
-world.isPowered('left') // false: what `power` said last, also before it happens
+world.isPowered('left') // false: as it is after all these presses, also before they happen
 world.step()
 ```
 
@@ -368,7 +368,7 @@ console.log(points)
 
 `speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. A ball that `kick` or `decide` sends away faster than that is always reported: one that lay there and was kicked has a `speed` of nearly 0. `after` is the time since the start of the step, and `place` is where it was.
 
-A solid with `sensor: true` stops nothing. It only reports in `world.crossings` when the middle of a ball goes in and out, for lanes, holes, and drains. So the middle must pass between its `bottom` and `top`: that of a steel ball is 13.5 mm above its floor. It has no `bounce` and no `grip`. In TypeScript, it has the type `Sensor`, and a list of a whole table is a `(Solid | Sensor)[]`:
+A solid with `sensor: true` stops nothing. It only reports in `world.crossings` when the middle of a ball goes in and out, for lanes, holes, and drains. So the middle must pass between its `bottom` and `top`: that of a steel ball is 13.5 mm above its floor. It has no `bounce` and no `grip`. In TypeScript, it has the type `Sensor`, and a list of a whole table is an `AnySolid[]`:
 
 ```js
 world.put({
@@ -380,7 +380,11 @@ world.step()
 for (const { what, solid } of world.crossings) if (what === 'enter' && solid === 'drain') console.log('The ball is lost.')
 ```
 
-`what` is `'enter'` or `'leave'` for a sensor, and `'pass'` for a ball that went through a solid because its [`decide`](#rules-of-a-solid) let it. Crossings are reported at any speed, and none of them is in `hits`.
+`what` is `'enter'` or `'leave'` for a sensor, and `'pass'` for a ball that went through a solid because its [`decide`](#rules-of-a-solid) let it. Crossings are reported at any speed, and none of them is in `hits`. If your game needs both lists in one order of time, for example because a hole takes the ball away and nothing after that counts:
+
+```js
+const met = [...world.hits, ...world.crossings].sort((a, b) => a.after - b.after) // at the same moment, hits come first
+```
 
 `world.ballHits` has the hits between two balls, and `world.touches` those of `pushed` solids with other solids.
 
@@ -493,7 +497,20 @@ world.step()
 world.load(JSON.parse(saved)) // back to the moment of the save
 ```
 
-A save holds the state of the balls and the solids, but not the solids themselves. So build the world with the same calls first, also with the solids that you removed later. `load` refuses other names and another order, but it does not see that a solid with the same name stands elsewhere now. Everything goes on exactly as it would have without the save, to the last bit. Only a picture can differ: how a ball is turned for `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps `turned` itself.
+A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids. Everything goes on exactly as it would have without the save, to the last bit. Only a picture can differ: how a ball is turned for `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps `turned` itself.
+
+If one solid is not as it was, `load` throws `wrong-save`: the game could not go on exactly, and a ball could be inside of a wall. But while you try out a table, you want just that: change a number, and the ball flies on. So build a second world with the changed solids, and let it take over the game:
+
+```js
+const next = createWorld()
+for (const solid of world.solids) next.put(solid.id === 'left' ? { ...solid, bounce: 0.6 } : solid)
+next.load(world.save(), { solidsMayDiffer: true })
+next.gravity = slope(7) // the save brings its own, so a new one comes after `load`
+```
+
+A changed solid with the same id and the same kind of motion goes on as it was: where it stands, how fast, its coil, and the presses that wait. Its shapes, pivot, stops, and bounce are the new ones. All other new solids start as after `put`. A ball that is now a little inside of a solid comes out of it in the next steps. If the middle of a ball is inside, nobody knows on which side it belongs: `load` throws `place-taken`, and `next` stays as it was. Then go on with the old world.
+
+`load` does not know the way from the old to the new place. A wall that jumps over a ball leaves it on the other side, and a floor that rises above the middle of a ball lets it fall. So this is for tools that change a table while it runs, not a way to bring the save of a player into a new version of your game. Gravity, `ballBounce`, and `ballGrip` always come from the save.
 
 **A recording** needs even less: the start, and what the player did in which step. Play the same calls again, and you get the same game. Three things must be the same:
 
@@ -535,7 +552,7 @@ try {
 | `change-in-step` | `decide` or `force` called something that changes the world | Remember it, and do it after `step` |
 | `bad-answer` | `decide` or `force` gave an answer that does not work | Answer as the types say. A speed is 0 or more |
 | `unfinished-step` | An earlier error in `decide` or `force` stopped a step in the middle | Load a save, or start with a new world |
-| `wrong-save` | The save is broken, or belongs to other solids or another `behavior` | Put the same solids in the same order, and use the version that saved it |
+| `wrong-save` | The save is broken, or belongs to other solids or another `behavior` | Put the solids of the save, or load with `{ solidsMayDiffer: true }`, and use the version that saved it |
 | `lost-number` | A place or speed is not a number any more | If you pulled a solid extremely hard, pull less. Otherwise it is our fault: please report it with a save from before the step |
 
 ## Test your game
@@ -561,6 +578,6 @@ for (let step = 0; step < 100; step++) {
 }
 ```
 
-`Watch` follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball. It is slow, so use it in tests and not in a game. `insideStep` does a step and gives you the places on the way, and `gapTo` tells how far a point is from a solid.
+`Watch` follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball. It is slow, so use it in tests and not in a game. Both take the world itself. If your game has its own object around it, let that object take the step from outside, as in `game.step(() => watch.step())`. `insideStep` does a step and gives you the places on the way, and `gapTo` tells how far a point is from a solid.
 
 A world needs no end. Forget it, and JavaScript takes its memory back.

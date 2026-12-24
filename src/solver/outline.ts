@@ -21,7 +21,7 @@ export interface Outline extends Corners {
   readonly loss: number
   readonly friction: number
   /** Its own fence has the same owner. Nothing else can touch a fence. */
-  readonly owner: number
+  owner: number
   /** Where its middle may not be: around parts and around other shapes. Made when it is needed first. Shapes with the same corners and heights share one. */
   readonly grown: WeakMap<object, Corners>
 }

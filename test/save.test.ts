@@ -1,9 +1,9 @@
 // A saved game goes on with the same bits in a new table.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { World } from '../src/index.ts'
+import type { Solid, World } from '../src/index.ts'
 import { play, small } from './small-game.ts'
-import { post, R, solid, state } from './support.ts'
+import { open, post, R, run, sensor, SLOPE, solid, state } from './support.ts'
 
 /** One line for each step, with everything that a game can see. */
 function linesOf(physics: World, from: number, to: number): string[] {
@@ -22,14 +22,82 @@ test('a game saved at step 5,000 goes on with the same bits, also through JSON',
   linesOf(second, 5000, 7500).forEach((line, i) => assert.equal(line, goesOn[i], `step ${5000 + i}`))
 })
 
-test('saving changes nothing, and a table with other solids refuses the game', () => {
+test('saving changes nothing', () => {
   const [first, second] = [small(), small()]
   for (let k = 0; k < 300; k += 10) {
     first.save()
     assert.deepEqual(linesOf(first, k, k + 10), linesOf(second, k, k + 10))
   }
-  second.put(solid('one more', post(0, 800)))
-  assert.throws(() => second.load(first.save()), /other solids[\s\S]*Fix:/)
+})
+
+const abc = [solid('a', post(-100, 0)), solid('b', post(0, 0)), solid('c', post(100, 0))]
+
+test('a save fits a world with the same solids, whatever was removed before, and in any order', () => {
+  const first = open(abc, SLOPE)
+  first.add(state([0, 200, R]))
+  first.remove('a')
+  run(first, 10)
+  const saved = JSON.parse(JSON.stringify(first.save()))
+  const goOn = (world: World): unknown => {
+    world.load(saved)
+    world.remove('b')
+    world.put(abc[0]!)
+    return world.save()
+  }
+  const after: unknown[] = []
+  for (const solids of [first.solids, first.solids.toReversed()]) {
+    const second = open(solids)
+    second.load(saved)
+    assert.deepEqual(second.solids, first.solids, 'in the order of the save')
+    assert.deepEqual(second.save(), saved)
+    // The next solid gets the same place in the solver, too.
+    after.push(goOn(second))
+  }
+  assert.deepEqual(after[1], after[0])
+  assert.deepEqual(goOn(first), after[0])
+})
+
+test('the save after a load is the same to the last letter, also with solids in another order', () => {
+  const eyes = ['x', 'y'].map((id) => sensor(id, post(0, 0)))
+  const [first, second] = [open(eyes), open(eyes.toReversed())]
+  second.load(first.save())
+  const texts = [first, second].map((world) => {
+    world.add(state([0, 0, R]))
+    world.step()
+    return JSON.stringify(world.save())
+  })
+  assert.equal(texts[1], texts[0])
+})
+
+test('a world with other solids refuses a save, and stays as it was', () => {
+  const first = open(abc)
+  first.add(state([0, 200, R]))
+  const saved = first.save()
+  const refuses = (solids: readonly Solid[], says: RegExp): void => {
+    const world = open(solids)
+    const before = world.save()
+    assert.throws(() => world.load(saved), { code: 'wrong-save', message: says })
+    assert.deepEqual(world.save(), before)
+  }
+  const [a, b, c] = abc as [Solid, Solid, Solid]
+  refuses([a, b], /the solid c is not in this world\.\nFix:/)
+  refuses([a, b, c, solid('d', post(0, 100))], /the solid d is new\.\nFix:/)
+  // On the ball: without this error, the ball would be inside of it.
+  refuses([a, solid('b', post(0, 200)), c], /the solid b is not as it was\.\nFix:/)
+  refuses([a, { ...b, bounce: 0.51 }, c], /the solid b is not as/)
+  refuses([a, { ...b, decide: () => 'pass' }, c], /the solid b is not as/)
+})
+
+test('a changed solid comes in with `put` after the save is loaded', () => {
+  const first = open(abc)
+  first.add(state([0, 200, R]))
+  const text = JSON.stringify([first.solids, first.save()])
+  const [solids, saved] = JSON.parse(text)
+  const second = open(solids)
+  second.load(saved)
+  second.put(solid('b', post(0, 50)))
+  assert.throws(() => second.put(solid('b', post(0, 200))), { code: 'place-taken' })
+  assert.equal(second.balls.length, 1)
 })
 
 /** All lists and objects of a saved game. */

@@ -40,22 +40,50 @@ test('a question inside of `decide` changes nothing, not one bit', () => {
   }
 })
 
-test('a way or a place that is too long to count is an error, not a search without end', { timeout: 20_000 }, () => {
-  // In a process of its own, because a search without end also stops the clock of a test.
-  const file = new URL('../src/index.ts', import.meta.url).href
-  for (const [from, by] of [
-    ['[0, 300, 20]', '[0, -1e160, 0]'],
-    ['[1e200, 300, 20]', '[0, -100, 0]'],
-    ['[0, 300, 20]', '[, , -1]'],
-  ]) {
-    const code = `const { createWorld } = await import('${file}'); const p = createWorld({ maxBalls: 1 });
-      p.put({ id: 'gate', bounce: 0.5, grip: 0.2, shapes: [{ is: 'wall', path: [[0, 0], [60, 0]], thick: 10, bottom: 0, top: 40 }], motion: { is: 'turn', at: [0, 0, 0] } });
-      try { p.ahead(${from}, ${by}, 13.5); console.log('answer') } catch (error) { console.log(error.message) }`
-    const { stdout, error } = spawnSync(process.execPath, ['--input-type=module', '-e', code], {
-      timeout: 4000,
-      encoding: 'utf8',
-    })
-    assert.equal(error, undefined, `from ${from} by ${by}: no answer in 4 s`)
-    assert.match(stdout, /Fix:/, `from ${from} by ${by}`)
+/**
+ * Asks `ahead` on some ways, and counts how often the engine calls Math: about 30 times for a normal way, and in each round of a search without end. So a
+ * busy computer changes nothing, as it would with a limit of time. It is a process of its own for the case that a search without end calls no Math at all:
+ * no test can stop that from inside.
+ */
+const COUNTED = `
+  const { createWorld } = await import('${new URL('../src/index.ts', import.meta.url).href}')
+  let calls = 0
+  for (const name of Object.getOwnPropertyNames(Math)) {
+    const plain = Math[name]
+    if (typeof plain !== 'function') continue
+    Math[name] = (...values) => {
+      if (++calls > 10_000) throw new Error('a search without end')
+      return plain(...values)
+    }
   }
+  const told = [
+    [[30, 300, 20], [0, -1000, 0]],
+    [[0, 300, 20], [0, -1e160, 0]],
+    [[1e200, 300, 20], [0, -100, 0]],
+    [[0, 300, 20], [, , -1]],
+  ].map(([from, by]) => {
+    calls = 0
+    const world = createWorld({ maxBalls: 1 })
+    const shapes = [{ is: 'wall', path: [[0, 0], [60, 0]], thick: 10, bottom: 0, top: 40 }]
+    world.put({ id: 'gate', bounce: 0.5, grip: 0.2, shapes, motion: { is: 'turn', at: [0, 0, 0] } })
+    const before = calls
+    try {
+      return [world.ahead(from, by, 13.5).solid, calls - before]
+    } catch (error) {
+      return [error.message, calls - before]
+    }
+  })
+  console.log(JSON.stringify(told))`
+
+test('a way or a place that is too long to count is an error, not a search without end', () => {
+  const { stdout, stderr, error } = spawnSync(process.execPath, ['--input-type=module', '-e', COUNTED], {
+    timeout: 60_000,
+    encoding: 'utf8',
+  })
+  assert.equal(error, undefined, `no answer in a minute: ${stderr}`)
+  const [normal, ...refused] = JSON.parse(stdout) as [string, number][]
+  assert.equal(normal![0], 'gate')
+  assert.ok(normal![1] > 10, 'it counts what the engine does')
+  assert.equal(refused.length, 3)
+  for (const [answer] of refused) assert.match(answer, /^ahead: .*\nFix:/)
 })

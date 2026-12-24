@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { codeOf, sources, type SourceFile } from './files.ts'
 
 /** The standard (ECMA-262) gives these one exact result. All others, such as `sin` and `hypot`, are "implementation-approximated" there. */
-const EXACT = ['PI', 'abs', 'ceil', 'floor', 'max', 'min', 'round', 'sign', 'sqrt']
+const EXACT = ['PI', 'abs', 'ceil', 'floor', 'fround', 'imul', 'max', 'min', 'round', 'sign', 'sqrt']
 /** It only judges a world and never changes one, so it may use any math. */
 const JUDGE = 'src/testing/'
 

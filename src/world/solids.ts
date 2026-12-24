@@ -30,6 +30,20 @@ const groundsOf = ({ shapes, brake = 0, spinBrake }: Solid | Sensor): (Ground & 
       : [],
   )
 
+/** Which solid it is, and where its parts are in the solver: id, mark, motion, number, mover, parts, and how its mover counts, see `scale`. */
+type SavedSolid = [string, number, string, number, number, number[], number]
+export interface SavedSolids {
+  solids: SavedSolid[]
+  freeParts: number[]
+  freeMovers: number[]
+}
+
+const offPart = (): Part => Object.assign(new Part(), { role: 'off' })
+const offMover = (): Mover => Object.assign(new Mover(), { drivenByCode: true })
+
+/** What should be 0 is often 1e-14 after a `Math.sin`, and that has no digits to round. */
+const rounded = (value: number): number => (Math.abs(value) < 1e-9 ? 0 : Math.fround(value))
+
 export class PlacedSolid {
   readonly solid: Solid | Sensor
   readonly movement: Movement | null
@@ -44,6 +58,7 @@ export class PlacedSolid {
   start = 0
   /** Of a solid that balls push: its place and speed in the solver, see pushed.ts. */
   body: Ball | null = null
+  private ownMark: number | null = null
   private readonly distance: DistanceTo
   /** Null for a solid that moves. */
   private readonly box: Box | null
@@ -62,6 +77,21 @@ export class PlacedSolid {
   }
   get forGame(): Solid | Sensor {
     return (this.shown ??= copyOfSolid(this.solid, Object.freeze))
+  }
+  /**
+   * Another one if the solid was written in another way, also if only a normal value was left out (FNV-1a, 32 bits). Of `decide`, it only knows if there
+   * is one. The last digits do not count, because `Math.sin` of the game may give others in another browser: each number is rounded to 24 bits. A number
+   * that differs by its last bit gets over a border of that rounding once in 2^29 times. For 1,000 such numbers, this is one table of 540,000.
+   */
+  get mark(): number {
+    if (this.ownMark !== null) return this.ownMark
+    // The last digits could decide how many parts it has, and those of the save must fit.
+    let mark = 0x811c9dc5 ^ this.partIds.length
+    const text = JSON.stringify(this.solid, (_, value: unknown) =>
+      typeof value === 'function' ? '' : typeof value === 'number' ? rounded(value) : value,
+    )
+    for (let i = 0; i < text.length; i++) mark = Math.imul(mark ^ text.charCodeAt(i), 0x01000193)
+    return (this.ownMark = mark)
   }
   /** Sensors and solids that are switched off do not stop a ball. */
   get isObstacle(): boolean {
@@ -106,11 +136,11 @@ export class PlacedSolid {
 
 export class Solids {
   private readonly world: SolverWorld
-  private readonly byId = new Map<string, PlacedSolid>()
-  private readonly byNumber: (PlacedSolid | null)[] = []
+  private byId = new Map<string, PlacedSolid>()
+  private byNumber: (PlacedSolid | null)[] = []
   // The solver only adds. New parts take the places of removed ones, so that a world does not grow while it runs.
-  private readonly freeParts: number[] = []
-  private readonly freeMovers: number[] = []
+  private freeParts: number[] = []
+  private freeMovers: number[] = []
   private shown: readonly (Solid | Sensor)[] | null = null
   /** Grows when a solid is added, removed, or switched. */
   changes = 0
@@ -213,10 +243,10 @@ export class Solids {
     const { world } = this
     const placed = this.get(id)
     this.forget(placed)
-    for (const partId of placed.partIds) world.parts[partId] = Object.assign(new Part(), { role: 'off' })
+    for (const partId of placed.partIds) world.parts[partId] = offPart()
     this.freeParts.push(...placed.partIds)
     if (placed.moverId >= 0) {
-      world.movers[placed.moverId] = Object.assign(new Mover(), { drivenByCode: true })
+      world.movers[placed.moverId] = offMover()
       this.freeMovers.push(placed.moverId)
     }
     this.byNumber[placed.number] = null
@@ -240,14 +270,26 @@ export class Solids {
     }
   }
 
+  /** After a load: what is on in a save, without the rest of `switch`. */
+  switchAll(isOn: (id: string) => boolean): void {
+    for (const placed of this.all) {
+      placed.on = isOn(placed.solid.id)
+      this.showParts(placed)
+    }
+    this.layGrounds()
+  }
+
+  private showParts({ body, partIds, on }: PlacedSolid): void {
+    // The parts of a pushed one are only its fence, and nothing else sees them.
+    if (!body) for (const partId of partIds) this.world.parts[partId]!.role = on ? 'solid' : 'off'
+  }
+
   switch(placed: PlacedSolid, on: boolean): void {
     placed.on = on
     this.changes++
-    // Its parts are only its fence, and nothing else sees them.
-    if (placed.body) return
     // It may be somewhere else when it comes back.
     if (!on && placed.solid.motion?.is === 'carried') this.forget(placed)
-    for (const partId of placed.partIds) this.world.parts[partId]!.role = on ? 'solid' : 'off'
+    this.showParts(placed)
     if (isGround(placed.solid)) this.layGrounds()
   }
 
@@ -262,9 +304,59 @@ export class Solids {
     return nearest
   }
 
-  /** Which solid has which parts. A saved game only fits a world with the same layout. */
-  get layout(): string {
-    return [...this.byId].map(([id, { number, partIds }]) => `${id}:${number}:${partIds.join(',')}`).join(' ')
+  save(): SavedSolids {
+    return {
+      solids: Array.from(this.byId, ([id, { mark, solid, movement, number, moverId, partIds }]) => [
+        id,
+        mark,
+        solid.motion?.is ?? (solid.sensor ? 'sensor' : ''),
+        number,
+        moverId,
+        [...partIds],
+        Math.sign(movement?.scale ?? 1),
+      ]),
+      freeParts: [...this.freeParts],
+      freeMovers: [...this.freeMovers],
+    }
+  }
+
+  /** The solids that are only here, only in the save, or not the same in both, and what is wrong with them. */
+  changed({ solids }: SavedSolids): Map<string, string> {
+    const marks = new Map(solids.map(([id, mark]) => [id, mark]))
+    const found = new Map<string, string>()
+    for (const id of new Set([...marks.keys(), ...this.byId.keys()])) {
+      const mark = this.byId.get(id)?.mark
+      if (mark === marks.get(id)) continue
+      found.set(id, mark === undefined ? 'is not in this world' : marks.has(id) ? 'is not as it was' : 'is new')
+    }
+    return found
+  }
+
+  /** Gives each solid its places of the save. The place of a part decides which of two hits at the same time comes first, and depends on all that was put and removed. */
+  arrange({ solids, freeParts, freeMovers }: SavedSolids): void {
+    if (JSON.stringify({ solids, freeParts, freeMovers }) === JSON.stringify(this.save())) return
+    const { world } = this
+    const parts = world.parts
+    world.parts = [...freeParts, ...solids.flatMap(([, , , , , places]) => places)].map(offPart)
+    world.movers = [...freeMovers, ...this.moving].map(offMover)
+    const all = solids.map(([id, , , number, moverId, partIds]) => {
+      const placed = this.get(id)
+      placed.partIds.forEach((from, i) => {
+        world.parts[partIds[i]!] = Object.assign(parts[from]!, { owner: number, mover: moverId })
+      })
+      if (placed.movement) world.movers[moverId] = Object.assign(placed.movement.mover, { parts: [...partIds] })
+      if (placed.body) placed.body.outline!.owner = number
+      return Object.assign(placed, { number, moverId, partIds: [...partIds] })
+    })
+    this.byId = new Map(all.map((placed) => [placed.solid.id, placed]))
+    this.byNumber = Array.from({ length: Math.max(0, ...all.map(({ number }) => number + 1)) }, () => null)
+    for (const placed of all) this.byNumber[placed.number] = placed
+    this.freeParts = [...freeParts]
+    this.freeMovers = [...freeMovers]
+    this.shown = null
+    // So that the next save has the same order in all its lists, too.
+    this.sort()
+    world.gridReady = false
   }
 }
 

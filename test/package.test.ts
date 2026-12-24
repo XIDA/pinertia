@@ -1,11 +1,13 @@
 // The package as a user gets it: three entries, the right version, and no file that does not belong to it. `npm test` builds it first.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import type { createWorld } from '../src/index.ts'
 import { commentsOf, loadedBy, ROOT } from './files.ts'
+import { randomGame } from './random-game.ts'
 
 const own = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
   version: string
@@ -33,6 +35,23 @@ test('three entries give everything, and nothing more', async () => {
   assert.ok(Number.isInteger(entry['behavior']))
 })
 
+test('the one file for pages without a bundler is the same engine', async () => {
+  const load = async (name: string): Promise<Record<string, unknown>> =>
+    (await import(`../dist/${name}.js`)) as Record<string, unknown>
+  const [one, main, play] = [await load('pinertia.min'), await load('index'), await load('play')]
+  assert.deepEqual(Object.keys(one).sort(), [...Object.keys(main), ...Object.keys(play)].sort())
+  assert.deepEqual([one['version'], one['limits']], [main['version'], main['limits']])
+  for (let seed = 1; seed <= 6; seed++)
+    randomGame(
+      seed,
+      [main, one].map((entry) => (entry as { createWorld: typeof createWorld }).createWorld()),
+    )
+  const { Play, PinertiaError, createWorld: open } = one as typeof import('../src/index.ts') & typeof import('../src/play.ts')
+  assert.throws(() => new Play(open()).go(NaN), PinertiaError)
+  const pages = ['README.md', ...globSync('examples/*.html', { cwd: ROOT })].map((name) => readFileSync(join(ROOT, name), 'utf8'))
+  for (const page of pages) assert.match(page, /"pinertia": "[^"]*\/dist\/pinertia\.min\.js"/)
+})
+
 /** By the shell, because npm is a script on Windows. */
 const packed = (): string[] => {
   const told = execFileSync('npm pack --dry-run --json --ignore-scripts', { cwd: ROOT, shell: true, encoding: 'utf8' })
@@ -46,7 +65,7 @@ test('the package needs no other one and holds only its own files', () => {
   const needed = ['index.js', 'play.js', 'testing.js', 'index.d.ts', 'play.d.ts', 'testing.d.ts'].flatMap((name) => [
     ...loadedBy(`dist/${name}`).keys(),
   ])
-  const texts = ['package.json', 'README.md', 'LICENSE', 'CHANGELOG.md', 'llms.txt']
+  const texts = ['dist/pinertia.min.js', 'package.json', 'README.md', 'LICENSE', 'CHANGELOG.md', 'llms.txt']
   assert.deepEqual(files.sort(), [...new Set([...needed, ...texts])].sort(), 'Fix: change `files` in package.json.')
 })
 
@@ -93,6 +112,9 @@ for (const module of [
           'export const world: World = createWorld({ maxBalls: 4 })\nworld.put(post)\nexport const watch = new Watch(world, [post])\n' +
           'export const gap: number = gapTo(post)([0, 0, 0])\nexport const speed: 12 = limits.solidSpeed\n' +
           'export const at: number | undefined = new Play(world).ball(1)?.at[0]\n' +
+          'const [any] = world.solids\nif (any) world.put(any)\nexport const { decide, kick, bounce, grip } = any!\n' +
+          '// @ts-expect-error: for a sensor, this has a `bounce` that is undefined, and `put` refuses it.\nworld.put({ id: any!.id, shapes: any!.shapes, sensor: any!.sensor, bounce })\n' +
+          '// @ts-expect-error: an own object is not the world.\nnew Watch({ ...world, load: (saved: string) => world.load(JSON.parse(saved)) }, [post])\n' +
           '// @ts-expect-error: the types are real, and not `any`.\nworld.put({ id: 5 })\n',
       )
       execFileSync('npx tsc --project ' + JSON.stringify(folder), { cwd: ROOT, shell: true, encoding: 'utf8' })

@@ -63,7 +63,25 @@ test('`isOn` and `isPowered` say what is now, also after `load`', () => {
   assert.throws(() => world.isPowered('door'), /^PinertiaError: door: it has no coil[^]*Fix:/)
 })
 
-test('`isPowered` is what `power` said last, so a toggle works at any moment', () => {
+test('`isPowered` says the same before and after the presses of a step, and in the end it is true', () => {
+  const times = [0, 0.001, 0.003, 0.1]
+  for (const first of times)
+    for (const second of times) {
+      const world = open(solids())
+      world.power('bat', true, first)
+      world.power('bat', false, second)
+      const says: boolean[] = []
+      for (let i = 0; i < 40; i++) {
+        says.push(world.isPowered('bat'))
+        world.step()
+      }
+      const isUp = world.moved('bat') > 24
+      assert.equal(isUp, first > second)
+      assert.deepEqual([...new Set(says)], [isUp], `true after ${first} s, false after ${second} s`)
+    }
+})
+
+test('a toggle with `isPowered` works while a press waits', () => {
   for (const after of [0, 0.001, 0.05]) {
     const world = open(solids())
     const toggle = (): boolean => {

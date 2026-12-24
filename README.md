@@ -67,7 +67,7 @@ It prints:
 - **Flippers.** A turning flipper is followed inside of a step, too. A press can have its exact time, also between two steps, and it changes the shot.
 - **The same press gives the same shot.** The same calls give the same game, to the last bit. So you can record a game as a list of presses, and test a table without a screen.
 - **Made for tables.** Walls, arcs, ramps, floors, flippers, gates, sensors, one-way walls, and bumpers are a few lines each.
-- **Light.** About 56 kB after gzip in a bundle, with all shapes. No dependencies and no WebAssembly.
+- **Light.** About 58 kB after gzip in a bundle, with all shapes. No dependencies and no WebAssembly.
 - **Clear about mistakes.** A wrong value is an error that names the solid and says how to repair it.
 
 ## When to use it
@@ -110,7 +110,7 @@ Save the example above as `table.mjs` in your project, and run `node table.mjs`.
 
 ### Play it in a browser
 
-A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the browser where it is. Save this as `index.html` in your project, start a web server there, for example with `npx http-server`, and press the space bar:
+A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the browser where it is: `pinertia.min.js` has both entries in one short file. Save this as `index.html` in your project, start a web server there, for example with `npx http-server`, and press the space bar:
 
 ```html
 <!doctype html>
@@ -119,8 +119,8 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
 <script type="importmap">
   {
     "imports": {
-      "pinertia": "./node_modules/pinertia/dist/index.js",
-      "pinertia/play": "./node_modules/pinertia/dist/play.js"
+      "pinertia": "./node_modules/pinertia/dist/pinertia.min.js",
+      "pinertia/play": "./node_modules/pinertia/dist/pinertia.min.js"
     }
   }
 </script>

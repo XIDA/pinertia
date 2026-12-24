@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Hit, Mm, World, Pose, Shape, Solid, XY, XYZ } from '../src/index.ts'
-import { insideStep, type PlayingWorld } from '../src/testing/inside-step.ts'
+import { insideStep } from '../src/testing/inside-step.ts'
 import { reference, rotate } from '../src/testing/reference.ts'
 import { play, small } from './small-game.ts'
 import { ballOf, dice, floor, near, open, post, R, run, SLOPE, sensor, solid, state, STEP, STILL, wall } from './support.ts'
@@ -283,7 +283,7 @@ test('the judge that looks inside of each step sees no fault at two carried star
 })
 
 test('the same judge is not blind for carried solids: it finds a middle that is 0.05 mm wrong', () => {
-  const moved = (physics: PlayingWorld) =>
+  const moved = (physics: World) =>
     insideStep(physics).map((moment) => ({
       ...moment,
       middles: new Map([...moment.middles!].map(([id, [x, y]]) => [id, [x + 0.05, y] as const])),

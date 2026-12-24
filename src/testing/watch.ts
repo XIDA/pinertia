@@ -1,10 +1,10 @@
 // Watches a running world with its own geometry (reference.ts) and says when a ball is inside of something, or went through it.
 // It follows each ball along the exact way that the solver tells about the inside of the step (inside-step.ts), and also checks that this way
 // can be true (honest.ts). watch-blind.test.ts plays broken solvers that it must find.
-import type { Ball, Sensor, Solid } from '../base/api.ts'
+import type { AnySolid, Ball, Solid, World } from '../base/api.ts'
 import type { XY, XYZ } from '../base/units.ts'
 import { lieAbout, ROUNDED } from './honest.ts'
-import { insideStep, type MomentInStep, type PlayingWorld } from './inside-step.ts'
+import { insideStep, type MomentInStep } from './inside-step.ts'
 import { gapTo } from './reference.ts'
 import { STEP } from '../base/limits.ts'
 import { outsideOf, reachOf } from './watch-bounds.ts'
@@ -36,12 +36,12 @@ interface Watched {
 
 /**
  * Judges a world with its own geometry: it finds a ball that is inside of a solid or of another ball, or that went through one. It follows each ball inside of
- * each step, so it is slow, and only for tests. Give it all solids of the world, and use one for the whole game.
+ * each step, so it is slow, and only for tests. Give it what `createWorld` returned and all solids, and use one for the whole game.
  */
 export class Watch {
-  private readonly world: PlayingWorld
+  private readonly world: World
   private readonly deep: number
-  private readonly inside: (world: PlayingWorld) => readonly MomentInStep[]
+  private readonly inside: (world: World) => readonly MomentInStep[]
   private readonly watched: readonly Watched[]
   /** Balls that a solid lets through, until they have left it. */
   private readonly passing = new Set<string>()
@@ -57,13 +57,7 @@ export class Watch {
    * `deep`: how far in is a fault, in mm, normally 0.0105. `inside`: how the judge looks into a step, normally `insideStep`. `off`: solids that a game took away
    * for now, which the judge hears from the game and not from the solver.
    */
-  constructor(
-    world: PlayingWorld,
-    solids: readonly (Solid | Sensor)[],
-    deep = DEEP,
-    inside = insideStep,
-    off: ReadonlySet<string> = new Set(),
-  ) {
+  constructor(world: World, solids: readonly AnySolid[], deep = DEEP, inside = insideStep, off: ReadonlySet<string> = new Set()) {
     this.world = world
     this.deep = deep
     this.inside = inside

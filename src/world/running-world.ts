@@ -5,6 +5,7 @@ import type {
   BallState,
   Crossing,
   Hit,
+  LoadOptions,
   NewBall,
   OwnValues,
   World,
@@ -20,7 +21,7 @@ import type {
 import type { Mm, Seconds, Speed, XYZ } from '../base/units.ts'
 import { lookAhead } from './ahead.ts'
 import { BallHits } from './ball-hits.ts'
-import { Balls, STEEL_RADIUS, type SavedBalls } from './balls.ts'
+import { Balls, STEEL_RADIUS } from './balls.ts'
 import {
   checkBall,
   checkBallHits,
@@ -35,18 +36,19 @@ import {
 } from './check.ts'
 import { copyOfSolid } from './copy.ts'
 import { placeToGrow } from './growing.ts'
-import { Sensors, type SavedSensors } from './sensors.ts'
-import { LettingGo, type SavedWaits } from './letting-go.ts'
+import { Sensors } from './sensors.ts'
+import { LettingGo } from './letting-go.ts'
 import { limits, REST_SPEED, STEP, STEPS_PER_SECOND } from '../base/limits.ts'
 import { behavior } from '../base/version.ts'
 import { no } from '../base/errors.ts'
 import type { Movement } from './movement.ts'
-import { Pushed, type SavedPushed } from './pushed.ts'
+import { Pushed } from './pushed.ts'
+import { carryOver, type Press, type Saved } from './saved.ts'
 import { NEAR, PlacedSolid, Solids } from './solids.ts'
 import { NORMAL_BOUNCE, PASS } from '../solver/ask-game.ts'
 import { easeIn } from '../solver/push-limit.ts'
 import { listAgain } from '../solver/grid.ts'
-import { loadGame, saveGame, type SavedGame } from '../solver/save.ts'
+import { loadGame, saveGame } from '../solver/save.ts'
 import { meeting } from '../solver/shape-touch.ts'
 import { step } from '../solver/step.ts'
 import { SolverWorld, type Mover } from '../solver/world.ts'
@@ -60,28 +62,10 @@ const SAME_SIDE = 0.7
 /** Rounding would eat the size of a ball long before the numbers end. */
 const FARTHEST_LOOK: Mm = 1e9
 
-interface Press {
-  id: string
-  on: boolean
-  after: Seconds
-}
-interface Saved {
-  layout: string
-  engine: SavedGame
-  balls: SavedBalls
-  off: string[]
-  sensors: SavedSensors
-  goals: [string, number][]
-  places: [string, Pose][]
-  presses: Press[]
-  waits: SavedWaits
-  pushed: SavedPushed
-}
-
 /** The form of `SavedWorld`. */
-const FORMAT = 1
+const FORMAT = 2
 const PARTS_OF_A_SAVE = [
-  'layout',
+  'solids',
   'engine',
   'balls',
   'off',
@@ -382,8 +366,9 @@ export class RunningWorld implements World {
 
   isPowered(id: string): boolean {
     const coil = this.coilOf(id)
-    const isOfIt = (press: Press): boolean => press.id === id
-    return (this.presses.findLast(isOfIt) ?? this.due.findLast(isOfIt) ?? coil).on
+    // Those of this step come before all that wait longer. Of two at the same time, the later call is carried out last.
+    const presses = [...this.due, ...this.presses.toSorted(byAfter)]
+    return (presses.findLast((press) => press.id === id) ?? coil).on
   }
 
   private coilOf(id: string): Mover {
@@ -584,7 +569,7 @@ export class RunningWorld implements World {
     this.mayChange('save')
     this.isWhole()
     const data: Saved = {
-      layout: this.solidList.layout,
+      solids: this.solidList.save(),
       engine: saveGame(this.solver),
       balls: this.ballList.save(),
       off: [...this.solidList.all].filter((placed) => !placed.on).map((placed) => placed.solid.id),
@@ -598,7 +583,7 @@ export class RunningWorld implements World {
     return { behavior, format: FORMAT, data }
   }
 
-  load(saved: SavedWorld): void {
+  load(saved: SavedWorld, { solidsMayDiffer = false }: LoadOptions = {}): void {
     this.mayChange('load')
     const who = 'This saved game'
     if (!saved) no('wrong-save', who, `it is ${saved}`, 'look whether there is one before you load it')
@@ -620,10 +605,18 @@ export class RunningWorld implements World {
     const data = (saved.data ?? {}) as Saved
     const missing = PARTS_OF_A_SAVE.find((part) => data[part] === undefined || data[part] === null)
     if (missing) no('wrong-save', who, `its \`data\` has no "${missing}"`, 'use another save, or look for what cut this one')
-    if (data.layout !== this.solidList.layout) {
-      no('wrong-save', who, 'it is from a world with other solids', 'put the same solids in the same order first')
+    const changed = this.solidList.changed(data.solids)
+    if (changed.size > 0) {
+      if (solidsMayDiffer) return this.loadChanged(saved, data, [...changed.keys()])
+      const [[id, what]] = changed as unknown as [[string, string]]
+      no(
+        'wrong-save',
+        who,
+        `the solid ${id} ${what}`,
+        'use the solids of the save, or `{ solidsMayDiffer: true }` to go on in a table that you have changed',
+      )
     }
-    loadGame(this.solver, data.engine)
+    loadGame(this.solver, data.engine, () => this.solidList.arrange(data.solids))
     this.pushed.load(data.pushed)
     listAgain(this.solver)
     this.goals = new Map(data.goals)
@@ -632,8 +625,7 @@ export class RunningWorld implements World {
     this.due = []
     this.sensors.load(data.sensors)
     this.lettingGo.load(data.waits)
-    for (const placed of this.solidList.all) placed.on = !data.off.includes(placed.solid.id)
-    this.solidList.layGrounds()
+    this.solidList.switchAll((id) => !data.off.includes(id))
     this.hits = []
     this.crossings = []
     this.touches = []
@@ -644,6 +636,26 @@ export class RunningWorld implements World {
     this.ballList.load(data.balls)
     this.pulls = true
     this.isInStep = false
+  }
+
+  private loadChanged(saved: SavedWorld, data: Saved, changed: readonly string[]): void {
+    const own = this.save()
+    this.load({ ...saved, data: carryOver(data, own.data as Saved, this.solidList) })
+    for (const { id, held, x, y, z } of this.ballList.seen) {
+      const passes = this.ballList.passedBy(id)
+      const inside = [...this.solidList.all].find(
+        (placed) =>
+          changed.includes(placed.solid.id) && placed.isObstacle && !passes.includes(placed.number) && placed.gap([x, y, z]) < 0,
+      )
+      if (held || !inside) continue
+      this.load(own)
+      no(
+        'place-taken',
+        inside.solid.id,
+        `the middle of ball ${id} is in its place now, so nobody knows on which side the ball belongs`,
+        'put the ball or the solid somewhere else before you load',
+      )
+    }
   }
 
   private driveSolids(): void {
@@ -682,9 +694,9 @@ export class RunningWorld implements World {
   private runWithPresses(): void {
     this.before = 0
     if (this.presses.length === 0) return this.runUntil(STEP)
-    this.due = this.presses.filter((press) => press.after < STEP)
+    this.due = this.presses.filter((press) => press.after < STEP).sort(byAfter)
     this.presses = this.presses.filter((press) => press.after >= STEP).map((press) => ({ ...press, after: press.after - STEP }))
-    for (const { id, on, after } of this.due.toSorted((a, b) => a.after - b.after)) {
+    for (const { id, on, after } of this.due) {
       this.runUntil(after)
       this.solidList.get(id).movement!.mover.on = on
     }
@@ -857,6 +869,7 @@ function kicked(kick: Solid['kick'], speed: Speed): Speed | undefined {
 }
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const byAfter = (a: Press, b: Press): number => a.after - b.after
 const byTime = (a: Hit, b: Hit): number => a.after - b.after || compare(a.solid, b.solid) || a.ball - b.ball
 
 /** Opens an empty world, with the gravity of a level floor. A wrong name such as `world.ballbounce = 0.9` is an error, and no new field that nobody reads. */

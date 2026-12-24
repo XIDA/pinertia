@@ -6,7 +6,7 @@ import { read, Writer } from '../build/api.ts'
 
 const entries = await read(join(import.meta.dirname, '../..'))
 const writer = new Writer(entries)
-const plain = (html: string): string => html.replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>')
+const plain = (html: string): string => html.replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
 const show = (name: string): string => plain(writer.entry(writer.entries.get(name)!, '##'))
 
 test('a number shows its unit', () => {
@@ -20,9 +20,13 @@ test('a number shows its unit', () => {
   assert.match(world, /world\.room\([^)]*\): \(?Mm/)
 })
 
+test('what a sensor does not have is told in the type of both', () => {
+  assert.match(show('AnySolid'), /Solid \| Sensor & \{ \[Name in Exclude<keyof Solid, keyof Sensor>\]\?: never \}/)
+})
+
 test('an object that the engine gives shows its fields, and the judge how it is made', () => {
   assert.match(show('limits'), /solidSpeed[^]*No solid moves faster[^]*restSpeed/)
-  assert.match(show('Watch'), /new Watch\(world: PlayingWorld, solids[^]*how far in is a fault/)
+  assert.match(show('Watch'), /new Watch\(world: World, solids[^]*how far in is a fault/)
 })
 
 test('a name, a call, a field, and the world itself without words are found', () => {
