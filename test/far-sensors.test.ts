@@ -2,10 +2,10 @@
 // asks all of them, and both must report the same.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Solid, World, XYZ } from '../src/index.ts'
+import type { Sensor, World, XYZ } from '../src/index.ts'
 import type { Sensors } from '../src/world/sensors.ts'
 import { box } from './pushed-shapes.ts'
-import { dice, floor, open, post, R, run, solid, state, wall } from './support.ts'
+import { crossed, dice, floor, open, post, R, run, sensor, solid, state, wall } from './support.ts'
 
 const GAMES = process.env['LONG'] ? 200 : 12
 const STEPS = 600
@@ -14,10 +14,10 @@ const IDS = ['a', 'b', 'c', 'd', 'e']
 /** Forgets how far each ball is from the sensors. */
 const forget = (world: World): void => (world as unknown as { sensors: Sensors })['sensors']['lookAgain']()
 
-const sensorAt = (id: string, [x, y]: XYZ, r: number, isMoving: boolean): Solid =>
-  solid(id, post(x, y, r), { sensor: true, ...(isMoving && { motion: { is: 'slide', along: [1, 0, 0] } }) })
+const sensorAt = (id: string, [x, y]: XYZ, r: number, isMoving: boolean): Sensor =>
+  sensor(id, post(x, y, r), isMoving ? { motion: { is: 'slide', along: [1, 0, 0] } } : {})
 
-/** Returns how many hits of sensors there were. */
+/** Returns how many crossings there were. */
 function play(seed: number): number {
   const d = dice(seed)
   const room = solid('room', wall([...box(-200, 0, 200, 600), [-200, 0]], 5, 0, 80), { bounce: 0.8 })
@@ -28,8 +28,8 @@ function play(seed: number): number {
   }
   const place = (): XYZ => [d.between(-180, 180), d.between(20, 580), R]
   const put = (id: string): void => {
-    const sensor = sensorAt(id, place(), d.between(5, 40), d.next() < 0.1)
-    both((world) => world.put(sensor))
+    const one = sensorAt(id, place(), d.between(5, 40), d.next() < 0.1)
+    both((world) => world.put(one))
   }
   for (const id of IDS) put(id)
   for (let i = 0; i < 6; i++) {
@@ -62,8 +62,9 @@ function play(seed: number): number {
     forget(worlds[1]!)
     both((world) => world.step())
     both((world) => world.hits)
+    both((world) => world.crossings)
     both((world) => world.save())
-    seen += worlds[0]!.hits.filter(({ solid: hit }) => IDS.includes(hit)).length
+    seen += worlds[0]!.crossings.length
   }
   return seen
 }
@@ -83,5 +84,5 @@ test('a ball that stands still meets a sensor that a loaded save switches on aga
   run(world, 5)
   world.load(saved)
   world.push(ball, [2, 0, 0])
-  assert.deepEqual(run(world, 30).map(({ what, solid: hit }) => `${what} ${hit}`), ['enter a', 'leave a']) // prettier-ignore
+  assert.deepEqual(crossed(world, 30).map(({ what, solid: hit }) => `${what} ${hit}`), ['enter a', 'leave a']) // prettier-ignore
 })

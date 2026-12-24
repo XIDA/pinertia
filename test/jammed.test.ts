@@ -69,7 +69,6 @@ test('a cross that jams a ball at a round wall does not shoot it away', () => {
       mostGain(physics, room, 12, () => -800),
     )
   }
-  physics.free()
   assert.ok(worst < MOST_GAIN, `a ball got ${worst.toFixed(1)} times the speed of the cross`)
 })
 
@@ -94,7 +93,6 @@ test('a cross that stirs a room of balls gives none of them more than its own sp
     const fast = d.pick([800, 4000])
     let turn = fast
     const gain = mostGain(physics, room, 400, (step) => (step % 90 ? turn : (turn = fast * d.pick([-1, 1, 0.3]))))
-    physics.free()
     assert.ok(gain < MOST_GAIN, `room ${k}: a ball got ${gain.toFixed(1)} times the speed of the cross`)
   }
 })

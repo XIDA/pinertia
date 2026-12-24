@@ -35,7 +35,7 @@ test('a question about the way ahead does not change the bounce of a pushed soli
 const ROOM = box(-200, -200, 200, 200)
 const CRATES = ['c0', 'c1', 'c2']
 
-/** Everything here asks the game at each hit: a floor, walls, a hole, a bat, a led star, a slide, and crates. */
+/** Everything here asks the game at each hit: a floor, walls, a hole, a bat, a carried star, a slide, and crates. */
 function room(seed: number, ask: Ask): World {
   const d = dice(seed)
   let asked = 0

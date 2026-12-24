@@ -2,7 +2,24 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { type XYZ } from '../src/index.ts'
-import { ballOf, dice, floor, near, open, post, R, run, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
+import {
+  ballOf,
+  dice,
+  floor,
+  isPut,
+  near,
+  open,
+  post,
+  R,
+  run,
+  SLOPE,
+  sensor,
+  solid,
+  state,
+  STEP,
+  STILL,
+  wall,
+} from './support.ts'
 import { refusesTakenPlaces } from './taken-places.ts'
 
 const DOWN: XYZ = [0, 0, -9.81]
@@ -63,14 +80,14 @@ test('a held ball comes free only where nothing is', () => {
   const physics = open([], STILL, 2)
   const id = physics.add(state([0, 0, 20]))
   assert.equal(physics.hold(id, true), true)
-  assert.equal(physics.put(line), true)
+  physics.put(line)
   assert.equal(physics.hold(id, false), false)
   physics.step()
   assert.ok(ballOf(physics).held && ballOf(physics).x === 0)
   physics.switch('wall', false)
   assert.equal(physics.hold(id, false), true)
   assert.equal(physics.switch('wall', true), false)
-  assert.equal(physics.put(line), false)
+  assert.equal(isPut(physics, line), false)
   physics.hold(id, true)
   assert.equal(physics.switch('wall', true), true)
   assert.throws(() => physics.place(id, state([1, 0, 20])), /wall is there/)
@@ -95,7 +112,7 @@ test('a ball can be held inside of a gate that it passes, and goes on', () => {
 test('touching names what a ball lies on, in the order of put', () => {
   const corner = solid('corner', wall([[-60, 0], [60, 0]])) // prettier-ignore
   const gone = { ...corner, id: 'switched off' }
-  const physics = open([corner, gone, solid('zone', post(0, 20, 30), { sensor: true }), floor()], DOWN)
+  const physics = open([corner, gone, sensor('zone', post(0, 20, 30)), floor()], DOWN)
   physics.switch('switched off', false)
   const id = physics.add(state([0, 5 + R, R]))
   physics.step()
@@ -143,9 +160,9 @@ test('balls and solids come and go while the game runs', () => {
         physics.add(state([-150, 640, R], [d.between(-1, 1), d.between(0, 1), 0]))
     }
     if (k % 75 === 74 && physics.balls.length > 0) physics.remove(d.pick(physics.balls).id)
-    if (k % 100 === 0 && physics.put(solid('extra', post(d.between(-50, 50), 800, 5)))) extra++
+    if (k % 100 === 0 && isPut(physics, solid('extra', post(d.between(-50, 50), 800, 5)))) extra++
     if (k % 100 === 50 && k < 1950) physics.remove('extra')
-    if (k % 100 === 50) physics.put(solid('extra', post(0, 800, 5)))
+    if (k % 100 === 50) isPut(physics, solid('extra', post(0, 800, 5)))
     physics.step()
     for (const { id, x, y, z } of physics.balls) {
       assert.ok(Math.abs(x) < 250 && y < 950 && z > R - 1 && z < 200, `step ${k}: ball at ${x}, ${y}, ${z}`)

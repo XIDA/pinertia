@@ -1,4 +1,4 @@
-// A led part presses a pile of pushed solids of very different weights into a corner. Nothing may get energy that the led part did not give.
+// A carried part presses a pile of pushed solids of very different weights into a corner. Nothing may get energy that the carried part did not give.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { World, Solid, XY } from '../src/index.ts'
@@ -40,14 +40,14 @@ function pileOf(seed: number, weights: readonly number[], count = 10): { physics
 const energyIn = ({ balls }: SolverWorld): number =>
   balls.reduce((sum, { outline, held, mass, vx, vy }) => sum + (outline && !held ? (mass * (vx * vx + vy * vy)) / 2 : 0), 0)
 
-/** The work of the led parts in the last joint solve. */
+/** The work of the carried parts in the last joint solve. */
 const workIn = ({ contacts, parts, movers }: SolverWorld): number =>
   contacts.reduce((sum, { live, part, push, leverNormal }) => {
     const mover = live && part >= 0 ? movers[parts[part]!.mover] : undefined
     return mover && !mover.waiting ? sum + push * mover.speed * leverNormal : sum
   }, 0)
 
-/** The most energy that one joint solve added to more than the work of the led part. */
+/** The most energy that one joint solve added to more than the work of the carried part. */
 function mostAdded(physics: World, steps: number, move: (step: number) => void): number {
   if (!(physics instanceof RunningWorld)) throw new Error('This is no world of this engine.')
   const world = physics['solver']
@@ -76,7 +76,7 @@ function mostAdded(physics: World, steps: number, move: (step: number) => void):
 }
 
 test('a joint solve gives a pile of light and heavy solids no energy of its own', () => {
-  // Without the limit in push-limit.ts, the leap of the joint solve makes far more energy here than the work of the led part.
+  // Without the limit in push-limit.ts, the leap of the joint solve makes far more energy here than the work of the carried part.
   for (const seed of [505, 511, 512, 513]) {
     const { physics } = pileOf(seed, [0.2, 10])
     const added = mostAdded(physics, 60, () => physics.aim('press', Math.max(-370, physics.moved('press') - 12.5)))
@@ -85,7 +85,7 @@ test('a joint solve gives a pile of light and heavy solids no energy of its own'
 })
 
 /** Without a limit of the push, the bar shoots a shape away with its own speed / sin(tilt): 29 times at 2 degrees. */
-test('a smooth led bar that leans to a wall shoots no pushed solid away', () => {
+test('a smooth carried bar that leans to a wall shoots no pushed solid away', () => {
   for (const speed of [0.3, 3])
     for (const [corners, r] of [
       [[[0, 0]], 13.5],

@@ -1,7 +1,7 @@
 // The interface, through one small world.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { type BallState, type World, type Solid, type XYZ, createWorld, STEPS_PER_SECOND } from '../src/index.ts'
+import { type BallState, type World, type Sensor, type Solid, type XYZ, createWorld, STEPS_PER_SECOND } from '../src/index.ts'
 
 const still: XYZ = [0, 0, 0]
 const at = (place: XYZ, velocity: XYZ = still): BallState => ({ at: place, velocity, spin: still })
@@ -47,7 +47,7 @@ const bat: Solid = {
   motion: { is: 'hinge', at: still, stops: [-25, 25], tipSpeed: { up: 5, down: 2 }, tipWeight: 0.3 },
 }
 
-function open(...solids: Solid[]): World {
+function open(...solids: (Solid | Sensor)[]): World {
   const physics = createWorld({ maxBalls: 4 })
   physics.gravity = [0, 0, -9.81]
   for (const solid of [floor, ...solids]) physics.put(solid)
@@ -57,7 +57,7 @@ function run(physics: World, steps: number): string[] {
   const seen: string[] = []
   for (let i = 0; i < steps; i++) {
     physics.step()
-    seen.push(...physics.hits.map((hit) => `${hit.what} ${hit.solid}`))
+    seen.push(...physics.hits.map((hit) => `hit ${hit.solid}`), ...physics.crossings.map(({ what, solid }) => `${what} ${solid}`))
   }
   return seen
 }
@@ -79,7 +79,7 @@ test('a solid with a rule throws the ball away at the speed of its answer, or le
   ] as const) {
     const physics = open({ ...post, decide: () => answer })
     physics.add(at([0, 45, 13.5], [0, -1, 0]))
-    assert.ok(run(physics, 12).includes('hit bumper/ring'))
+    assert.ok(run(physics, 12).includes(answer === 'pass' ? 'pass bumper/ring' : 'hit bumper/ring'))
     assert.ok(Math.abs(physics.balls[0]!.vy - speed) < 0.1, `${answer}: ${physics.balls[0]!.vy}`)
   }
 })
@@ -101,7 +101,7 @@ test('a flipper throws a ball, and an earlier press throws it differently', () =
 })
 
 test('a sensor tells when a fast ball enters and leaves', () => {
-  const physics = open({ ...post, id: 'lane/end', sensor: true })
+  const physics = open({ id: 'lane/end', sensor: true, shapes: post.shapes })
   physics.add(at([0, 100, 13.5], [0, -15, 0]))
   assert.deepEqual(
     run(physics, 6).filter((hit) => hit.includes('lane')),
@@ -123,7 +123,10 @@ test('a held ball stays, and another ball bounces off it', () => {
 })
 
 test('a saved game goes on exactly like the first one', () => {
-  const solids = [bat, { ...post, id: 'top/post', shapes: [{ is: 'wall', path: [[60, 200]], thick: 40, bottom: 0, top: 40 }] } as Solid]
+  const solids = [
+    bat,
+    { ...post, id: 'top/post', shapes: [{ is: 'wall', path: [[60, 200]], thick: 40, bottom: 0, top: 40 }] } as Solid,
+  ]
   const first = open(...solids)
   first.gravity = [0, -1.11, -9.74]
   first.add(at([45, 5, 13.5]))

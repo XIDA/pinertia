@@ -46,7 +46,7 @@ test('after an error inside of `decide`, the game can change things again', () =
   const ball = physics.add(state([0, -70, R], [0, -10, 0]))
   assert.throws(() => {
     for (let step = 0; step < 24; step++) physics.step()
-  }, /decide` calls `take`/)
+  }, /decide` calls `remove`/)
   physics.remove(ball)
   assert.equal(physics.balls.length, 0)
 })

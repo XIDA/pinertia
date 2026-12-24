@@ -1,5 +1,5 @@
 // A solver that is only played back, so that a test can say exactly what it does wrong. For the tests of the judge (watch.ts).
-import type { Hit, World, Solid, XYZ } from '../src/index.ts'
+import type { Crossing, World, Solid, XYZ } from '../src/index.ts'
 import type { MomentInStep } from '../src/testing/inside-step.ts'
 import { R, STEP } from './support.ts'
 import { Watch } from '../src/testing/watch.ts'
@@ -19,7 +19,8 @@ export interface Played extends Shown {
   /** What the solver records as its last place. Without it, the place where the balls really are. */
   readonly told?: Balls
   readonly strained?: boolean
-  readonly hits?: readonly Partial<Hit>[]
+  /** What the solver let the ball through. */
+  readonly passes?: readonly Pick<Crossing, 'solid' | 'after'>[]
 }
 
 /** The first moment is the start, and each further one is a step or a change of a ball. */
@@ -44,15 +45,15 @@ export function played(
         ignores: [],
       }))
     },
-    get hits() {
-      return (now.hits ?? []).map((hit) => ({ what: 'hit', ball: 1, speed: 3, passed: false, ...hit }))
+    get crossings() {
+      return (now.passes ?? []).map((pass) => ({ what: 'pass', ball: 1, ...pass }))
     },
     get strained() {
       return now.strained ? {} : null
     },
     freed: [],
     gravity: [0, 0, -9.81],
-    q: () => now.q ?? 0,
+    moved: () => now.q ?? 0,
     change: () => ((now = steps[next++]!), true),
   } as unknown as World
   const moving = solids.filter(({ motion }) => motion).map(({ id }) => id)

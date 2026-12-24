@@ -120,7 +120,10 @@ test('a flipper follows its coil exactly, for taps and double presses inside of 
           q += (speed * STEP) / parts
           if (q >= stops[1] || q <= stops[0]) [q, speed] = [q >= stops[1] ? stops[1] : stops[0], 0]
         }
-        assert.ok(near(physics.moved(bat.id), q, 0.1), `${bat.id}, ${name}, step ${k}: ${physics.moved(bat.id)} instead of ${q} degrees`)
+        assert.ok(
+          near(physics.moved(bat.id), q, 0.1),
+          `${bat.id}, ${name}, step ${k}: ${physics.moved(bat.id)} instead of ${q} degrees`,
+        )
       }
     }
   }

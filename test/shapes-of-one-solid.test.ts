@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Hit, Mm, Shape, XY } from '../src/index.ts'
-import { ballOf, dice, open, R, solid, state, STEP, wall } from './support.ts'
+import { ballOf, dice, happened, open, R, solid, state, STEP, wall } from './support.ts'
 import { reference } from '../src/testing/reference.ts'
 import { Watch } from '../src/testing/watch.ts'
 
@@ -49,10 +49,9 @@ function play(shapes: readonly Shape[], isOne: boolean, passes: readonly boolean
   const speed = Math.hypot(start.velocity[0], start.velocity[1])
   for (let k = 0; k < 0.5 / speed / STEP && !fault; k++) {
     fault = watch.step()
-    for (const { passed, place } of physics.hits) hits.push(`${passed ? 'passes' : 'hits'} ${place.map((x) => x.toFixed(4))}`)
+    for (const { what, place } of happened(physics)) hits.push(`${what} ${place.map((x) => x.toFixed(4))}`)
   }
   const { x, y, z } = ballOf(physics)
-  physics.free()
   return { hits, fault, end: [x, y, z].map((at) => at.toFixed(4)).join() }
 }
 

@@ -1,5 +1,5 @@
 // Turns the motion of a solid into a mover of the solver, and `q` (degrees, mm) into its position (radians, meters) and back.
-import type { Motion, Solid } from '../base/api.ts'
+import type { Motion, Sensor, Solid } from '../base/api.ts'
 import type { Mm, Speed, XY, XYZ } from '../base/units.ts'
 import { cos, sin, RADIANS } from '../base/math.ts'
 import { barsOf, trianglesOf } from './geometry.ts'
@@ -22,8 +22,13 @@ export interface Movement {
   readonly lever: number
 }
 
+/** A chosen number for a flipper: it feels as heavy as a fifth of a ball. */
+const TIP_WEIGHT = 0.2
+/** A coil that is off lets a flipper fall back more slowly than it goes up. This share of `up` is chosen. */
+const DOWN = 0.5
+
 /** What the game or a coil moves. Things that are pushed are no movers, see pushed.ts. */
-export function movementOf(solid: Solid, motion: Exclude<Motion, { is: 'pushed' }>, fastest: Speed): Movement {
+export function movementOf(solid: Solid | Sensor, motion: Exclude<Motion, { is: 'pushed' }>, fastest: Speed): Movement {
   if (motion.is === 'slide') {
     const x = motion.along
     return driven('slide', axesOf([0, 0, 0], x, unit(cross(x, sideOf(x)))), M, 1)
@@ -42,7 +47,8 @@ export function movementOf(solid: Solid, motion: Exclude<Motion, { is: 'pushed' 
   const z = times(axis, way)
   const movement = driven('turn', axesOf(motion.at, unit(cross(sideOf(z), z)), z), way * RADIANS, lever)
   const { mover } = movement
-  const inertia = motion.tipWeight * BALL_KG * lever * lever
+  const { tipSpeed, tipWeight = TIP_WEIGHT } = motion
+  const inertia = tipWeight * BALL_KG * lever * lever
   const angle = Math.abs(end - rest) * RADIANS
   /** An even push, so that the far end has this speed at the stop. */
   const push = (tip: Speed): number => {
@@ -53,8 +59,8 @@ export function movementOf(solid: Solid, motion: Exclude<Motion, { is: 'pushed' 
   mover.low = mover.position = rest * way * RADIANS
   mover.high = end * way * RADIANS
   mover.inverseInertia = 1 / inertia
-  mover.pushOn = motion.tipSpeed ? push(motion.tipSpeed.up) : 0
-  mover.pushOff = motion.tipSpeed ? -push(motion.tipSpeed.down) : 0
+  mover.pushOn = tipSpeed ? push(tipSpeed.up) : 0
+  mover.pushOff = tipSpeed ? -push(tipSpeed.down ?? tipSpeed.up * DOWN) : 0
   // A ball may push it faster than its coil can.
   mover.maxSpeed = fastest / lever
   return movement
@@ -77,7 +83,7 @@ const axesOf = (at: XYZ, x: XYZ, z: XYZ): Axes => ({ at, x, y: cross(z, x), z })
 /** Any direction that is clearly not `v`. */
 const sideOf = (v: XYZ): XYZ => (Math.abs(v[2]) > 0.9 ? [0, 1, 0] : UP)
 
-/** Where a point of the world is for a solid that stands at q, seen from its place at q = 0. `middle` is where a 'led' or 'pushed' one is. */
+/** Where a point of the world is for a solid that stands at q, seen from its place at q = 0. `middle` is where a 'carried' or 'pushed' one is. */
 export function seenBy(motion: Motion | undefined, point: XYZ, q: number, middle: XY): XYZ {
   if (motion?.is === 'carried') {
     const [x, y] = motion.at
@@ -89,7 +95,7 @@ export function seenBy(motion: Motion | undefined, point: XYZ, q: number, middle
 }
 
 /** Largest distance of the surface from the axis. There, a ball feels `tipSpeed` and `tipWeight`. */
-function farEndOf(solid: Solid, at: XYZ, axis: XYZ): Mm {
+function farEndOf(solid: Solid | Sensor, at: XYZ, axis: XYZ): Mm {
   const far = (point: XYZ): Mm => lengthOf(cross(minus(point, at), axis))
   const upright = axis[0] === 0 && axis[1] === 0
   const round = (x: Mm, y: Mm, r: Mm, heights: readonly Mm[]): Mm => {

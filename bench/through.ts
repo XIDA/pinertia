@@ -190,12 +190,11 @@ export function shots(many: number, isOpen = false): Found & { readonly hits: nu
     // At least 36 steps, and 10 more after the first touch. No way through the room takes 200 steps.
     for (let step = 0, since = 0; step < 200 && (step < 36 || since < 10) && count.after === before; step++) {
       play(world, count, (x, y) => spaceIn(half, x, y) < 0)
-      hits += world.hits.length
+      hits += world.hits.length + world.crossings.length
       if (count.touched) since++
     }
     if (!count.touched) missed++
   }
-  world.free()
   return { ...found(count), hits, missed }
 }
 
@@ -252,9 +251,9 @@ export function presses(
     // The flipper goes back to rest before the next press. Nobody counts here.
     world.power('flipper', false)
     for (let step = 0; step < 30; step++) world.step()
-    if (world.moved('flipper') !== rest) throw new Error(`The flipper is at ${world.moved('flipper')} degrees and not back at ${rest}.`)
+    if (world.moved('flipper') !== rest)
+      throw new Error(`The flipper is at ${world.moved('flipper')} degrees and not back at ${rest}.`)
   }
-  world.free()
   return { ...found(count), angles, speeds }
 }
 

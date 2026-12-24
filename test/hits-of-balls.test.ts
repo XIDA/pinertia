@@ -1,4 +1,4 @@
-// What two balls do when they hit each other: `ballBounce` and `ballFriction`. No value may give the balls energy or keep a pile awake.
+// What two balls do when they hit each other: `ballBounce` and `ballGrip`. No value may give the balls energy or keep a pile awake.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { World } from '../src/index.ts'
@@ -41,7 +41,7 @@ test('a value that cannot be is refused, and a save keeps the values', () => {
   const physics = open()
   for (const wrong of [-0.1, 1.1, NaN]) {
     assert.throws(() => (physics.ballBounce = wrong), /ballBounce: it is [^]*Fix:/)
-    assert.throws(() => (physics.ballGrip = wrong), /ballFriction: it is [^]*Fix:/)
+    assert.throws(() => (physics.ballGrip = wrong), /ballGrip: it is [^]*Fix:/)
   }
   assert.deepEqual([physics.ballBounce, physics.ballGrip], [0.92, 0.15])
   physics.ballBounce = 0.5

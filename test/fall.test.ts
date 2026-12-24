@@ -27,7 +27,6 @@ function fall(at: XYZ, velocity: XYZ, by: XYZ, isCut: boolean, along: 1 | 0 = 1)
       if (along) assert.ok(Math.abs(moves - speed[i]!) < SAME_SPEED, `step ${step}: ${moves} m/s, not ${speed[i]}`)
     }
   }
-  physics.free()
 }
 
 for (const isCut of [false, true]) {
@@ -48,7 +47,6 @@ test('own gravity falls the same way, and a force that takes gravity away lets t
   const [a, b] = [physics.balls.find((ball) => ball.id === own)!, physics.balls.find((ball) => ball.id === still)!]
   assert.ok(Math.abs(a.x - 1000) < NEAR && Math.abs(a.z + 1500) < NEAR, `${a.x}, ${a.z}`)
   assert.deepEqual([b.x, b.y, b.z, b.vx, b.vy, b.vz], [500, 0, 0, 0, 0, 0])
-  physics.free()
 })
 
 test('a force of any number of steps gives its whole push', () => {
@@ -60,7 +58,6 @@ test('a force of any number of steps gives its whole push', () => {
     for (; step < 20; step++) physics.step()
     const { vx, vz } = physics.balls.find((ball) => ball.id === id)!
     assert.ok(Math.abs(vx - 24 * steps * STEP) < SAME_SPEED && Math.abs(vz - 20 * SLOPE[2] * STEP) < SAME_SPEED, `${vx}, ${vz}`)
-    physics.free()
   }
 })
 
@@ -74,5 +71,4 @@ test('a ball at rest shows no speed, and one that a game puts at its own place i
     physics.place(id, state([x, y, z], [vx, vy, vz], [sx, sy, sz]))
   }
   assert.ok(Math.abs(physics.balls[0]!.y - (500 * SLOPE[1] * 5) / 7) < 0.01, `${physics.balls[0]!.y}`)
-  physics.free()
 })

@@ -80,7 +80,7 @@ function distanceToNearest(triangles: readonly Triangle[]): DistanceTo {
   }
 }
 
-/** `flat` is the distance from the outline seen from above. The body stands on it from height `from` to `to`. */
+/** `flat` is the distance from the outline seen from above. The body stands on it from height `from` to `to`, its `bottom` and `top`. */
 function standing(flat: Mm, z: Mm, from: Mm, to: Mm): Mm {
   const above = Math.max(from - z, z - to)
   return flat > 0 && above > 0 ? Math.sqrt(flat * flat + above * above) : Math.max(flat, above)

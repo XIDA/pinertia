@@ -1,5 +1,5 @@
 // The sensors of a running world: which balls are inside of them, and what the last piece of a step has changed.
-import type { Hit } from '../base/api.ts'
+import type { Crossing } from '../base/api.ts'
 import type { Seconds, XYZ } from '../base/units.ts'
 import type { Balls } from './balls.ts'
 import { crossings, EDGE, type Bend, type MovingSensor } from './crossings.ts'
@@ -50,8 +50,8 @@ export class Sensors {
     for (const placed of this.solids.sensors) placed.start = placed.q
   }
 
-  /** After a piece that lasted so long. `before` is the time in this step before it. Adds what happened to `hits`. */
-  finish(before: Seconds, lasts: Seconds, hits: Hit[]): void {
+  /** After a piece that lasted so long. `before` is the time in this step before it. Adds what happened to `found`. */
+  finish(before: Seconds, lasts: Seconds, found: Crossing[]): void {
     if (this.solids.sensors.length === 0) return
     if (this.changes !== this.solids.changes) this.lookAgain()
     const ways = this.measureWays()
@@ -62,11 +62,11 @@ export class Sensors {
       if (way.isFar) far++
       else way.free = Infinity
     }
-    if (far === 0 || far < ways) this.lookAtSensors(ways, before, lasts, hits)
+    if (far === 0 || far < ways) this.lookAtSensors(ways, before, lasts, found)
     for (let k = 0; k < ways; k++) this.ways[k]!.free -= this.ways[k]!.length
   }
 
-  private lookAtSensors(ways: number, before: Seconds, lasts: Seconds, hits: Hit[]): void {
+  private lookAtSensors(ways: number, before: Seconds, lasts: Seconds, found: Crossing[]): void {
     for (const placed of this.solids.sensors) {
       if (!placed.on) continue
       const { id } = placed.solid
@@ -83,7 +83,7 @@ export class Sensors {
         for (const { what, time, at, speed, away } of crossings(this.bendsOf(way), movingSensor(placed, lasts), isInside)) {
           if (what === 'enter') inside.add(way.ball)
           else inside.delete(way.ball)
-          hits.push({ what, ball: way.ball, solid: id, speed: speed * M, after: before + time, place: at, away, passed: false }) // prettier-ignore
+          found.push({ what, ball: way.ball, solid: id, speed: speed * M, after: before + time, place: at, away })
         }
       }
     }

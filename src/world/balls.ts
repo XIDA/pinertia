@@ -260,7 +260,8 @@ export class Balls {
 
   placeOf(id: number): number {
     const place = this.names.findIndex((names) => names?.id === id)
-    if (place < 0) no('unknown-id', `Ball ${id}`, 'it is not in this world', 'use an id from `balls`, and forget it after `take`')
+    if (place < 0)
+      no('unknown-id', `Ball ${id}`, 'it is not in this world', 'use an id from `balls`, and forget it after `remove`')
     return place
   }
 

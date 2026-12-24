@@ -102,7 +102,6 @@ for (const [kind, make] of Object.entries(KINDS)) {
           break
         }
       }
-      physics.free()
     }
     assert.ok(played > TRIES * 0.7, `only ${played} of ${TRIES} starts have room for the balls`)
     assert.deepEqual(faults.slice(0, 5), [], `${faults.length} of ${played} tries`)
@@ -134,6 +133,5 @@ test('a ball in a gap of exactly one ball between raised tips never needs too ma
       const { x, y, z } = physics.balls[0]!
       if (y > -400) assert.ok(physics.room([x, y, z], R) > -0.0101, `case ${i}, step ${step}: the ball is in a flipper`)
     }
-    physics.free()
   }
 })

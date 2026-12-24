@@ -21,7 +21,11 @@ const CARRIERS: Record<string, { shapes: Shape | Shape[]; gravity: XYZ; at: XYZ 
   'side of a target on a sloped table': { shapes: wall([[-20, 0], [20, 0]], 3, 0, 40), gravity: SLOPE, at: [0, 3 + R + 0.5, R + 0.01] }, // prettier-ignore
   'floor in the air': { shapes: { is: 'floor', z: 40, outline }, gravity: DOWN, at: [0, 0, 40 + R + 0.5] },
   'rim of a hole': { shapes: arc(11, 1, { bottom: 30, top: 40 }), gravity: DOWN, at: [0, 0, 40 + R] },
-  'hollow of an arc': { shapes: arc(40, 3, { start: 200, sweep: 140, bottom: 0, top: 40 }), gravity: SLOPE, at: [0, -20, R + 0.01] },
+  'hollow of an arc': {
+    shapes: arc(40, 3, { start: 200, sweep: 140, bottom: 0, top: 40 }),
+    gravity: SLOPE,
+    at: [0, -20, R + 0.01],
+  },
   'a road': { shapes: { is: 'road', path: [[0, -60, 40], [0, 60, 40]], width: 40, side: 10 }, gravity: DOWN, at: [0, 0, 40 + R + 0.5] }, // prettier-ignore
   'two posts': { shapes: [wall([[-9, 0]], 3, 0, 40), wall([[9, 0]], 3, 0, 40)], gravity: SLOPE, at: [0, 16, R + 0.01] },
 }
@@ -55,7 +59,6 @@ test('a resting ball falls or rolls on when the solid under it goes away', () =>
         isFree,
         `${name}: after 0.5 s it is ${fell.toFixed(2)} mm lower and rolled ${rolled.toFixed(2)} mm, from ${[x, y, z].map(Math.round)}`,
       )
-      physics.free()
     }
 })
 
@@ -91,10 +94,9 @@ test('a gate forgets a ball that has passed, and stops it on its way back', () =
           let bounced = false
           for (let k = 0; k < 800 && !bounced; k++) {
             physics.step()
-            bounced = physics.hits.some(({ solid: by, passed, away }) => by === 'gate' && !passed && away[1] > 0)
+            bounced = physics.hits.some(({ solid: by, away }) => by === 'gate' && away[1] > 0)
             assert.ok(bounced || ballOf(physics).y > -R, `${label}: it went back through the gate`)
           }
           assert.ok(bounced, `${label}: it never met the gate again`)
-          physics.free()
         }
 })

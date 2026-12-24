@@ -1,4 +1,4 @@
-// The limit of the push of led solids: scenes in which it matters. Found by random search and then made small.
+// The limit of the push of carried solids: scenes in which it matters. Found by random search and then made small.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { World, XY } from '../src/index.ts'
@@ -98,7 +98,7 @@ test('a target tells of its hit, also when a gate far away once squeezed this ba
   for (let i = 0; i < 20; i++) {
     physics.aim('target', physics.moved('target') + 1000 * STEP)
     pushUp(physics, 0.3, 1)
-    hits += physics.hits.filter(({ what, solid: id }) => what === 'hit' && id === 'target').length
+    hits += physics.hits.filter(({ solid: id }) => id === 'target').length
   }
   assert.ok(
     physics.balls.some(({ id, vy }) => id === ball && vy > 1),

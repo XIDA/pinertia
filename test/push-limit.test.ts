@@ -18,7 +18,10 @@ test('a gate goes on with its full speed while a flipper far away throws two bal
     const q = physics.moved('gate')
     physics.aim('gate', q + step)
     physics.step()
-    assert.ok(Math.abs(physics.moved('gate') - q - step) < 1e-9, `step ${i}: the gate went ${physics.moved('gate') - q} mm, not ${step}`)
+    assert.ok(
+      Math.abs(physics.moved('gate') - q - step) < 1e-9,
+      `step ${i}: the gate went ${physics.moved('gate') - q} mm, not ${step}`,
+    )
     thrown = Math.max(thrown, ...physics.balls.map(({ vx, vy }) => Math.hypot(vx, vy)))
   }
   assert.ok(thrown > 1, `the flipper threw the balls with ${thrown} m/s only`)

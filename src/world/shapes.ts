@@ -74,7 +74,7 @@ function addBar({ a, b, rA, rB }: Bar, from: Mm, to: Mm, add: Add): void {
 }
 
 function addArc(arc: Arc, add: Add): void {
-  const { at, radius, start, sweep, bottom: from, top: to } = arc
+  const { at, radius, start, sweep, bottom, top } = arc
   const r = arc.thick / 2
   const middle = start + sweep / 2
   const x: XYZ = [cos(middle), sin(middle), 0]
@@ -82,12 +82,12 @@ function addArc(arc: Arc, add: Add): void {
   // -2 is below every cosine, so a full circle has no gap from rounding.
   const cosHalfAngle = sweep >= 360 ? -2 : cos(sweep / 2)
   const [inner, outer] = [(radius - r) * M, (radius + r) * M]
-  const wall = { low: from * M, high: to * M, cosHalfAngle, curved: true }
+  const wall = { low: bottom * M, high: top * M, cosHalfAngle, curved: true }
   add('cylinder', [...at, 0], x, y, UP, { ...wall, radius: inner, side: 'hollow' })
   add('cylinder', [...at, 0], x, y, UP, { ...wall, radius: outer, innerRadius: inner, side: 'outside' })
-  for (const z of [from, to]) {
+  for (const z of [bottom, top]) {
     add('ring', [...at, z], x, y, UP, { innerRadius: inner, outerRadius: outer, cosHalfAngle })
     for (const edge of [inner, outer]) add('wire', [...at, z], x, y, UP, { radius: edge, cosHalfAngle, curved: true })
   }
-  for (const end of endsOf(arc)) addBar({ a: end, b: end, rA: r, rB: r }, from, to, add)
+  for (const end of endsOf(arc)) addBar({ a: end, b: end, rA: r, rB: r }, bottom, top, add)
 }

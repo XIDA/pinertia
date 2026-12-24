@@ -1,7 +1,7 @@
 // Watches a running world with its own geometry (reference.ts) and says when a ball is inside of something, or went through it.
 // It follows each ball along the exact way that the solver tells about the inside of the step (inside-step.ts), and also checks that this way
 // can be true (honest.ts). watch-blind.test.ts plays broken solvers that it must find.
-import type { Ball, Solid } from '../base/api.ts'
+import type { Ball, Sensor, Solid } from '../base/api.ts'
 import type { XY, XYZ } from '../base/units.ts'
 import { lieAbout, ROUNDED } from './honest.ts'
 import { insideStep, type MomentInStep, type PlayingWorld } from './inside-step.ts'
@@ -28,7 +28,7 @@ const STRIDE = 0.5
 
 interface Watched {
   readonly solid: Solid
-  /** Distance from the solid that stands at q. `middle` is where a 'led' or 'pushed' one is. */
+  /** Distance from the solid that stands at q. `middle` is where a 'carried' or 'pushed' one is. */
   readonly gap: (point: XYZ, q: number, middle?: XY) => number
   readonly reach: number
   readonly outside: (point: XYZ) => number
@@ -56,7 +56,7 @@ export class Watch {
   /** `deep`: how far in is a fault, in mm. `off`: solids that a game took away for now, which the judge hears from the game and not from the solver. */
   constructor(
     world: PlayingWorld,
-    solids: readonly Solid[],
+    solids: readonly (Solid | Sensor)[],
     deep = DEEP,
     inside = insideStep,
     off: ReadonlySet<string> = new Set(),
@@ -66,7 +66,7 @@ export class Watch {
     this.inside = inside
     this.off = off
     this.watched = solids
-      .filter(({ sensor }) => !sensor)
+      .filter((solid): solid is Solid => !solid.sensor)
       .map((solid) => ({ solid, gap: gapTo(solid), reach: reachOf(solid), outside: outsideOf(solid) }))
     this.seeThrough()
   }
@@ -126,7 +126,9 @@ export class Watch {
   /** Jumps along the way, as far as the free space allows. A solid that lets the ball through is there again when the ball has left it. */
   private follow({ id, radius }: Ball, { solid, gap, reach }: Watched, trail: readonly MomentInStep[]): string | undefined {
     const pair = `${id} ${solid.id}`
-    const passes = this.world.hits.filter((hit) => hit.passed && hit.ball === id && hit.solid === solid.id).map(({ after: at }) => at)
+    const passes = this.world.crossings
+      .filter(({ what, ball, solid: by }) => what === 'pass' && ball === id && by === solid.id)
+      .map(({ after: at }) => at)
     // At least so far from the solid. After a way of 1 mm it is at most 1 mm less, so most places need no exact distance.
     let free = -Infinity
     let isExact = false

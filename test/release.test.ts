@@ -38,7 +38,6 @@ function release({ balls, lean, press, back, gravity, grip }: Squeeze): number {
   const before = Math.max(...physics.balls.map(({ vx, vy }) => Math.hypot(vx, vy)))
   let fastest = 0
   for (let k = 0; k < 0.3 / STEP; k++) fastest = Math.max(fastest, move(-back))
-  physics.free()
   return before > STAYS ? 0 : fastest
 }
 
@@ -100,7 +99,6 @@ function openGate({ from, bounce, grip, close, back, wait, gravity }: Gate): num
     turn(back)
     fastest = Math.max(fastest, speed())
   }
-  physics.free()
   return waited === wait ? fastest - before : undefined
 }
 

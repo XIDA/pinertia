@@ -5,7 +5,7 @@ import type { Hit, World, Solid, XY } from '../src/index.ts'
 import { box, LEVEL, pushed, randomOutline } from './pushed-shapes.ts'
 import { isSqueezed } from '../src/solver/push-limit.ts'
 import { RunningWorld } from '../src/world/running-world.ts'
-import { ballOf, dice, flipper, near, open, post, R, run, SLOPE, solid, state, STILL, wall } from './support.ts'
+import { ballOf, crossed, dice, flipper, near, open, post, R, run, SLOPE, solid, state, STILL, wall } from './support.ts'
 import { WatchPushed } from './watch-pushed.ts'
 
 const square = box(-20, -20, 20, 20)
@@ -36,7 +36,7 @@ test('what lies at something is no touch, also when a force presses it there', (
   assert.ok(physics.where('it').at[0] < -50)
 })
 
-test('of two led solids that squeeze it, it hears each only once, and it says that it is squeezed', () => {
+test('of two carried solids that squeeze it, it hears each only once, and it says that it is squeezed', () => {
   const jaw = (id: string, x: number): Solid =>
     solid(id, wall([[x, -50], [x, 50]]), { motion: { is: 'slide', along: [1, 0, 0] }, tag: id }) // prettier-ignore
   const solids = [jaw('left', -60), jaw('right', 60), pushed('it', [0, 0], square)]
@@ -62,9 +62,9 @@ test('a ball that hits it may pass, bounce with a speed that the game says, or b
   const decide = (hit: Hit): typeof answer => (hits.push(hit), answer)
   const physics = open([pushed('it', [0, 0], square, { weight: 2, more: { decide } })])
   const id = physics.add(state([-60, 0, 20], [3, 0, 0]))
-  const passed = run(physics, 24)
+  const passed = crossed(physics, 24)
   assert.equal(hits.length, 1)
-  assert.deepEqual([passed.length, passed[0]!.passed, hits[0]!.solid], [1, true, 'it'])
+  assert.deepEqual([passed.length, passed[0]!.what, hits[0]!.solid], [1, 'pass', 'it'])
   assert.ok(near(ballOf(physics).vx, 3, 1e-12) && physics.where('it').velocity[0] === 0, 'nobody felt it')
   assert.ok(ballOf(physics).x > 0)
   run(physics, 24)
@@ -85,7 +85,7 @@ test('a ball hears a hit of a pushed solid like one of a wall', () => {
   physics.add(state([-60, 0, 20], STILL))
   physics.push('it', [-2, 0, 0])
   const [hit] = run(physics, 12)
-  assert.ok(hit && hit.solid === 'it' && hit.what === 'hit' && near(hit.speed, 2, 1e-9))
+  assert.ok(hit && hit.solid === 'it' && near(hit.speed, 2, 1e-9))
   assert.deepEqual(physics.touches, [], 'touches are only for solids')
 })
 
@@ -167,7 +167,7 @@ test('a saved game finds each pushed solid again, also if a ball or another tabl
   const two = [pushed('a', [-60, 0], square), pushed('b', [60, 0], [[0, 0]], { r: 25, weight: 3 })]
   const one = open([walls], LEVEL, 40)
   for (let i = 0; i < 3; i++) one.add(state([i * 50 - 50, -120, R], [1, 2 + i, 0]))
-  for (const it of two) assert.equal(one.put(it), true)
+  for (const it of two) one.put(it)
   run(one, 100)
   one.remove(one.balls[1]!.id)
   one.pull('b', [3, 0, 0])

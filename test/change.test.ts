@@ -6,7 +6,24 @@ import { gapTo } from '../src/testing/reference.ts'
 import { Watch, watchFor } from '../src/testing/watch.ts'
 import { changeWatched } from './change-watched.ts'
 import { KINDS, randomShape } from './random-shapes.ts'
-import { ballOf, dice, flipper, floor, near, open, post, R, run, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
+import {
+  ballOf,
+  dice,
+  flipper,
+  floor,
+  near,
+  open,
+  post,
+  R,
+  run,
+  SLOPE,
+  sensor,
+  solid,
+  state,
+  STEP,
+  STILL,
+  wall,
+} from './support.ts'
 
 const SCENES = process.env['LONG'] ? 4000 : 300
 /** How deep a ball may lie after it grew, in mm. The solver says 0.01, and two geometries never agree to the last digit. */
@@ -70,7 +87,6 @@ test('a ball that gets another size among random solids is in nothing afterwards
       if (growth > 0) grown++
       if (way > 1e-9) moved++
     }
-    physics.free()
   }
   assert.ok(grown > SCENES && moved > SCENES / 2 && refused > SCENES / 50, `${grown} grew, ${moved} moved, ${refused} could not`)
 })
@@ -103,7 +119,6 @@ test('it goes to the nearest free place: no place that is nearer and in reach is
       const isInReach = Array.from({ length: 100 }, (_, k) => gap(there(k / 100)) >= radius).every(Boolean)
       assert.ok(!isInReach, `seed ${seed}: ${there(1)} is nearer than ${found}`)
     }
-    physics.free()
   }
   assert.ok(tried > 50 * SCENES, `only ${tried} places were tried`)
 })
@@ -183,17 +198,17 @@ test('a held ball can grow and stays held', () => {
 
 test('moving solids count where they are now, for `change` but not for `fit`', () => {
   const arm = solid('arm', wall([[-60, 0], [60, 0]], 5), { motion: { is: 'turn', at: [0, 0, 0] } }) // prettier-ignore
-  const led = solid('led', post(200, 0, 10), { motion: { is: 'carried', at: [200, 0, 0] } })
+  const carried = solid('carried', post(200, 0, 10), { motion: { is: 'carried', at: [200, 0, 0] } })
   const box = solid('box', { is: 'block', corners: [[-10, 290], [10, 290], [10, 310], [-10, 310]], round: 1, bottom: 0, top: 40 }, { motion: { is: 'pushed', at: [0, 300, 0], weight: 1, brake: 0.1, within: [[-300, 100], [300, 100], [300, 600], [-300, 600]] } }) // prettier-ignore
-  const physics = open([floor(), arm, led, box, flipper('bat', -300, 0, 1)], SLOPE, 1)
+  const physics = open([floor(), arm, carried, box, flipper('bat', -300, 0, 1)], SLOPE, 1)
   for (let q = 2; q <= 90; q += 2) {
     physics.aim('arm', q)
-    physics.carry('led', { at: [200, q / 2], angle: 0 })
+    physics.carry('carried', { at: [200, q / 2], angle: 0 })
     physics.step()
   }
   const places: [string, XYZ, XYZ][] = [
     ['arm', [R + 5, 0, R], [23, 0, 18]],
-    ['led', [200, 45 + 10 + R, R], [200, 73, 18]],
+    ['carried', [200, 45 + 10 + R, R], [200, 73, 18]],
     ['box', [11 + R, 300, R], [29, 300, 18]],
     ['bat', [-267.4, -15.2, 30 + R], [-267.4, -15.2, 48]],
   ]
@@ -212,7 +227,7 @@ test('moving solids count where they are now, for `change` but not for `fit`', (
 test('`fit` counts only what never moves, without `except` and balls, and changes nothing', () => {
   const pillar = solid('pillar', post(0, 0, 10))
   const off = solid('off', post(100, 0, 10))
-  const light = solid('light', post(200, 0, 10), { sensor: true })
+  const light = sensor('light', post(200, 0, 10))
   const physics = open([floor(), pillar, off, light], SLOPE, 2)
   physics.switch('off', false)
   physics.add(state([300, 0, R]))

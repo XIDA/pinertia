@@ -1,4 +1,4 @@
-// A led solid that squeezes a ball for a quarter of a second lets it pass until the two are apart. Walls stay solid for the ball.
+// A carried solid that squeezes a ball for a quarter of a second lets it pass until the two are apart. Walls stay solid for the ball.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { World, Shape, Solid, XY, XYZ } from '../src/index.ts'
@@ -58,7 +58,7 @@ test('a hunter at the wall lets the ball go after a quarter of a second, without
   assert.ok(x > -20 && y > -20, `the ball is at ${x}, ${y}`)
   // And back.
   physics.place(1, { ...state([x, y, R], [-1.5, -1.5, 0]) })
-  assert.ok(run(physics, 120).some((hit) => hit.solid === 'it' && !hit.passed), 'it is solid again') // prettier-ignore
+  assert.ok(run(physics, 120).some((hit) => hit.solid === 'it'), 'it is solid again') // prettier-ignore
 })
 
 test('with `letsGo: false`, both wait until the game leads it away', () => {
@@ -69,7 +69,7 @@ test('with `letsGo: false`, both wait until the game leads it away', () => {
   assert.ok(!physics.blocked('it'))
 })
 
-test('a ball between two led solids passes both', () => {
+test('a ball between two carried solids passes both', () => {
   const physics = open([floor(), star('left', [-70, 0]), star('right', [70, 0])])
   physics.add(state([0, 0, R]))
   const freed = new Set<string>()
@@ -102,7 +102,6 @@ test('no freed ball gets into a wall, and no other fault, in rooms with two hunt
     assert.equal(fault, undefined, `scene ${seed}`)
     const { x, y, z } = ballOf(physics)
     assert.ok(reference(room)([x, y, z] as XYZ) - R > -0.02, `scene ${seed}: in the wall`)
-    physics.free()
   }
   assert.ok(freed > 15, `only ${freed} times`)
 })
@@ -121,7 +120,6 @@ test('in a crowd, it does not stand still once more for each ball', () => {
       hunt(physics, 'it', 0.6, 1, Math.floor(step / 240) % 4)
     })
     assert.equal(fault, undefined, `scene ${seed}`)
-    physics.free()
   }
   assert.ok(longest >= PATIENCE && longest < PATIENCE + 5, `${longest} steps`)
 })

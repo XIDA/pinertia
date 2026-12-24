@@ -14,11 +14,11 @@
 A floor, a wall, a flipper, and a ball. The button goes down after 0.3 seconds:
 
 ```js
-import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
 
 // Lengths in mm, speeds in m/s, angles in degrees. x points right, y up the table, and z up from the floor.
 const world = createWorld()
-world.gravity = [0, -1.11, -9.75] // a table with a slope of 6.5 degrees
+world.gravity = slope(6.5) // a table that leans by 6.5 degrees
 
 world.put({
   id: 'floor',
@@ -28,14 +28,14 @@ world.put({
 })
 world.put({
   id: 'wall',
-  shapes: [{ is: 'wall', path: [[-200, 0], [-200, 600], [200, 600], [200, 0]], r: 5, from: 0, to: 40 }],
+  shapes: [{ is: 'wall', path: [[-200, 0], [-200, 600], [200, 600], [200, 0]], thick: 10, bottom: 0, top: 40 }],
   bounce: 0.5,
   grip: 0.2,
 })
 world.put({
   id: 'flipper',
-  shapes: [{ is: 'wall', path: [[0, 100], [70, 100]], r: 9, rEnd: 6, from: 3, to: 30 }],
-  motion: { is: 'hinge', at: [0, 100, 0], stops: [-25, 25], tipSpeed: { up: 8, down: 3 }, tipWeight: 0.2 },
+  shapes: [{ is: 'wall', path: [[0, 100], [70, 100]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
+  motion: { is: 'hinge', at: [0, 100, 0], stops: [-25, 25], tipSpeed: { up: 8 } },
   bounce: 0.5,
   grip: 0.4,
 })
@@ -44,8 +44,8 @@ world.add({ at: [40, 160, 13.5] })
 for (let step = 0; step < 0.6 * STEPS_PER_SECOND; step++) {
   if (step === 72) world.power('flipper', true)
   world.step()
-  for (const { solid, speed, at } of world.hits) {
-    const time = step / STEPS_PER_SECOND + at
+  for (const { solid, speed, after } of world.hits) {
+    const time = step / STEPS_PER_SECOND + after
     console.log(`${time.toFixed(3)} s: the ball hits the ${solid} with ${speed.toFixed(2)} m/s`)
   }
 }
@@ -55,9 +55,9 @@ It prints:
 
 ```text
 0.312 s: the ball hits the flipper with 3.23 m/s
-0.323 s: the ball hits the flipper with 2.17 m/s
+0.323 s: the ball hits the flipper with 2.16 m/s
 0.517 s: the ball hits the wall with 1.97 m/s
-0.576 s: the ball hits the floor with 0.29 m/s
+0.576 s: the ball hits the floor with 0.28 m/s
 0.593 s: the ball hits the floor with 0.08 m/s
 ```
 
@@ -76,10 +76,12 @@ It prints:
 | --- | --- |
 | Balls are fast, and walls are thin | Boxes tumble, or things have joints, ropes, or cloth |
 | The game has flippers, bumpers, ramps, or gates | Bodies pile up in towers |
-| Each shot must be the same again | Hundreds of bodies move at once |
+| Each shot must be the same again | More than about 100 balls are in play |
 | A few balls are in play | Shapes come from a mesh or a height map |
 
 Balls are the only bodies that turn and fly freely. A solid can also be pushed around by balls, but then it only slides on its level and never turns.
+
+A game with 60 pictures in a second has 16.7 ms for each. On a desktop PC, 100 balls that fly around take about 1.5 ms of it. 100 balls that fall into one pile take about 6 ms, and up to 25 ms in the worst moments, so there a picture comes late. A phone needs longer.
 
 ## Quick start
 
@@ -118,22 +120,27 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
   { "imports": { "pinertia": "./node_modules/pinertia/dist/index.js" } }
 </script>
 <script type="module">
-  import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+  import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
 
   const world = createWorld()
-  world.gravity = [0, -1.11, -9.75]
+  world.gravity = slope(6.5)
   const floor = { is: 'floor', outline: [[0, 0], [400, 0], [400, 600], [0, 600]], z: 0 }
-  const wall = { is: 'wall', path: [[0, 0], [0, 600], [400, 600], [400, 0]], r: 5, from: 0, to: 40 }
-  const bat = { is: 'wall', path: [[200, 100], [270, 100]], r: 9, from: 3, to: 30 }
-  const hinge = { is: 'hinge', at: [200, 100, 0], stops: [-25, 25], tipSpeed: { up: 8, down: 3 }, tipWeight: 0.2 }
+  const wall = { is: 'wall', path: [[0, 0], [0, 600], [400, 600], [400, 0]], thick: 10, bottom: 0, top: 40 }
+  const bat = { is: 'wall', path: [[200, 100], [270, 100]], thick: 18, bottom: 3, top: 30 }
+  const hinge = { is: 'hinge', at: [200, 100, 0], stops: [-25, 25], tipSpeed: { up: 8 } }
   world.put({ id: 'floor', shapes: [floor], bounce: 0.3, grip: 0.2 })
   world.put({ id: 'wall', shapes: [wall], bounce: 0.5, grip: 0.2 })
   world.put({ id: 'flipper', shapes: [bat], motion: hinge, bounce: 0.5, grip: 0.4 })
   const start = { at: [240, 400, 13.5] }
   const ball = world.add(start)
 
-  addEventListener('keydown', ({ key }) => key === ' ' && world.power('flipper', true))
+  addEventListener('keydown', (event) => {
+    if (event.key !== ' ') return
+    event.preventDefault() // or the page scrolls
+    world.power('flipper', true)
+  })
   addEventListener('keyup', ({ key }) => key === ' ' && world.power('flipper', false))
+  addEventListener('blur', () => world.power('flipper', false)) // another window hears the key go up
 
   const pen = document.querySelector('canvas').getContext('2d')
   pen.lineCap = 'round'
@@ -153,7 +160,7 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
     pen.beginPath()
     pen.arc(x, y, radius, 0, 7)
     pen.fill()
-    const angle = (world.q('flipper') * Math.PI) / 180
+    const angle = (world.moved('flipper') * Math.PI) / 180
     pen.lineWidth = 18
     pen.beginPath()
     pen.moveTo(200, 100)
@@ -173,6 +180,7 @@ The [guide](docs/guide.md) goes through everything with short pieces of code, an
 - [bumper.html](examples/bumper.html): bumpers that kick the ball away and count.
 - [table.html](examples/table.html): a tiny complete table with a lane, a gate, bumpers, a drain, and three balls.
 - [table-three.html](examples/table-three.html): the same table in 3D, drawn with Three.js 0.188.0 from a CDN.
+- [controls.js](examples/controls.js): the keys and fingers of the two flippers, for the three pages above that have some.
 - [aim.mjs](examples/aim.mjs): finds the right moment for a shot in Node, and checks that no ball gets into a wall.
 
 To open an example in the repository, run `npm install`, `npm run build`, and `npx http-server`, and open `examples/flipper.html` at the address that it shows.
@@ -182,8 +190,8 @@ To open an example in the repository, run `npm install`, `npm run build`, and `n
 Pinertia only calculates. It draws nothing, plays no sound, and reads no keys, so it goes beside any drawing library or game engine that runs JavaScript modules:
 
 1. Call `world.step()` 240 times for each second of play, as in the example above, and not once for each picture.
-2. After the steps, copy `x`, `y`, and `z` of each ball in `world.balls`, and `world.q(id)` of each moving solid, to your pictures or meshes.
-3. Play sounds and count points from `world.hits`.
+2. After the steps, copy `x`, `y`, and `z` of each ball in `world.balls`, and `world.moved(id)` of each moving solid, to your pictures or meshes.
+3. Play sounds and count points from `world.hits`, and lanes and drains from `world.crossings`.
 
 Lengths are in mm, and x, y, and z are right-handed with z up. In Three.js, tell only the camera, with `camera.up.set(0, 0, 1)`, and take all places as they are: [table-three.html](examples/table-three.html) does it. A library whose y must point up shows a place `[x, y, z]` at `[x, z, -y]`.
 

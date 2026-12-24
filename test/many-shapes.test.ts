@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Hit, Shape, Solid, XY } from '../src/index.ts'
-import { dice, open, R, solid, state, STEP, wall } from './support.ts'
+import { dice, happened, open, R, solid, state, STEP, wall } from './support.ts'
 import { Watch } from '../src/testing/watch.ts'
 
 const SCENES = process.env['LONG'] ? 10_000 : 500
@@ -60,15 +60,14 @@ function play(solids: readonly Solid[], at: XY, velocity: XY): End | string {
     for (let k = 0; k < SECONDS / STEP; k++) {
       const fault = watch.step()
       if (fault) return `step ${k}: ${fault}`
-      for (const { place, passed } of physics.hits) {
-        hits.push(`${passed ? 'passes' : 'hits'} ${place.map((x) => x.toFixed(3)).join(' ')}`)
-        if (passed) passes++
+      for (const { place, what } of happened(physics)) {
+        hits.push(`${what} ${place.map((x) => x.toFixed(3)).join(' ')}`)
+        if (what === 'pass') passes++
       }
     }
     const { x, y } = physics.balls[0]!
     return { hits: hits.join(', '), at: `${x.toFixed(3)} ${y.toFixed(3)}`, passes }
   } finally {
-    physics.free()
   }
 }
 

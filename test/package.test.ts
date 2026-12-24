@@ -23,6 +23,7 @@ test('two entries give everything, and nothing more', async () => {
     'behavior',
     'createWorld',
     'limits',
+    'slope',
     'version',
   ])
   assert.deepEqual(Object.keys(await load('pinertia/testing')).sort(), ['Watch', 'gapTo', 'insideStep'])
@@ -84,7 +85,7 @@ for (const module of [
       writeFileSync(
         join(folder, 'game.ts'),
         "import { createWorld, limits, type Solid, type World } from 'pinertia'\nimport { gapTo, Watch } from 'pinertia/testing'\n" +
-          "const post: Solid = { id: 'post', shapes: [{ is: 'wall', path: [[0, 0]], r: 5, from: 0, to: 40 }], bounce: 0.5, grip: 0.2 }\n" +
+          "const post: Solid = { id: 'post', shapes: [{ is: 'wall', path: [[0, 0]], thick: 10, bottom: 0, top: 40 }], bounce: 0.5, grip: 0.2 }\n" +
           'export const world: World = createWorld({ maxBalls: 4 })\nworld.put(post)\nexport const watch = new Watch(world, [post])\n' +
           'export const gap: number = gapTo(post)([0, 0, 0])\nexport const speed: 12 = limits.solidSpeed\n' +
           '// @ts-expect-error: the types are real, and not `any`.\nworld.put({ id: 5 })\n',

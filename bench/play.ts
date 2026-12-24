@@ -36,7 +36,8 @@ export class Bits {
 
   readonly look = (world: World): void => {
     for (const { id, x, y, z, vx, vy, vz, sx, sy, sz } of world.balls) this.add(id, x, y, z, vx, vy, vz, sx, sy, sz)
-    for (const { ball, speed, after: at, place, away } of world.hits) this.add(ball, speed, at, ...place, ...away)
+    for (const { ball, speed, after: at, place, away } of [...world.hits, ...world.crossings])
+      this.add(ball, speed, at, ...place, ...away)
     for (const { ball, other, speed, after: at, place } of world.ballHits) this.add(ball, other, speed, at, ...place)
     for (const { speed, after: at, place, away } of world.touches) this.add(speed, at, ...place, ...away)
     if (world.strained) this.add(...world.strained.at)

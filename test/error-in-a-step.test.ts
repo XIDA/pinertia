@@ -1,9 +1,9 @@
 // The game makes an error while it is asked in the middle of a step. Afterwards, either nothing is lost, or the physics says clearly that it cannot go on. A saved game always brings everything back.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Hit, World, XYZ } from '../src/index.ts'
+import type { World, XYZ } from '../src/index.ts'
 import { difference, isClear, play, tried } from './calls-in-decide.ts'
-import { dice, flipper, open, R, solid, state, STEP, STILL, wall } from './support.ts'
+import { dice, flipper, happened, open, R, sensor, solid, state, STEP, STILL, wall } from './support.ts'
 
 const OWN = 'the game itself is wrong'
 const throws = (): never => {
@@ -35,9 +35,9 @@ function table(fault?: Fault): World {
     [
       solid('bell', wall([[-300, 0], [-300, 100]]), { decide: () => ask('decide', 'bounce') as 'bounce' }), // prettier-ignore
       solid('post', wall([[0, 0], [0, 100]])), // prettier-ignore
-      solid('eye', wall([[200, 0], [200, 100]], 10), { sensor: true }), // prettier-ignore
+      sensor('eye', wall([[200, 0], [200, 100]], 10)), // prettier-ignore
       solid('slide', wall([[0, 300], [50, 300]]), { motion: { is: 'slide', along: [0, 1, 0] } }), // prettier-ignore
-      solid('led', wall([[180, 300], [220, 300]]), { motion: { is: 'carried', at: [200, 300, 0] } }), // prettier-ignore
+      solid('carried', wall([[180, 300], [220, 300]]), { motion: { is: 'carried', at: [200, 300, 0] } }), // prettier-ignore
       flipper('bat', 0, -300, 1),
     ],
     STILL,
@@ -55,19 +55,19 @@ function table(fault?: Fault): World {
 }
 function order(physics: World): void {
   physics.aim('slide', 10)
-  physics.carry('led', { at: [205, 300], angle: 10 })
+  physics.carry('carried', { at: [205, 300], angle: 10 })
   physics.power('bat', false, 0.7 * STEP)
 }
 
-const nameOf = ({ ball, what, solid: id }: Hit): string => `${ball} ${what} ${id}`
+const nameOf = ({ ball, what, solid: id }: ReturnType<typeof happened>[number]): string => `${ball} ${what} ${id}`
 /** All hits, also those of the step with the error, and the place of what moves in the end. */
 function goOn(physics: World): { hits: string[]; q: number[] } {
-  const hits = physics.hits.map(nameOf)
+  const hits = happened(physics).map(nameOf)
   for (let step = 0; step < 24; step++) {
     physics.step()
-    hits.push(...physics.hits.map(nameOf))
+    hits.push(...happened(physics).map(nameOf))
   }
-  return { hits: hits.sort(), q: ['slide', 'led', 'bat'].map((id) => Math.round(physics.moved(id))) }
+  return { hits: hits.sort(), q: ['slide', 'carried', 'bat'].map((id) => Math.round(physics.moved(id))) }
 }
 
 for (const [name, fault] of Object.entries(faults)) {

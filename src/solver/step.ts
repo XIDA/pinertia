@@ -101,7 +101,7 @@ function startStep(world: SolverWorld, time: number): void {
     ball.momentContacts = 0
     ball.momentRests = 0
     ball.momentTime = -1
-    // A held ball has none, but its old speed would still count for the push of a led part.
+    // A held ball has none, but its old speed would still count for the push of a carried part.
     ball.startSpeedSquared = ball.startSpinSquared = 0
     if (ball.passing.length > 0) endPassing(world, ball)
     if (!ball.active) continue

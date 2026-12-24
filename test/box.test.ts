@@ -1,10 +1,10 @@
 // The boxes around solids save time and garbage. They may never change an answer.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Solid, XYZ } from '../src/index.ts'
+import type { Solid, XY, XYZ } from '../src/index.ts'
 import { boxAround, leastDistance } from '../src/world/box.ts'
-import { reference } from '../src/testing/reference.ts'
-import { dice, floor, open, R, solid, state, wall } from './support.ts'
+import { gapTo, reference } from '../src/testing/reference.ts'
+import { dice, floor, near, open, R, solid, state, wall } from './support.ts'
 
 const solids: Solid[] = [
   floor(-200, -200, 200, 300),
@@ -48,4 +48,37 @@ test('room and touching are the same as for each solid alone', () => {
     all.remove(id)
   }
   assert.ok(touched > 200, `only ${touched} touched something`)
+})
+
+test('a place inside of several solids is as deep as in the deepest one, in whatever order they came', () => {
+  const posts = [solid('thin', wall([[0, 0]], 5, 0, 60)), solid('thick', wall([[0, 0]], 40, 0, 60))]
+  for (const order of [posts, posts.toReversed()]) assert.equal(open(order).room([0, 0, 30], 1), -31)
+
+  const d = dice(8)
+  let [deep, moved] = [0, 0]
+  for (let seed = 0; seed < 300; seed++) {
+    const crowd = Array.from({ length: 5 }, (_, k) => {
+      const at = (): XY => [d.between(-50, 50), d.between(-50, 50)]
+      return solid(`${k}`, wall(d.next() < 0.5 ? [at()] : [at(), at()], d.between(5, 40), 0, d.between(40, 90)))
+    })
+    const [one, other] = [open(crowd), open(crowd.toReversed())]
+    const exact = crowd.map((each) => gapTo(each))
+    for (let i = 0; i < 20; i++) {
+      const at: XYZ = [d.between(-90, 90), d.between(-90, 90), d.between(5, 60)]
+      const gaps = exact.map((gap) => gap(at))
+      const room = one.room(at, 1)
+      assert.equal(room, other.room(at, 1))
+      assert.ok(near(room, Math.min(...gaps) - 1, 1e-6))
+      if (gaps.filter((gap) => gap < 0).length > 1) deep++
+      const [place, same] = [one, other].map((world) => world.fit(at, 6, 3))
+      assert.equal(place === null, same === null)
+      if (place && same)
+        assert.ok(
+          place.every((x, k) => near(x, same[k]!, 1e-5)),
+          `${place} and ${same}`,
+        )
+      if (place && place.some((x, k) => x !== at[k])) moved++
+    }
+  }
+  assert.ok(deep > 500 && moved > 50, `${deep} were in several solids, and ${moved} moved`)
 })

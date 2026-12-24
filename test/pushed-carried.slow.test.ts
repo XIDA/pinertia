@@ -1,4 +1,4 @@
-// Pushed solids against everything that the game moves: led solids on any way, arms with arcs, slow bats, and floors above them.
+// Pushed solids against everything that the game moves: carried solids on any way, arms with arcs, slow bats, and floors above them.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { World, Shape, Solid, XY, XYZ } from '../src/index.ts'
@@ -11,7 +11,7 @@ const ROOM = box(-250, -250, 250, 250)
 const room = solid('room', wall([...ROOM, ROOM[0]!], 5, 0, 60))
 const within = box(-244, -244, 244, 244)
 const closed = (corners: readonly XY[], r = 4): Shape => wall([...corners, corners[0]!], r, 0, 40)
-const led = (id: string, shape: Shape | readonly Shape[], at: XY, letsGo: boolean): Solid =>
+const carried = (id: string, shape: Shape | readonly Shape[], at: XY, letsGo: boolean): Solid =>
   solid(id, shape, { motion: { is: 'carried', at: [...at, 0], letsGo }, bounce: 0.4, tag: 'hunter' })
 
 /** Puts some random ones into the free places of a table. */
@@ -32,12 +32,12 @@ function fill(physics: World, d: ReturnType<typeof dice>, count: number, options
   return placed
 }
 
-test('a led solid that hunts and turns never gets into a pushed one', () => {
+test('a carried solid that hunts and turns never gets into a pushed one', () => {
   let touches = 0
   for (let seed = 0; seed < 8 * MANY; seed++) {
     const d = dice(3100 + seed)
     const shape = d.pick([closed(round(5, 40)), closed(box(-35, -20, 35, 20)), wall([[-50, 0], [50, 0]], 5, 0, 40)]) // prettier-ignore
-    const hunter = led('hunter', shape, [0, 0], false)
+    const hunter = carried('hunter', shape, [0, 0], false)
     const solids = [room, hunter]
     const physics = open(solids, SLOPE, 2)
     const others = fill(physics, d, 5)
@@ -104,8 +104,8 @@ test('two of them on one slow bat never stop the game', () => {
   assert.ok(strained <= 5 * MANY, `${strained} steps were too busy`)
 })
 
-test('a led solid that squeezes one at a wall goes through it after a quarter of a second, and it is there again after that', () => {
-  const physics = open([room, led('hunter', closed(box(-20, -20, 20, 20)), [0, 0], true), pushed('it', [180, 0], [[0, 0]], { r: 20, within })]) // prettier-ignore
+test('a carried solid that squeezes one at a wall goes through it after a quarter of a second, and it is there again after that', () => {
+  const physics = open([room, carried('hunter', closed(box(-20, -20, 20, 20)), [0, 0], true), pushed('it', [180, 0], [[0, 0]], { r: 20, within })]) // prettier-ignore
   let passedAt = -1
   for (let k = 0; k < 300 && passedAt < 0; k++) {
     const { at } = physics.where('hunter')
@@ -173,10 +173,10 @@ test('a ball lies on top of one, rides along, and falls when it is gone', () => 
   assert.ok(near(ballOf(physics).z, R, 0.5))
 })
 
-test('a slow led part pushes back a solid that a force holds against it, also after it had to stop', () => {
+test('a slow carried part pushes back a solid that a force holds against it, also after it had to stop', () => {
   for (const pull of [2, 10, 50])
     for (const speed of [0.05, 0.3]) {
-      const bar = led('bar', wall([[-60, 0], [60, 0]], 5, 0, 40), [0, 0], false) // prettier-ignore
+      const bar = carried('bar', wall([[-60, 0], [60, 0]], 5, 0, 40), [0, 0], false) // prettier-ignore
       const physics = open([bar, pushed('it', [0, 60], [[0, 0]], { r: 20 })], LEVEL)
       const go = (steps: number): void => {
         for (let k = 0; k < steps; k++) {
