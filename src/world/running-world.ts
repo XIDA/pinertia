@@ -21,7 +21,17 @@ import type { Mm, Seconds, Speed, XYZ } from '../base/units.ts'
 import { lookAhead } from './ahead.ts'
 import { BallHits } from './ball-hits.ts'
 import { Balls, STEEL_RADIUS, type SavedBalls } from './balls.ts'
-import { checkBall, checkBallHits, checkChange, checkGrounds, checkPlace, checkSolid, checkVector } from './check.ts'
+import {
+  checkBall,
+  checkBallHits,
+  checkChange,
+  checkGrounds,
+  checkPlace,
+  checkQuestion,
+  checkSolid,
+  checkSwitch,
+  checkVector,
+} from './check.ts'
 import { copyOfSolid } from './copy.ts'
 import { placeToGrow } from './growing.ts'
 import { Sensors, type SavedSensors } from './sensors.ts'
@@ -66,6 +76,21 @@ interface Saved {
   waits: SavedWaits
   pushed: SavedPushed
 }
+
+/** The form of `SavedWorld`. */
+const FORMAT = 1
+const PARTS_OF_A_SAVE = [
+  'layout',
+  'engine',
+  'balls',
+  'off',
+  'sensors',
+  'goals',
+  'places',
+  'presses',
+  'waits',
+  'pushed',
+] as const satisfies readonly (keyof Saved)[]
 
 const FIX_NUMBERS = 'load the save from before this step, and report it: this is a fault of the engine'
 
@@ -257,6 +282,7 @@ export class RunningWorld implements World {
   switch(id: string, on: boolean): boolean {
     this.mayChange('switch')
     const placed = this.solidList.get(id)
+    checkSwitch(id, 'its switch', on)
     if (on && !placed.on && !placed.solid.sensor && (this.ballIn(placed) || this.pushed.inWay(placed))) return false
     if (!on) {
       this.sensors.forget(id)
@@ -347,6 +373,7 @@ export class RunningWorld implements World {
   power(id: string, on: boolean, after: Seconds = 0): void {
     this.mayChange('power')
     this.coilOf(id)
+    checkSwitch(id, 'its coil', on)
     if (!(after >= 0 && after < Infinity)) no('bad-input', id, `the press comes after ${after} s`, 'use 0 or more')
     this.presses.push({ id, on, after })
   }
@@ -447,6 +474,7 @@ export class RunningWorld implements World {
   hold(ball: number, on: boolean): boolean {
     this.mayChange('hold')
     const { held, x, y, z, radius } = this.ballList.get(ball)
+    checkSwitch(`Ball ${ball}`, 'its hold', on)
     if (on === held) return true
     if (!on) {
       if (this.room([x, y, z], radius, ball) < -NEAR || this.ballList.inPlace([x, y, z], radius, NEAR, ball)) return false
@@ -462,11 +490,14 @@ export class RunningWorld implements World {
   }
 
   isFree(at: XYZ, radius: Mm, but?: number): boolean {
+    checkQuestion('isFree', at, radius)
+    if (but !== undefined) this.ballList.get(but)
     const near = NEAR
     return this.room(at, radius) >= -near && !this.ballList.inPlace(at, radius, near, but)
   }
 
   room(at: XYZ, radius: Mm, ball?: number): Mm {
+    checkQuestion('room', at, radius)
     const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
     return this.solidList.room(at, ({ number }) => passes.includes(number)) - radius
   }
@@ -485,7 +516,8 @@ export class RunningWorld implements World {
   fit(at: XYZ, radius: Mm, from: Mm = radius, except: readonly string[] = []): XYZ | null {
     const who = 'fit'
     checkVector(who, 'the place', at)
-    if (!(radius > 0)) no('bad-input', who, `the radius is ${radius}`, 'use more than 0')
+    for (const size of [radius, from]) if (!(size > 0)) no('bad-input', who, `the radius is ${size}`, 'use more than 0')
+    for (const id of except) this.solidList.get(id)
     // A copy, because the answer may be this place itself.
     return this.roomToGrow([...at], from, radius, ({ solid }) => solid.motion !== undefined || except.includes(solid.id))
   }
@@ -561,12 +593,13 @@ export class RunningWorld implements World {
       waits: this.lettingGo.save(),
       pushed: this.pushed.save(),
     }
-    return { behavior, format: 1, data }
+    return { behavior, format: FORMAT, data }
   }
 
   load(saved: SavedWorld): void {
     this.mayChange('load')
     const who = 'This saved game'
+    if (!saved) no('wrong-save', who, `it is ${saved}`, 'look whether there is one before you load it')
     if (saved.behavior !== behavior) {
       no(
         'wrong-save',
@@ -575,7 +608,16 @@ export class RunningWorld implements World {
         'load it with the version that saved it',
       )
     }
-    const data = saved.data as Saved
+    if (saved.format !== FORMAT)
+      no(
+        'wrong-save',
+        who,
+        `it has the format ${saved.format}, and this is format ${FORMAT}`,
+        'load it with the version that saved it',
+      )
+    const data = (saved.data ?? {}) as Saved
+    const missing = PARTS_OF_A_SAVE.find((part) => data[part] === undefined || data[part] === null)
+    if (missing) no('wrong-save', who, `its \`data\` has no "${missing}"`, 'use another save, or look for what cut this one')
     if (data.layout !== this.solidList.layout) {
       no('wrong-save', who, 'it is from a world with other solids', 'put the same solids in the same order first')
     }

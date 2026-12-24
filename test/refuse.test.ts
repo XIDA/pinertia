@@ -101,7 +101,8 @@ test('rubber that is just inside of its limits is taken', () => {
 })
 
 test('a wrong call stops with a repair', () => {
-  const physics = open([it, solid('arm', wall([[200, 0], [300, 0]]), { motion: { is: 'turn', at: [200, 0, 0] } })]) // prettier-ignore
+  const arm = solid('arm', wall([[200, 0], [300, 0]]), { motion: { is: 'turn', at: [200, 0, 0] } }) // prettier-ignore
+  const physics = open([it, arm, flipper('bat', 0, 300, 1)])
   const id = physics.add(state([0, 0, 20]))
   const calls: Record<string, () => unknown> = {
     'unknown solid': () => physics.switch('nobody', true),
@@ -119,7 +120,25 @@ test('a wrong call stops with a repair', () => {
     'unknown field of a ball': () => physics.place(id, { ...state(STILL), sound: 1 } as never),
     'gravity that is not a number': () => (physics.gravity = [0, NaN, 0]),
     'unknown ball': () => physics.remove(77),
+    'coil that is neither on nor off': () => physics.power('bat', 'false' as never),
+    'switch without a word': () => physics.switch('it', undefined as never),
+    'hold that is neither on nor off': () => physics.hold(id, 1 as never),
+    'nothing to put': () => physics.put(undefined as never),
+    'nothing to add': () => physics.add(undefined as never),
+    'free place that is not a number': () => physics.isFree([NaN, 0, 0], 5),
+    'free place for no size': () => physics.isFree([0, 0, 50], undefined as never),
+    'free place for less than nothing': () => physics.isFree([50, 50, 20], -50),
+    'free place without an unknown ball': () => physics.isFree([0, 0, 50], 5, 77),
+    'room at no place': () => physics.room([0, NaN, 0], 5),
+    'room for less than nothing': () => physics.room(STILL, -1),
+    'fit from no size': () => physics.fit(STILL, 5, NaN),
+    'fit without an unknown solid': () => physics.fit(STILL, 5, 5, ['nobody']),
     'saved game of another behavior': () => physics.load({ ...physics.save(), behavior: 2 }),
+    'saved game of another format': () => physics.load({ ...physics.save(), format: 2 as never }),
+    'no saved game': () => physics.load(null as never),
+    'saved game without its data': () => physics.load({ ...physics.save(), data: null }),
+    'saved game with a part missing': () =>
+      physics.load({ ...physics.save(), data: { ...(physics.save().data as object), waits: undefined } }),
   }
   for (const [name, call] of Object.entries(calls)) assert.throws(call, /^PinertiaError: [^\n]+\.\nFix: .+\.$/, name)
   assert.throws(() => physics.add({ ...state(STILL), radius: 0 }), /radius[\s\S]*Fix:/)
