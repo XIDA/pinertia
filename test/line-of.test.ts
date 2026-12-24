@@ -92,17 +92,12 @@ test('a road has a path or pieces, and not both', () => {
   const turned: Road = { is: 'road', path: [[0, 0, 0], [0, 100, 0]], width: 50, side: 20, angle: 90 } // prettier-ignore
   // @ts-expect-error: one of the two is needed.
   const none: Road = { is: 'road', width: 50, side: 20 }
-  const repair = /\nFix: use `path` alone, or `at`, `angle`, and `pieces` without it/
   for (const [road, what] of [
-    [both, /`path` and also pieces/],
-    [turned, /`path` and also angle/],
-    [none, /nobody knows where the road goes/],
+    [both, /along a `path` or in `pieces`[^]*Fix: give one of the two/],
+    [turned, /"road" has no field "angle"[^]*Fix: /],
+    [none, /along a `path` or in `pieces`[^]*Fix: give one of the two/],
   ] as const)
-    // prettier-ignore
-    for (const use of [() => open([solid('road', road)]), () => lineOf(road)]) {
-      assert.throws(use, what)
-      assert.throws(use, repair)
-    }
+    for (const use of [() => open([solid('road', road)]), () => lineOf(road)]) assert.throws(use, what)
   // What is undefined is not there.
   open([solid('road', { ...PATH, pieces: undefined }), solid('bend', { ...BENDS, path: undefined })])
 })

@@ -363,21 +363,21 @@ const wrong: Record<string, [Shape, RegExp]> = {
   'a piece of both kinds': [road([{ go: 5, up: 5, radius: 5 } as RoadPiece]), /two kinds/],
   'an unknown field': [road([{ go: 5, shift: 5 } as RoadPiece]), /shift/],
   'a way back': [road([{ go: -5 }]), /go of piece 0.* is -5/],
-  'no bend': [road([{ up: 0, radius: 50 }]), /bends by 0/],
+  'no bend': [road([{ up: 0, radius: 50 }]), /piece 0.* too short/],
   'more than a loop': [road([{ up: 400, radius: 50 }]), /360/],
   'a radius below 0': [road([{ up: -90, radius: -50 }]), /radius/],
-  'walls that meet': [road([{ up: 90, radius: 50 }], { side: 50 }), /meet in the middle/],
+  'walls that meet': [road([{ up: 90, radius: 50 }], { side: 50 }), /piece 0.* too tight[^]*less `side`/],
   'a loop that runs into itself': [
     road([{ up: 360, radius: 150, shift: 30 }]),
-    /ends 30 mm beside[^]*shift of at least 60 in all/,
+    /runs into itself[^]*shift of at least 60 in all/,
   ],
   'a loop without a shift in a road': [
     road([{ go: 100 }, { up: 360, radius: 150 }, { go: 100 }]),
-    /piece 1 .*ends 0 mm beside the start of piece 1/,
+    /piece 1 .*ends on the start of piece 1/,
   ],
   'two halves of a loop with too little shift': [
     road([{ go: 100 }, { up: 180, radius: 150, shift: 10 }, { up: 180, radius: 150, shift: 10 }, { go: 100 }]),
-    /ends 20 mm beside[^]*shift of at least 60 in all/,
+    /runs into itself[^]*shift of at least 60 in all/,
   ],
   'a loop that ends a little too early': [road([{ go: 100 }, { up: 359.9, radius: 150 }, { go: 100 }]), /runs into itself/],
   'two rounds on each other': [
@@ -387,27 +387,33 @@ const wrong: Record<string, [Shape, RegExp]> = {
     ]),
     /runs into itself/,
   ],
-  'a list in place of a number': [road([{ go: [5] as unknown as number }]), /"go" of "go" is no number/],
-  'an object in place of a number': [road([{ go: {} as number }]), /"go" of "go" is no number/],
-  'yes in place of a number': [road([{ go: true as unknown as number }]), /"go" of "go" is no number/],
-  'a list as its slope': [road([{ go: 5 }], { slope: [3, 4] as unknown as number }), /"slope".* is no number/],
-  'a list as its width': [road([{ go: 5 }], { width: [50] as unknown as number }), /"width".* is no number/],
+  'a list in place of a number': [road([{ go: [5] as unknown as number }]), /go of piece 0.* is .*[^]*use a number/],
+  'an object in place of a number': [road([{ go: {} as number }]), /go of piece 0.* is .*[^]*use a number/],
+  'yes in place of a number': [road([{ go: true as unknown as number }]), /go of piece 0.* is .*[^]*use a number/],
+  'a list as its slope': [road([{ go: 5 }], { slope: [3, 4] as unknown as number }), /slope of the road is 3,4/],
+  'a list as its width': [road([{ go: 5 }], { width: [50] as unknown as number }), /width of the road is 50[^]*use a number/],
   'a list in its place': [road([{ go: 5 }], { at: [[0], 0, 0] as unknown as XYZ }), /"at" needs 3 numbers/],
-  'longer than the numbers are exact': [road([{ go: 1e12 }]), /go of piece 0.* 1000000000000[^]*at most 1000000/],
-  'too far away': [road([{ go: 5 }], { at: [0, -1e12, 0] }), /at of the road/],
+  'longer than the numbers are exact': [road([{ go: 1e12 }]), /go of piece 0.* 1000000000000[^]*to 1000000/],
+  'too far away': [road([{ go: 5 }], { at: [0, -1e12, 0] }), /a number of at is -1000000000000/],
   'hardly there': [road([{ go: 1e-300 }]), /go of piece 0.* is 1e-300/],
-  'hardly a bend': [road([{ up: 1e-9, radius: 50 }]), /bends by 1e-9/],
+  'hardly a bend': [road([{ up: 1e-9, radius: 50 }]), /piece 0.* too short/],
   'hardly wide': [road([{ go: 5 }], { width: 1e-9 }), /width/],
   'walls that nobody sees': [road([{ go: 5 }], { side: 1e-9 }), /side/],
-  'a floor that is higher than numbers are exact': [{ is: 'floor', outline: [[0, 0, 1e160], [9, 0, 0], [0, 9, 0]] }, /outline of the floor/], // prettier-ignore
-  'too far to a side': [road([{ up: 20, radius: 50, shift: 100 }]), /too much/],
+  'a floor that is higher than numbers are exact': [{ is: 'floor', outline: [[0, 0, 1e160], [9, 0, 0], [0, 9, 0]] }, /a number of outline is 1e\+160/], // prettier-ignore
+  'too far to a side': [
+    road([{ up: 20, radius: 50, shift: 100 }]),
+    /piece 0.* too short or too tight: its edges go 100 mm to a side, and 8\.727 is too little/,
+  ],
   'no width': [road([{ go: 50 }], { width: 0 }), /width/],
   'a piece without width': [road([{ go: 50, width: 0 }]), /width of piece 0.* is 0/],
   'text instead of a number': [road([{ go: '5' as unknown as number }]), /go/],
-  'a floor without heights': [{ is: 'floor', outline: [[0, 0], [9, 0], [0, 9]] } as unknown as Shape, /nobody knows how high/], // prettier-ignore
+  'a floor without heights': [{ is: 'floor', outline: [[0, 0], [9, 0], [0, 9]] } as unknown as Shape, /"outline" needs 3 numbers[^]*x, y, z/], // prettier-ignore
   'a floor with one height too many': [{ is: 'floor', z: 0, outline: [[0, 0, 5], [9, 0, 0], [0, 9, 0]] } as unknown as Shape, /outline/], // prettier-ignore
-  'a floor that is not flat': [{ is: 'floor', outline: [[0, 0, 0], [90, 0, 0], [90, 90, 5], [0, 90, 0]] }, /mm beside the plane/], // prettier-ignore
-  'a leaning floor with a dent': [{ is: 'floor', outline: [[0, 0, 0], [90, 0, 90], [20, 20, 20], [0, 90, 0]] }, /dent/], // prettier-ignore
+  'a leaning floor with a fold': [{ is: 'floor', outline: [[0, 0, 0], [90, 0, 0], [90, 90, 0], [10, 1, 90]] }, /not flat/], // prettier-ignore
+  'a floor that is not flat': [{ is: 'floor', outline: [[0, 0, 0], [90, 0, 0], [90, 90, 5], [0, 90, 0]] }, /not flat/], // prettier-ignore
+  'a leaning floor with corners on one line': [{ is: 'floor', outline: [[0, 0, 0], [45, 0, 45], [90, 0, 90]] }, /on one line/], // prettier-ignore
+  'a leaning floor of two corners': [{ is: 'floor', outline: [[0, 0, 0], [45, 0, 45]] }, /on one line/], // prettier-ignore
+  'a leaning floor with a dent': [{ is: 'floor', outline: [[90, 0, 90], [20, 20, 20], [0, 90, 0], [0, 0, 0]] }, /dent/], // prettier-ignore
 }
 for (const [name, [shape, message]] of Object.entries(wrong))
   test(`refused, with a repair: ${name}`, () => {
@@ -417,17 +423,23 @@ for (const [name, [shape, message]] of Object.entries(wrong))
     )
   })
 
+test('a floor that leans may have rounded corners, and corners on a side', () => {
+  const floor = (...outline: XYZ[]): Solid => steel({ is: 'floor', outline })
+  open([floor([0, 0, 0], [50, 0, 5], [90, 0, 9], [90, 90, 9], [0, 90, 0])])
+  open([floor([50, 0, 5], [90, 0, 9], [90, 90, 9], [0, 90, 0], [0, 0, 0])])
+  open([floor([0, 0, 0], [90, 0, 0], [90, 90, 0.15], [0, 90, 0])])
+  assert.throws(() => open([floor([0, 0, 0], [90, 0, 0], [90, 90, 0.5], [0, 90, 0])]), /not flat/)
+})
+
 test('what an error says as a repair works', () => {
   const narrow = (shift: number): Solid => steel(road([{ up: 90, radius: 60, shift, width: 60 }], { width: 20 }))
   let most = 0
   assert.throws(
     () => open([narrow(50)]),
-    (error: Error) => (most = Number(/shift of at most (\d+)/.exec(error.message)![1])) > 0,
+    (error: Error) => (most = Number(/and ([\d.]+) is too little/.exec(error.message)![1]) - 20) > 0,
   )
-  open([narrow(most)])
-  assert.throws(() => open([narrow(most + 1)]))
-  // Nothing fits here, so it does not say so.
-  assert.throws(() => open([steel(road([{ up: 10, radius: 60, width: 100 }]))]), /use a larger radius\.$/)
+  open([narrow(most - 0.01)])
+  assert.throws(() => open([narrow(most + 0.01)]))
   const loop = (shift: number): Solid => steel(road([{ go: 100 }, { up: 360, radius: 150, shift }, { go: 100 }]))
   open([loop(60)])
   open([loop(-60)])
@@ -498,6 +510,6 @@ test('a pushed solid may not reach a bend, whichever comes first', () => {
   open([block, steel(road([{ go: 80 }]))])
   // Nobody knows where one that moves will be.
   const turning = steel(road([{ up: 30, radius: 200 }], { at: [900, 0, 0] }), { motion: { is: 'turn', at: [0, 0, 0] } })
-  assert.throws(() => open([block, turning]), /moves and has a road with a bend[^]*Fix: /)
-  assert.throws(() => open([turning, block]), /moves and has a road with a bend[^]*Fix: /)
+  assert.throws(() => open([block, turning]), /pushed against a bend[^]*build this road along a `path`/)
+  assert.throws(() => open([turning, block]), /pushed against a bend[^]*build this road along a `path`/)
 })
