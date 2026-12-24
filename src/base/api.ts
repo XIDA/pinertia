@@ -149,8 +149,8 @@ export type Kick =
   | {
       /** With which the ball leaves, from 0 on. */
       readonly speed: Speed
-      /** The hit must be faster than this, from 0 on. */
-      readonly above: Speed
+      /** The hit must be faster than this, from 0 on. Normally 0.05, as with a plain number. */
+      readonly above?: Speed
     }
 
 /**

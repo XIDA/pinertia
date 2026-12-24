@@ -37,7 +37,6 @@ const WRONG: Record<string, Solid | Sensor> = {
   'kick that is no number': change({ kick: '2' }),
   'kick without a number': change({ kick: NaN }),
   'kick without its speed': change({ kick: { above: 0.1 } }),
-  'kick without its least hit': change({ kick: { speed: 2 } }),
   'kick above less than 0': change({ kick: { speed: 2, above: -1 } }),
   'kick with an unknown field': change({ kick: { speed: 2, above: 0, from: 1 } }),
   'kick and decide': change({ kick: 2, decide: () => 'bounce' }),

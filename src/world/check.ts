@@ -12,7 +12,7 @@ import { cross, dot, lengthOf, minus } from '../base/vectors.ts'
 const FIELDS: Readonly<Record<string, string>> = {
   solid: 'id shapes bounce grip motion? brake? spinBrake? sensor? tag? kick? decide?',
   sensor: 'id shapes sensor motion? brake? spinBrake? tag?',
-  kick: 'speed above',
+  kick: 'speed above?',
   bounce: 'slow fast',
   wall: 'is path r rEnd? from to',
   arc: 'is at radius start sweep r from to',

@@ -37,6 +37,7 @@ function play(solids: readonly Solid[]): { seen: string; kicks: number } {
 test('a kick gives the same bits as the `decide` that answers its speed, also after JSON and structuredClone', () => {
   const rules: [kick: Kick, speed: number, above: number][] = [
     [1.6, 1.6, limits.restSpeed],
+    [{ speed: 1.6 }, 1.6, limits.restSpeed],
     [{ speed: 1.6, above: 0.4 }, 1.6, 0.4],
     [{ speed: 2, above: 0 }, 2, 0],
     [0, 0, limits.restSpeed],

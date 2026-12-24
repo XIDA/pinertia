@@ -797,7 +797,7 @@ export class RunningWorld implements World {
 
 /** The answer of a solid with a `kick`, which is that of a `decide`, or none. */
 function kicked(kick: Solid['kick'], speed: Speed): Speed | undefined {
-  const { speed: out, above } = typeof kick === 'object' ? kick : { speed: kick, above: REST_SPEED }
+  const { speed: out, above = REST_SPEED } = typeof kick === 'object' ? kick : { speed: kick }
   return speed > above ? out : undefined
 }
 

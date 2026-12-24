@@ -136,7 +136,7 @@ The share of the speed that a ball gets back, 0 to 1. A number is the same share
 
 ### `Kick`
 
-The speed in m/s with which a ball leaves, straight away from the surface. A number kicks after each hit faster than `limits.restSpeed`, 0.05 m/s: these are all hits that `hits` reports, and a ball that only lies there is not kicked. `{ speed, above }` kicks only after a hit faster than `above`. A slower one bounces normally.
+The speed in m/s with which a ball leaves, straight away from the surface. A number kicks after each hit faster than `limits.restSpeed`, 0.05 m/s: these are all hits that `hits` reports, and a ball that only lies there is not kicked. `{ speed, above? }` kicks only after a hit faster than `above`, which is normally 0.05, too. A slower one bounces normally.
 
 ### `Answer`
 
