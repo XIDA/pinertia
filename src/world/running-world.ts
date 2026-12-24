@@ -158,7 +158,7 @@ export class RunningWorld implements World {
   }
 
   get balls(): readonly Ball[] {
-    return this.ballList.seen
+    return this.ballList.forGame()
   }
   get gravity(): XYZ {
     return [this.solver.gravityX, this.solver.gravityY, this.solver.gravityZ]
@@ -577,7 +577,7 @@ export class RunningWorld implements World {
   private applyForce(): void {
     if (!this.force && !this.pulls) return
     this.pulls = !!this.force
-    for (const ball of this.balls) {
+    for (const ball of this.ballList.seen) {
       const pull = ball.held || !this.force ? null : this.ask('The world', 'force', () => this.force!(ball))
       if (pull) checkVector('force', `its answer for ball ${ball.id}`, pull, 'bad-answer')
       this.ballList.pull(ball.id, pull ?? [0, 0, 0])
@@ -623,7 +623,7 @@ export class RunningWorld implements World {
     if (lost?.isPulled)
       no('lost-number', lost.solid.id, 'it was pulled so hard that its place or speed is no number any more', 'pull less')
     if (lost) no('lost-number', lost.solid.id, 'its place or speed is not a number after this step', FIX_NUMBERS)
-    for (const ball of this.balls) {
+    for (const ball of this.ballList.seen) {
       if (Number.isFinite(ball.x + ball.y + ball.z + ball.vx + ball.vy + ball.vz + ball.sx + ball.sy + ball.sz)) continue
       const met = new Set(this.hits.filter((hit) => hit.ball === ball.id).map((hit) => hit.solid))
       const where = met.size > 0 ? `in which it met ${[...met].join(', ')}` : 'in which it hit nothing'
@@ -731,7 +731,7 @@ export class RunningWorld implements World {
   /** A ball that the game holds is only in the way of a pushed solid. All others leave it alone, and it is let go when there is room. */
   private isBallIn(placed: PlacedSolid): boolean {
     const isPushed = placed.solid.motion?.is === 'pushed'
-    return this.balls.some(({ held, x, y, z, radius }) => (isPushed || !held) && placed.gap([x, y, z]) - radius < -NEAR)
+    return this.ballList.seen.some(({ held, x, y, z, radius }) => (isPushed || !held) && placed.gap([x, y, z]) - radius < -NEAR)
   }
 
   private checkFree(who: string, at: XYZ, radius: Mm, but: number | NewBall): void {

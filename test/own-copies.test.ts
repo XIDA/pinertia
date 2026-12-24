@@ -2,7 +2,7 @@
 // after a call, the world and its saves stay as they are.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createWorld, limits, type SavedWorld, type Solid, type XYZ } from '../src/index.ts'
+import { createWorld, limits, type Ball, type SavedWorld, type Solid, type XYZ } from '../src/index.ts'
 import { flipper, floor, open, post, R, SLOPE, solid, wall } from './support.ts'
 
 /** Changes every number, text, function, and list in it, as far as it lets us. */
@@ -13,7 +13,10 @@ function spoil(value: unknown): void {
     const other = typeof inside === 'number' ? inside + 7 : typeof inside === 'object' ? inside : typeof inside === 'boolean' ? !inside : 'spoiled' // prettier-ignore
     Reflect.set(value, name, other)
   }
-  if (Array.isArray(value) && !Object.isFrozen(value)) value.pop()
+  if (Array.isArray(value) && !Object.isFrozen(value)) {
+    value.pop()
+    value.unshift('spoiled')
+  }
 }
 
 const square = (): [number, number][] => [[-180, 100], [180, 100], [180, 400], [-180, 400]] // prettier-ignore
@@ -126,6 +129,17 @@ test('each world without such an event gives an empty list that nobody else has 
     Reflect.set(one[name], 0, 'something')
     assert.equal(two[name].length, 0, name)
   }
+  one.step()
+  for (const name of ['hits', 'ballHits', 'touches', 'freed'] as const) assert.equal(one[name].length, 0, name)
+})
+
+test('a list of balls that the game changed is right again at the next question', () => {
+  const world = createWorld()
+  const ids = [world.add({ at: [0, 200, R] }), world.add({ at: [80, 200, R] })]
+  const changed = world.balls as Ball[]
+  changed.reverse()
+  assert.deepEqual(world.balls.map(({ id }) => id), ids) // prettier-ignore
+  assert.throws(() => Object.assign(world.balls[0]!, { x: 5 }), TypeError, 'each ball in it is frozen')
 })
 
 test('a place that `lead` got cannot change afterwards, so nothing gets past the limit of the speed', () => {

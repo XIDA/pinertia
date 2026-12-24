@@ -1,6 +1,7 @@
 // A led solid that squeezes a ball lets it pass after a quarter of a second, until the two are apart. Without this, both wait for ever.
 import type { World } from '../base/api.ts'
 import type { Mm, XYZ } from '../base/units.ts'
+import { EmptyList } from '../base/empty-list.ts'
 import { STEPS_PER_SECOND } from '../base/limits.ts'
 import type { Balls } from './balls.ts'
 import type { Pushed } from './pushed.ts'
@@ -13,14 +14,12 @@ export const PATIENCE = STEPS_PER_SECOND / 4
 /** By the id of the solid. */
 export type SavedWaits = [string, number][]
 
-/** Every world gives it away, so nobody may fill it. */
-const NONE: World['freed'] = Object.freeze([])
-
 export class LettingGo {
   private readonly solids: Solids
   private readonly balls: Balls
   private readonly pushed: Pushed
   private readonly touching: Mm
+  private readonly none = new EmptyList()
   private waits = new Map<string, number>()
 
   constructor(solids: Solids, balls: Balls, pushed: Pushed, touching: Mm) {
@@ -32,7 +31,7 @@ export class LettingGo {
 
   /** After each step, with the solids that waited in it. Nothing changes in a world without a led solid. */
   look(waited: ReadonlySet<string>): World['freed'] {
-    if (waited.size === 0 && this.waits.size === 0) return NONE
+    if (waited.size === 0 && this.waits.size === 0) return this.none.get()
     for (const [id, steps] of this.waits) {
       if (waited.has(id)) continue
       if (steps > 1) this.waits.set(id, steps - 1)

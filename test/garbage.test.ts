@@ -5,7 +5,8 @@ import { Session } from 'node:inspector/promises'
 import test from 'node:test'
 import type { HeapProfiler } from 'node:inspector'
 import { play, small } from './small-game.ts'
-import { STEPS_PER_SECOND } from '../src/index.ts'
+import { R } from './support.ts'
+import { createWorld, STEPS_PER_SECOND } from '../src/index.ts'
 
 /** For 4 balls, with some moments in which a flipper presses on them. */
 const MOST_BYTES = 10_500
@@ -49,4 +50,33 @@ test(`a step leaves less than ${MOST_BYTES} bytes in the solver, and ${MOST_IN_A
     `${bytes.toFixed(0)} bytes in each step.\nFix: give a shared object to the function, not many numbers.`,
   )
   assert.ok(all < MOST_IN_ALL, `${all.toFixed(0)} bytes in each step.\nFix: make objects only for what the game hears of.`)
+})
+
+test('a game that goes through the lists of the world leaves almost no garbage', async () => {
+  const world = createWorld()
+  for (const x of [0, 50, 100, 150]) world.add({ at: [x, 0, R] })
+  let sum = 0
+  function lookAround(times: number): void {
+    for (let i = 0; i < times; i++) {
+      for (const { x } of world.balls) sum += x
+      for (const { ball } of world.freed) sum += ball
+      for (const { ball } of world.ballHits) sum += ball
+    }
+  }
+  const looks = 200_000
+  world.step()
+  lookAround(looks)
+  const session = new Session()
+  session.connect()
+  await session.post('HeapProfiler.startSampling', {
+    samplingInterval: 1024,
+    includeObjectsCollectedByMajorGC: true,
+    includeObjectsCollectedByMinorGC: true,
+  })
+  lookAround(looks)
+  const { profile } = await session.post('HeapProfiler.stopSampling')
+  session.disconnect()
+  assert.ok(sum > 0)
+  const bytes = bytesOf(profile.head, ({ functionName }) => functionName === lookAround.name) / looks
+  assert.ok(bytes < 20, `${bytes.toFixed(0)} bytes for each look.\nFix: do not freeze a list that a game goes through.`)
 })

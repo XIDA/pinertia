@@ -2,15 +2,14 @@
 import type { BallHit } from '../base/api.ts'
 import type { Mm, Seconds, XYZ } from '../base/units.ts'
 import type { Balls } from './balls.ts'
+import { EmptyList } from '../base/empty-list.ts'
 import { lengthOf, plus } from '../base/vectors.ts'
-
-/** The same list for each step without a hit, so that most steps make no garbage. Every world gives it away, so nobody may fill it. */
-const NONE: readonly BallHit[] = Object.freeze([])
 
 export class BallHits {
   private readonly balls: Balls
   private readonly touching: Mm
-  private found: readonly BallHit[] = NONE
+  private readonly none = new EmptyList()
+  private found: readonly BallHit[] = []
 
   constructor(balls: Balls, touching: Mm) {
     this.balls = balls
@@ -18,7 +17,7 @@ export class BallHits {
   }
 
   start(): void {
-    this.found = NONE
+    if (this.found.length > 0) this.found = []
   }
 
   /** Two places of the solver met with this speed. `away` points from the second one to the first. */
@@ -43,7 +42,7 @@ export class BallHits {
   }
 
   finish(jammedBefore: readonly string[], jammedNow: readonly number[]): readonly BallHit[] {
-    if (this.found.length === 0) return NONE
+    if (this.found.length === 0) return this.none.get()
     const isNew = ({ ball, other }: BallHit): boolean =>
       !(jammedBefore.includes(pairOf(ball, other)) && (jammedNow.includes(ball) || jammedNow.includes(other)))
     return this.found.filter(isNew).sort((a, b) => a.at - b.at || a.ball - b.ball || a.other - b.other)

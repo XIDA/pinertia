@@ -45,6 +45,7 @@ function gravityOf(gravity: XYZ | null): Pick<SolverBall, 'ownGravity' | 'gravit
 /** The solver has a place for each ball, see places.ts. A place without a name is empty, or a shape has it. */
 export class Balls {
   private list: readonly Ball[] = []
+  private given: readonly Ball[] = []
   private isOld = false
   private readonly world: SolverWorld
   private readonly most: number
@@ -56,10 +57,22 @@ export class Balls {
     this.most = most
   }
 
-  /** All balls as they are now. */
+  /** All balls as they are now, for the engine. A game gets `forGame`. */
   get seen(): readonly Ball[] {
     if (this.isOld) this.makeList()
     return this.list
+  }
+
+  /**
+   * The same balls in a list that the engine never reads. If a game changed that list, the next question gets a new one. It is not frozen,
+   * because a loop over a frozen list makes garbage. The balls in it are frozen.
+   */
+  forGame(): readonly Ball[] {
+    const now = this.seen
+    let isRight = this.given.length === now.length
+    for (let i = 0; isRight && i < now.length; i++) isRight = this.given[i] === now[i]
+    if (!isRight) this.given = now.slice()
+    return this.given
   }
 
   /** Say it before the game may ask in the middle of a step. The new list is only made if it asks, and nothing else changes: a question may not change a bit. */
@@ -247,9 +260,8 @@ export class Balls {
     this.makeList()
   }
 
-  /** The world looks at the same list as the game, so nobody may change it. */
   private makeList(): void {
-    this.list = Object.freeze(this.names.flatMap((names, place) => (names ? [Object.freeze(this.at(place))] : [])))
+    this.list = this.names.flatMap((names, place) => (names ? [Object.freeze(this.at(place))] : []))
     this.isOld = false
   }
 
