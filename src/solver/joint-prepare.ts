@@ -164,9 +164,15 @@ function prepareShape(world: SolverWorld, contact: Contact, ball: Ball, reach: n
   return true
 }
 
-/** Lets a small gap close within this step, and pushes an overlap apart slowly: not faster in a short piece of a step, because the balls keep this speed. */
+/** This share of a small gap closes in a step. Chosen: far enough from 1 for any rounding, and after three steps a thousandth of the gap is left. */
+const CLOSES = 0.9
+
+/**
+ * Lets most of a small gap close within this step. Not all of it: the two would touch exactly at the end of the step, and a rounding would decide
+ * whether that is still in it. Pushes an overlap apart slowly: not faster in a short piece of a step, because the balls keep this speed.
+ */
 function closingSpeed(world: SolverWorld, gap: number): number {
-  if (gap > TOUCH) return -gap / world.stepLength
+  if (gap > TOUCH) return (-CLOSES * gap) / world.stepLength
   if (gap < -1e-6) return Math.min(0.05, (-0.1 * gap) / Math.max(world.stepLength, STEP))
   return 0
 }
