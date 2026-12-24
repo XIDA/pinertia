@@ -1,6 +1,6 @@
 // Two versions of the engine side by side: the source of an older one, both measured in turns, and a table with the chance of each number.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, renameSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { scenes } from './scenes.ts'
 
@@ -22,6 +22,15 @@ export function unpack(commit: string): string | null {
   }
   return folder
 }
+
+/** A copy of the source as it is now, so that work can go on while it is measured. It is gone at the end. */
+function copyOfNow(): string {
+  const folder = `bench/versions/now-${process.pid}`
+  cpSync(join(ROOT, 'src'), join(ROOT, folder, 'src'), { recursive: true })
+  process.on('exit', () => rmSync(join(ROOT, folder), { recursive: true, force: true }))
+  return folder
+}
+const NOW = copyOfNow()
 
 export function namesOf(chosen: string, normal = Object.keys(scenes)): readonly string[] {
   const names = chosen ? chosen.split(',') : normal
@@ -48,9 +57,9 @@ export async function compare(
   const after: Result[] = []
   for (let round = 0; round < rounds; round++) {
     if (old) before.push(await measure(old))
-    after.push(await measure('.'))
+    after.push(await measure(NOW))
     if (!old) continue
-    after.push(await measure('.'))
+    after.push(await measure(NOW))
     before.push(await measure(old))
   }
   const of = (results: readonly Result[], key: string): number[] => results.map((result) => result[key]!)
