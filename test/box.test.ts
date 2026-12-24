@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Solid, XY, XYZ } from '../src/index.ts'
 import { boxAround, leastDistance } from '../src/world/box.ts'
+import { Watch } from '../src/testing/watch.ts'
 import { gapTo, reference } from '../src/testing/reference.ts'
 import { dice, floor, near, open, R, solid, state, wall } from './support.ts'
 
@@ -81,4 +82,36 @@ test('a place inside of several solids is as deep as in the deepest one, in what
     }
   }
   assert.ok(deep > 500 && moved > 50, `${deep} were in several solids, and ${moved} moved`)
+})
+
+test('without a bottom, a shape starts at height 0', () => {
+  const shapes = {
+    wall: { is: 'wall', path: [[0, 0], [60, 20]], thick: 12, thickEnd: 8, top: 40 },
+    arc: { is: 'arc', at: [0, 0], radius: 60, start: 20, sweep: 200, thick: 10, top: 40 },
+    block: { is: 'block', corners: [[-20, -20], [20, -20], [0, 30]], round: 3, top: 40 },
+  } as const // prettier-ignore
+  for (const [name, shape] of Object.entries(shapes)) {
+    const motion = { is: 'pushed', at: [0, 0, 0], weight: 1, brake: 0, within: [[-200, -200], [200, -200], [200, 200], [-200, 200]] } as const // prettier-ignore
+    const games = [shape, { ...shape, bottom: 0 }].map((one) => {
+      const it = solid(
+        'it',
+        one,
+        one.is === 'block' ? { motion } : one.is === 'wall' ? { motion: { is: 'turn', at: [0, 0, 0], axis: [1, 0, 0] } } : {},
+      )
+      const world = open([floor(), it], [0, 0, -9.81], 40)
+      const watch = new Watch(world, [floor(), it])
+      const d = dice(9)
+      const said: unknown[] = []
+      for (let i = 0; i < 15; i++) {
+        const at: XYZ = [d.between(-100, 100), d.between(-100, 100), d.between(14, 80)]
+        said.push(world.room(at, R), gapTo(it)(at, 0, [0, 0]))
+        if (world.isFree(at, R)) world.add({ at, velocity: [-at[0] / 50, -at[1] / 50, 0] })
+      }
+      for (let i = 0; i < 300; i++) {
+        said.push(watch.step(), world.hits)
+      }
+      return [said, world.save()]
+    })
+    assert.deepEqual(games[0], games[1], name)
+  }
 })

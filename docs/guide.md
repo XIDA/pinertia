@@ -46,6 +46,8 @@ A new world is empty, and its gravity is `[0, 0, -9.81]`, as on a level floor. T
 
 `world.step()` goes on by exactly 1/240 of a second. Call it 240 times for each second of play, however many pictures your game draws. Everything that you read afterwards, such as `world.balls` and `world.hits`, belongs to the end of this step.
 
+For a game with pictures, [`Play`](#draw-between-two-steps) makes these calls.
+
 A press of a button can have its exact time. The third number says how long after the start of the next step it happens. It may also be longer than a step:
 
 ```js
@@ -72,59 +74,47 @@ world.step()
 
 ## Draw between two steps
 
-A screen does not show 240 pictures in a second, and often not a whole number of steps for each picture. So keep the place before the last step, and draw between the two:
+A screen does not show 240 pictures in a second, and often not a whole number of steps for each picture. `pinertia/play` does the steps that are due and says where everything is between the last two of them. It is an entry of its own, so a game that does not draw loads nothing of it.
 
 ```js
-const look = () => ({
-  balls: new Map(world.balls.map(({ id, x, y, z }) => [id, [x, y, z]])),
-  left: world.moved('left'),
-})
-const mix = (from, to, share) => from + (to - from) * share
+import { Play } from 'pinertia/play'
 
-let before = look()
-let after = before
-let due = 0 // time that is not played yet
+const play = new Play(world)
+let last = 0 // the time of the last picture, in ms
+const since = (now) => Math.min((now - last) / 1000, 0.1) // after a pause, the game goes on without a rush
 
-function frame(seconds, draw) {
-  due = Math.min(due + seconds, 0.1) // after a pause, the game goes on without a rush
-  while (due >= 1 / STEPS_PER_SECOND) {
-    before = after
-    world.step()
-    after = look()
-    due -= 1 / STEPS_PER_SECOND
+function frame(now, draw) {
+  play.go(since(now), (step) => {
+    // Here, a game moves its solids.
+    step()
+    for (const { solid } of world.hits) console.log(solid) // and here, it counts points
+  })
+  last = now
+  for (const { id } of world.balls) {
+    const { at, turned } = play.ball(id)
+    draw(id, at, turned)
   }
-  const share = due * STEPS_PER_SECOND
-  for (const [id, to] of after.balls) {
-    const from = before.balls.get(id) ?? to // a new ball has no place before
-    draw(id, to.map((x, axis) => mix(from[axis], x, share)))
-  }
-  draw('left', mix(before.left, after.left, share))
+  draw('left', play.moved('left'))
 }
 
-frame(1 / 60, () => {})
+frame(1000 / 60, () => {})
 ```
 
-After `place`, a ball is somewhere else at once. Set `before = after = look()` then, or it is drawn on the way.
+- **Your function is called once for each step**, and it calls `step` exactly once. A slow phone may need 12 steps for one picture, and a fast screen sometimes none. `hits` and all other events hold only the last step, so read them in this function, and never beside `go`. A game that needs no events leaves it out.
+- **`play.ball(id)`** gives `at`, the place, and `turned`, for a ball with a pattern. In Three.js, that is `mesh.position.set(...at)` and `mesh.quaternion.set(...turned)`. **`play.moved(id)`** is for a `hinge`, a `turn`, and a `slide`, and **`play.pose(id)`** for something `carried` or `pushed`.
+- What your game puts somewhere else with `place`, `jump`, or `load` is drawn there at once, and never on the way.
+- `go` has no limit: `go(60)` plays a minute. So limit the time yourself, as `since` does. Slow motion is a smaller time, such as `0.2 * since(now)`, for `go` and for `after`. A pause is no `go` at all.
+- `play.go(1 / STEPS_PER_SECOND)` is always exactly one step, for a test or to go on step by step.
 
-**A ball with a pattern** needs to know how it is turned. The engine gives only its turning speed (`sx`, `sy`, `sz`), because a plain ball needs no more. So add up its turns, once after each step. This keeps them in a quaternion, `[x, y, z, w]`, as most 3D libraries want it:
+A press keeps its exact time with `play.after`. Give it the same `since`, or the flipper goes up late after a pause:
 
 ```js
-function turn([x, y, z, w], { sx, sy, sz }) {
-  const speed = Math.hypot(sx, sy, sz)
-  if (speed === 0) return [x, y, z, w]
-  const half = (speed * Math.PI) / 360 / STEPS_PER_SECOND // half of the turn in one step, in radians
-  const [a, b, c, d] = [...[sx, sy, sz].map((s) => (s / speed) * Math.sin(half)), Math.cos(half)]
-  return [
-    d * x + a * w + b * z - c * y,
-    d * y - a * z + b * w + c * x,
-    d * z + a * y - b * x + c * w,
-    d * w - a * x - b * y - c * z,
-  ]
-}
+const press = (id, on, event) => world.power(id, on, play.after(since(event.timeStamp)))
 
-let turned = [0, 0, 0, 1] // not turned yet
-for (const one of world.balls) turned = turn(turned, one) // here with one ball
+press('left', true, { timeStamp: 20 }) // here in place of the event of a key
 ```
+
+**In a worker**, `Play` stays beside the world, because it asks the world directly. The page can then ask for each picture with a message, and draws it one message late. If the page shall not wait, let the worker send the places of each step, and mix them in the page.
 
 ## Solids and their shapes
 
@@ -141,9 +131,9 @@ world.put({
 world.put({
   id: 'sides',
   shapes: [
-    { is: 'wall', path: [[-250, 0], [-250, 750]], thick: 10, bottom: 0, top: 40 },
-    { is: 'wall', path: [[250, 0], [250, 750]], thick: 10, bottom: 0, top: 40 },
-    { is: 'arc', at: [0, 750], radius: 250, start: 0, sweep: 180, thick: 10, bottom: 0, top: 40 },
+    { is: 'wall', path: [[-250, 0], [-250, 750]], thick: 10, top: 40 },
+    { is: 'wall', path: [[250, 0], [250, 750]], thick: 10, top: 40 },
+    { is: 'arc', at: [0, 750], radius: 250, start: 0, sweep: 180, thick: 10, top: 40 },
   ],
   bounce: 0.5,
   grip: 0.2,
@@ -158,7 +148,7 @@ world.put({
 
 | Shape | What it is |
 | --- | --- |
-| `wall` | Upright along a line, with round ends, from height `bottom` to `top`. `thick` is its whole thickness, half of it on each side of the line. A line of one point is a post, and `thick` is its diameter. With `thickEnd`, its last point is thinner or thicker, as for a flipper |
+| `wall` | Upright along a line, with round ends, from height `bottom`, normally 0, to `top`. `thick` is its whole thickness, half of it on each side of the line. A line of one point is a post, and `thick` is its diameter. With `thickEnd`, its last point is thinner or thicker, as for a flipper |
 | `arc` | Upright and exactly round. It starts at the angle `start` and goes on to the left for `sweep` degrees. 360 is a ring |
 | `road` | A ramp or bridge. It is level across and has side walls that are `side` high. It goes along a `path` of points with heights, or in `pieces` that also bend up and down, exactly round: loops, half pipes, hills, see [below](#loops-half-pipes-and-round-hills) |
 | `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors. Without `z`, each corner is `[x, y, z]`, and the floor leans. Several around a hole are a funnel |
@@ -265,7 +255,7 @@ The last point is where the next road starts: `const { at, angle, slope, width }
 ```js
 world.put({
   id: 'spinner',
-  shapes: [{ is: 'wall', path: [[60, 700], [140, 700]], thick: 8, bottom: 0, top: 40 }],
+  shapes: [{ is: 'wall', path: [[60, 700], [140, 700]], thick: 8, top: 40 }],
   motion: { is: 'turn', at: [100, 700, 0] },
   bounce: 0.5,
   grip: 0.2,
@@ -283,7 +273,7 @@ No solid moves faster than `limits.solidSpeed`, which is 12 m/s. That is 50 mm i
 ```js
 world.put({
   id: 'ghost',
-  shapes: [{ is: 'wall', path: [[0, 600]], thick: 30, bottom: 0, top: 40 }],
+  shapes: [{ is: 'wall', path: [[0, 600]], thick: 30, top: 40 }],
   motion: { is: 'carried', at: [0, 600, 0] },
   bounce: 0.8,
   grip: 0.2,
@@ -300,7 +290,7 @@ If it presses a ball against something, both wait for a quarter of a second, and
 ```js
 world.put({
   id: 'crate',
-  shapes: [{ is: 'block', corners: [[40, 400], [80, 400], [80, 440], [40, 440]], round: 2, bottom: 0, top: 30 }],
+  shapes: [{ is: 'block', corners: [[40, 400], [80, 400], [80, 440], [40, 440]], round: 2, top: 30 }],
   motion: {
     is: 'pushed',
     at: [60, 420, 0],
@@ -372,7 +362,7 @@ A solid with `sensor: true` stops nothing. It only reports in `world.crossings` 
 ```js
 world.put({
   id: 'drain',
-  shapes: [{ is: 'wall', path: [[-250, 20], [250, 20]], thick: 20, bottom: 0, top: 40 }],
+  shapes: [{ is: 'wall', path: [[-250, 20], [250, 20]], thick: 20, top: 40 }],
   sensor: true,
 })
 world.step()
@@ -390,7 +380,7 @@ for (const { what, solid } of world.crossings) if (what === 'enter' && solid ===
 ```js
 world.put({
   id: 'bumper',
-  shapes: [{ is: 'wall', path: [[0, 800]], thick: 50, bottom: 0, top: 40 }],
+  shapes: [{ is: 'wall', path: [[0, 800]], thick: 50, top: 40 }],
   bounce: 0.5,
   grip: 0.2,
   kick: 2.5,
@@ -412,7 +402,7 @@ So a one-way gate is one line. `away` points from the solid to the ball:
 ```js
 world.put({
   id: 'gate', // open from below, closed from above
-  shapes: [{ is: 'wall', path: [[-240, 720], [-120, 720]], thick: 4, bottom: 0, top: 40 }],
+  shapes: [{ is: 'wall', path: [[-240, 720], [-120, 720]], thick: 4, top: 40 }],
   bounce: 0.3,
   grip: 0.2,
   decide: ({ away }) => (away[1] < 0 ? 'pass' : 'bounce'),
@@ -539,14 +529,14 @@ try {
 
 ## Test your game
 
-A table needs no screen, so a test can play it in Node, much faster than a player. `pinertia/testing` has a judge for it. It is a second entry, so your game does not load it.
+A table needs no screen, so a test can play it in Node, much faster than a player. `pinertia/testing` has a judge for it. It is an entry of its own, so your game does not load it.
 
 ```js
 import { Watch } from 'pinertia/testing'
 
 const post = {
   id: 'post',
-  shapes: [{ is: 'wall', path: [[0, 0]], thick: 20, bottom: 0, top: 40 }],
+  shapes: [{ is: 'wall', path: [[0, 0]], thick: 20, top: 40 }],
   bounce: 0.8,
   grip: 0.2,
 }

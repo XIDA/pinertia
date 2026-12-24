@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { lineOf, type Road, type RoadPiece, type Shape, type Solid, type World, type XYZ } from '../src/index.ts'
+import { Play } from '../src/play.ts'
 import { gapTo, sectionsOf } from '../src/testing/reference.ts'
 import { Watch } from '../src/testing/watch.ts'
 import { ballOf, dice, energyOf, open, R, solid, state, STEP, STILL } from './support.ts'
@@ -297,6 +298,38 @@ test('a road that moves carries its balls', () => {
     assert.equal(watch.step(), undefined, `step ${k}`)
   }
   assert.ok(Math.hypot(ballOf(physics).x, ballOf(physics).y - 100) < 60)
+})
+
+test('Play draws a ball that rolls through a loop where it is, and turned as far as it rolled', () => {
+  const physics = open([steel(road([{ go: 100 }, { up: 330, radius: LOOP }]), { grip: 1 })], DOWN)
+  const v = 4
+  const id = physics.add(state([0, 60, R], [0, v, 0], rolling(v)))
+  const play = new Play(physics)
+  const room = LOOP - R
+  // Between two steps, it is drawn on the straight line, and the wall bends away from that by the first number. The engine itself lets the ball
+  // follow a bend in short hops, up to the second one.
+  const most = ((v * 1000) / 240) ** 2 / (8 * room) + 0.07
+  let [rounds, last, drawn] = [0, 0, 0]
+  for (let picture = 0; picture < 400; picture++) {
+    // A little more often than steps, so that Play sees each of them. It only guesses the turning of a step that it did not see.
+    play.go(0.0037)
+    const { at, turned } = play.ball(id)!
+    const [, y, z] = at
+    if (y < 100 && z < LOOP && last < 180) continue
+    const place = (Math.atan2(y - 100, LOOP - z) * DEGREES + 360) % 360
+    if (place > 325 || place < last) break
+    last = place
+    const off = room - Math.hypot(y - 100, z - LOOP)
+    assert.ok(off > -0.01 && off < most, `${off} mm off its way at ${place} degrees`)
+    // Without slipping, it turns as far as its middle goes. The engine lets it slip by less than a thousandth of the way in a bend.
+    const rolled = ((40 + (room * place) / DEGREES) / R) * DEGREES
+    const turn = -2 * Math.atan2(turned[0], turned[3]) * DEGREES
+    const wrong = Math.abs(((turn - rolled + 180 + 3600) % 360) - 180)
+    assert.ok(wrong < 0.5 + rolled / 1000, `turned by ${turn} instead of ${rolled} degrees at ${place}`)
+    rounds = Math.max(rounds, rolled / 360)
+    drawn++
+  }
+  assert.ok(drawn > 15 && rounds > 9, `only ${drawn} pictures and ${rounds} turns`)
 })
 
 test('the last point of its line says where the next road starts', () => {

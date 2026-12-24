@@ -11,6 +11,9 @@ export type PieceRoad = Extract<Shape, { is: 'road'; pieces: readonly RoadPiece[
 export type Floor = Extract<Shape, { is: 'floor' }>
 export type Block = Extract<Shape, { is: 'block' }>
 
+/** Of its lower and upper edge. */
+export const heightsOf = ({ bottom = 0, top }: Wall | Arc | Block): readonly [low: Mm, high: Mm] => [bottom, top]
+
 /** Seen from above: a straight piece with round ends of radius `rA` and `rB`. */
 export interface Bar {
   readonly a: XY

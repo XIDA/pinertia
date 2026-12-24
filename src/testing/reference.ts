@@ -14,7 +14,7 @@ const size = (a: XYZ): number => Math.sqrt(inner(a, a))
 /** Distance from the surface. Below 0 is inside. */
 export function reference(shape: Shape): (point: XYZ) => number {
   if (shape.is === 'wall') {
-    const { path, thick, thickEnd = thick, bottom, top } = shape
+    const { path, thick, thickEnd = thick, bottom = 0, top } = shape
     const [r, rEnd] = [thick / 2, thickEnd / 2]
     const last = path.length - 1
     return ([x, y, z]) => {
@@ -31,7 +31,7 @@ export function reference(shape: Shape): (point: XYZ) => number {
     }
   }
   if (shape.is === 'arc') {
-    const { at, radius, start, sweep, bottom, top } = shape
+    const { at, radius, start, sweep, bottom = 0, top } = shape
     const r = shape.thick / 2
     return ([px, py, z]) => {
       const [x, y] = [px - at[0], py - at[1]]
@@ -45,7 +45,7 @@ export function reference(shape: Shape): (point: XYZ) => number {
     }
   }
   if (shape.is === 'block') {
-    const { corners, round: r, bottom, top } = shape
+    const { corners, round: r, bottom = 0, top } = shape
     return ([x, y, z]) => {
       const sides = corners.map((a, i) => thickLine(x, y, a, corners[(i + 1) % corners.length]!, 0, 0))
       const flat = Math.min(...sides)

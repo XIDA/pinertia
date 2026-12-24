@@ -16,9 +16,9 @@ import type {
 import type { XY, XYZ } from '../base/units.ts'
 import { bendsOf } from './box.ts'
 import { distanceTo } from './distance.ts'
-
 import {
   cornersOf,
+  heightsOf,
   isGround,
   trianglesOf,
   type Arc,
@@ -41,14 +41,14 @@ const FIELDS: Readonly<Record<string, string>> = {
   sensor: 'id shapes sensor motion? brake? spinBrake? tag?',
   kick: 'speed above?',
   bounce: 'slow fast',
-  wall: 'is path thick thickEnd? bottom top',
-  arc: 'is at radius start sweep thick bottom top',
+  wall: 'is path thick thickEnd? bottom? top',
+  arc: 'is at radius start sweep thick bottom? top',
   road: 'is path width side',
   'road in pieces': 'is at angle slope? width side pieces',
   go: 'go width?',
   up: 'up radius shift? width?',
   floor: 'is outline z?',
-  block: 'is corners round bottom top',
+  block: 'is corners round bottom? top',
   turn: 'is at axis?',
   slide: 'is along',
   carried: 'is at letsGo?',
@@ -217,13 +217,9 @@ function checkShape(who: string, shape: Shape): void {
 function checkUpright(who: string, shape: Wall | Arc | Block): void {
   const [name, size] = shape.is === 'block' ? ['round', shape.round] : ['thick', shape.thick]
   if (size <= 0) no('bad-input', who, `${name} of the ${shape.is} is ${size}`, 'use more than 0')
-  if (shape.top <= shape.bottom)
-    no(
-      'bad-input',
-      who,
-      `the ${shape.is} ends at height ${shape.top} and starts at ${shape.bottom}`,
-      'make `top` larger than `bottom`',
-    )
+  const [low, high] = heightsOf(shape)
+  if (high <= low)
+    no('bad-input', who, `the ${shape.is} ends at height ${high} and starts at ${low}`, 'make `top` larger than `bottom`')
   if (shape.is === 'block') return checkCorners(who, shape)
   if (shape.is === 'wall') {
     if ((shape.thickEnd ?? 1) <= 0) no('bad-input', who, `thickEnd of the wall is ${shape.thickEnd}`, 'use more than 0')
@@ -578,7 +574,8 @@ export function checkBends(solid: Solid | Sensor, others: readonly (Solid | Sens
   }
 }
 
-function reachesBend({ bottom: from, top: to }: Block, outline: readonly XY[], shapes: readonly Shape[]): boolean {
+function reachesBend(block: Block, outline: readonly XY[], shapes: readonly Shape[]): boolean {
+  const [from, to] = heightsOf(block)
   return bendsOf(shapes).some(({ low, high }) => {
     const box: Floor = { is: 'floor', outline: [[low[0], low[1]], [high[0], low[1]], [high[0], high[1]], [low[0], high[1]]], z: 0 } // prettier-ignore
     const area: Floor = { is: 'floor', outline, z: 0 }

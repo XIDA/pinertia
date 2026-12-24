@@ -16,18 +16,18 @@
     {
       "imports": {
         "pinertia": "../dist/index.js",
+        "pinertia/play": "../dist/play.js",
         "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"
       }
     }
   </script>
   <script type="module">
-    import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
+    import { createWorld, slope } from 'pinertia'
+    import { Play } from 'pinertia/play'
     import { controls } from './controls.js'
-    // From a CDN, see above. With an install of your own, it is "./node_modules/three/build/three.module.js" there.
-    import * as THREE from 'three'
 
     // The table, in mm. x points right, y up the table, and z up from the floor.
-    const wall = (path, thick = 10) => ({ is: 'wall', path, thick, bottom: 0, top: 40 })
+    const wall = (path, thick = 10) => ({ is: 'wall', path, thick, top: 40 })
     const flipper = (id, side) => ({
       id,
       shapes: [{ is: 'wall', path: [[-80 * side, 96], [-18 * side, 96]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
@@ -53,7 +53,7 @@
         id: 'walls',
         shapes: [
           wall([[-91, 106], [-200, 180], [-200, 560]]),
-          { is: 'arc', at: [20, 560], radius: 220, start: 0, sweep: 180, thick: 10, bottom: 0, top: 40 },
+          { is: 'arc', at: [20, 560], radius: 220, start: 0, sweep: 180, thick: 10, top: 40 },
           wall([[-75, 760], [-55, 715]]), // here a new ball falls to the bumpers
           wall([[240, 560], [240, 60], [200, 60], [200, 500]]), // the lane in which a new ball waits
           wall([[200, 180], [91, 106]]),
@@ -86,8 +86,8 @@
     let score = 0
     let ballsLeft = 3
 
-    function step() {
-      world.step()
+    function rules(step) {
+      step()
       for (const { solid } of world.hits) if (solid.startsWith('bumper')) score += 100
       for (const { what, solid } of world.crossings) {
         if (what !== 'enter' || solid !== 'drain') continue
@@ -103,11 +103,12 @@
       world.push(ball, [0, 1.78 + Math.random() * 0.4, 0])
     }
 
-    // The controls. The world is a little behind the clock: `due` seconds are not played yet. So each press keeps its exact time.
-    const STEP = 1 / STEPS_PER_SECOND
+    // The controls.
+    const play = new Play(world)
     let last = performance.now()
-    let due = 0
-    const press = (id, on, { timeStamp }) => world.power(id, on, Math.max(0, due + (timeStamp - last) / 1000))
+    /** Seconds since the last picture. After a pause, the game goes on without a rush. */
+    const since = (time) => Math.min((time - last) / 1000, 0.1)
+    const press = (id, on, event) => world.power(id, on, play.after(since(event.timeStamp))) // it keeps its exact time
     const canvas = document.querySelector('canvas')
     controls(canvas, { ArrowLeft: 'left', ArrowRight: 'right' }, press)
     canvas.addEventListener('pointerdown', launch)
@@ -119,11 +120,15 @@
 
     // The picture. The scene uses the axes and millimeters of the engine, so all places go over as they are.
     const text = document.querySelector('p')
-    let renderer
+    let THREE, renderer
+    let missing = 'Three.js did not load from its CDN.'
     try {
+      // From a CDN, see above. With an install of your own, it is "./node_modules/three/build/three.module.js" there.
+      THREE = await import('three')
+      missing = 'This page needs WebGL, and this browser does not give it.'
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
     } catch (error) {
-      text.innerHTML = 'This page needs WebGL, and this browser does not give it. <a href="table.html">The same table in 2D</a> works without it.'
+      text.innerHTML = `${missing} <a href="table.html">The same table in 2D</a> works without it.`
       throw error // nothing below can go on
     }
     const scene = new THREE.Scene()
@@ -136,7 +141,7 @@
 
     /** One mesh for each post, and one for each straight piece between two posts. An arc is many short pieces. */
     function draw(shape, material, group) {
-      const { is, bottom, top, thick, thickEnd = thick } = shape
+      const { is, bottom = 0, top, thick, thickEnd = thick } = shape
       if (is === 'floor') {
         const outline = new THREE.Shape(shape.outline.map(([x, y]) => new THREE.Vector2(x, y)))
         return group.add(new THREE.Mesh(new THREE.ShapeGeometry(outline), material))
@@ -182,16 +187,6 @@
     // A stripe, so that one can see how the ball rolls.
     ballMesh.add(new THREE.Mesh(new THREE.TorusGeometry(13, 1.2, 8, 32), new THREE.MeshStandardMaterial({ color: '#e2492f' })))
     scene.add(ballMesh)
-    const turn = new THREE.Quaternion()
-    const axis = new THREE.Vector3()
-
-    /** The engine gives how fast a ball turns. This adds up how it is turned. */
-    function roll() {
-      const { sx, sy, sz } = world.balls[0]
-      const speed = axis.set(sx, sy, sz).length()
-      if (speed > 0) ballMesh.quaternion.premultiply(turn.setFromAxisAngle(axis.divideScalar(speed), (speed * STEP * Math.PI) / 180))
-    }
-
     function resize() {
       renderer.setPixelRatio(devicePixelRatio)
       renderer.setSize(innerWidth, innerHeight)
@@ -205,15 +200,12 @@
     resize()
 
     requestAnimationFrame(function frame(now) {
-      due = Math.min(due + Math.max(0, now - last) / 1000, 0.1) // after a pause, the game goes on without a rush
+      play.go(since(now), rules)
       last = now
-      for (; due >= STEP; due -= STEP) {
-        step()
-        roll()
-      }
-      const { x, y, z } = world.balls[0]
-      ballMesh.position.set(x, y, z)
-      for (const [id, group] of moving) group.rotation.z = (world.moved(id) * Math.PI) / 180
+      const { at, turned } = play.ball(ball)
+      ballMesh.position.set(...at)
+      ballMesh.quaternion.set(...turned)
+      for (const [id, group] of moving) group.rotation.z = (play.moved(id) * Math.PI) / 180
       renderer.render(scene, camera)
       text.textContent = ballsLeft > 0 ? `${score} points, ball ${4 - ballsLeft} of 3` : `${score} points. Space or a touch starts again`
       requestAnimationFrame(frame)

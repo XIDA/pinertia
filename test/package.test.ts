@@ -1,4 +1,4 @@
-// The package as a user gets it: two entries, the right version, and no file that does not belong to it. `npm test` builds it first.
+// The package as a user gets it: three entries, the right version, and no file that does not belong to it. `npm test` builds it first.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -13,10 +13,10 @@ const own = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
   dependencies?: object
 }
 
-test('two entries give everything, and nothing more', async () => {
+test('three entries give everything, and nothing more', async () => {
   const load = async (name: string): Promise<Record<string, unknown>> => (await import(name)) as Record<string, unknown>
   const entry = await load('pinertia')
-  assert.deepEqual(Object.keys(own.exports), ['.', './testing'])
+  assert.deepEqual(Object.keys(own.exports), ['.', './play', './testing'])
   assert.deepEqual(Object.keys(entry).sort(), [
     'PinertiaError',
     'STEPS_PER_SECOND',
@@ -27,6 +27,7 @@ test('two entries give everything, and nothing more', async () => {
     'slope',
     'version',
   ])
+  assert.deepEqual(Object.keys(await load('pinertia/play')), ['Play'])
   assert.deepEqual(Object.keys(await load('pinertia/testing')).sort(), ['Watch', 'gapTo', 'insideStep'])
   assert.equal(entry['version'], own.version, 'Fix: write the same version in package.json and in src/base/version.ts.')
   assert.ok(Number.isInteger(entry['behavior']))
@@ -42,20 +43,22 @@ const packed = (): string[] => {
 test('the package needs no other one and holds only its own files', () => {
   assert.equal(own.dependencies, undefined)
   const files = packed()
-  const needed = ['index.js', 'testing.js', 'index.d.ts', 'testing.d.ts'].flatMap((name) => [...loadedBy(`dist/${name}`).keys()])
+  const needed = ['index.js', 'play.js', 'testing.js', 'index.d.ts', 'play.d.ts', 'testing.d.ts'].flatMap((name) => [
+    ...loadedBy(`dist/${name}`).keys(),
+  ])
   const texts = ['package.json', 'README.md', 'LICENSE', 'CHANGELOG.md', 'llms.txt']
   assert.deepEqual(files.sort(), [...new Set([...needed, ...texts])].sort(), 'Fix: change `files` in package.json.')
 })
 
 test('the code has no comments, and the types have all that the source has', () => {
   assert.deepEqual(commentsOf("a = '//' // b\n/* c */ `/* d */`"), ['// b', '/* c */'], 'comments are found')
-  const code = ['index', 'testing'].flatMap((name) => [...loadedBy(`dist/${name}.js`).values()])
+  const code = ['index', 'play', 'testing'].flatMap((name) => [...loadedBy(`dist/${name}.js`).values()])
   assert.deepEqual(
     code.flatMap(({ name, text }) => commentsOf(text).map((comment) => `${name}: ${comment}`)),
     [],
   )
   const helpIn = (text: string): string[] => (text.match(/\/\*\*[^]*?\*\//g) ?? []).map((help) => help.replace(/\s+/g, ' '))
-  const types = ['index', 'testing'].flatMap((name) => [...loadedBy(`dist/${name}.d.ts`).values()])
+  const types = ['index', 'play', 'testing'].flatMap((name) => [...loadedBy(`dist/${name}.d.ts`).values()])
   for (const { name, text } of types) {
     const source = readFileSync(join(ROOT, name.replace('dist/', 'src/').replace('.d.ts', '.ts')), 'utf8')
     // The interface is all public. Of the other files, only what they export.
@@ -79,16 +82,17 @@ for (const module of [
     const folder = mkdtempSync(join(tmpdir(), 'pinertia-user-'))
     try {
       const typesOf = (name: string): string[] => [join(ROOT, `dist/${name}.d.ts`).replaceAll('\\', '/')]
-      const paths = { pinertia: typesOf('index'), 'pinertia/testing': typesOf('testing') }
+      const paths = { pinertia: typesOf('index'), 'pinertia/play': typesOf('play'), 'pinertia/testing': typesOf('testing') }
       const compilerOptions = { ...module, target: 'ES2023', strict: true, noEmit: true, types: [], skipLibCheck: false, paths }
       writeFileSync(join(folder, 'package.json'), '{ "type": "module" }')
       writeFileSync(join(folder, 'tsconfig.json'), JSON.stringify({ compilerOptions }))
       writeFileSync(
         join(folder, 'game.ts'),
-        "import { createWorld, limits, type Solid, type World } from 'pinertia'\nimport { gapTo, Watch } from 'pinertia/testing'\n" +
+        "import { createWorld, limits, type Solid, type World } from 'pinertia'\nimport { Play } from 'pinertia/play'\nimport { gapTo, Watch } from 'pinertia/testing'\n" +
           "const post: Solid = { id: 'post', shapes: [{ is: 'wall', path: [[0, 0]], thick: 10, bottom: 0, top: 40 }], bounce: 0.5, grip: 0.2 }\n" +
           'export const world: World = createWorld({ maxBalls: 4 })\nworld.put(post)\nexport const watch = new Watch(world, [post])\n' +
           'export const gap: number = gapTo(post)([0, 0, 0])\nexport const speed: 12 = limits.solidSpeed\n' +
+          'export const at: number | undefined = new Play(world).ball(1)?.at[0]\n' +
           '// @ts-expect-error: the types are real, and not `any`.\nworld.put({ id: 5 })\n',
       )
       execFileSync('npx tsc --project ' + JSON.stringify(folder), { cwd: ROOT, shell: true, encoding: 'utf8' })

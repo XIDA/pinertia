@@ -1,12 +1,12 @@
-// The engine has layers, and imports go only down: the entry, the world, the solver, and the base. The help for tests lies above
-// them with an entry of its own, so a game never loads it. Nothing comes from outside.
+// The engine has layers, and imports go only down: the entry, the world, the solver, and the base. What helps a game to draw and
+// the help for tests lie above them, each with an entry of its own, so a game loads only what it uses. Nothing comes from outside.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { importsOf, sources, type SourceFile } from './files.ts'
 
 /** The lowest one first. */
-const LAYERS = ['src/base/', 'src/solver/', 'src/world/', 'src/index.ts', 'src/testing/', 'src/testing.ts']
-const ENTRIES = ['src/index.ts', 'src/testing.ts']
+const LAYERS = ['src/base/', 'src/solver/', 'src/world/', 'src/index.ts', 'src/play.ts', 'src/testing/', 'src/testing.ts']
+const ENTRIES = ['src/index.ts', 'src/play.ts', 'src/testing.ts']
 const layerOf = (name: string): number => LAYERS.findIndex((layer) => name.startsWith(layer))
 
 function wrongImports(files: readonly SourceFile[]): string[] {

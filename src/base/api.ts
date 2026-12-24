@@ -12,8 +12,8 @@ export type Shape =
       readonly thick: Mm
       /** The same at the last point. Without it, `thick`. */
       readonly thickEnd?: Mm
-      /** Height of its lower edge. 0 is the height of most floors. */
-      readonly bottom: Mm
+      /** Height of its lower edge. Normally 0, the height of most floors. */
+      readonly bottom?: Mm
       /** Height of its upper edge, more than `bottom`. */
       readonly top: Mm
     }
@@ -30,8 +30,8 @@ export type Shape =
       readonly sweep: Degrees
       /** Its whole thickness, more than 0. */
       readonly thick: Mm
-      /** Height of its lower edge. 0 is the height of most floors. */
-      readonly bottom: Mm
+      /** Height of its lower edge. Normally 0, the height of most floors. */
+      readonly bottom?: Mm
       /** Height of its upper edge, more than `bottom`. */
       readonly top: Mm
     }
@@ -88,8 +88,8 @@ export type Shape =
       readonly corners: readonly XY[]
       /** How far the body goes around them, more than 0. */
       readonly round: Mm
-      /** Height of its lower edge. 0 is the height of most floors. */
-      readonly bottom: Mm
+      /** Height of its lower edge. Normally 0, the height of most floors. */
+      readonly bottom?: Mm
       /** Height of its upper edge, more than `bottom`. */
       readonly top: Mm
     }
