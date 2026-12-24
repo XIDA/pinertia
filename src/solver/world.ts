@@ -177,6 +177,8 @@ export class Ball {
   brakedX = 0
   brakedY = 0
   mostBraked = 0
+  /** The visit of a joint solve that changed its speed last, see improve() in joint-solve.ts. */
+  changedAt = 0
   /** The mover that may not push it harder, until this one has its full speed again. -1: none. */
   squeezedBy = -1
   radius = 0
@@ -313,6 +315,8 @@ export class Contact {
   turnX = 0
   turnY = 0
   turnZ = 0
+  /** The visit of a joint solve that found nothing to do here. 0: there was something to do. */
+  settledAt = 0
   /** Pushes one round ago, and what the last round changed. See leapAhead() in leap.ts. */
   seenPush = 0
   seenRubX = 0

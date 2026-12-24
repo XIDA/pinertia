@@ -17,8 +17,8 @@ import type { Ball, Contact, SolverWorld } from './world.ts'
 /** The rounds stop when no speed changes by more than this. */
 const GOOD_ENOUGH = 1e-9
 
-/** The most that a speed changed in this round. Shared, like `impulse`. */
-const round = { change: 0 }
+/** The most that a speed changed in this round, and the visits of contacts in all rounds so far. Shared, like `impulse`. */
+const round = { change: 0, visits: 0 }
 
 /** atStepStart: also uses the pushes of the last step as a first guess, and remembers the new ones. */
 export function solveTogether(world: SolverWorld, rounds: number, atStepStart: boolean): void {
@@ -61,12 +61,33 @@ export function solveTogether(world: SolverWorld, rounds: number, atStepStart: b
 function runRounds(world: SolverWorld, rounds: number, atStepStart: boolean): void {
   const contacts = world.contacts
   if (atStepStart) chooseFirstGuess(world)
+  forgetSettled(world)
   for (let i = 0; i < rounds; i++) {
     round.change = 0
-    for (let n = 0; n < contacts.length; n++) if (contacts[n]!.live) improve(world, contacts[n]!)
+    for (let n = 0; n < contacts.length; n++) {
+      const contact = contacts[n]!
+      if (contact.live && !isSettled(world, contact)) improve(world, contact)
+    }
     if (round.change < GOOD_ENOUGH) break
-    if (rounds > LEAP_EVERY * 2 && i < rounds - LEAP_EVERY) leapAhead(world, i)
+    if (rounds > LEAP_EVERY * 2 && i < rounds - LEAP_EVERY && leapAhead(world, i)) forgetSettled(world)
   }
+}
+
+function forgetSettled(world: SolverWorld): void {
+  round.visits = 0
+  for (const contact of world.contacts) {
+    contact.settledAt = 0
+    world.balls[contact.ball]!.changedAt = 0
+    if (contact.other >= 0) world.balls[contact.other]!.changedAt = 0
+  }
+}
+
+/**
+ * The last visit changed nothing, and nobody has pushed the balls of this contact since then. So a visit would calculate the same again. In a
+ * room full of balls, that is most of the visits: only those around the last hit still change.
+ */
+function isSettled(world: SolverWorld, { settledAt, ball, other }: Contact): boolean {
+  return settledAt > world.balls[ball]!.changedAt && (other < 0 || settledAt > world.balls[other]!.changedAt)
 }
 
 /**
@@ -158,6 +179,8 @@ function improve(world: SolverWorld, contact: Contact): void {
   let wy = ball.wy * radius
   let wz = ball.wz * radius
   let friction = 0
+  // A part that gives way also changes by its other contacts, and a shape by its brake.
+  let canSettle = !ball.outline
   let easiness = ball.inverseMass + radius * radius * ball.inverseInertia
   if (contact.part >= 0) {
     const part = world.parts[contact.part]!
@@ -165,6 +188,7 @@ function improve(world: SolverWorld, contact: Contact): void {
     if (part.mover >= 0) {
       const mover = world.movers[part.mover]!
       if (!mover.waiting) {
+        canSettle = false
         seenFromPoint(mover, contact.leverX, contact.leverY, contact.leverZ, rx, ry, rz)
         rx = seenSpeed.x
         ry = seenSpeed.y
@@ -176,6 +200,7 @@ function improve(world: SolverWorld, contact: Contact): void {
     }
   } else {
     const other = world.balls[contact.other]!
+    if (other.outline) canSettle = false
     friction = (ball.outline || other.outline ? frictionOf(ball, other) : world.ballFriction) * (ball.grip * other.grip)
     if (!other.held) {
       rx -= other.vx
@@ -212,8 +237,18 @@ function improve(world: SolverWorld, contact: Contact): void {
   contact.rubZ = rubZ
   applyImpulse(world, contact)
   round.change = Math.max(round.change, Math.abs(impulse.push) * ball.inverseMass)
+  const { turnX, turnY, turnZ } = contact
   if (contact.brake > 0 && radius > 0) round.change = Math.max(round.change, brakeInSolve(ball, contact, contact.brake * push))
   round.change = Math.max(round.change, brakeShapes(world, contact))
+  round.visits++
+  const hasPushed = impulse.push !== 0 || impulse.rubX !== 0 || impulse.rubY !== 0 || impulse.rubZ !== 0
+  const hasTurned = turnX !== contact.turnX || turnY !== contact.turnY || turnZ !== contact.turnZ
+  if (canSettle && !hasPushed && !hasTurned) {
+    contact.settledAt = round.visits
+    return
+  }
+  ball.changedAt = round.visits
+  if (contact.other >= 0) world.balls[contact.other]!.changedAt = round.visits
 }
 
 /** The table brakes the shapes of this contact. Returns the largest change of a speed. */

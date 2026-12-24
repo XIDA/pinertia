@@ -8,11 +8,11 @@ import type { Mover, Part, SolverWorld } from './world.ts'
 /** Result of leverAt(): the speed of the point when the mover has speed 1. */
 export const lever = { x: 0, y: 0, z: 0 }
 
-/** The point of the last distanceToCarried(), seen from the mover. */
-const seen = { x: 0, y: 0, z: 0 }
+/** The point of the last intoMover() or distanceToCarried(), seen from the mover. */
+export const seen = { x: 0, y: 0, z: 0 }
 
-/** Sets `seen`. */
-function intoMover(mover: Mover, position: number, x: number, y: number, z: number): void {
+/** Sets `seen`, and `angle` for a mover that turns. */
+export function intoMover(mover: Mover, position: number, x: number, y: number, z: number): void {
   const dx = x - mover.ox
   const dy = y - mover.oy
   const dz = z - mover.oz
@@ -29,12 +29,12 @@ function intoMover(mover: Mover, position: number, x: number, y: number, z: numb
   seen.y = ly * angle.cos - lx * angle.sin
 }
 
-function turnNormalOut(mover: Mover, position: number): void {
+/** `angle` must be that of the position of the mover, as intoMover() leaves it. */
+function turnNormalOut(mover: Mover): void {
   let lx = surface.nx
   let ly = surface.ny
   const lz = surface.nz
   if (mover.kind === 'turn') {
-    sinCos(position)
     lx = surface.nx * angle.cos - surface.ny * angle.sin
     ly = surface.nx * angle.sin + surface.ny * angle.cos
   }
@@ -49,7 +49,10 @@ export function turnToAxis(world: SolverWorld, part: Part): void {
   surface.nx = part.zx
   surface.ny = part.zy
   surface.nz = part.zz
-  if (part.mover >= 0) turnNormalOut(world.movers[part.mover]!, world.movers[part.mover]!.position)
+  if (part.mover >= 0) {
+    sinCos(world.movers[part.mover]!.position)
+    turnNormalOut(world.movers[part.mover]!)
+  }
   if (dot(nx, ny, nz, surface.nx, surface.ny, surface.nz) >= 0) return
   surface.nx = -surface.nx
   surface.ny = -surface.ny
@@ -111,7 +114,7 @@ export function moveOn(mover: Mover, time: number): void {
 export function distanceToCarried(part: Part, mover: Mover, position: number, x: number, y: number, z: number): number {
   intoMover(mover, position, x, y, z)
   const d = distanceTo(part, seen.x, seen.y, seen.z)
-  turnNormalOut(mover, position)
+  turnNormalOut(mover)
   return d
 }
 

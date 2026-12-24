@@ -9,11 +9,14 @@ const SAME_PLACE = 1e-7
 /** Fills `beside` of all triangles, see world.ts. The parts must be measured. */
 export function joinSeams(parts: readonly Part[]): void {
   const triangles = parts.filter((part) => part.kind === 'triangle').map((part) => ({ part, corners: cornersOf(part) }))
-  for (const { part, corners } of triangles) {
+  // Every triangle asks for every other one, so the boxes lie in one list. A long road has hundreds of triangles.
+  const boxes = Float64Array.from(triangles.flatMap(({ part: { minX, minY, minZ, maxX, maxY, maxZ } }) => [minX, minY, minZ, maxX, maxY, maxZ])) // prettier-ignore
+  for (const [me, { part, corners }] of triangles.entries()) {
     // The three edges, then the three corners.
     const beside: number[][] = [[], [], [], [], [], []]
-    for (const other of triangles) {
-      if (other.part === part || isApart(part, other.part)) continue
+    for (let i = 0; i < triangles.length; i++) {
+      if (i === me || isApart(boxes, 6 * me, 6 * i)) continue
+      const other = triangles[i]!
       // Rounding grows with the length. So in triangles over 1 m, the ways are shorter, and a neighbor must be nearer to be surely nearer.
       const size = 1 / Math.max(1, longestSide(corners), longestSide(other.corners))
       const meets = corners.map((corner) => other.corners.findIndex((there) => lengthOf(minus(corner, there)) < SAME_PLACE))
@@ -49,10 +52,9 @@ function cornersOf(part: Part): XYZ[] {
 const longestSide = ([a, b, c]: readonly XYZ[]): number =>
   Math.max(lengthOf(minus(a!, b!)), lengthOf(minus(b!, c!)), lengthOf(minus(c!, a!)))
 
-const isApart = (a: Part, b: Part): boolean =>
-  a.minX > b.maxX + SAME_PLACE ||
-  b.minX > a.maxX + SAME_PLACE ||
-  a.minY > b.maxY + SAME_PLACE ||
-  b.minY > a.maxY + SAME_PLACE ||
-  a.minZ > b.maxZ + SAME_PLACE ||
-  b.minZ > a.maxZ + SAME_PLACE
+/** Are the boxes that begin at these places of the list apart? */
+function isApart(boxes: Float64Array, a: number, b: number): boolean {
+  for (let i = 0; i < 3; i++)
+    if (boxes[a + i]! > boxes[b + i + 3]! + SAME_PLACE || boxes[b + i]! > boxes[a + i + 3]! + SAME_PLACE) return true
+  return false
+}

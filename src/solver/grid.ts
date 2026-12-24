@@ -62,7 +62,11 @@ export function findNearParts(world: SolverWorld, ball: Ball, minX: number, minY
 }
 
 /** The order of the list decides which of two contacts at the same time comes first. So a loaded game must list again in the same way. */
-export function listNearParts(world: SolverWorld, ball: Ball): void {
+export function listAgain(world: SolverWorld): void {
+  for (const ball of world.balls) if (ball.nearMaxX >= ball.nearMinX) listNearParts(world, ball)
+}
+
+function listNearParts(world: SolverWorld, ball: Ball): void {
   ball.near.length = 0
   world.searchNumber++
   const x0 = Math.max(0, cellOf(ball.nearMinX, world.gridX, world.cellSize))
@@ -77,7 +81,9 @@ export function listNearParts(world: SolverWorld, ball: Ball): void {
         part.lastSearch = world.searchNumber
         const apart =
           part.minX > ball.nearMaxX || part.maxX < ball.nearMinX || part.minY > ball.nearMaxY || part.maxY < ball.nearMinY
-        if (!apart) ball.near.push(id)
+        // The fence of another shape. A table full of shapes has very many of them.
+        const isForeign = part.role === 'fence' && ball.outline?.owner !== part.owner
+        if (!apart && !isForeign) ball.near.push(id)
       }
     }
   }

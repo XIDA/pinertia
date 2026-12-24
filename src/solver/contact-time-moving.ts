@@ -6,7 +6,7 @@ import { FAR, TOUCH } from './constants.ts'
 import { DEEPEST_REST, LEAST_WAY_BESIDE, NO_CONTACT, pressLimitAt, SHORTER_LEAP, timeToClose } from './contact-time.ts'
 import { search } from './flight.ts'
 import { lengthOf } from './math.ts'
-import { distanceToCarried, lever, leverAt, roundnessThere } from './moving.ts'
+import { distanceToCarried, intoMover, lever, leverAt, roundnessThere, seen } from './moving.ts'
 import { alongZ, surface } from './shapes.ts'
 import type { Ball, Mover, Part, SolverWorld } from './world.ts'
 
@@ -107,6 +107,40 @@ export function isOutOfReach(mover: Mover, ball: Ball, most: number): boolean {
   if (mover.kind === 'slide') reach += Math.abs(mover.position) + Math.abs(mover.speed) * most
   else reach += (Math.abs(mover.middleVx) + Math.abs(mover.middleVy)) * most
   return dx * dx + dy * dy + dz * dz > reach * reach
+}
+
+/** What the ball can reach on a mover, seen from it: a box around its middle now. Set by lookAtMover(). */
+const near = { x: 0, y: 0, z: 0, reach: 0 }
+
+/** Call it before isApart(), for a mover that is not out of reach. */
+export function lookAtMover(mover: Mover, ball: Ball, most: number): void {
+  intoMover(mover, mover.position, ball.x, ball.y, ball.z)
+  near.x = seen.x
+  near.y = seen.y
+  near.z = seen.z
+  const { vx, vy, vz } = ball
+  const moves = mover.waiting ? 0 : 1
+  const away = lengthOf(ball.x - mover.ox, ball.y - mover.oy, ball.z - mover.oz)
+  const ballSpeed = lengthOf(vx - moves * mover.middleVx, vy - moves * mover.middleVy, vz)
+  const approach = fastestApproach(mover, away, ballSpeed, moves * Math.abs(mover.speed), most)
+  near.reach = ball.radius + approach * most * 1.000001 + 1e-6
+}
+
+/**
+ * Can this part surely not touch the ball that lookAtMover() saw? Only for parts whose distance is that of the part itself: the search takes the
+ * wall of a round part for a full one, and can stop there to look again.
+ */
+export function isApart(part: Part): boolean {
+  if (part.kind !== 'triangle' && part.kind !== 'flipper') return false
+  const { x, y, z, reach } = near
+  return (
+    part.minX > x + reach ||
+    part.maxX < x - reach ||
+    part.minY > y + reach ||
+    part.maxY < y - reach ||
+    part.minZ > z + reach ||
+    part.maxZ < z - reach
+  )
 }
 
 /**

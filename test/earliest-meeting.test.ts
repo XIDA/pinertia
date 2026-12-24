@@ -74,7 +74,7 @@ function randomBall(d: Dice, place: number, isShape: boolean): Ball {
   return Object.assign(ball, { outline, radius: 1.5 * RADIUS })
 }
 
-function randomWorld(d: Dice, shapes: number): SolverWorld {
+function randomWorld(d: Dice, shapes: number, length = 20 * STEP): SolverWorld {
   const places = Array.from({ length: SIDE * SIDE }, (_, i) => i).filter(() => d.next() < 0.6)
   const balls = places.map((place) => randomBall(d, place, d.next() < shapes))
   for (const [i, ball] of balls.entries())
@@ -83,7 +83,6 @@ function randomWorld(d: Dice, shapes: number): SolverWorld {
         ball.through.push(j)
         other.through.push(i)
       }
-  const length = 20 * STEP
   return Object.assign(new SolverWorld(), { balls, there: balls.map((_, i) => i), stepLength: length, nextMotorTick: length, meetings: new Meetings(balls.length) }) // prettier-ignore
 }
 
@@ -108,9 +107,9 @@ function goOn(world: SolverWorld, d: Dice, time: number): void {
 }
 
 /** Returns how many meetings there were, and how many of them came at the same moment as another one. */
-function play(seed: number, shapes: number): { met: number; equal: number } {
+function play(seed: number, shapes: number, length?: number): { met: number; equal: number } {
   const d = dice(seed)
-  const world = randomWorld(d, shapes)
+  const world = randomWorld(d, shapes, length)
   const slow = new SlowSearch()
   let [met, equal, last] = [0, 0, -1]
   for (let call = 0; call < CALLS && world.there.length > 0; call++) {
@@ -142,19 +141,35 @@ for (const [name, shapes] of [
     assert.ok(equal > SCENES, `only ${equal} meetings at the same moment as the one before`)
   })
 
+test('in a short step, most pairs are too far apart, and it still finds the right one', () => {
+  let met = 0
+  for (let seed = 0; seed < SCENES; seed++) met += play(seed, seed % 2 ? 0.3 : 0, STEP).met
+  assert.ok(met > SCENES, `only ${met} meetings`)
+})
+
 test('it keeps the times of the others when a new ball comes', () => {
-  const world = randomWorld(dice(7), 0)
-  findNextEvent(world)
-  const { meetings, balls } = world
-  const timesOf = (): number[] =>
-    balls.flatMap((_, i) => (i < count ? balls.slice(0, i).map((__, j) => meetings.timeOf(i, j)) : []))
-  const count = balls.length
-  const before = timesOf()
-  const place = takePlace(world)
-  assert.equal(place, count)
-  assert.deepEqual(timesOf(), before)
-  world.there.push(place)
-  Object.assign(balls[place]!, randomBall(dice(8), 0, false), { x: -1, active: true, parked: false, held: false })
-  findNextEvent(world)
-  assert.deepEqual(timesOf(), before, 'only the new one was searched')
+  let rounds = 0
+  for (let seed = 0; seed < 200; seed++) {
+    const d = dice(seed)
+    const world = randomWorld(d, 0)
+    const { balls } = world
+    for (const ball of balls) Object.assign(ball, { x: ball.x * d.between(1.1, 1.3), vx: ball.held ? 0 : d.between(-1, 1) })
+    findNextEvent(world)
+    if (next.kind !== 'balls' || next.time === 0) continue
+    const { first, second, time } = next
+    world.now = time / 3
+    for (const ball of balls) {
+      if (!ball.active) continue
+      ball.x += ball.vx * world.now
+      ball.y += ball.vy * world.now
+    }
+    const place = takePlace(world)
+    assert.ok(place <= balls.length)
+    if (!world.there.includes(place)) world.there.push(place)
+    Object.assign(balls[place]!, randomBall(dice(8), 0, false), { x: -10, active: true, parked: false, held: false })
+    findNextEvent(world)
+    assert.deepEqual([next.first, next.second, next.time], [first, second, time], 'only the new one was searched')
+    if (world.now + timeUntilMeeting(balls[first]!, balls[second]!) !== time) rounds++
+  }
+  assert.ok(rounds > 20, `only ${rounds} times would be another one if they were searched again`)
 })
