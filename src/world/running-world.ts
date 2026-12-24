@@ -32,6 +32,7 @@ import { Pushed, type SavedPushed } from './pushed.ts'
 import { NEAR, PlacedSolid, Solids } from './solids.ts'
 import { NORMAL_BOUNCE, PASS } from '../solver/ask-game.ts'
 import { easeIn } from '../solver/push-limit.ts'
+import { listAgain } from '../solver/grid.ts'
 import { loadGame, saveGame, type SavedGame } from '../solver/save.ts'
 import { meeting } from '../solver/shape-touch.ts'
 import { step } from '../solver/step.ts'
@@ -528,6 +529,7 @@ export class RunningWorld implements World {
     }
     loadGame(this.solver, data.engine)
     this.pushed.load(data.pushed)
+    listAgain(this.solver)
     this.goals = new Map(data.goals)
     this.places = new Map(copyOfPlaces(data.places))
     this.presses = data.presses.map((press) => ({ ...press }))

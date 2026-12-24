@@ -188,6 +188,24 @@ test('balls do not feel the area of a pushed solid', () => {
   assert.equal(physics.isFree([50, 40, 20], R), true)
 })
 
+test('it stays in its area after a load, too', () => {
+  const build = (): World => open([pushed('it', [0, 0], square, { within: box(-50, -50, 50, 50) })])
+  const physics = build()
+  physics.push('it', [1, 0, 0])
+  physics.step()
+  const loaded = build()
+  loaded.load(physics.save())
+  let farthest = 0
+  for (let i = 0; i < 60; i++) {
+    physics.step()
+    loaded.step()
+    assert.deepEqual(loaded.where('it'), physics.where('it'))
+    farthest = Math.max(farthest, loaded.where('it').at[0])
+  }
+  // The area less its half (20) and its rounding (5).
+  assert.ok(near(farthest, 25, 5) && farthest < 25 + 1e-3, String(farthest))
+})
+
 test('a hard hit on rubber bounces less, from a ball and from another pushed solid', () => {
   for (const fast of [0.8, 0.4]) {
     const more = { bounce: { slow: 0.8, fast }, grip: 0 }

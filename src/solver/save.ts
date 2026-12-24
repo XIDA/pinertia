@@ -3,7 +3,7 @@
 // After loading, the game goes on with the same bits as if it had never been saved.
 
 import { no } from '../base/errors.ts'
-import { buildGrid, listNearParts } from './grid.ts'
+import { buildGrid } from './grid.ts'
 import { Meetings } from './meetings.ts'
 import { Ball, Contact, type SolverWorld } from './world.ts'
 
@@ -141,7 +141,7 @@ function refuseHoles(kind: string, rows: readonly Row[], fields: readonly string
   })
 }
 
-/** Either all of it or, with an error, nothing. Like the parts, outlines of balls belong to the solids, so the caller sets them. */
+/** Either all of it or, with an error, nothing. Like the parts, outlines of balls belong to the solids, so the caller sets them, and then calls listAgain(). */
 export function loadGame(world: SolverWorld, saved: SavedGame): void {
   if (saved.parts.length !== world.parts.length || saved.movers.length !== world.movers.length) {
     no('wrong-save', 'This saved game', 'it is from a world with other solids', 'put the same solids in the same order first')
@@ -161,7 +161,6 @@ export function loadGame(world: SolverWorld, saved: SavedGame): void {
     write(ball, BALL_FIELDS, row)
     ball.passing = [...saved.passing[i]!]
     ball.through = [...(saved.through?.[i] ?? [])]
-    if (ball.nearMaxX >= ball.nearMinX) listNearParts(world, ball)
     return ball
   })
   world.strained = null
