@@ -329,15 +329,47 @@ const wrong: Record<string, [Shape, RegExp]> = {
   'a piece of no kind': [road([{} as RoadPiece]), /piece 0.*two kinds/],
   'a piece of both kinds': [road([{ go: 5, up: 5, radius: 5 } as RoadPiece]), /two kinds/],
   'an unknown field': [road([{ go: 5, shift: 5 } as RoadPiece]), /shift/],
-  'a way back': [road([{ go: -5 }]), /goes on for -5/],
+  'a way back': [road([{ go: -5 }]), /go of piece 0.* is -5/],
   'no bend': [road([{ up: 0, radius: 50 }]), /bends by 0/],
   'more than a loop': [road([{ up: 400, radius: 50 }]), /360/],
   'a radius below 0': [road([{ up: -90, radius: -50 }]), /radius/],
   'walls that meet': [road([{ up: 90, radius: 50 }], { side: 50 }), /meet in the middle/],
-  'a loop that runs into itself': [road([{ up: 360, radius: 150, shift: 30 }]), /shift of at least 60/],
+  'a loop that runs into itself': [
+    road([{ up: 360, radius: 150, shift: 30 }]),
+    /ends 30 mm beside[^]*shift of at least 60 in all/,
+  ],
+  'a loop without a shift in a road': [
+    road([{ go: 100 }, { up: 360, radius: 150 }, { go: 100 }]),
+    /piece 1 .*ends 0 mm beside the start of piece 1/,
+  ],
+  'two halves of a loop with too little shift': [
+    road([{ go: 100 }, { up: 180, radius: 150, shift: 10 }, { up: 180, radius: 150, shift: 10 }, { go: 100 }]),
+    /ends 20 mm beside[^]*shift of at least 60 in all/,
+  ],
+  'a loop that ends a little too early': [road([{ go: 100 }, { up: 359.9, radius: 150 }, { go: 100 }]), /runs into itself/],
+  'two rounds on each other': [
+    road([
+      { up: 360, radius: 150 },
+      { up: 360, radius: 150 },
+    ]),
+    /runs into itself/,
+  ],
+  'a list in place of a number': [road([{ go: [5] as unknown as number }]), /"go" of "go" is no number/],
+  'an object in place of a number': [road([{ go: {} as number }]), /"go" of "go" is no number/],
+  'yes in place of a number': [road([{ go: true as unknown as number }]), /"go" of "go" is no number/],
+  'a list as its slope': [road([{ go: 5 }], { slope: [3, 4] as unknown as number }), /"slope".* is no number/],
+  'a list as its width': [road([{ go: 5 }], { width: [50] as unknown as number }), /"width".* is no number/],
+  'a list in its place': [road([{ go: 5 }], { at: [[0], 0, 0] as unknown as XYZ }), /"at" needs 3 numbers/],
+  'longer than the numbers are exact': [road([{ go: 1e12 }]), /go of piece 0.* 1000000000000[^]*at most 1000000/],
+  'too far away': [road([{ go: 5 }], { at: [0, -1e12, 0] }), /at of the road/],
+  'hardly there': [road([{ go: 1e-300 }]), /go of piece 0.* is 1e-300/],
+  'hardly a bend': [road([{ up: 1e-9, radius: 50 }]), /bends by 1e-9/],
+  'hardly wide': [road([{ go: 5 }], { width: 1e-9 }), /width/],
+  'walls that nobody sees': [road([{ go: 5 }], { side: 1e-9 }), /side/],
+  'a floor that is higher than numbers are exact': [{ is: 'floor', outline: [[0, 0, 1e160], [9, 0, 0], [0, 9, 0]] }, /outline of the floor/], // prettier-ignore
   'too far to a side': [road([{ up: 20, radius: 50, shift: 100 }]), /too much/],
   'no width': [road([{ go: 50 }], { width: 0 }), /width/],
-  'a piece without width': [road([{ go: 50, width: 0 }]), /ends 0 wide/],
+  'a piece without width': [road([{ go: 50, width: 0 }]), /width of piece 0.* is 0/],
   'text instead of a number': [road([{ go: '5' as unknown as number }]), /go/],
   'a floor without heights': [{ is: 'floor', outline: [[0, 0], [9, 0], [0, 9]] } as unknown as Shape, /nobody knows how high/], // prettier-ignore
   'a floor with one height too many': [{ is: 'floor', z: 0, outline: [[0, 0, 5], [9, 0, 0], [0, 9, 0]] } as unknown as Shape, /outline/], // prettier-ignore
@@ -352,6 +384,74 @@ for (const [name, [shape, message]] of Object.entries(wrong))
     )
   })
 
+test('what an error says as a repair works', () => {
+  const narrow = (shift: number): Solid => steel(road([{ up: 90, radius: 60, shift, width: 60 }], { width: 20 }))
+  let most = 0
+  assert.throws(
+    () => open([narrow(50)]),
+    (error: Error) => (most = Number(/shift of at most (\d+)/.exec(error.message)![1])) > 0,
+  )
+  open([narrow(most)])
+  assert.throws(() => open([narrow(most + 1)]))
+  // Nothing fits here, so it does not say so.
+  assert.throws(() => open([steel(road([{ up: 10, radius: 60, width: 100 }]))]), /use a larger radius\.$/)
+  const loop = (shift: number): Solid => steel(road([{ go: 100 }, { up: 360, radius: 150, shift }, { go: 100 }]))
+  open([loop(60)])
+  open([loop(-60)])
+  assert.throws(() => open([loop(-59.9)]))
+})
+
+test('roads that only seem to run into themselves are taken', () => {
+  // A closed drum, in one piece or in many, and a tube.
+  open([steel(road([{ up: 360, radius: 50 }]))])
+  open([steel(road([{ go: 90 }, { up: 180, radius: 50 }, { go: 90 }, { up: 90, radius: 50 }, { up: 90, radius: 50 }]))])
+  // Its last piece is so short that the one before ends almost at the start.
+  open([
+    steel(
+      road([
+        { up: 0.1, radius: 50 },
+        { up: 359.8, radius: 50 },
+        { up: 0.1, radius: 50 },
+      ]),
+    ),
+  ])
+  // Waves come to the same height again and again.
+  open([steel(road([{ go: 50 }, { up: 20, radius: 300 }, { up: -40, radius: 300 }, { up: 20, radius: 300 }, { go: 50 }]))])
+  // Two rounds beside each other, and one that comes back above itself.
+  open([
+    steel(
+      road([
+        { up: 360, radius: 80, shift: 60 },
+        { up: 360, radius: 80, shift: 60 },
+      ]),
+    ),
+  ])
+  open([steel(road([{ go: 300 }, { up: 180, radius: 50 }, { go: 300 }]))])
+})
+
+test('a funnel whose corners are rounded to whole tenths of a mm holds a ball', () => {
+  const [count, round] = [8, (x: number): number => Math.round(x * 10) / 10]
+  const corner = (i: number, radius: number, z: number): XYZ => {
+    const angle = (i * 2 * Math.PI) / count
+    return [round(Math.cos(angle) * radius), round(Math.sin(angle) * radius), z]
+  }
+  const shapes = Array.from({ length: count }, (_, i): Shape => ({
+    is: 'floor',
+    outline: [corner(i, 200, 100), corner(i + 1, 200, 100), corner(i + 1, 30, 40), corner(i, 30, 40)],
+  }))
+  const physics = open([steel(shapes, { grip: 0.2 })], DOWN)
+  physics.add({ at: [120, 0, 110], velocity: [0, 0.6, 0] })
+  let k = 0
+  while (ballOf(physics).z > 0 && k++ < 4000) {
+    physics.step()
+    const { x, y, z } = ballOf(physics)
+    // The narrowest place of the funnel at this height, without its hole.
+    const inside = Math.cos(Math.PI / count) * (30 + ((z - 40) / 60) * 170)
+    assert.ok(Math.hypot(x, y) < inside || z < 60, `step ${k}: through the wall at ${[x, y, z]}`)
+  }
+  assert.ok(ballOf(physics).z <= 0 && k > 100, `after ${k} steps at ${ballOf(physics).z}`)
+})
+
 test('a pushed solid may not reach a bend, whichever comes first', () => {
   const block: Solid = solid('block', BLOCK, {
     motion: { is: 'pushed', at: [-300, 0, 0], weight: 1, brake: 0.3, within: [[-400, -100], [10, -100], [10, 200], [-400, 200]] },
@@ -363,4 +463,8 @@ test('a pushed solid may not reach a bend, whichever comes first', () => {
   open([block, steel(road([{ go: 80 }, { up: 30, radius: 200 }], { at: [100, 0, 0] }))])
   open([block, steel(road([{ go: 80 }, { up: 30, radius: 200 }], { at: [0, 0, 30] }))])
   open([block, steel(road([{ go: 80 }]))])
+  // Nobody knows where one that moves will be.
+  const turning = steel(road([{ up: 30, radius: 200 }], { at: [900, 0, 0] }), { motion: { is: 'turn', at: [0, 0, 0] } })
+  assert.throws(() => open([block, turning]), /moves and has a road with a bend[^]*Fix: /)
+  assert.throws(() => open([turning, block]), /moves and has a road with a bend[^]*Fix: /)
 })

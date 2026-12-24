@@ -108,6 +108,9 @@ test('a road has a path or pieces, and not both', () => {
 })
 
 test('lineOf refuses what it cannot draw', () => {
-  for (const off of [0, -1, NaN, Infinity]) assert.throws(() => lineOf(BENDS, off), /`off` is[^]*Fix: /)
+  for (const off of [0, -1, NaN, Infinity, 1e-12, '1' as unknown as number])
+    assert.throws(() => lineOf(BENDS, off), /`off` is[^]*Fix: /)
+  for (const other of [null, undefined, 5, { ...BENDS, is: 'floor' }])
+    assert.throws(() => lineOf(other as unknown as Road), /no road[^]*Fix: /)
   assert.throws(() => lineOf({ ...BENDS, width: -5 }), /width of the road[^]*Fix: /)
 })

@@ -1,5 +1,5 @@
 // Random walls, arcs, roads, floors, and loops, and points on them where a hole would be: ends, edges, and corners.
-import type { RoadPiece, Shape, XY, XYZ } from '../src/index.ts'
+import { lineOf, type Road, type RoadPiece, type Shape, type XY, type XYZ } from '../src/index.ts'
 import { facesOf, sectionsOf } from '../src/testing/reference.ts'
 import { R, type dice } from './support.ts'
 
@@ -91,8 +91,20 @@ function randomLeaning(d: Dice, z: number): RandomShape {
   return onFaces(d, { is: 'floor', outline: shape.outline.map(([x, y]): XYZ => [x, y, z + x * dx + y * dy]) })
 }
 
-/** Loops, waves, half pipes, and hills, also narrow, wide, and to the side as far as a road may. */
+/** Loops, waves, half pipes, and hills, also narrow, wide, and to the side as far as a road may. Those that run into themselves are drawn again. */
 function randomPieces(d: Dice, z: number): RandomShape {
+  for (;;) {
+    const found = anyPieces(d, z)
+    try {
+      lineOf(found.shape as Road)
+      return found
+    } catch (error) {
+      if (!(error as Error).message.includes('runs into itself')) throw error
+    }
+  }
+}
+
+function anyPieces(d: Dice, z: number): RandomShape {
   const side = d.pick([0, d.between(1, 6), d.between(6, 40)])
   let width = d.between(20, 80)
   const first = width

@@ -101,7 +101,7 @@ For a solid with a `motion`, the shapes are given as they stand for `q` = 0.
 | `road` | `path`: two or more points `[x, y, z]`. `width`. `side`: the height of its side walls, which stand upright, 0 for none |
 | `road` | Without a `path`, in pieces. `at`: where the middle of its floor starts, `[x, y, z]`. `angle`: its direction seen from above. `slope?`: how steep it starts, normally 0. `pieces`: a list of `RoadPiece`. `width`. `side`: the height of its side walls, which stand square on the floor, 0 for none |
 | `floor` | `outline`: three or more points `[x, y]` without a dent. `z`: its height |
-| `floor` | Without `z`, it leans. `outline`: three or more points `[x, y, z]` in one plane, without a dent |
+| `floor` | Without `z`, it leans. `outline`: three or more points `[x, y, z]` in one plane, or up to 0.1 mm beside it, without a dent |
 | `block` | `corners`: points `[x, y]` without a dent. `r`: how far the body goes around them, more than 0. `from`, `to`: heights. Only for the motion `pushed`, which has exactly one |
 
 ### `Road`

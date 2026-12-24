@@ -3,6 +3,7 @@ import type { Bounce, BallSize, BallState, NewBall, OwnValues, Place, Road, Shap
 import type { XY, XYZ } from '../base/units.ts'
 import { bendsOf } from './box.ts'
 import { distanceTo } from './distance.ts'
+
 import {
   cornersOf,
   isGround,
@@ -18,7 +19,8 @@ import { limits } from '../base/limits.ts'
 import { no, type ErrorCode } from '../base/errors.ts'
 import { RADIANS } from '../base/math.ts'
 import { LEAST_FAST } from '../base/rubber.ts'
-import { cross, dot, lengthOf, minus, times } from '../base/vectors.ts'
+import { jointsOf, leftOf } from './pieces.ts'
+import { cross, dot, lengthOf, minus, plus, times } from '../base/vectors.ts'
 
 /** The fields of everything that comes in. A field with ? may be missing. */
 const FIELDS: Readonly<Record<string, string>> = {
@@ -42,8 +44,12 @@ const FIELDS: Readonly<Record<string, string>> = {
   ball: 'at velocity? spin? radius? mass? tag? gravity?',
 }
 
-/** Everything else is a number, a list, or a function. */
 const TEXTS = ['id', 'is', 'tag']
+/** Everything else is one number. */
+const OTHERS =
+  'shapes bounce motion sensor decide path at corners outline pieces axis along letsGo within stops tipSpeed velocity spin gravity'.split(
+    ' ',
+  )
 
 function checkFields(who: string, kind: string, given: object): void {
   const names = FIELDS[kind]!.split(' ')
@@ -51,8 +57,14 @@ function checkFields(who: string, kind: string, given: object): void {
   for (const [name, value] of Object.entries(given)) {
     if (value !== undefined && !known.includes(name))
       no('bad-input', who, `"${kind}" has no field "${name}"`, `use only ${known.join(', ')}`)
-    if (typeof value === 'string' && !TEXTS.includes(name))
-      no('bad-input', who, `"${name}" of "${kind}" is the text "${value}"`, 'give a number without quotes')
+    const isText = typeof value === 'string'
+    if (value && typeof value !== 'number' && !(isText ? TEXTS : OTHERS).includes(name))
+      no(
+        'bad-input',
+        who,
+        `"${name}" of "${kind}" is ${isText ? `the text "${value}"` : 'no number'}`,
+        'give a number without quotes',
+      )
     if (value !== undefined && !isFinite(value))
       no('bad-input', who, `"${name}" of "${kind}" holds something that is not a normal number`, 'use finite numbers')
   }
@@ -203,12 +215,13 @@ function checkUpright(who: string, shape: Wall | Arc | Block): void {
 }
 
 function checkLength(who: string, name: string, point: readonly number[], length: number): void {
-  if (!Array.isArray(point) || point.length !== length)
+  if (!Array.isArray(point) || point.length !== length || point.some((value) => typeof value !== 'number'))
     no('bad-input', who, `"${name}" needs ${length} numbers for each point`, `give ${length === 2 ? 'x, y' : 'x, y, z'}`)
 }
 
 /** A road says where it goes in one of two ways. */
 export function checkRoad(who: string, road: Road): void {
+  if (road?.is !== 'road') no('bad-input', who, 'it is no road', "give a shape with is: 'road'")
   const inPieces = ['at', 'angle', 'slope', 'pieces'].filter(
     (name) => (road as unknown as Record<string, unknown>)[name] !== undefined,
   )
@@ -247,44 +260,73 @@ function checkPath(who: string, road: PathRoad): void {
   }
 }
 
+/** In mm. Something shorter than this is a mistake. */
+const LEAST = 0.001
+/** In mm: 1 km. What is larger is a mistake, and far beyond it a calculation has too few digits. */
+const MOST = 1e6
+const LENGTHS = ['go', 'radius', 'width', 'side']
+
+function checkSizes(who: string, what: string, sizes: object): void {
+  for (const [name, size] of Object.entries(sizes)) {
+    const wrong = (fix: string): never => no('bad-input', who, `${name} of ${what} is ${size}`, fix)
+    if (LENGTHS.includes(name) && size < LEAST) wrong(`use at least ${LEAST}`)
+    if ([size].flat(2).some((value) => Math.abs(value) > MOST)) wrong(`use at most ${MOST}`)
+  }
+}
+
 function checkPieces(who: string, road: PieceRoad): void {
-  const { at, side, pieces } = road
-  checkLength(who, 'at', at, 3)
-  if (side < 0) no('bad-input', who, `side of the road is ${side}`, 'use 0 or more')
-  if (!Array.isArray(pieces)) no('bad-input', who, 'pieces of the road is no list', 'give a list such as [{ go: 100 }]')
+  const { at, angle, slope = 0, side, pieces } = road
   let { width } = road
-  if (width <= 0) no('bad-input', who, `width of the road is ${width}`, 'use more than 0')
+  checkLength(who, 'at', at, 3)
+  checkSizes(who, 'the road', { at, angle, slope, width, side: side || LEAST })
+  if (!Array.isArray(pieces)) no('bad-input', who, 'pieces of the road is no list', 'give a list such as [{ go: 100 }]')
   pieces.forEach((piece: RoadPiece, i) => {
     const it = `piece ${i} of the road`
     if (typeof piece !== 'object' || piece === null || 'go' in piece === 'up' in piece)
       return no('bad-input', who, `${it} is not one of the two kinds`, 'use { go: mm }, or { up: degrees, radius: mm }')
     checkFields(who, 'go' in piece ? 'go' : 'up', piece)
+    checkSizes(who, it, piece)
     const before = width
     width = piece.width ?? width
-    if (width <= 0) no('bad-input', who, `${it} ends ${width} wide`, 'use more than 0')
-    if ('go' in piece) {
-      if (piece.go <= 0) no('bad-input', who, `${it} goes on for ${piece.go} mm`, 'use more than 0, or leave it out')
-      return
-    }
+    if ('go' in piece) return
     const { up, radius, shift = 0 } = piece
-    if (up === 0 || Math.abs(up) > 360)
-      no('bad-input', who, `${it} bends by ${up} degrees`, 'use up to 360 for up, or down to -360 for down, but not 0')
-    if (radius <= 0) no('bad-input', who, `the radius of ${it} is ${radius}`, 'use more than 0')
+    if (Math.abs(up) > 360 || Math.abs(up) * RADIANS * radius < LEAST)
+      no('bad-input', who, `${it} bends by ${up} degrees`, `use -360 to 360, and at least ${LEAST} mm of floor`)
     if (up > 0 && side >= radius)
       no('bad-input', who, `its walls are ${side} high, and ${it} has a radius of ${radius}, so they meet in the middle`, 'use a larger radius, or a smaller side') // prettier-ignore
-    const least = (before + width) / 2
-    if (Math.abs(up) === 360 && (shift !== 0 || before !== width) && Math.abs(shift) < least)
-      no('bad-input', who, `${it} is a loop that comes down only ${Math.abs(shift)} mm beside its start`, `use a shift of at least ${least}, or below -${least}`) // prettier-ignore
+
     // The search for the nearest place of an edge or wall that also goes to the side needs a bend that is not almost a line.
     const most = (Math.abs(up) * RADIANS * (up > 0 ? radius - side : radius)) / 2
-    const aside = Math.abs(shift) + Math.abs(width - before) / 2
-    if (aside > most)
-      no('bad-input', who, `${it} goes ${aside} mm to a side, which is too much for so short a bend`, `use at most ${Math.floor(most)}, or a larger radius`) // prettier-ignore
+    const wider = Math.abs(width - before) / 2
+    if (Math.abs(shift) + wider > most)
+      no('bad-input', who, `an edge of ${it} goes ${Math.abs(shift) + wider} mm to a side, too much for this bend`, `use a larger radius${most - wider < 1 ? '' : `, or a shift of at most ${Math.floor(most - wider)}`}`) // prettier-ignore
   })
+  checkLoops(who, road)
 }
 
-/** Chosen, in mm. A corner that is farther from the plane of the others is a mistake. */
-const SAME_PLANE = 0.001
+/** Chosen, in mm, seen from the side. A loop comes back to the same place if it ends as near as this. */
+const SAME_PLACE = 1
+
+/** Only a road that is nothing but a closed drum may end on its own start. */
+function checkLoops(who: string, road: PieceRoad): void {
+  const joints = jointsOf(road)
+  const [first, last] = [joints[0]!, joints.at(-1)!]
+  const isClosed = lengthOf(minus(last.at, first.at)) < LEAST && first.width === last.width
+  if (isClosed && Math.abs(last.slope - first.slope) < 540) return
+  joints.forEach((end, j) =>
+    joints.slice(0, j).forEach((start, i) => {
+      const way = minus(end.at, start.at)
+      const aside = dot(way, leftOf(road))
+      const least = (start.width + end.width) / 2
+      if (Math.abs(end.slope - start.slope) < 180 || lengthOf(plus(way, leftOf(road), -aside)) > SAME_PLACE) return
+      if (Math.abs(aside) > least - LEAST) return
+      no('bad-input', who, `piece ${j - 1} of the road ends ${Number(Math.abs(aside).toFixed(3))} mm beside the start of piece ${i}, so this loop runs into itself`, `give its bends a shift of at least ${least} in all, or below -${least}`) // prettier-ignore
+    }),
+  )
+}
+
+/** Chosen, in mm. A corner that is farther from the plane of the others is a mistake. Less comes from rounding, and nobody sees the edge. */
+const SAME_PLANE = 0.1
 
 function checkFloor(who: string, floor: Floor): void {
   const { outline, z } = floor
@@ -297,6 +339,7 @@ function checkFloor(who: string, floor: Floor): void {
       'add `z`, or give each corner of a floor that leans an own height as x, y, z',
     )
   outline.forEach((point) => checkLength(who, 'outline', point, 3))
+  checkSizes(who, 'the floor', { outline })
   const corners = cornersOf(floor)
   const first = corners[0]!
   // The normal of an outline without a dent is the sum of all its turns, also if some corners lie on one line.
@@ -499,7 +542,10 @@ export function checkBends(solid: Solid, others: readonly Solid[]): void {
   for (const other of others) {
     if (isPushed === (other.motion?.is === 'pushed')) continue
     const [block, road] = isPushed ? [solid, other] : [other, solid]
-    if (block.motion?.is === 'pushed' && !road.motion && reachesBend(block.shapes[0] as Block, block.motion.within, road.shapes))
+    if (block.motion?.is !== 'pushed') continue
+    if (road.motion && bendsOf(road.shapes).length > 0)
+      no('bad-input', solid.id, `balls push ${block.id}, and ${road.id} moves and has a road with a bend`, 'build this road along a `path`') // prettier-ignore
+    if (reachesBend(block.shapes[0] as Block, block.motion.within, road.shapes))
       no('bad-input', solid.id, `${block.id} could be pushed against a bend of a road of ${road.id}`, 'make its `within` smaller, or move the road') // prettier-ignore
   }
 }

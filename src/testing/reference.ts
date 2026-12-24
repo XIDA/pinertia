@@ -127,9 +127,15 @@ function thickLine(x: number, y: number, a: XY, b: XY, rA: number, rB: number): 
   return Math.min(far((low + high) / 2), far(0), far(1))
 }
 
-/** The floor of a road between two points is two flat triangles. The interface does not say how they are cut: here from the right edge to the left one, up the road. */
+/**
+ * The floor of a road between two points is two flat triangles. The interface does not say how they are cut: here from the right edge to the left
+ * one, up the road. A floor that leans is cut from its first corner, because its corners may be a little beside one plane.
+ */
 export function facesOf(shape: Extract<Shape, { is: 'floor' } | { is: 'road'; path: readonly XYZ[] }>): XYZ[][] {
-  if (shape.is === 'floor') return [shape.outline.map(([x, y, own]): XYZ => [x, y, shape.z ?? own!])]
+  if (shape.is === 'floor') {
+    const corners = shape.outline.map(([x, y, own]): XYZ => [x, y, shape.z ?? own!])
+    return shape.z === undefined ? corners.slice(2).map((corner, i) => [corners[0]!, corners[i + 1]!, corner]) : [corners]
+  }
   const [left, right] = [edge(shape.path, shape.width / 2), edge(shape.path, -shape.width / 2)]
   const up = ([x, y, z]: XYZ): XYZ => [x, y, z + shape.side]
   return left.slice(1).flatMap((_, i): XYZ[][] => {

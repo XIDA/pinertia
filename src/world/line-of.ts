@@ -9,6 +9,8 @@ import { roadEdges, type PathRoad } from './geometry.ts'
 import { awayAt, FINE, leftOf, stopsOf, wayAt } from './pieces.ts'
 
 const UP: XYZ = [0, 0, 1]
+/** Chosen, in mm. Less gives only more points, in the end more than the memory holds. */
+const LEAST_OFF: Mm = 1e-4
 
 /**
  * Points along the middle of its floor, from its start to its end. Straight lines between them, also between the edges and between the upper
@@ -16,7 +18,7 @@ const UP: XYZ = [0, 0, 1]
  */
 export function lineOf(road: Road, off: Mm = FINE): RoadPoint[] {
   checkRoad('The road', road)
-  if (!(off > 0 && off < Infinity)) no('bad-input', 'lineOf', `\`off\` is ${off}`, 'use a distance in mm, more than 0')
+  if (!Number.isFinite(off) || off < LEAST_OFF) no('bad-input', 'lineOf', `\`off\` is ${off}`, `use at least ${LEAST_OFF}, in mm`)
   if (road.path) return alongPath(road)
   const { angle } = road
   const left = leftOf(road)

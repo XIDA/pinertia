@@ -20,5 +20,6 @@ In work, and not released yet. The first version:
 Known limits:
 
 - A road bends exactly round only up and down. To a side, it turns at the points of a `path`. A solid that balls push cannot be where one bends.
+- Gravity acts once in each step. A ball that swings between two high walls without any friction loses a third of its height in a minute by that.
 - A pushed solid with a `brake` can gain a little energy when it turns around at the border of its area and hits another one in the same
   step: 0.001 J, once in 180 long scenes. `test/pushed-braked.slow.test.ts` plays this scene.
