@@ -13,7 +13,7 @@ export function tellBallHit(world: SolverWorld, firstId: number, secondId: numbe
   const vn = dot(a.vx * movesA - b.vx * movesB, a.vy * movesA - b.vy * movesB, a.vz * movesA - b.vz * movesB, nx, ny, nz)
   if (vn >= 0) return
   const speed = -(vn + correctionNow(world, pullBetween(a, b, nx, ny, nz), 0))
-  if (speed > restSpeedOf(world, pressedTogether(world, a, b, nx, ny, nz))) world.onBallHit(firstId, secondId, speed, nx, ny, nz)
+  if (speed > restSpeedOf(world, pressedTogether(a, b, nx, ny, nz))) world.onBallHit(firstId, secondId, speed, nx, ny, nz)
 }
 
 /** How strongly the two are pulled apart. A held one does not move, so what pulled it before does not count. */
@@ -27,12 +27,14 @@ export function pullBetween(a: Ball, b: Ball, nx: number, ny: number, nz: number
  * How fast the push of a step presses two balls together. Not the difference of the two: the lower ball of a pile already lies on something,
  * so only the push of the upper one is left. In a corner, the walls can turn the whole push of a ball toward the other one.
  */
-export function pressedTogether(world: SolverWorld, a: Ball, b: Ball, nx: number, ny: number, nz: number): number {
-  const first = a.held ? 0 : Math.max(0, -dot(a.ax, a.ay, a.az, nx, ny, nz))
-  const second = b.held ? 0 : Math.max(0, dot(b.ax, b.ay, b.az, nx, ny, nz))
-  const whole = Math.max(a.held ? 0 : lengthOf(a.ax, a.ay, a.az), b.held ? 0 : lengthOf(b.ax, b.ay, b.az))
-  return Math.max(first + second, whole) * world.stepLength
+export function pressedTogether(a: Ball, b: Ball, nx: number, ny: number, nz: number): number {
+  const first = a.held ? 0 : Math.max(0, -dot(a.pushedX, a.pushedY, a.pushedZ, nx, ny, nz))
+  const second = b.held ? 0 : Math.max(0, dot(b.pushedX, b.pushedY, b.pushedZ, nx, ny, nz))
+  const whole = Math.max(pushOn(a), pushOn(b))
+  return Math.max(first + second, whole)
 }
+
+const pushOn = (ball: Ball): number => (ball.held ? 0 : lengthOf(ball.pushedX, ball.pushedY, ball.pushedZ))
 
 export function hitBalls(world: SolverWorld, firstId: number, secondId: number): void {
   const a = world.balls[firstId]!
@@ -61,7 +63,7 @@ export function hitBalls(world: SolverWorld, firstId: number, secondId: number):
 
   const pull = pullBetween(a, b, nx, ny, nz)
   tellBallHit(world, firstId, secondId, nx, ny, nz)
-  const restSpeed = restSpeedOf(world, pressedTogether(world, a, b, nx, ny, nz))
+  const restSpeed = restSpeedOf(world, pressedTogether(a, b, nx, ny, nz))
   const push =
     (bouncedSpeed(restSpeed, vn, correctionNow(world, pull, 0), world.ballBounce, 0, a.bounce * b.bounce, 0) - vn) /
     (massA + massB)

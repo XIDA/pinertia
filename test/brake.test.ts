@@ -181,11 +181,12 @@ test('a pile that turns on the spot comes to rest, never gets energy, and no bal
     const corner = solid('corner', wall([[-200, 200], [0, 0], [200, 200]], 5, 0, 60), { grip: 0.3 }) // prettier-ignore
     const physics = open([{ ...ground(0), spinBrake: 0.004 }, corner], SLOPE, 3)
     for (let i = 0; i < 3; i++) physics.add(state([0, 30 + i * 30, R], [0, 0, 0], [0, 0, between(-2000, 2000)]))
-    let energy = energyOf(physics)
+    // Half a step of gravity is 0.0002 J for each ball, and nobody can say whether a ball that just came to rest has it still.
+    let least = energyOf(physics)
     steps(physics, 6, () => {
       const now = energyOf(physics)
-      assert.ok(now <= energy + 1e-4, `${k}: ${now - energy} J more`)
-      energy = now
+      assert.ok(now <= least + 3e-4, `${k}: ${now - least} J more`)
+      least = Math.min(least, now)
     })
     assert.ok(
       physics.balls.every(({ sz }) => Math.abs(sz) < 1),

@@ -46,7 +46,8 @@ function play(physics: World, step: number): void {
   // A held ball is a fixed thing for the others, but it keeps its values.
   const first = physics.balls[0]!
   if (step % 80 === 40) physics.hold(first.id, !first.held)
-  physics.aim('pusher', 60 - 60 * Math.cos((step * Math.PI) / 120))
+  // A held ball can stop the pusher. Then it may not try to catch up in one step.
+  physics.aim('pusher', Math.min(60 - 60 * Math.cos((step * Math.PI) / 120), physics.q('pusher') + 40))
   physics.step()
 }
 

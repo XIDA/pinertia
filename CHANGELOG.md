@@ -24,4 +24,7 @@ Known limits:
 - A ball that rolls around the round end of a very light gate, here 0.02 balls, can have up to 4% too much energy for a few steps.
 - The same solids in another order, or the whole table turned by 90 degrees, can play differently after a while: hits at the same moment then come in
   another order, and a round post is 0.001 mm longer in x than in y.
+- A ball that touched something in a step shows its speed without the last half step of gravity: up to 0.002 m/s on a slope of 6.5 degrees. Its place
+  is exact. One that lay on a solid and is set free is faster by as much.
+- While a `force` pulls a ball, the ball moves with the speed at the end of the step. So with 1 m/s² it is 2 mm too far after a second.
 - Balls that jam at one end of a table can move a pile that lies still at the other end, by up to 0.2 mm.

@@ -143,7 +143,7 @@ function prepareShape(world: SolverWorld, contact: Contact, ball: Ball, reach: n
   let answer = 0
   if (vn < 0) {
     const correction = correctionNow(world, pullBetween(ball, other, nx, ny, nz), 0)
-    const restSpeed = restSpeedOf(world, pressedTogether(world, ball, other, nx, ny, nz))
+    const restSpeed = restSpeedOf(world, pressedTogether(ball, other, nx, ny, nz))
     const reported = speedToReport(world, Math.max(0, -(vn + correction)), false, 0, restSpeed)
     const told = askMeeting(world, contact.ball, contact.other, reported)
     if (told === PASS) {

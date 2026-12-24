@@ -24,6 +24,7 @@ const WORLD_FIELDS = [
   'stepsGivenUp',
   'overlaps',
   'lastPushLength',
+  'lastLength',
 ] as const
 const PART_FIELDS = ['role', 'asksGame'] as const
 const MOVER_FIELDS = [
@@ -68,6 +69,7 @@ const BALL_FIELDS = [
   'ax',
   'ay',
   'az',
+  'owed',
   'held',
   'squeezedBy',
   'timesHeld',

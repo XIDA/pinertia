@@ -6,7 +6,7 @@ import { behavior, STEPS_PER_SECOND } from '../src/index.ts'
 import { play, small } from './small-game.ts'
 
 const BEHAVIOR = 2
-const CHECKSUM = 'f2f353e7'
+const CHECKSUM = '3ca92f12'
 /** The checksum is that of so many seconds of play. */
 const SECONDS = 20
 

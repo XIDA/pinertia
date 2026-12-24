@@ -2,8 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { World, XYZ } from '../src/index.ts'
-import { RADIANS } from '../src/base/math.ts'
-import { dice, flipper, floor, open, R, solid, state, STEP, wall } from './support.ts'
+import { dice, energyOf, flipper, floor, open, R, solid, state, STEP, wall } from './support.ts'
 
 /** Half of the free width of a lane, the balls in it, and gravity. */
 const PILES: readonly (readonly [half: number, balls: number, gravity: XYZ])[] = [
@@ -40,14 +39,6 @@ test('balls that lie on each other stay where they are when a press cuts a step 
     }
   }
 })
-
-/** In J for each kg. Gravity of a whole step is in the speed from its start, so half of it does not count yet. */
-const energyOf = ({ balls, gravity: [gx, gy, gz] }: World): number =>
-  balls.reduce((sum, { x, y, z, vx, vy, vz, sx, sy, sz }) => {
-    const [ux, uy, uz] = [vx + (gx * STEP) / 2, vy + (gy * STEP) / 2, vz + (gz * STEP) / 2]
-    const turning = (0.4 * ((R / 1000) * RADIANS) ** 2 * (sx * sx + sy * sy + sz * sz)) / 2
-    return sum + (ux * ux + uy * uy + uz * uz) / 2 + turning - (gx * x + gy * y + gz * z) / 1000
-  }, 0)
 
 test('a pile that falls into a lane gets no speed from the presses that cut its steps', () => {
   const d = dice(4)

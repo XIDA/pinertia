@@ -5,7 +5,7 @@ import { STEP } from '../base/limits.ts'
 import { brakeInSolve, brakeSpin, turnTo } from './brake.ts'
 import { clearLastPush } from './contacts.ts'
 import { keepEnergy } from './curve.ts'
-import { brakeOnTable } from './forces.ts'
+import { brakeOnTable, pushLength } from './forces.ts'
 import { dot, lengthOf } from './math.ts'
 import { frictionOf } from './hit-shape.ts'
 import { prepareContact } from './joint-prepare.ts'
@@ -51,6 +51,8 @@ export function solveTogether(world: SolverWorld, rounds: number, atStepStart: b
     }
     contact.live = prepareContact(world, contact, atStepStart)
     if (!contact.live) continue
+    ball.touched = true
+    if (contact.other >= 0) world.balls[contact.other]!.touched = true
     live++
     isLed ||= isPushedByGame(world, contact)
   }
@@ -161,7 +163,7 @@ function speedAlongNormal(world: SolverWorld, contact: Contact): number {
 function startWithLastPush(world: SolverWorld, contact: Contact): void {
   const { nx, ny, nz } = contact
   // A press cuts a step into pieces, and gravity pushes for a shorter time in a shorter piece.
-  const share = world.stepLength / world.lastPushLength
+  const share = pushLength(world) / world.lastPushLength
   contact.push = contact.lastPush * share
   // The normal may have turned since then. Keep only what still lies along the surface.
   const v = dot(contact.lastRubX, contact.lastRubY, contact.lastRubZ, nx, ny, nz)
@@ -275,7 +277,7 @@ function brakeShapes(world: SolverWorld, contact: Contact): number {
 function finish(world: SolverWorld, atStepStart: boolean): void {
   let leftOver = 0
   const remembers = atStepStart && world.stepLength >= SHORTEST_TO_REMEMBER
-  if (remembers) world.lastPushLength = world.stepLength
+  if (remembers) world.lastPushLength = pushLength(world)
   for (const contact of world.contacts) {
     if (!contact.live) {
       if (atStepStart) clearLastPush(contact)

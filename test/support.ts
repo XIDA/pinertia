@@ -11,6 +11,9 @@ import {
   type XYZ,
   createWorld,
 } from '../src/index.ts'
+import assert from 'node:assert/strict'
+import { RunningWorld } from '../src/world/running-world.ts'
+import { dot } from '../src/base/vectors.ts'
 import { seeded } from './random.ts'
 import { STEP } from '../src/base/limits.ts'
 
@@ -119,10 +122,22 @@ export const ballOf = (physics: World): Ball => physics.balls[0]!
 export const near = (a: number, b: number, most: number): boolean => Math.abs(a - b) <= most
 
 /** Energy of all balls together, for 1 kg of ball. */
-export function energyOf({ balls }: World, gravity: XYZ = SLOPE): number {
+/**
+ * The energy of a ball that moves, for 1 kg. One that touched something shows its speed without the push that gravity still owes it, see
+ * finishForces(). That push changes the energy by push times speed. Its square does not count: what a ball lies on takes it away.
+ */
+export function energyOfWay(physics: World, { id, vx, vy, vz }: Ball, gravity: XYZ): number {
+  const running = physics as RunningWorld
+  const { owed } = running['solver'].balls[running['ballList'].placeOf(id)]!
+  assert.ok(owed >= 0 && owed <= STEP / 2, `${owed} s`)
+  const velocity: XYZ = [vx, vy, vz]
+  return dot(velocity, velocity) / 2 + owed * dot(velocity, gravity)
+}
+
+export function energyOf(physics: World, gravity: XYZ = SLOPE): number {
   const spinOf = ({ sx, sy, sz }: Ball): number => (Math.hypot(sx, sy, sz) * Math.PI) / 180
-  const own = (ball: Ball): number => (ball.vx ** 2 + ball.vy ** 2 + ball.vz ** 2) / 2 + 0.2 * ((spinOf(ball) * R) / 1000) ** 2
-  return balls.reduce(
+  const own = (ball: Ball): number => energyOfWay(physics, ball, gravity) + 0.2 * ((spinOf(ball) * R) / 1000) ** 2
+  return physics.balls.reduce(
     (sum, ball) => sum + own(ball) - (gravity[0] * ball.x + gravity[1] * ball.y + gravity[2] * ball.z) / 1000,
     0,
   )

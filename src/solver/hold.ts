@@ -70,7 +70,7 @@ export function giveUp(world: SolverWorld): void {
   for (let id = 0; id < world.balls.length; id++) {
     const ball = world.balls[id]!
     if (!ball.active) continue
-    // The ball got the push of the whole step at the start. Take back what belongs to the time that did not pass.
+    // The ball gets the push of the whole step, whenever its halves come. Take back what belongs to the time that did not pass.
     ball.vx -= ball.ax * timeLeft
     ball.vy -= ball.ay * timeLeft
     ball.vz -= ball.az * timeLeft

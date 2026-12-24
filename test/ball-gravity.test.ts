@@ -138,7 +138,8 @@ test('it stays with a ball that is placed, held, and let go, and a new ball in i
   physics.add(state([0, 0, R]))
   physics.step()
   assert.equal(ballOf(physics).gravity, null)
-  assert.ok(near(ballOf(physics).vy, SLOPE[1] * STEP * (5 / 7), 1e-6), `${ballOf(physics).vy} m/s`)
+  // Its place, because a ball on a floor shows the speed of the middle of the step.
+  assert.ok(near(ballOf(physics).y, 500 * SLOPE[1] * STEP ** 2 * (5 / 7), 1e-6), `${ballOf(physics).y} mm`)
 })
 
 test('a force comes on top of it', () => {

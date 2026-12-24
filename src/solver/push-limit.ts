@@ -3,7 +3,7 @@
 // rest of the step. To go only as slow as needed would lift more balls over each other.
 
 import { blockMover } from './hold.ts'
-import { gravityOn } from './forces.ts'
+import { gravityOn, pushLength } from './forces.ts'
 import { speedAtTouch, touchSpeed } from './joint-push.ts'
 import { dot, lengthOf } from './math.ts'
 import { gapNow } from './moving.ts'
@@ -121,7 +121,7 @@ function weightedSpeeds(world: SolverWorld, speed: number): number {
     if (ball.start.solve < 0) continue
     // The sum of the two arrows, so that a force which takes gravity away leaves no push for it. Not ball.ax: a parked ball has an old one.
     const { gravityX, gravityY, gravityZ } = gravityOn(world, ball)
-    const fall = world.stepLength * lengthOf(gravityX + ball.pullX, gravityY + ball.pullY, gravityZ + ball.pullZ)
+    const fall = pushLength(world) * lengthOf(gravityX + ball.pullX, gravityY + ball.pullY, gravityZ + ball.pullZ)
     sum += ball.mass * (speed + fall + Math.sqrt(ball.startSpeedSquared))
   }
   return sum

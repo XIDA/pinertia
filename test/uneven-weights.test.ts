@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { World, Solid, XYZ } from '../src/index.ts'
 import { box, LEVEL, MANY, pushed } from './pushed-shapes.ts'
-import { dice, open, R, solid, state, wall } from './support.ts'
+import { dice, energyOfWay, open, R, solid, state, wall } from './support.ts'
 
 const ROOM = box(-150, -100, 150, 100)
 const SPOTS = [-60, 0, 60] as const
@@ -26,9 +26,10 @@ const table = (more: readonly Solid[] = []): World =>
 function energyOf(physics: World, heavy: number): number {
   const [x, y] = heavy ? physics.where('crate').velocity : [0, 0]
   return physics.balls.reduce(
-    (sum, { mass, radius, vx, vy, vz, sx, sy, sz, z }) => {
+    (sum, ball) => {
+      const { mass, radius, sx, sy, sz, z } = ball
       const spin = (Math.hypot(sx, sy, sz) * Math.PI * radius) / 180 / 1000
-      return sum + mass * ((vx ** 2 + vy ** 2 + vz ** 2) / 2 + 0.2 * spin ** 2 + (9.81 * z) / 1000)
+      return sum + mass * (energyOfWay(physics, ball, LEVEL) + 0.2 * spin ** 2 + (9.81 * z) / 1000)
     },
     (heavy * (x ** 2 + y ** 2)) / 2,
   )

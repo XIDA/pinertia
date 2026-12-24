@@ -54,11 +54,11 @@ for (let step = 0; step < 0.6 * STEPS_PER_SECOND; step++) {
 It prints:
 
 ```text
-0.312 s: the ball hits the flipper with 3.18 m/s
-0.322 s: the ball hits the flipper with 2.12 m/s
-0.519 s: the ball hits the wall with 1.95 m/s
-0.574 s: the ball hits the floor with 0.27 m/s
-0.591 s: the ball hits the floor with 0.08 m/s
+0.312 s: the ball hits the flipper with 3.23 m/s
+0.323 s: the ball hits the flipper with 2.17 m/s
+0.517 s: the ball hits the wall with 1.97 m/s
+0.576 s: the ball hits the floor with 0.29 m/s
+0.593 s: the ball hits the floor with 0.08 m/s
 ```
 
 ## What it is good at

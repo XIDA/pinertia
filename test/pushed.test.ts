@@ -327,8 +327,11 @@ test('a ground changes the brake of a rolling ball, and never that of a pushed s
     const physics = open([ground('sand', 500, 1000, 0.3), it, table, ground('ice', 1000, 1500, 0)], LEVEL)
     physics.push('it', [1, 0, 0])
     physics.add(state([x, 200, R], [1, 0, 0], [0, 180_000 / R / Math.PI, 0]))
+    // Not from the first step on: there the ball only gets half of the push that presses it on the table.
+    physics.step()
+    const before = [velocityOf(physics)[0], ballOf(physics).vx] as const
     run(physics, 24)
-    return [velocityOf(physics)[0], ballOf(physics).vx].map((v) => (1 - v) / 0.1 / 9.81) as [number, number]
+    return [before[0] - velocityOf(physics)[0], before[1] - ballOf(physics).vx].map((v) => v / 0.1 / 9.81) as [number, number]
   }
   for (const [x, balls] of [
     [0, 0.03],

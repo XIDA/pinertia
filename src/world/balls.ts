@@ -102,7 +102,7 @@ export class Balls {
     while (this.names.length <= place) this.names.push(null)
     const id = this.nextId++
     this.names[place] = { id, tag, held: false, ignores: ownList(ignores) }
-    Object.assign(this.world.balls[place]!, sizeInSolver(radius, mass), gravityOf(gravity), { bounce, grip })
+    Object.assign(this.world.balls[place]!, sizeInSolver(radius, mass), gravityOf(gravity), { bounce, grip, owed: 0 })
     this.put(id, state)
     return id
   }
@@ -125,7 +125,10 @@ export class Balls {
     const [wx, wy, wz] = times(spin, RADIANS)
     this.forgetContacts(place)
     const active = !this.names[place]!.held
-    Object.assign(this.world.balls[place]!, { active, x, y, z, vx, vy, vz, wx, wy, wz, justPlaced: true, passing: [] })
+    const ball = this.inSolver(place)
+    // A game may only give it another speed, at its own place. In each step, this must not take away the half of gravity that is still to come.
+    const stays = at[0] === ball.x / M && at[1] === ball.y / M && at[2] === ball.z / M
+    Object.assign(ball, { active, owed: stays ? ball.owed : 0, x, y, z, vx, vy, vz, wx, wy, wz, justPlaced: true, passing: [] })
     this.look()
   }
 
@@ -170,7 +173,7 @@ export class Balls {
     this.forgetContacts(place)
     forgetContactsOf(this.world, place)
     this.names[place]!.held = held
-    Object.assign(this.world.balls[place]!, { active: !held, parked: held, justPlaced: !held })
+    Object.assign(this.world.balls[place]!, { active: !held, parked: held, justPlaced: !held, owed: 0 })
     if (held) findOverlapsWithBalls(this.world, place)
     this.look()
   }

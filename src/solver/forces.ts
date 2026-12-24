@@ -2,19 +2,49 @@
 
 import type { Ball, SolverWorld } from './world.ts'
 
+/** For so long gravity pushes at the start of a step what lies on something: half of the last step, and half of this one. */
+export const pushLength = (world: SolverWorld): number => (world.lastLength + world.stepLength) / 2
+
 /** Whose gravity pulls this ball? */
 export const gravityOn = (world: SolverWorld, ball: Ball): SolverWorld | Ball => (ball.ownGravity ? ball : world)
 
-/** Gives the ball the push of the whole step at once. impact.ts takes that into account. */
+/**
+ * During a step, a ball moves with the speed that it has in the middle of it, so a fall is as long as the formula says, whatever the length of the
+ * steps. It gets half of the push of gravity here, and finishForces() gives the other half ("velocity Verlet": W. C. Swope and others, "A computer
+ * simulation method for the calculation of equilibrium constants for the formation of physical clusters of molecules", 1982).
+ * The whole push of a `force` comes here, and then that of gravity, too: the force can depend on the place, and with the one of an old place for
+ * the second half, a ball near a magnet would get faster and faster. And a force that takes gravity away must do so in each moment.
+ */
 export function applyForces(world: SolverWorld, ball: Ball, time: number): void {
   if (ball.outline) return applyOwnForces(ball, ball.outline.brake * Math.max(0, -world.gravityZ), time)
   const { gravityX, gravityY, gravityZ } = gravityOn(world, ball)
   ball.ax = gravityX + ball.pullX
   ball.ay = gravityY + ball.pullY
   ball.az = gravityZ + ball.pullZ
-  ball.vx += ball.ax * time
-  ball.vy += ball.ay * time
-  ball.vz += ball.az * time
+  const isPulled = ball.pullX !== 0 || ball.pullY !== 0 || ball.pullZ !== 0
+  const lasts = isPulled ? time : time * 0.5
+  ball.pushedX = gravityX * ball.owed + ball.ax * lasts
+  ball.pushedY = gravityY * ball.owed + ball.ay * lasts
+  ball.pushedZ = gravityZ * ball.owed + ball.az * lasts
+  ball.owed = isPulled ? 0 : lasts
+  ball.vx += ball.pushedX
+  ball.vy += ball.pushedY
+  ball.vz += ball.pushedZ
+}
+
+/**
+ * The second half of gravity, for the balls that flew through the whole step. One that touched something gets it at the start of the next step:
+ * what the ball lies on takes the push away then, so a ball that lies still has no speed when the game looks.
+ */
+export function finishForces(world: SolverWorld): void {
+  for (const id of world.there) {
+    const ball = world.balls[id]!
+    if (!ball.active || ball.touched || ball.owed === 0) continue
+    ball.vx += ball.ax * ball.owed
+    ball.vy += ball.ay * ball.owed
+    ball.vz += ball.az * ball.owed
+    ball.owed = 0
+  }
 }
 
 /**
@@ -34,6 +64,9 @@ function applyOwnForces(ball: Ball, brake: number, time: number): void {
   ball.ax = left > 0 ? ball.pullX : 0
   ball.ay = left > 0 ? ball.pullY : 0
   ball.az = 0
+  ball.pushedX = ball.ax * time
+  ball.pushedY = ball.ay * time
+  ball.pushedZ = 0
   ball.vx = x
   ball.vy = y
   ball.brakedX = x - pulledX
