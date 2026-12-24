@@ -162,6 +162,12 @@ world.put({
 | 15 | 0.60 |
 | 1 | 0.64 |
 
+**A road that bends** needs three things, or a ball stops on it:
+
+- **One road for the whole way.** It is as wide in a bend as elsewhere. Where two roads meet at an angle `a`, a ball finds only `width * (1 + cos(a)) / 2`. Two roads of 35 mm stop every ball of 27 mm from 57 degrees on, and two of 28 mm from 22 degrees on.
+- **A bend that is not too tight.** `put` refuses a road that folds over itself: the middle line needs a radius of more than half the width. A turn of 90 degrees with a radius of 1 ball leaves about half of the speed, with 3 balls about two thirds.
+- **A slope everywhere.** With a `spinBrake` of 0.002, a ball that leans on the side wall lies still where the corner of floor and wall falls by less than 0.2 degrees. In a bend, that corner can be more level than the middle of the road. So give each piece at least 1 degree, also at its highest place, and seen on the tilted table.
+
 Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back.
 
 `put` replaces a solid with the same name. If a ball is in the way, it is an error and nothing changes. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place. `world.isOn(id)` says which of the two it is.
