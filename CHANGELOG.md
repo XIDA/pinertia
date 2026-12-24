@@ -24,6 +24,7 @@ Since 0.1.0-dev.4:
 - Three mistakes that nobody heard of are errors now: `world.step(1 / 60)`, `world.gravity[1] = -5`, and a wrong name such as `world.ballbounce = 0.9`.
 - `kick` of a solid makes a bumper without a function: `kick: 1.6`, or `kick: { speed: 1.6, above: 0.15 }`. So a table with bumpers can be plain data.
 - A sensor has no `bounce`, `grip`, `kick`, or `decide` any more: they did nothing. In TypeScript, it has the own type `Sensor`.
+- The guide has numbers to start with for four materials, and says how many points a bend needs.
 - `tipWeight` is 0.2 if you leave it out, and `down` of `tipSpeed` is half of `up`.
 - `world.put` throws `place-taken` while a ball is in the way, as `add` does. It returned false, and a table could miss a wall without a word.
 - `world.free` is gone. It released nothing that JavaScript does not release by itself, and a step after it crashed.

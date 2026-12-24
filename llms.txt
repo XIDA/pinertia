@@ -10,6 +10,7 @@ Rules that are easy to get wrong:
 - `add`, `place`, and `put` throw if the place is taken. `switch`, `change`, and `hold` return false instead, because it is normal in play. A ball without `velocity` lies still, also after `place`.
 - `aim` and `lead` count for one step only. Call them before each step, and start from `world.q(id)` or `world.where(id)`.
 - A solid needs `bounce` and `grip`. One with `sensor: true` has neither: it stops nothing, and only reports `enter` and `leave`.
+- A `path` that bends to a side needs a point at least every 15 degrees, or a ball loses much speed there. For a round wall, use `arc`.
 - `kick: 2.5` makes a bumper. `decide` is for other rules, such as one-way gates. A solid without `decide` is plain data.
 - `decide` and `force` may only ask the world. Change it after `step()`.
 - The right flipper is the left one with its shape pointing left, and `stops` with the other signs.

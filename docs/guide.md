@@ -164,6 +164,14 @@ world.put({
 | `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors |
 | `block` | Filled, with rounded corners. Only for a solid that balls push around, see [Moving solids](#moving-solids) |
 
+**A bend to a side** in a `path` is made of straight pieces, and a ball loses speed at each corner. So give it a point at least every 15 degrees. For a wall, `arc` is exactly round and even better. A steel ball rolled with 1.5 m/s through a road that turns by 90 degrees with a radius of 120 mm, `bounce` 0.3, and `grip` 0.2:
+
+| Degrees between two points | Share of the speed that is left |
+| --- | --- |
+| 45 | 0.50 |
+| 15 | 0.60 |
+| 1 | 0.64 |
+
 Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back.
 
 `put` replaces a solid with the same name. If a ball is in the way, it is an error and nothing changes. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place. `world.isOn(id)` says which of the two it is.
@@ -245,6 +253,15 @@ world.put({
 | `grip` | Friction, 0 to 1. Without it, a ball slides and never starts to roll |
 | `brake` | How much a rolling ball slows down there. On a level floor it loses `brake * 9.81` m/s in each second |
 | `spinBrake` | How fast a ball stops turning on the spot |
+
+Numbers to start with. They are chosen, not measured, so change them until it feels right:
+
+| Material | `bounce` | `grip` |
+| --- | --- | --- |
+| Plastic, such as a wall | 0.5, chosen | 0.2, chosen |
+| Rubber, such as a flipper or a slingshot | `{ slow: 0.8, fast: 0.5 }`, chosen | 0.4, chosen |
+| Metal, such as a rail | 0.4, chosen | 0.2, chosen |
+| Wood, such as the floor | 0.3, chosen | 0.2, chosen |
 
 Two balls that hit each other keep the share `world.ballBounce` of their speed, and grip each other with `world.ballFriction`. The normal values, 0.5 and 0.2, are chosen and not measured. Set your own if your balls should feel livelier:
 
