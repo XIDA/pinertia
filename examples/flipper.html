@@ -39,7 +39,7 @@
       world.put({
         id,
         shapes: [{ is: 'wall', path: [[x, 90], [x + LENGTH * side, 90]], r: 9, rEnd: 6, from: 3, to: 30 }],
-        motion: { is: 'hinge', at: [x, 90, 0], stops: [-25 * side, 25 * side], tipSpeed: { up: 7, down: 3 }, tipWeight: 0.2 },
+        motion: { is: 'hinge', at: [x, 90, 0], stops: [-25 * side, 25 * side], tipSpeed: { up: 7 } },
         bounce: { slow: 0.6, fast: 0.4 },
         grip: 0.4,
       })

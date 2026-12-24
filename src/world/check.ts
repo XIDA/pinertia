@@ -21,8 +21,8 @@ const FIELDS: Readonly<Record<string, string>> = {
   slide: 'is along',
   led: 'is at letsGo?',
   pushed: 'is at weight brake within',
-  hinge: 'is at axis? stops tipSpeed? tipWeight',
-  tipSpeed: 'up down',
+  hinge: 'is at axis? stops tipSpeed? tipWeight?',
+  tipSpeed: 'up down?',
   size: 'radius? mass? gravity?',
   ball: 'at velocity? spin? radius? mass? tag? gravity?',
 }
@@ -315,14 +315,14 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
   if (motion.is === 'slide') return
   checkVector(who, 'the place of its axis', motion.at)
   if (motion.is !== 'hinge') return
-  const { stops, tipSpeed, tipWeight } = motion
+  const { stops, tipSpeed, tipWeight = 1 } = motion
   if (stops.length !== 2 || stops[0] === stops[1])
     no('bad-input', who, 'its two stops are the same or missing', 'give a rest and an end in degrees')
-  if (tipWeight <= 0) no('bad-input', who, `tipWeight is ${tipWeight}`, 'use more than 0, for example 0.2')
+  if (tipWeight <= 0) no('bad-input', who, `tipWeight is ${tipWeight}`, 'use more than 0, or leave it out: 0.2 is normal')
   if (!tipSpeed) return
   checkFields(who, 'tipSpeed', tipSpeed)
   for (const name of ['up', 'down'] as const) {
-    const speed = tipSpeed[name]
+    const speed = tipSpeed[name] ?? tipSpeed.up
     if (speed <= 0)
       no('bad-input', who, `tipSpeed.${name} is ${speed}`, 'use more than 0, or leave tipSpeed out for a gate without a coil')
     if (speed > limits.solidSpeed)

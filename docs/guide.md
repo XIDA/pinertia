@@ -56,8 +56,7 @@ const flipper = (id, x, side) => ({
     is: 'hinge',
     at: [x, 100, 0],
     stops: [-25 * side, 25 * side],
-    tipSpeed: { up: 8, down: 3 },
-    tipWeight: 0.2,
+    tipSpeed: { up: 8 },
   },
   bounce: 0.5,
   grip: 0.4,
@@ -181,7 +180,7 @@ Two shapes may overlap, and it is the normal way to build a corner. A world has 
 | `led` | Your game, with `lead`: anywhere, also while it turns | Things that hunt or patrol |
 | `pushed` | Balls and moving solids | A puck, a crate |
 
-**A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. Real flippers differ, so try numbers from 5 to 10 until the shot reaches as far as your table needs. Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
+**A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. Real flippers differ, so try numbers from 5 to 10 until the shot reaches as far as your table needs. Normally, it goes back half as fast (`tipSpeed.down`), and a ball at its far end feels it like a fifth of a ball (`tipWeight` 0.2). Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
 
 **`turn` and `slide`** go where `aim` says, by the end of the next step. An `aim` counts for one step only, so call it before each step, and start from `world.q(id)`: a solid that would squeeze a ball waits instead, and then `world.blocked(id)` is true.
 

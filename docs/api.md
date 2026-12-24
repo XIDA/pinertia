@@ -109,7 +109,7 @@ For a solid with a `motion`, the shapes are given as they stand for `q` = 0.
 
 | Value of `is` | Its other fields |
 | --- | --- |
-| `hinge` | `at`: a point `[x, y, z]` of its axis. `axis?`: the direction of the axis, normally straight up. `stops`: rest and end in degrees. `tipSpeed?`: `{ up, down }`, the speed of its far end when it arrives without a ball, with the coil on and off. `tipWeight`: how hard it is to push back, felt at its far end. A flipper has about 0.2 |
+| `hinge` | `at`: a point `[x, y, z]` of its axis. `axis?`: the direction of the axis, normally straight up. `stops`: rest and end in degrees. `tipSpeed?`: `{ up, down? }`, the speed of its far end when it arrives without a ball, with the coil on and off. `down` is normally half of `up`. `tipWeight?`: how hard it is to push back, felt at its far end. Normally 0.2 |
 | `turn` | `at`: a point of its axis. `axis?`: as for `hinge` |
 | `slide` | `along`: its direction `[x, y, z]`, of length 1 |
 | `led` | `at`: its middle `[x, y, z]`. `letsGo?`: with false, it never lets a ball pass that it squeezes. Only for the shape `wall` |

@@ -129,11 +129,11 @@ export type Motion =
       readonly tipSpeed?: {
         /** Toward the end, with the coil on. More than 0, up to `limits.solidSpeed`. */
         readonly up: Speed
-        /** Back to the rest, with the coil off. More than 0, up to `limits.solidSpeed`. */
-        readonly down: Speed
+        /** Back to the rest, with the coil off. More than 0, up to `limits.solidSpeed`. Normally half of `up`, which is chosen. */
+        readonly down?: Speed
       }
-      /** How hard it is to push back, felt at its far end, in normal balls. A flipper has about 0.2. */
-      readonly tipWeight: number
+      /** How hard it is to push back, felt at its far end, in normal balls. Normally 0.2, a chosen value for a flipper. */
+      readonly tipWeight?: number
     }
 
 /** What a solid answers at the moment of a hit: a normal bounce, let the ball through, or the speed with which the ball leaves. After 'pass', the ball is free of the whole solid until it has left all of its shapes. */

@@ -22,6 +22,11 @@ export interface Movement {
   readonly lever: number
 }
 
+/** A chosen number for a flipper: it feels as heavy as a fifth of a ball. */
+const TIP_WEIGHT = 0.2
+/** A coil that is off lets a flipper fall back more slowly than it goes up. This share of `up` is chosen. */
+const DOWN = 0.5
+
 /** What the game or a coil moves. Things that are pushed are no movers, see pushed.ts. */
 export function movementOf(solid: Solid, motion: Exclude<Motion, { is: 'pushed' }>, fastest: Speed): Movement {
   if (motion.is === 'slide') {
@@ -42,7 +47,8 @@ export function movementOf(solid: Solid, motion: Exclude<Motion, { is: 'pushed' 
   const z = times(axis, way)
   const movement = driven('turn', axesOf(motion.at, unit(cross(sideOf(z), z)), z), way * RADIANS, lever)
   const { mover } = movement
-  const inertia = motion.tipWeight * BALL_KG * lever * lever
+  const { tipSpeed, tipWeight = TIP_WEIGHT } = motion
+  const inertia = tipWeight * BALL_KG * lever * lever
   const angle = Math.abs(end - rest) * RADIANS
   /** An even push, so that the far end has this speed at the stop. */
   const push = (tip: Speed): number => {
@@ -53,8 +59,8 @@ export function movementOf(solid: Solid, motion: Exclude<Motion, { is: 'pushed' 
   mover.low = mover.position = rest * way * RADIANS
   mover.high = end * way * RADIANS
   mover.inverseInertia = 1 / inertia
-  mover.pushOn = motion.tipSpeed ? push(motion.tipSpeed.up) : 0
-  mover.pushOff = motion.tipSpeed ? -push(motion.tipSpeed.down) : 0
+  mover.pushOn = tipSpeed ? push(tipSpeed.up) : 0
+  mover.pushOff = tipSpeed ? -push(tipSpeed.down ?? tipSpeed.up * DOWN) : 0
   // A ball may push it faster than its coil can.
   mover.maxSpeed = fastest / lever
   return movement

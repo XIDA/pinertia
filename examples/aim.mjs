@@ -12,7 +12,7 @@ const solids = [
   {
     id: 'flipper',
     shapes: [{ is: 'wall', path: [[-100, 100], [-30, 100]], r: 9, rEnd: 6, from: 3, to: 30 }],
-    motion: { is: 'hinge', at: [-100, 100, 0], stops: [-25, 25], tipSpeed: { up: 8, down: 3 }, tipWeight: 0.2 },
+    motion: { is: 'hinge', at: [-100, 100, 0], stops: [-25, 25], tipSpeed: { up: 8 } },
     bounce: 0.5,
     grip: 0.4,
   },

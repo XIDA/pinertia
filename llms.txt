@@ -40,7 +40,7 @@ for (const [id, side] of [['left', 1], ['right', -1]]) {
   world.put({
     id,
     shapes: [{ is: 'wall', path: [[x, 90], [x + 65 * side, 90]], r: 9, rEnd: 6, from: 3, to: 30 }],
-    motion: { is: 'hinge', at: [x, 90, 0], stops: [-25 * side, 25 * side], tipSpeed: { up: 8, down: 3 }, tipWeight: 0.2 },
+    motion: { is: 'hinge', at: [x, 90, 0], stops: [-25 * side, 25 * side], tipSpeed: { up: 8 } },
     ...rubber,
   })
 }

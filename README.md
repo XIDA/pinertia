@@ -35,7 +35,7 @@ world.put({
 world.put({
   id: 'flipper',
   shapes: [{ is: 'wall', path: [[0, 100], [70, 100]], r: 9, rEnd: 6, from: 3, to: 30 }],
-  motion: { is: 'hinge', at: [0, 100, 0], stops: [-25, 25], tipSpeed: { up: 8, down: 3 }, tipWeight: 0.2 },
+  motion: { is: 'hinge', at: [0, 100, 0], stops: [-25, 25], tipSpeed: { up: 8 } },
   bounce: 0.5,
   grip: 0.4,
 })
@@ -125,7 +125,7 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
   const floor = { is: 'floor', outline: [[0, 0], [400, 0], [400, 600], [0, 600]], z: 0 }
   const wall = { is: 'wall', path: [[0, 0], [0, 600], [400, 600], [400, 0]], r: 5, from: 0, to: 40 }
   const bat = { is: 'wall', path: [[200, 100], [270, 100]], r: 9, from: 3, to: 30 }
-  const hinge = { is: 'hinge', at: [200, 100, 0], stops: [-25, 25], tipSpeed: { up: 8, down: 3 }, tipWeight: 0.2 }
+  const hinge = { is: 'hinge', at: [200, 100, 0], stops: [-25, 25], tipSpeed: { up: 8 } }
   world.put({ id: 'floor', shapes: [floor], bounce: 0.3, grip: 0.2 })
   world.put({ id: 'wall', shapes: [wall], bounce: 0.5, grip: 0.2 })
   world.put({ id: 'flipper', shapes: [bat], motion: hinge, bounce: 0.5, grip: 0.4 })
