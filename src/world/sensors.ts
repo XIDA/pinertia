@@ -29,9 +29,6 @@ export class Sensors {
   private readonly solids: Solids
   private readonly balls: Balls
   private inside = new Map<string, Set<number>>()
-  /** Every sensor that is on, and where each one was when the piece began. */
-  private readonly watched: PlacedSolid[] = []
-  private readonly starts: number[] = []
   /** Used again in each piece, because most balls are far from every sensor. Only the first ones count. */
   private readonly ways: Way[] = []
 
@@ -44,21 +41,16 @@ export class Sensors {
 
   /** Before each piece of a step. */
   start(): void {
-    this.watched.length = this.starts.length = 0
-    for (const placed of this.solids.sensors) {
-      if (!placed.on) continue
-      this.watched.push(placed)
-      this.starts.push(placed.q)
-    }
+    for (const placed of this.solids.sensors) placed.start = placed.q
   }
 
   /** After a piece that lasted so long. `before` is the time in this step before it. Adds what happened to `hits`. */
   finish(before: Seconds, lasts: Seconds, hits: Hit[]): void {
-    if (this.watched.length === 0) return
+    const { sensors } = this.solids
+    if (sensors.length === 0) return
     const ways = this.measureWays()
-    for (let i = 0; i < this.watched.length; i++) {
-      const placed = this.watched[i]!
-      const q = this.starts[i]!
+    for (const placed of sensors) {
+      if (!placed.on) continue
       const { id } = placed.solid
       let inside = this.inside.get(id)
       if (!inside) this.inside.set(id, (inside = new Set()))
@@ -67,7 +59,7 @@ export class Sensors {
         const isInside = inside.has(way.ball)
         // Most balls are far from most sensors, and this is all that happens then.
         if (!isInside && placed.isFar(way.start, way.length + 2 * EDGE)) continue
-        for (const { what, time, at, speed, away } of crossings(this.bendsOf(way), movingSensor(placed, q, lasts), isInside)) {
+        for (const { what, time, at, speed, away } of crossings(this.bendsOf(way), movingSensor(placed, lasts), isInside)) {
           if (what === 'enter') inside.add(way.ball)
           else inside.delete(way.ball)
           hits.push({ what, ball: way.ball, solid: id, speed: speed * M, at: before + time, place: at, away, passed: false }) // prettier-ignore
@@ -132,7 +124,8 @@ export class Sensors {
 }
 
 /** A sensor that goes from q `start` to where it is now, with an even speed. */
-function movingSensor(placed: PlacedSolid, start: number, lasts: Seconds): MovingSensor {
+function movingSensor(placed: PlacedSolid, lasts: Seconds): MovingSensor {
+  const { start } = placed
   const { motion } = placed.solid
   const change = (placed.q - start) / lasts
   return {

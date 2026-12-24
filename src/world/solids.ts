@@ -1,7 +1,7 @@
 // The solids of a world: their parts in the solver, their names, and how far away they are.
 import type { Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
-import { boxAround, leastDistance, type Box } from './box.ts'
+import { boxAround, isFarFrom, type Box } from './box.ts'
 import { distancesTo, distanceTo, type DistanceTo } from './distance.ts'
 import { around, isGround, type Block } from './geometry.ts'
 import { limits } from '../base/limits.ts'
@@ -35,6 +35,8 @@ export class PlacedSolid {
   partIds: readonly number[] = []
   moverId = -1
   on = true
+  /** Of a sensor: where it was when this piece of a step began, see sensors.ts. */
+  start = 0
   /** Of a solid that balls push: its place and speed in the solver, see pushed.ts. */
   body: Ball | null = null
   private readonly distance: DistanceTo
@@ -64,7 +66,7 @@ export class PlacedSolid {
   }
   /** True only if its surface is farther away than this. False says nothing. */
   isFar(point: XYZ, distance: Mm): boolean {
-    return this.box !== null && leastDistance(this.box, point) > distance + ROUNDING
+    return this.box !== null && isFarFrom(this.box, point, distance + ROUNDING)
   }
   /** From a point to its surface. Below 0 is inside. */
   gap(point: XYZ, q = this.q): Mm {
