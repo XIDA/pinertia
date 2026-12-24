@@ -13,7 +13,7 @@ const [NARROW, WIDE] = [28, 60]
 /** A wall across the way, or a wide arc that bends toward the ball. Its surface below lies at `y`. */
 const across = (y: number, r: number, isArc: boolean): Shape =>
   isArc
-    ? { is: 'arc', at: [0, y + r + 900], radius: 900, start: 240, sweep: 60, r, from: 0, to: 60 }
+    ? { is: 'arc', at: [0, y + r + 900], radius: 900, start: 240, sweep: 60, thick: 2 * r, bottom: 0, top: 60 }
     : wall([[-450, y + r], [450, y + r]], r, 0, 60) // prettier-ignore
 
 /** Returns what went wrong with one ball, and whether the ball went through the gate. */
@@ -31,7 +31,7 @@ function shoot(width: number, seed: number): { passed: boolean; fault: string | 
   physics.add(state([0, -before, R + 0.001], velocity, [d.between(-3000, 3000), d.between(-3000, 3000), 0]))
   let passed = false
   const watch = new Watch(physics, solids)
-  const fault = watchFor(watch, 0.1, () => (passed ||= physics.hits.some((hit) => hit.passed && hit.solid === 'gate')))
+  const fault = watchFor(watch, 0.1, () => (passed ||= physics.crossings.some(({ solid: id }) => id === 'gate')))
   return { passed, fault }
 }
 

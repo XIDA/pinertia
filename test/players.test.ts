@@ -17,7 +17,7 @@ const SIDES = [1, -1] as const
 const NAMES = ['left', 'right'] as const
 const batShape = (i: number): Shape => {
   const [x, y] = PIVOTS[i]!
-  return { is: 'wall', path: [[x, y], [x + SIDES[i]! * LENGTH, y]], r: THICK, rEnd: THIN, from: 2, to: 27 } // prettier-ignore
+  return { is: 'wall', path: [[x, y], [x + SIDES[i]! * LENGTH, y]], thick: 2 * THICK, thickEnd: 2 * THIN, bottom: 2, top: 27 } // prettier-ignore
 }
 /** The surface of a flipper leans, because it gets thinner. */
 const LEAN = (THICK - THIN) / LENGTH
@@ -134,7 +134,7 @@ function judge(physics: World, sides: Map<string, { above: boolean; along: numbe
     if (![x, y, z].every(Number.isFinite)) return 'the ball is nowhere'
     for (const i of [0, 1]) {
       const [px, py] = PIVOTS[i]!
-      const own = rotate([x, y, z], [px, py, 0], [0, 0, SIDES[i]!], -physics.q(NAMES[i]!))
+      const own = rotate([x, y, z], [px, py, 0], [0, 0, SIDES[i]!], -physics.moved(NAMES[i]!))
       const deep = R - DISTANCES[i]!(own)
       if (deep > 0.01) return `${deep.toFixed(3)} mm inside of the ${NAMES[i]} flipper`
       const now = { above: own[1] > py, along: (own[0] - px) * SIDES[i]! }

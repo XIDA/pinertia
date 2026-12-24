@@ -20,22 +20,22 @@
     world.gravity = slope(6.5)
     const square = [[-250, -250], [250, -250], [250, 250], [-250, 250]]
     world.put({ id: 'floor', shapes: [{ is: 'floor', outline: square, z: 0 }], bounce: 0.3, grip: 0.2 })
-    const ring = { is: 'arc', at: [0, 0], radius: 245, start: 0, sweep: 360, r: 5, from: 0, to: 40 }
+    const ring = { is: 'arc', at: [0, 0], radius: 245, start: 0, sweep: 360, thick: 10, bottom: 0, top: 40 }
     world.put({ id: 'ring', shapes: [ring], bounce: 0.6, grip: 0.2 })
     const bumpers = { low: [0, -180], left: [-120, -60], right: [120, -60] }
     for (const [id, at] of Object.entries(bumpers))
       world.put({
         id,
-        shapes: [{ is: 'wall', path: [at], r: SIZE, from: 0, to: 40 }],
+        shapes: [{ is: 'wall', path: [at], thick: 2 * SIZE, bottom: 0, top: 40 }],
         bounce: 0.5,
         grip: 0.2,
-        // The engine asks at the moment of the hit. The answer is the speed with which the ball leaves, or a normal bounce.
+        // The speed with which the ball leaves, in m/s.
         kick: 2.2,
       })
     const start = { at: [15, 200, 13.5] }
     const ball = world.add(start)
 
-    // What happened is counted after the step, never in `decide`.
+    // What happened is counted after the step.
     const lit = { low: 0, left: 0, right: 0 } // for so many steps, it stays bright
     let count = 0
     function step() {

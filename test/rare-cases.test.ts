@@ -30,7 +30,7 @@ test('a raised flipper that is hit gives way as far as its motor allows, at any 
     let lowest = 25
     for (let i = 0; i < 40; i++) {
       physics.step()
-      lowest = Math.min(lowest, physics.q('bat'))
+      lowest = Math.min(lowest, physics.moved('bat'))
     }
     // It is seen only 240 times a second, so the lowest place can be missed by up to 0.8 degrees, but never passed.
     const way = 25 - lowest
@@ -39,7 +39,11 @@ test('a raised flipper that is hit gives way as far as its motor allows, at any 
 })
 
 test('a ball that left a round wall bounces there like a new ball', () => {
-  const ring = solid('ring', { is: 'arc', at: [0, 0], radius: 255, start: 0, sweep: 360, r: 5, from: -50, to: 50 }, { grip: 0 })
+  const ring = solid(
+    'ring',
+    { is: 'arc', at: [0, 0], radius: 255, start: 0, sweep: 360, thick: 10, bottom: -50, top: 50 },
+    { grip: 0 },
+  )
   for (let speed = 2; speed < 9; speed += 0.5) {
     const after: number[][] = []
     for (const isNew of [false, true]) {
@@ -52,7 +56,7 @@ test('a ball that left a round wall bounces there like a new ball', () => {
       physics.step()
       const ball = ballOf(physics)
       if (isNew) {
-        physics.take(id)
+        physics.remove(id)
         id = physics.add(state([ball.x, ball.y, ball.z], [ball.vx, ball.vy, ball.vz], [ball.sx, ball.sy, ball.sz]))
       }
       const hasTurned = (): boolean => Math.hypot(ballOf(physics).vx - ball.vx, ballOf(physics).vy - ball.vy) > 1e-6
@@ -83,7 +87,7 @@ test('a part that code moves needs no motor: a leftover motor makes no wrong num
     for (let k = 0; k < 400; k++) {
       if (k % 12 === 0) way = d.between(-fast, fast)
       // Up to 5 mm more than the stop: then the part arrives there in the middle of a step.
-      physics.aim('plunger', Math.max(-5, Math.min(35, physics.q('plunger') + way)))
+      physics.aim('plunger', Math.max(-5, Math.min(35, physics.moved('plunger') + way)))
       physics.step()
       for (const { x, vx, vy, vz } of physics.balls)
         assert.ok(Number.isFinite(x + vx + vy + vz), `shaft ${i}, step ${k}: ${x}, ${vx}, ${vy}, ${vz}`)

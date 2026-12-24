@@ -17,9 +17,9 @@
     import { controls } from './controls.js'
 
     // The table, in mm. x = 0 is its middle, and y = 0 its lower edge.
-    const wall = (path, r = 5) => ({ is: 'wall', path, r, from: 0, to: 40 })
+    const wall = (path, thick = 10) => ({ is: 'wall', path, thick, bottom: 0, top: 40 })
     const sides = [[-105, 100], [-250, 190], [-250, 550]]
-    const round = { is: 'arc', at: [0, 550], radius: 250, start: 0, sweep: 180, r: 5, from: 0, to: 40 }
+    const round = { is: 'arc', at: [0, 550], radius: 250, start: 0, sweep: 180, thick: 10, bottom: 0, top: 40 }
     const mirrored = (path) => path.map(([x, y]) => [-x, y])
     const LENGTH = 65
     const flippers = [
@@ -39,7 +39,7 @@
     for (const { id, x, side } of flippers)
       world.put({
         id,
-        shapes: [{ is: 'wall', path: [[x, 90], [x + LENGTH * side, 90]], r: 9, rEnd: 6, from: 3, to: 30 }],
+        shapes: [{ is: 'wall', path: [[x, 90], [x + LENGTH * side, 90]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
         motion: { is: 'hinge', at: [x, 90, 0], stops: [-25 * side, 25 * side], tipSpeed: { up: 7 } },
         bounce: { slow: 0.6, fast: 0.4 },
         grip: 0.4,
@@ -60,7 +60,7 @@
     const canvas = document.querySelector('canvas')
     controls(canvas, { ArrowLeft: 'left', ArrowRight: 'right' }, press)
 
-    const look = () => ({ x: world.balls[0].x, y: world.balls[0].y, left: world.q('left'), right: world.q('right') })
+    const look = () => ({ x: world.balls[0].x, y: world.balls[0].y, left: world.moved('left'), right: world.moved('right') })
     let before = look()
     let after = before
 

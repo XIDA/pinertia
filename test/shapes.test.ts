@@ -46,7 +46,7 @@ function shootAt(kind: Kind, table: number, fault: (what: string) => void): numb
   const gapAt = (point: XYZ, q: number): number => distance(seenFrom(motion, point, q)) - radius
   let hits = 0
   for (let shot = 0; shot < SHOTS; shot++) {
-    const q = motion ? physics.q('it') : 0
+    const q = motion ? physics.moved('it') : 0
     const goal = toTable(motion, spot(), q)
     const from = d.direction()
     const startAt = (far: number): XYZ => [goal[0] + from[0] * far, goal[1] + from[1] * far, goal[2] + from[2] * far]
@@ -85,17 +85,17 @@ function follow(
   if (motion?.is === 'hinge') physics.power('it', d.next() < 0.5)
   let hit = 0
   for (let step = 0; step < steps; step++) {
-    const before = motion ? physics.q('it') : 0
+    const before = motion ? physics.moved('it') : 0
     if (motion && motion.is !== 'hinge') aimSafely(physics, before + change)
     physics.step()
-    const after = motion ? physics.q('it') : 0
+    const after = motion ? physics.moved('it') : 0
     const { x, y, z } = ballOf(physics)
     const gap = gapAt([x, y, z], after)
     if (gap < -DEEP) fault(`step ${step}: ${(-gap).toFixed(3)} mm inside`)
     if (physics.hits.length > 0) hit = 1
     // Nobody outside knows where a hinge or a solid that waited was in the middle of the step.
     const isEven = motion?.is !== 'hinge' && !(motion && physics.blocked('it')) && !physics.strained
-    for (const { at, place, away } of isEven ? physics.hits : []) {
+    for (const { after: at, place, away } of isEven ? physics.hits : []) {
       const middle: XYZ = [place[0] + away[0] * radius, place[1] + away[1] * radius, place[2] + away[2] * radius]
       const then = gapAt(middle, before + ((after - before) * at) / STEP)
       if (then < -DEEP) fault(`step ${step}: ${(-then).toFixed(3)} mm inside at a hit`)
@@ -108,7 +108,7 @@ function follow(
 
 /** A large solid would be too fast with the wanted change, so it gets less. */
 function aimSafely(physics: World, q: number): void {
-  const now = physics.q('it')
+  const now = physics.moved('it')
   for (let share = 1; share > 0.01; share /= 2) {
     try {
       return physics.aim('it', now + (q - now) * share)

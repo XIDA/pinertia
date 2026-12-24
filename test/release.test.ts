@@ -30,7 +30,7 @@ function release({ balls, lean, press, back, gravity, grip }: Squeeze): number {
   )
   for (const at of places) physics.add(state(at))
   const move = (way: number): number => {
-    physics.aim('ram', physics.q('ram') + way)
+    physics.aim('ram', physics.moved('ram') + way)
     physics.step()
     return Math.max(...physics.balls.map(({ vx, vy }) => Math.hypot(vx, vy)))
   }
@@ -85,7 +85,7 @@ function openGate({ from, bounce, grip, close, back, wait, gravity }: Gate): num
   // Each step makes new balls, so the ball must be looked up each time.
   const speed = (): number => Math.hypot(physics.balls[0]!.vx, physics.balls[0]!.vy)
   const turn = (degrees: number): void => {
-    physics.aim('gate', physics.q('gate') + degrees)
+    physics.aim('gate', physics.moved('gate') + degrees)
     physics.step()
   }
   let waited = 0

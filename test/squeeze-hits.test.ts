@@ -31,7 +31,7 @@ test('a jammed ball that gets free, flies to a target, and jams again gives the 
   const told: Hit[] = []
   physics.put(solid('target', wall([[60, 41], [60, 90]]), { decide: (hit) => (met.push(hit), 'bounce') })) // prettier-ignore
   for (let i = 0; i < 14; i++) {
-    physics.aim('ram', physics.q('ram') + 4 * 1000 * STEP)
+    physics.aim('ram', physics.moved('ram') + 4 * 1000 * STEP)
     physics.step()
     told.push(...physics.hits)
   }

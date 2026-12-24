@@ -21,9 +21,9 @@ export type Triangle = readonly [XYZ, XYZ, XYZ]
 
 /** Of a block, these are its sides. The area between them is filled as well, see distance.ts. */
 export function barsOf(shape: Wall | Block): Bar[] {
-  const { r } = shape
+  const r = shape.is === 'wall' ? shape.thick / 2 : shape.round
   const path = shape.is === 'wall' ? shape.path : around(shape.corners)
-  const rEnd = shape.is === 'wall' ? (shape.rEnd ?? r) : r
+  const rEnd = shape.is === 'wall' ? (shape.thickEnd ?? shape.thick) / 2 : r
   const last = path.length - 1
   if (last === 0) return [{ a: path[0]!, b: path[0]!, rA: r, rB: r }]
   return path.slice(1).map((b, i) => bar(path[i]!, b, r, i === last - 1 ? rEnd : r))

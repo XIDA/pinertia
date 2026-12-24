@@ -30,7 +30,7 @@ export function solveTogether(world: SolverWorld, rounds: number, atStepStart: b
     mover.solveTurn = 0
   }
   let live = 0
-  let isLed = false
+  let isCarried = false
   for (const contact of contacts) {
     contact.live = false
     contact.push = contact.rubX = contact.rubY = contact.rubZ = 0
@@ -44,14 +44,14 @@ export function solveTogether(world: SolverWorld, rounds: number, atStepStart: b
     contact.live = prepareContact(world, contact, atStepStart)
     if (!contact.live) continue
     live++
-    isLed ||= isPushedByGame(world, contact)
+    isCarried ||= isPushedByGame(world, contact)
   }
   if (live === 0) return
   world.jointSolves++
-  if (isLed) rememberSpeeds(world)
+  if (isCarried) rememberSpeeds(world)
   runRounds(world, rounds, atStepStart)
   // Again without the part that pushed too hard: it stands still now. So this ends when no part is left.
-  while (isLed && stopTooHard(world)) {
+  while (isCarried && stopTooHard(world)) {
     takeBack(world)
     runRounds(world, rounds, atStepStart)
   }

@@ -18,7 +18,7 @@ const LENGTH = 76
 /** Like the part `flipper`: strong and light. */
 function bat(id: string, x: number, side: 1 | -1, speed: number, raise = 25): Solid {
   const motion = { is: 'hinge', at: [x, 0, 0], axis: [0, 0, side], stops: [-25, raise], tipSpeed: { up: speed, down: speed / 2 }, tipWeight: 0.2 } as const // prettier-ignore
-  const shape = { ...wall([[x, 0], [x + side * LENGTH, 0]], 10, 3, 30), rEnd: 7 } // prettier-ignore
+  const shape = { ...wall([[x, 0], [x + side * LENGTH, 0]], 10, 3, 30), thickEnd: 14 } // prettier-ignore
   return solid(id, shape, { bounce: 0.35, grip: 0.3, motion })
 }
 const table = (d: Dice, solids: readonly Solid[]): Solid[] => [solid('floor', floor().shapes, { bounce: 0.2, grip: d.pick([0.05, 0.2]) }), ...solids] // prettier-ignore

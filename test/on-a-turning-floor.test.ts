@@ -23,7 +23,7 @@ const FLOORS: Record<string, Shape | readonly Shape[]> = {
     const ends: XY[] = [[-RADIUS, y], [RADIUS, y]] // prettier-ignore
     return wall(ends, 6, 0, TOP)
   }),
-  'thick rings': Array.from({ length: 36 }, (_, i): Shape => ({ is: 'arc', at: [0, 0], radius: 10 * i + 15, start: 0, sweep: 360, r: 6, from: 0, to: TOP })), // prettier-ignore
+  'thick rings': Array.from({ length: 36 }, (_, i): Shape => ({ is: 'arc', at: [0, 0], radius: 10 * i + 15, start: 0, sweep: 360, thick: 12, bottom: 0, top: TOP })), // prettier-ignore
 }
 
 for (const [name, shapes] of Object.entries(FLOORS)) {
@@ -39,7 +39,7 @@ for (const [name, shapes] of Object.entries(FLOORS)) {
             physics.add(state([-300, y, TOP + R], [speed, 0, 0]))
           }
           for (let step = 0; step < 8; step++) {
-            physics.aim('floor', physics.q('floor') + turn)
+            physics.aim('floor', physics.moved('floor') + turn)
             const before = contactsOf(physics)
             physics.step()
             assert.equal(physics.strained, null, `${what}, step ${step}: too many contacts`)

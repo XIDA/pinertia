@@ -10,7 +10,7 @@ const shape = (fields: object): Solid => solid('it', fields as Shape)
 const road = (path: readonly unknown[], fields: object = {}): Solid => shape({ is: 'road', path, width: 50, side: 10, ...fields })
 const flat = (...outline: readonly unknown[]): Solid => shape({ is: 'floor', z: 0, outline })
 const arc = (fields: object): Solid =>
-  shape({ is: 'arc', at: [0, 0], radius: 50, start: 0, sweep: 90, r: 5, from: 0, to: 40, ...fields })
+  shape({ is: 'arc', at: [0, 0], radius: 50, start: 0, sweep: 90, thick: 10, bottom: 0, top: 40, ...fields })
 const bat = (fields: object): Solid => flipper('it', 0, 0, 1, fields)
 const change = (fields: object): Solid => ({ ...it, ...fields }) as Solid
 
@@ -57,8 +57,8 @@ const WRONG: Record<string, Solid | Sensor> = {
   'wall without points': shape(wall([])),
   'wall with text in a point': shape({ ...wall([]), path: [['5', 0]] }),
   'radius as text': arc({ radius: '50' }),
-  'thin end of 0': shape({ ...wall([[0, 0], [50, 0]]), rEnd: 0 }), // prettier-ignore
-  'arc thicker than its radius': arc({ r: 60 }),
+  'thin end of 0': shape({ ...wall([[0, 0], [50, 0]]), thickEnd: 0 }), // prettier-ignore
+  'arc thicker than its radius': arc({ thick: 120 }),
   'arc over a full circle': arc({ sweep: 400 }),
   'arc without a sweep': arc({ sweep: 0 }),
   'both stops the same': bat({ stops: [5, 5] }),
@@ -70,7 +70,7 @@ const WRONG: Record<string, Solid | Sensor> = {
   'way that is too long': change({ motion: { is: 'slide', along: [1, 1, 0] } }),
   'sensor without an inside': eye({ shapes: flat([0, 0], [100, 0], [0, 100]).shapes }),
   'sensor that is a hinge': eye({ motion: bat({}).motion }),
-  'sensor that is led': eye({ motion: { is: 'led', at: STILL } }),
+  'sensor that is carried': eye({ motion: { is: 'carried', at: STILL } }),
   'sensor that decides': eye({ decide: () => 'pass' }),
   'sensor that kicks': eye({ kick: 1 }),
   'sensor with a bounce': eye({ bounce: 0 }),
@@ -80,6 +80,13 @@ const WRONG: Record<string, Solid | Sensor> = {
 test('a wrong solid stops with its name and a repair', () => {
   const physics = open()
   for (const [name, wrong] of Object.entries(WRONG)) {
+    // A field with a wrong name would hide what is really wrong.
+    if (!/unknown field|^sensor (that|with)/.test(name))
+      assert.throws(
+        () => physics.put(wrong),
+        ({ message }: Error) => !message.includes('has no field'),
+        name,
+      )
     assert.throws(() => physics.put(wrong), /^PinertiaError: it: [^\n]+\.\nFix: .+\.$/, name)
   }
   assert.throws(() => physics.put(change({ id: '' })), /no id[\s\S]*Fix:/)
@@ -103,7 +110,7 @@ test('a wrong call stops with a repair', () => {
     'aim at a wall': () => physics.aim('it', 1),
     'aim that is too fast': () => physics.aim('arm', 90),
     'aim at nothing': () => physics.aim('arm', NaN),
-    'q of a wall': () => physics.q('it'),
+    'moved of a wall': () => physics.moved('it'),
     'one ball too many': () => physics.add(state([100, 0, 20])),
     'place that is not a number': () => physics.place(id, state([0, NaN, 0])),
     'place inside of a solid': () => physics.place(id, state([50, 50, 20])),
@@ -111,7 +118,7 @@ test('a wrong call stops with a repair', () => {
     'push without an end': () => physics.push(id, [Infinity, 0, 0]),
     'unknown field of a ball': () => physics.place(id, { ...state(STILL), sound: 1 } as never),
     'gravity that is not a number': () => (physics.gravity = [0, NaN, 0]),
-    'unknown ball': () => physics.take(77),
+    'unknown ball': () => physics.remove(77),
     'saved game of another behavior': () => physics.load({ ...physics.save(), behavior: 2 }),
   }
   for (const [name, call] of Object.entries(calls)) assert.throws(call, /^PinertiaError: [^\n]+\.\nFix: .+\.$/, name)
@@ -182,7 +189,7 @@ test('a world with very many solids works, and there is no limit', () => {
   places.forEach(([x, y], i) => physics.put(solid(`post${i}`, post(x, y, 4), { decide: () => 'bounce' })))
   for (let i = 0; i < mostHinges; i++) physics.power(`flipper${i}`, i % 2 === 0)
   run(physics, 40)
-  for (let i = 0; i < mostHinges; i++) assert.ok(Math.abs(physics.q(`flipper${i}`) - (i % 2 ? -i : i + 1)) < 1e-9)
+  for (let i = 0; i < mostHinges; i++) assert.ok(Math.abs(physics.moved(`flipper${i}`) - (i % 2 ? -i : i + 1)) < 1e-9)
   const id = physics.add(state([-500, 0, 20]))
   for (const [i, [x, y]] of places.entries()) {
     if (i % 20 > 0) continue

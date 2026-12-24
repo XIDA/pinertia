@@ -115,7 +115,7 @@ test('balls fall on each other in a shaft that is exactly one ball wide', () => 
 test('a slider that starts at the ball, against a wall, and turns back at every step', () => {
   const { run, finish } = cases()
   const slider = (id: string, x: number, way: number): Solid => solid(id, wall([[x - way * 5, -45], [x - way * 5, 45]], 5), { motion: { is: 'slide', along: [way, 0, 0] } }) // prettier-ignore
-  const push = (id: string, change: number) => (physics: World) => physics.aim(id, physics.q(id) + change)
+  const push = (id: string, change: number) => (physics: World) => physics.aim(id, physics.moved(id) + change)
   for (const speed of [0.05, 1, 5, 11.9]) {
     const change = speed * 1000 * STEP
     for (const back of [0, 1, 2, 5]) {

@@ -16,7 +16,7 @@ function play(more: Partial<Hinge>): string {
   for (let step = 0; step < 100; step++) {
     if (step % 40 === 0) physics.power('bat', step % 80 === 0)
     physics.step()
-    seen.push(physics.q('bat'), physics.balls)
+    seen.push(physics.moved('bat'), physics.balls)
   }
   return JSON.stringify(seen)
 }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import type { World, PlaceNow } from '../src/index.ts'
+import type { World, PoseNow } from '../src/index.ts'
 import {
   callOf,
   cases,
@@ -119,8 +119,8 @@ function hitsAfter(physics: World, since: number): Later[] {
   const found: Later[] = []
   for (let step = 0; step < 100; step++) {
     physics.step()
-    for (const { what, ball, solid: id, speed, at, place, away } of physics.hits)
-      if (what === 'hit') found.push({ time: step * STEP + at - since, ball, solid: id, numbers: [speed, ...place, ...away] })
+    for (const { ball, solid: id, speed, after: at, place, away } of physics.hits)
+      found.push({ time: step * STEP + at - since, ball, solid: id, numbers: [speed, ...place, ...away] })
   }
   const counted = found.filter(({ time }) => time > 1e-9 && time < 95 * STEP)
   return counted.filter(({ ball }, i) => counted.findIndex((other) => other.ball === ball) === i)
@@ -129,7 +129,7 @@ function hitsAfter(physics: World, since: number): Later[] {
 /** The same table, put into the state of that moment between two steps, must give the same hits, only at other times in a step. */
 function faultInTheMiddle(one: Case, share: number): string | null {
   let balls: World['balls'] = []
-  let slider: PlaceNow | null = null
+  let slider: PoseNow | null = null
   let got: unknown = null
   const { physics } = readyScene((now) => {
     balls = structuredClone(now.balls)

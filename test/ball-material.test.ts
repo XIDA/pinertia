@@ -33,7 +33,7 @@ function room(seed: number, own: OwnValues, bounce = 1, grip = 1): World {
     5,
   )
   physics.ballBounce *= bounce * bounce
-  physics.ballFriction *= grip * grip
+  physics.ballGrip *= grip * grip
   for (let i = 0; i <= seed % 5; i++) {
     const at: XYZ = [-120 + i * 55, 250 - (i % 2) * 30, R + between(0, 40)]
     physics.add({ ...state(at, [between(-2, 2), between(-2, 2), 0], [between(-900, 900), 0, between(-900, 900)]), ...own })
@@ -77,7 +77,7 @@ test('the same for a solid that balls push', () => {
       const solids = [floor(-9000, -9000, 9000, 9000), crate].map((one) => ({ ...one, bounce: 0.9 * bounce, grip: 0.6 * grip }))
       const physics = open(solids, LEVEL, 3)
       physics.ballBounce *= bounce * bounce
-      physics.ballFriction *= grip * grip
+      physics.ballGrip *= grip * grip
       for (const place of places) physics.add({ ...place, ...more })
       return physics
     }
@@ -155,7 +155,7 @@ test('it changes during play and holds through save, place, hold, and another si
   assert.deepEqual([ballOf(physics).bounce, ballOf(physics).grip], [0.5, 0.4])
   physics.change(ball, { grip: 1 })
   assert.deepEqual([ballOf(physics).bounce, ballOf(physics).grip], [0.5, 1], 'what is not given stays')
-  physics.take(ball)
+  physics.remove(ball)
   physics.add(state([0, 0, R]))
   assert.deepEqual([ballOf(physics).bounce, ballOf(physics).grip], [1, 1])
 })

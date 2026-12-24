@@ -61,13 +61,13 @@ function play(seed: number, isSlow: boolean, cheat: boolean): Outcome {
     (metersPerSecond * 1000 * STEP) / (how === 'slide' ? 1 : (ARM * Math.PI) / 180)
   const closing = how === 'slide' ? 1 : -1
   const drive = (way: number): void => {
-    const goal = physics.q('gate') + way
+    const goal = physics.moved('gate') + way
     if (how !== 'hinge' && Math.abs(goal) < 160 && goal * closing > 0) physics.aim('gate', goal)
   }
   let pressed = false
   let fault: string | undefined
   const takeLostBalls = (): void => {
-    for (const { id, x, y } of physics.balls) if (Math.hypot(x, y) > 700) physics.take(id)
+    for (const { id, x, y } of physics.balls) if (Math.hypot(x, y) > 700) physics.remove(id)
   }
   for (let round = 0; round < 3 && !fault && physics.balls.length > 0; round++) {
     const [close, back, wait] = isSlow
@@ -75,10 +75,10 @@ function play(seed: number, isSlow: boolean, cheat: boolean): Outcome {
       : [speed(-1, 0.9), speed(-0.5, 1), d.between(1, 9)]
     if (how === 'hinge') physics.power('gate', true, d.between(0, STEP))
     for (let k = 0, still = 0; k < 300 && still < wait && !fault; k++) {
-      const before = physics.q('gate')
+      const before = physics.moved('gate')
       drive(closing * perStep(close))
       fault = watch.step()
-      if (how === 'hinge' ? k > 20 && Math.abs(physics.q('gate') - before) < 1e-3 : physics.blocked('gate')) still++
+      if (how === 'hinge' ? k > 20 && Math.abs(physics.moved('gate') - before) < 1e-3 : physics.blocked('gate')) still++
       if (physics.hits.some(({ solid: hit }) => hit === 'gate')) pressed = true
       takeLostBalls()
     }
@@ -87,8 +87,8 @@ function play(seed: number, isSlow: boolean, cheat: boolean): Outcome {
     let energy = how === 'hinge' ? Infinity : energyOf(physics, gravity)
     for (let k = 0; k < 14 && !fault; k++) {
       // A ball that rolled around the gate is behind it. That one may be pushed.
-      if (physics.balls.some((ball) => isBehind(ball, physics.q('gate'), how === 'slide'))) break
-      const before = physics.q('gate')
+      if (physics.balls.some((ball) => isBehind(ball, physics.moved('gate'), how === 'slide'))) break
+      const before = physics.moved('gate')
       drive(-closing * perStep(back))
       if (cheat && k === 3 && physics.balls.length > 0 && speedOf(slowest(physics)) < 10)
         physics.push(slowest(physics).id, [0, 1, 0])
@@ -98,7 +98,7 @@ function play(seed: number, isSlow: boolean, cheat: boolean): Outcome {
       if (physics.balls.some(({ x, y }) => Math.hypot(x, y) > 800)) break
       if (!fault && now > energy + 0.03 + 0.02 * Math.abs(energy))
         fault = `the ${how} went back and gave ${(now - energy).toFixed(2)} J/kg to ${physics.balls.length} balls`
-      if ((physics.q('gate') - before) * closing < -1e-6) energy = Math.min(energy, now)
+      if ((physics.moved('gate') - before) * closing < -1e-6) energy = Math.min(energy, now)
     }
   }
   return { pressed, fault }

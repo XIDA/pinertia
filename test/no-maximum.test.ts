@@ -69,9 +69,9 @@ for (const speed of SPEEDS) {
     }
   })
 
-  test(`beside a led solid, a ball with ${speed} m/s keeps what the bounce gives, and an answer counts as it is`, () => {
+  test(`beside a carried solid, a ball with ${speed} m/s keeps what the bounce gives, and an answer counts as it is`, () => {
     for (const answer of [undefined, speed]) {
-      const bar = solid('bar', wall([[100, -100], [100, 100]], THIN, 0, 100), { bounce: 0.8, ...(answer && { decide: () => answer }), motion: { is: 'led', at: [100, 0, 0] } }) // prettier-ignore
+      const bar = solid('bar', wall([[100, -100], [100, 100]], THIN, 0, 100), { bounce: 0.8, ...(answer && { decide: () => answer }), motion: { is: 'carried', at: [100, 0, 0] } }) // prettier-ignore
       const physics = open([bar], STILL)
       physics.add(state([0, 0, 50], [answer ? 10 : speed, 0, 0]))
       for (let step = 0; step < 5; step++) physics.step()
@@ -110,10 +110,10 @@ for (const speed of SPEEDS)
     assert.ok(touches > 25 && hits > 25, `only ${touches} touches of pushed solids and ${hits} hits of balls`)
   })
 
-test('beside a led solid, a pushed solid takes no more from a fast ball than elsewhere, and `decide` counts as it is', () => {
-  const led = solid('far', wall([[400, 400], [420, 400]], THIN), { motion: { is: 'led', at: [410, 400, 0] } }) // prettier-ignore
+test('beside a carried solid, a pushed solid takes no more from a fast ball than elsewhere, and `decide` counts as it is', () => {
+  const carried = solid('far', wall([[400, 400], [420, 400]], THIN), { motion: { is: 'carried', at: [410, 400, 0] } }) // prettier-ignore
   for (const answer of [undefined, 60]) {
-    const speeds = [[], [led]].map((others) => {
+    const speeds = [[], [carried]].map((others) => {
       const it = pushed('it', [100, 0], box(-20, -20, 20, 20), {
         weight: 3,
         more: { bounce: 0.8, ...(answer && { decide: () => answer }) },

@@ -1,5 +1,5 @@
 // A second opinion about where a shape is. It comes only from the words of the interface and shares no code of shapes with the engine:
-// wall and arc are thick lines with round ends that stand from height `from` to `to`; a road is always level across, keeps its width
+// wall and arc are thick lines with round ends that stand from height `bottom` to `top`; a road is always level across, keeps its width
 // in a bend, and has upright side walls; roads and floors have no thickness. Slow and simple on purpose. Never repair it to match the engine.
 import { isInside } from '../base/math.ts'
 import { no } from '../base/errors.ts'
@@ -14,23 +14,25 @@ const size = (a: XYZ): number => Math.sqrt(inner(a, a))
 /** Distance from the surface. Below 0 is inside. */
 export function reference(shape: Shape): (point: XYZ) => number {
   if (shape.is === 'wall') {
-    const { path, r, rEnd = r, from, to } = shape
+    const { path, thick, thickEnd = thick, bottom, top } = shape
+    const [r, rEnd] = [thick / 2, thickEnd / 2]
     const last = path.length - 1
     return ([x, y, z]) => {
       let flat = Infinity
       for (let i = 0; i < Math.max(1, last); i++) {
-        const thick = i >= last - 1 && last > 0 ? rEnd : r
+        const next = i >= last - 1 && last > 0 ? rEnd : r
         const [a, b] = [path[i]!, path[Math.min(last, i + 1)]!]
         // No point of a line is farther from its middle than half of its length.
         const least =
           Math.hypot(x - (a[0] + b[0]) / 2, y - (a[1] + b[1]) / 2) - Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 - Math.max(r, rEnd)
-        if (least < flat) flat = Math.min(flat, thickLine(x, y, a, b, r, thick))
+        if (least < flat) flat = Math.min(flat, thickLine(x, y, a, b, r, next))
       }
-      return upright(flat, z, from, to)
+      return upright(flat, z, bottom, top)
     }
   }
   if (shape.is === 'arc') {
-    const { at, radius, start, sweep, r, from, to } = shape
+    const { at, radius, start, sweep, bottom, top } = shape
+    const r = shape.thick / 2
     return ([px, py, z]) => {
       const [x, y] = [px - at[0], py - at[1]]
       const turn = ((((Math.atan2(y, x) * 180) / Math.PI - start) % 360) + 360) % 360
@@ -39,15 +41,15 @@ export function reference(shape: Shape): (point: XYZ) => number {
         return Math.hypot(x - radius * Math.cos(a), y - radius * Math.sin(a))
       }
       const flat = turn <= sweep ? Math.abs(Math.hypot(x, y) - radius) : Math.min(toEnd(start), toEnd(start + sweep))
-      return upright(flat - r, z, from, to)
+      return upright(flat - r, z, bottom, top)
     }
   }
   if (shape.is === 'block') {
-    const { corners, r, from, to } = shape
+    const { corners, round: r, bottom, top } = shape
     return ([x, y, z]) => {
       const sides = corners.map((a, i) => thickLine(x, y, a, corners[(i + 1) % corners.length]!, 0, 0))
       const flat = Math.min(...sides)
-      return upright((isInside(corners, x, y) ? -flat : flat) - r, z, from, to)
+      return upright((isInside(corners, x, y) ? -flat : flat) - r, z, bottom, top)
     }
   }
   const faces = facesOf(shape)
@@ -66,11 +68,11 @@ export function reference(shape: Shape): (point: XYZ) => number {
   }
 }
 
-/** The point as the solid sees it that stands at q. A 'led' one also needs its middle, because q is only its angle. */
+/** The point as the solid sees it that stands at q. A 'carried' one also needs its middle, because q is only its angle. */
 export function seenFrom(motion: Motion | undefined, point: XYZ, q: number, middle?: XY): XYZ {
   if (!motion) return point
-  if (motion.is === 'led') {
-    if (!middle) no('bad-input', 'gapTo', 'nobody said where the middle of this led solid is', 'give it, see `where`')
+  if (motion.is === 'carried') {
+    if (!middle) no('bad-input', 'gapTo', 'nobody said where the middle of this carried solid is', 'give it, see `where`')
     const [x, y, z] = point
     return rotate([x - middle[0] + motion.at[0], y - middle[1] + motion.at[1], z], motion.at, [0, 0, 1], -q)
   }
@@ -84,7 +86,7 @@ export function seenFrom(motion: Motion | undefined, point: XYZ, q: number, midd
 
 /**
  * Distance from the surface of a solid to a point, below 0 inside of it. `q` says where a moving solid stands, and `middle` where the middle
- * of a 'led' or 'pushed' one is, see `where`.
+ * of a 'carried' or 'pushed' one is, see `where`.
  */
 export function gapTo({ shapes, motion }: Solid | Sensor): (point: XYZ, q?: number, middle?: XY) => Mm {
   const all = shapes.map(reference)

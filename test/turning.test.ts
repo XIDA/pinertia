@@ -11,7 +11,7 @@ const THICK = 3
 
 /** Shoots a ball around inside of the ring. Returns its speed after each step. */
 function speeds(radius: number, turn: number, start: XYZ, velocity: XYZ, bounce: number): number[] {
-  const ring: Shape = { is: 'arc', at: [0, 0], radius, start: 0, sweep: 360, r: THICK, from: -40, to: 40 }
+  const ring: Shape = { is: 'arc', at: [0, 0], radius, start: 0, sweep: 360, thick: 2 * THICK, bottom: -40, top: 40 }
   const motion = { is: 'turn', at: [0, 0, 0], axis: [0, 0, 1] } as const
   const physics = open([solid('ring', ring, { bounce, grip: 0, motion })])
   physics.add(state(start, velocity))
@@ -48,21 +48,21 @@ test('a gate that shoves a ball along a wall does not sink into it', () => {
   const smooth = { bounce: 0.2, grip: 0 }
   const reach = Math.hypot(113, 65)
   const start = Math.atan2(65, -113)
-  const bar: Shape = { is: 'wall', path: [[-60, -65], [-173, 0]], r: 2, from: 0, to: 50 } // prettier-ignore
+  const bar: Shape = { is: 'wall', path: [[-60, -65], [-173, 0]], thick: 4, bottom: 0, top: 50 } // prettier-ignore
   const physics = open(
     [
       { ...floor(), ...smooth },
-      solid('wall', { is: 'wall', path: [[-32, -62], [32, 62]], r: 2, from: 0, to: 50 }, smooth), // prettier-ignore
+      solid('wall', { is: 'wall', path: [[-32, -62], [32, 62]], thick: 4, bottom: 0, top: 50 }, smooth), // prettier-ignore
       solid('gate', bar, { ...smooth, motion: { is: 'turn', at: [-60, -65, 0] } }),
     ],
     [0, 0, -9.8],
   )
   physics.add(state([-33, -10, R + 0.01]))
   for (let step = 0; step < 440; step++) {
-    physics.aim('gate', physics.q('gate') - 0.22)
+    physics.aim('gate', physics.moved('gate') - 0.22)
     physics.step()
     const { x, y } = ballOf(physics)
-    const angle = start + (physics.q('gate') * Math.PI) / 180
+    const angle = start + (physics.moved('gate') * Math.PI) / 180
     const [dx, dy] = [x + 60, y + 65]
     const along = dx * Math.cos(angle) + dy * Math.sin(angle)
     const deep = R + 2 - Math.abs(dy * Math.cos(angle) - dx * Math.sin(angle))

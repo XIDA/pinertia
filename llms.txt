@@ -8,8 +8,9 @@ Rules that are easy to get wrong:
 - x points right, y up the table, z up from the floor. The floor stays level: the slope is in the gravity, `world.gravity = slope(6.5)`. A ball that lies on the floor has z = 13.5.
 - Call `world.step()` 240 times for each second of play, and not once for each picture.
 - `add`, `place`, and `put` throw if the place is taken. `switch`, `change`, and `hold` return false instead, because it is normal in play. A ball without `velocity` lies still, also after `place`.
-- `aim` and `lead` count for one step only. Call them before each step, and start from `world.q(id)` or `world.where(id)`.
-- A solid needs `bounce` and `grip`. One with `sensor: true` has neither: it stops nothing, and only reports `enter` and `leave`.
+- `aim` and `carry` count for one step only. Call them before each step, and start from `world.moved(id)` or `world.where(id)`.
+- A solid needs `bounce` and `grip`. One with `sensor: true` has neither: it stops nothing, and only reports `enter` and `leave` in `world.crossings`.
+- The `thick` of a wall is its whole thickness, so a post of `thick: 50` has a radius of 25.
 - A `path` that bends to a side needs a point at least every 15 degrees, or a ball loses much speed there. For a round wall, use `arc`.
 - `kick: 2.5` makes a bumper. `decide` is for other rules, such as one-way gates. A solid without `decide` is plain data.
 - `decide` and `force` may only ask the world. Change it after `step()`.
@@ -24,7 +25,7 @@ import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
 
 const world = createWorld()
 world.gravity = slope(6.5) // it leans by 6.5 degrees
-const wall = (path, r = 5) => ({ is: 'wall', path, r, from: 0, to: 40 })
+const wall = (path, thick = 10) => ({ is: 'wall', path, thick, bottom: 0, top: 40 })
 const rubber = { bounce: { slow: 0.8, fast: 0.5 }, grip: 0.4 }
 const steel = { bounce: 0.4, grip: 0.2 }
 
@@ -34,7 +35,7 @@ world.put({
   shapes: [
     wall([[-105, 100], [-250, 190], [-250, 750]]),
     wall([[105, 100], [250, 190], [250, 750]]),
-    { is: 'arc', at: [0, 750], radius: 250, start: 0, sweep: 180, r: 5, from: 0, to: 40 },
+    { is: 'arc', at: [0, 750], radius: 250, start: 0, sweep: 180, thick: 10, bottom: 0, top: 40 },
   ],
   ...steel,
 })
@@ -42,13 +43,13 @@ for (const [id, side] of [['left', 1], ['right', -1]]) {
   const x = -90 * side
   world.put({
     id,
-    shapes: [{ is: 'wall', path: [[x, 90], [x + 65 * side, 90]], r: 9, rEnd: 6, from: 3, to: 30 }],
+    shapes: [{ is: 'wall', path: [[x, 90], [x + 65 * side, 90]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
     motion: { is: 'hinge', at: [x, 90, 0], stops: [-25 * side, 25 * side], tipSpeed: { up: 8 } },
     ...rubber,
   })
 }
-world.put({ id: 'bumper', shapes: [wall([[0, 700]], 30)], ...rubber, kick: 2.5 })
-world.put({ id: 'drain', shapes: [wall([[-250, 15], [250, 15]], 10)], sensor: true })
+world.put({ id: 'bumper', shapes: [wall([[0, 700]], 60)], ...rubber, kick: 2.5 })
+world.put({ id: 'drain', shapes: [wall([[-250, 15], [250, 15]], 20)], sensor: true })
 
 const start = { at: [5, 900, 13.5] }
 const ball = world.add(start)
@@ -56,19 +57,17 @@ let score = 0
 
 function step() {
   world.step()
-  for (const { what, solid } of world.hits) {
-    if (what === 'hit' && solid === 'bumper') score += 100
-    if (what === 'enter' && solid === 'drain') world.place(ball, start)
-  }
+  for (const { solid } of world.hits) if (solid === 'bumper') score += 100
+  for (const { what, solid } of world.crossings) if (what === 'enter' && solid === 'drain') world.place(ball, start)
 }
 
 world.power('left', true) // the button goes down, and false lets it up
 for (let i = 0; i < 5 * STEPS_PER_SECOND; i++) step()
-const { x, y } = world.balls[0] // draw the ball here, and a flipper with the angle world.q('left')
+const { x, y } = world.balls[0] // draw the ball here, and a flipper with the angle world.moved('left')
 console.log({ score, x, y })
 ```
 
-Shapes: `wall`, `arc`, `road` (a ramp), `floor`, `block`. Motions: `hinge` (flipper: `power`), `turn` and `slide` (`aim`), `led` (`lead`), `pushed` (balls push it).
+Shapes: `wall`, `arc`, `road` (a ramp), `floor`, `block`. Motions: `hinge` (flipper: `power`), `turn` and `slide` (`aim`), `carried` (`carry`), `pushed` (balls push it).
 
 A test in Node can replace `world.step()` with `new Watch(world, solids).step()` from `pinertia/testing`, on one `Watch` for the whole game. It returns a text if a ball got into something.
 

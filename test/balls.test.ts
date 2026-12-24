@@ -124,7 +124,7 @@ test('touching names what a ball lies on, in the order of put', () => {
 test('room is the free space around a place, and an empty table has no floor', () => {
   const physics = open()
   assert.equal(physics.room([0, 0, 0], R), Infinity)
-  physics.put(solid('ring', { is: 'arc', at: [0, 0], radius: 100, start: 0, sweep: 360, r: 10, from: 0, to: 40 }))
+  physics.put(solid('ring', { is: 'arc', at: [0, 0], radius: 100, start: 0, sweep: 360, thick: 20, bottom: 0, top: 40 }))
   assert.ok(near(physics.room([0, 0, 20], R), 90 - R, 1e-9))
   assert.ok(near(physics.room([100, 0, 20], R), -10 - R, 1e-9), 'inside of the wall')
   assert.ok(near(physics.room([0, 160, 20], R), 50 - R, 1e-9))
@@ -150,7 +150,7 @@ test('a fast ball climbs a ramp above another ball, and a slow one rolls back', 
 
 test('balls and solids come and go while the game runs', () => {
   const d = dice(3)
-  const round = solid('round', { is: 'arc', at: [0, 700], radius: 250, start: 0, sweep: 180, r: 5, from: 0, to: 60 })
+  const round = solid('round', { is: 'arc', at: [0, 700], radius: 250, start: 0, sweep: 180, thick: 10, bottom: 0, top: 60 })
   const sides = solid('sides', [wall([[-250, 0], [-250, 700]], 5, 0, 60), wall([[250, 700], [250, 0]], 5, 0, 60)]) // prettier-ignore
   const physics = open([floor(), round, sides, solid('bumper', post(0, 600, 25), { decide: () => 1.5 })], SLOPE, 5)
   let extra = 0
@@ -159,14 +159,14 @@ test('balls and solids come and go while the game runs', () => {
       if (physics.balls.every((ball) => Math.hypot(ball.x + 150, ball.y - 640) > 30))
         physics.add(state([-150, 640, R], [d.between(-1, 1), d.between(0, 1), 0]))
     }
-    if (k % 75 === 74 && physics.balls.length > 0) physics.take(d.pick(physics.balls).id)
+    if (k % 75 === 74 && physics.balls.length > 0) physics.remove(d.pick(physics.balls).id)
     if (k % 100 === 0 && isPut(physics, solid('extra', post(d.between(-50, 50), 800, 5)))) extra++
     if (k % 100 === 50 && k < 1950) physics.remove('extra')
     if (k % 100 === 50) isPut(physics, solid('extra', post(0, 800, 5)))
     physics.step()
     for (const { id, x, y, z } of physics.balls) {
       assert.ok(Math.abs(x) < 250 && y < 950 && z > R - 1 && z < 200, `step ${k}: ball at ${x}, ${y}, ${z}`)
-      if (y < 40) physics.take(id)
+      if (y < 40) physics.remove(id)
     }
   }
   assert.ok(extra > 5)

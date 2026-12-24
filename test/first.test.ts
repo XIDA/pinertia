@@ -24,7 +24,7 @@ const floor: Solid = {
 }
 const post: Solid = {
   id: 'bumper/ring',
-  shapes: [{ is: 'wall', path: [[0, 0]], r: 25, from: 0, to: 40 }],
+  shapes: [{ is: 'wall', path: [[0, 0]], thick: 50, bottom: 0, top: 40 }],
   bounce: 0.5,
   grip: 0.2,
 }
@@ -37,9 +37,9 @@ const bat: Solid = {
         [0, 0],
         [70, 0],
       ],
-      r: 9,
-      from: 3,
-      to: 30,
+      thick: 18,
+      bottom: 3,
+      top: 30,
     },
   ],
   bounce: 0.3,
@@ -57,7 +57,7 @@ function run(physics: World, steps: number): string[] {
   const seen: string[] = []
   for (let i = 0; i < steps; i++) {
     physics.step()
-    seen.push(...physics.hits.map((hit) => `${hit.what} ${hit.solid}`))
+    seen.push(...physics.hits.map((hit) => `hit ${hit.solid}`), ...physics.crossings.map(({ what, solid }) => `${what} ${solid}`))
   }
   return seen
 }
@@ -79,7 +79,7 @@ test('a solid with a rule throws the ball away at the speed of its answer, or le
   ] as const) {
     const physics = open({ ...post, decide: () => answer })
     physics.add(at([0, 45, 13.5], [0, -1, 0]))
-    assert.ok(run(physics, 12).includes('hit bumper/ring'))
+    assert.ok(run(physics, 12).includes(answer === 'pass' ? 'pass bumper/ring' : 'hit bumper/ring'))
     assert.ok(Math.abs(physics.balls[0]!.vy - speed) < 0.1, `${answer}: ${physics.balls[0]!.vy}`)
   }
 })
@@ -93,7 +93,7 @@ test('a flipper throws a ball, and an earlier press throws it differently', () =
     run(physics, 20)
     physics.power('flipper/bat', true, after)
     run(physics, 24)
-    assert.ok(Math.abs(physics.q('flipper/bat') - 25) < 1, `q is ${physics.q('flipper/bat')}`)
+    assert.ok(Math.abs(physics.moved('flipper/bat') - 25) < 1, `q is ${physics.moved('flipper/bat')}`)
     speeds.push(physics.balls[0]!.vy)
   }
   assert.ok(speeds[0]! > 2, `speed ${speeds[0]}`)
@@ -123,7 +123,10 @@ test('a held ball stays, and another ball bounces off it', () => {
 })
 
 test('a saved game goes on exactly like the first one', () => {
-  const solids = [bat, { ...post, id: 'top/post', shapes: [{ is: 'wall', path: [[60, 200]], r: 20, from: 0, to: 40 }] } as Solid]
+  const solids = [
+    bat,
+    { ...post, id: 'top/post', shapes: [{ is: 'wall', path: [[60, 200]], thick: 40, bottom: 0, top: 40 }] } as Solid,
+  ]
   const first = open(...solids)
   first.gravity = [0, -1.11, -9.74]
   first.add(at([45, 5, 13.5]))
@@ -144,7 +147,7 @@ test('wrong solids and balls stop with a repair', () => {
   assert.throws(() => physics.add(at([0, 0, 13.5])), /bumper\/ring is there[\s\S]*Fix:/)
   assert.throws(() => physics.add(at([200, 0, 13.5], [NaN, 0, 0])), /Fix:/)
   assert.throws(() => physics.power('bumper/ring', true), /no coil[\s\S]*Fix:/)
-  assert.throws(() => physics.q('nobody/there'), /nobody\/there: this solid does not exist[\s\S]*Fix:/)
+  assert.throws(() => physics.moved('nobody/there'), /nobody\/there: this solid does not exist[\s\S]*Fix:/)
 })
 
 test('a ball lies still if nobody says its speed and spin, for `add` and for `place`, with the same bits as three zeros', () => {

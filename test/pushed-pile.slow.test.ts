@@ -1,4 +1,4 @@
-// A led part presses a pile of pushed solids of very different weights into a corner. Nothing may get energy that the led part did not give.
+// A carried part presses a pile of pushed solids of very different weights into a corner. Nothing may get energy that the carried part did not give.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { World, Solid, XY } from '../src/index.ts'
@@ -40,14 +40,14 @@ function pileOf(seed: number, weights: readonly number[], count = 10): { physics
 const energyIn = ({ balls }: SolverWorld): number =>
   balls.reduce((sum, { outline, held, mass, vx, vy }) => sum + (outline && !held ? (mass * (vx * vx + vy * vy)) / 2 : 0), 0)
 
-/** The work of the led parts in the last joint solve. */
+/** The work of the carried parts in the last joint solve. */
 const workIn = ({ contacts, parts, movers }: SolverWorld): number =>
   contacts.reduce((sum, { live, part, push, leverNormal }) => {
     const mover = live && part >= 0 ? movers[parts[part]!.mover] : undefined
     return mover && !mover.waiting ? sum + push * mover.speed * leverNormal : sum
   }, 0)
 
-/** The most energy that one joint solve added to more than the work of the led part. */
+/** The most energy that one joint solve added to more than the work of the carried part. */
 function mostAdded(physics: World, steps: number, move: (step: number) => void): number {
   if (!(physics instanceof RunningWorld)) throw new Error('This is no world of this engine.')
   const world = physics['solver']
@@ -76,16 +76,16 @@ function mostAdded(physics: World, steps: number, move: (step: number) => void):
 }
 
 test('a joint solve gives a pile of light and heavy solids no energy of its own', () => {
-  // Without the limit in push-limit.ts, the leap of the joint solve makes far more energy here than the work of the led part.
+  // Without the limit in push-limit.ts, the leap of the joint solve makes far more energy here than the work of the carried part.
   for (const seed of [505, 511, 512, 513]) {
     const { physics } = pileOf(seed, [0.2, 10])
-    const added = mostAdded(physics, 60, () => physics.aim('press', Math.max(-370, physics.q('press') - 12.5)))
+    const added = mostAdded(physics, 60, () => physics.aim('press', Math.max(-370, physics.moved('press') - 12.5)))
     assert.ok(added < 1, `seed ${seed}: ${added.toFixed(2)} J`)
   }
 })
 
 /** Without a limit of the push, the bar shoots a shape away with its own speed / sin(tilt): 29 times at 2 degrees. */
-test('a smooth led bar that leans to a wall shoots no pushed solid away', () => {
+test('a smooth carried bar that leans to a wall shoots no pushed solid away', () => {
   for (const speed of [0.3, 3])
     for (const [corners, r] of [
       [[[0, 0]], 13.5],
@@ -105,14 +105,14 @@ test('a smooth led bar that leans to a wall shoots no pushed solid away', () => 
           const bar = wall([[-aside, 60 - up], [aside, 60 + up]], 4) // prettier-ignore
           const solids = [
             solid('wall', wall([[-800, -5], [800, -5]]), { grip: 0 }), // prettier-ignore
-            solid('bar', bar, { grip: 0, motion: { is: 'led', at: [0, 60, 0] } }),
+            solid('bar', bar, { grip: 0, motion: { is: 'carried', at: [0, 60, 0] } }),
             pushed('it', [0, 15], corners, { r, weight }),
           ]
           const physics = open(solids)
           let fastest = 0
           for (let k = 0; k < Math.min(200, 60 / (speed * STEP * 1000)); k++) {
             const { at } = physics.where('bar')
-            physics.lead('bar', { at: [0, Math.max(0, at[1] - speed * STEP * 1000)], angle: 0 })
+            physics.carry('bar', { at: [0, Math.max(0, at[1] - speed * STEP * 1000)], angle: 0 })
             physics.step()
             const [x, y] = physics.where('it').velocity!
             fastest = Math.max(fastest, Math.hypot(x, y))
@@ -132,7 +132,7 @@ test('a pile that is pressed again and again stays outside of everything, and no
     const { physics, solids } = pileOf(seed, weights)
     const watch = new WatchPushed(physics, solids)
     for (let k = 0; k < 200; k++) {
-      const q = physics.q('press')
+      const q = physics.moved('press')
       physics.aim('press', k % 100 < 70 ? Math.max(-360, q - 6) : Math.min(0, q + 6))
       assert.equal(watch.step(), undefined, `seed ${seed}, step ${k}`)
     }

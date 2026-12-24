@@ -19,10 +19,10 @@
     import { controls } from './controls.js'
 
     // The table, in mm. x points right, y up the table, and z up from the floor.
-    const wall = (path, r = 5) => ({ is: 'wall', path, r, from: 0, to: 40 })
+    const wall = (path, thick = 10) => ({ is: 'wall', path, thick, bottom: 0, top: 40 })
     const flipper = (id, side) => ({
       id,
-      shapes: [{ is: 'wall', path: [[-80 * side, 96], [-18 * side, 96]], r: 9, rEnd: 6, from: 3, to: 30 }],
+      shapes: [{ is: 'wall', path: [[-80 * side, 96], [-18 * side, 96]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
       motion: {
         is: 'hinge',
         at: [-80 * side, 96, 0],
@@ -34,7 +34,7 @@
     })
     const bumper = (id, x, y) => ({
       id,
-      shapes: [wall([[x, y]], 24)],
+      shapes: [wall([[x, y]], 48)],
       bounce: 0.5,
       grip: 0.2,
       kick: 1.8,
@@ -45,7 +45,7 @@
         id: 'walls',
         shapes: [
           wall([[-91, 106], [-200, 180], [-200, 560]]),
-          { is: 'arc', at: [20, 560], radius: 220, start: 0, sweep: 180, r: 5, from: 0, to: 40 },
+          { is: 'arc', at: [20, 560], radius: 220, start: 0, sweep: 180, thick: 10, bottom: 0, top: 40 },
           wall([[-75, 760], [-55, 715]]), // here a new ball falls to the bumpers
           wall([[240, 560], [240, 60], [200, 60], [200, 500]]), // the lane in which a new ball waits
           wall([[200, 180], [91, 106]]),
@@ -56,7 +56,7 @@
       // Open for a ball that comes up the lane, and closed when it comes back.
       {
         id: 'gate',
-        shapes: [wall([[200, 500], [240, 550]], 2)],
+        shapes: [wall([[200, 500], [240, 550]], 4)],
         bounce: 0.3,
         grip: 0.2,
         decide: ({ away }) => (away[1] < 0 ? 'pass' : 'bounce'),
@@ -66,7 +66,7 @@
       bumper('bumper 3', 0, 450),
       flipper('left', 1),
       flipper('right', -1),
-      { id: 'drain', shapes: [wall([[-200, 15], [190, 15]], 10)], sensor: true },
+      { id: 'drain', shapes: [wall([[-200, 15], [190, 15]], 20)], sensor: true },
     ]
     const world = createWorld()
     world.gravity = slope(6.5) // it leans by 6.5 degrees
@@ -80,8 +80,8 @@
 
     function step() {
       world.step()
-      for (const { what, solid } of world.hits) {
-        if (solid.startsWith('bumper')) score += 100
+      for (const { solid } of world.hits) if (solid.startsWith('bumper')) score += 100
+      for (const { what, solid } of world.crossings) {
         if (what !== 'enter' || solid !== 'drain') continue
         ballsLeft--
         world.place(ball, start)
@@ -114,13 +114,13 @@
     pen.lineCap = pen.lineJoin = 'round'
     const text = document.querySelector('p')
 
-    function draw({ is, path, at, radius, r }) {
+    function draw({ is, path, at, radius, thick }) {
       const isPost = is === 'wall' && path.length === 1 // a canvas draws no line of one point, so it gets a thick ring
       pen.beginPath()
-      if (isPost) pen.arc(...path[0], r / 2, 0, 2 * Math.PI)
+      if (isPost) pen.arc(...path[0], thick / 4, 0, 2 * Math.PI)
       else if (is === 'wall') for (const [x, y] of path) pen.lineTo(x, y)
       else if (is === 'arc') pen.arc(...at, radius, 0, Math.PI)
-      pen.lineWidth = isPost ? r : 2 * r
+      pen.lineWidth = isPost ? thick / 2 : thick
       pen.stroke()
     }
 
@@ -137,7 +137,7 @@
         pen.strokeStyle = motion || id.startsWith('bumper') ? '#ff6b4a' : '#7d8ca0'
         if (motion) {
           pen.translate(motion.at[0], motion.at[1])
-          pen.rotate((world.q(id) * Math.PI) / 180)
+          pen.rotate((world.moved(id) * Math.PI) / 180)
           pen.translate(-motion.at[0], -motion.at[1])
         }
         shapes.forEach(draw)

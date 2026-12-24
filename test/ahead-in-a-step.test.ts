@@ -8,7 +8,7 @@ import { flipper, floor, open, R, SLOPE, solid, state, wall } from './support.ts
 /** A bat that asks at each hit what is ahead of the ball, or does not ask. */
 function table(asks: boolean): World {
   const bat = flipper('bat', -40, 0, 1)
-  const led = solid('led', wall([[-30, 200], [30, 200]], 6), { motion: { is: 'led', at: [0, 0, 0] } }) // prettier-ignore
+  const carried = solid('carried', wall([[-30, 200], [30, 200]], 6), { motion: { is: 'carried', at: [0, 0, 0] } }) // prettier-ignore
   const physics: World = open(
     [
       floor(),
@@ -19,7 +19,7 @@ function table(asks: boolean): World {
           return 'bounce'
         },
       },
-      led,
+      carried,
     ],
     SLOPE,
     2,
@@ -28,7 +28,7 @@ function table(asks: boolean): World {
   return physics
 }
 
-// The solver keeps the lever of the hit in a shared object, and the search for the led part writes there.
+// The solver keeps the lever of the hit in a shared object, and the search for the carried part writes there.
 test('a question inside of `decide` changes nothing, not one bit', () => {
   const [asks, plain] = [table(true), table(false)]
   for (let step = 0; step < 240; step++) {
@@ -49,7 +49,7 @@ test('a way or a place that is too long to count is an error, not a search witho
     ['[0, 300, 20]', '[, , -1]'],
   ]) {
     const code = `const { createWorld } = await import('${file}'); const p = createWorld({ maxBalls: 1 });
-      p.put({ id: 'gate', bounce: 0.5, grip: 0.2, shapes: [{ is: 'wall', path: [[0, 0], [60, 0]], r: 5, from: 0, to: 40 }], motion: { is: 'turn', at: [0, 0, 0] } });
+      p.put({ id: 'gate', bounce: 0.5, grip: 0.2, shapes: [{ is: 'wall', path: [[0, 0], [60, 0]], thick: 10, bottom: 0, top: 40 }], motion: { is: 'turn', at: [0, 0, 0] } });
       try { p.ahead(${from}, ${by}, 13.5); console.log('answer') } catch (error) { console.log(error.message) }`
     const { stdout, error } = spawnSync(process.execPath, ['--input-type=module', '-e', code], {
       timeout: 4000,

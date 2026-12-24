@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Hit, Shape, Solid, XY } from '../src/index.ts'
-import { dice, open, R, solid, state, STEP, wall } from './support.ts'
+import { dice, happened, open, R, solid, state, STEP, wall } from './support.ts'
 import { Watch } from '../src/testing/watch.ts'
 
 const SCENES = process.env['LONG'] ? 10_000 : 500
@@ -12,7 +12,7 @@ const SECONDS = 0.12
 type Dice = ReturnType<typeof dice>
 type Decide = NonNullable<Solid['decide']>
 
-const arc = (radius: number, start: number, sweep: number, r: number): Shape => ({ is: 'arc', at: [0, 0], radius, start, sweep, r, from: 0, to: 60 }) // prettier-ignore
+const arc = (radius: number, start: number, sweep: number, r: number): Shape => ({ is: 'arc', at: [0, 0], radius, start, sweep, thick: 2 * r, bottom: 0, top: 60 }) // prettier-ignore
 
 /** Shapes with room for a ball between them, or nearly without. Each is a wall for itself. */
 function shapesOf(d: Dice): Shape[] {
@@ -60,9 +60,9 @@ function play(solids: readonly Solid[], at: XY, velocity: XY): End | string {
     for (let k = 0; k < SECONDS / STEP; k++) {
       const fault = watch.step()
       if (fault) return `step ${k}: ${fault}`
-      for (const { place, passed } of physics.hits) {
-        hits.push(`${passed ? 'passes' : 'hits'} ${place.map((x) => x.toFixed(3)).join(' ')}`)
-        if (passed) passes++
+      for (const { place, what } of happened(physics)) {
+        hits.push(`${what} ${place.map((x) => x.toFixed(3)).join(' ')}`)
+        if (what === 'pass') passes++
       }
     }
     const { x, y } = physics.balls[0]!

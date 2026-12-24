@@ -18,6 +18,16 @@ In work, and not released yet. The first version:
 
 Since 0.1.0-dev.4:
 
+- Many names are new, so a table from before needs these changes. Nothing moves in another way.
+  - `wall` and `arc`: `thick` in place of `r`, and it is the whole thickness, so twice as large. The same for `thickEnd` in place of `rEnd`.
+  - `block`: `round` in place of `r`, with the same value.
+  - `wall`, `arc`, and `block`: `bottom` and `top` in place of `from` and `to`.
+  - The time in `hits`, `touches`, `ballHits`, and the moments of `pinertia/testing`: `after` in place of `at`.
+  - The motion `carried` in place of `led`, and `world.carry` in place of `world.lead`.
+  - `world.moved(id)` in place of `world.q(id)`, and `world.ballGrip` in place of `world.ballFriction`.
+  - `world.remove` takes balls, too, in place of `world.take`.
+  - The types `Pose` and `PoseNow` in place of `Place` and `PlaceNow`.
+  - `world.hits` has only bounces. `enter` and `leave` of a sensor are in the new list `world.crossings`, and a ball that `decide` lets through is there as `pass`. A `Hit` has no `what` and no `passed` any more.
 - A ball at rest that `decide` kicks away is in `hits`. It was silent.
 - `world.solids`, `world.isOn(id)`, `world.isPowered(id)`, and `world.ball(id)` are new.
 - `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees, with the same bits in every browser.

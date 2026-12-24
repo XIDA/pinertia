@@ -1,13 +1,13 @@
-// A held ball has no speed and no pull. What it did before must not change a led part or a bounce, also not after loading a game.
+// A held ball has no speed and no pull. What it did before must not change a carried part or a bounce, also not after loading a game.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { World, SavedWorld } from '../src/index.ts'
 import { floor, open, R, solid, state, wall } from './support.ts'
 
-/** A led wall will press ball 2 against ball 1, which is held and had this speed before. */
+/** A carried wall will press ball 2 against ball 1, which is held and had this speed before. */
 function table(speed: number): World {
-  const led = solid('led', wall([[-60, 0], [60, 0]], 6), { motion: { is: 'led', at: [0, 0, 0] } }) // prettier-ignore
-  const physics = open([floor(), led], [0, -1, -9.7], 2)
+  const carried = solid('carried', wall([[-60, 0], [60, 0]], 6), { motion: { is: 'carried', at: [0, 0, 0] } }) // prettier-ignore
+  const physics = open([floor(), carried], [0, -1, -9.7], 2)
   physics.add(state([0, 200, R], [speed, 0, 0]))
   physics.step()
   physics.place(1, state([0, 90, R]))
@@ -17,12 +17,12 @@ function table(speed: number): World {
 }
 
 function play(physics: World): void {
-  const { at } = physics.where('led')
-  physics.lead('led', { at: [0, Math.min(120, at[1] + 1)], angle: 0 })
+  const { at } = physics.where('carried')
+  physics.carry('carried', { at: [0, Math.min(120, at[1] + 1)], angle: 0 })
   physics.step()
 }
 
-const seen = (physics: World): unknown => [physics.balls, physics.where('led')]
+const seen = (physics: World): unknown => [physics.balls, physics.where('carried')]
 
 test('the speed that a held ball had before does not count', () => {
   const [slow, fast] = [table(0), table(20)]

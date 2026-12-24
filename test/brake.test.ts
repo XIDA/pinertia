@@ -136,7 +136,11 @@ test('one ball never gets energy, in any throw, with any brake', () => {
   for (let i = 0; i < 60; i++) {
     const brake = random.pick([0.01, 0.1, 0.5, 1])
     const more = { brake, grip: random.between(0.05, 1), bounce: random.between(0, 0.8) }
-    const bowl = solid('bowl', { is: 'arc', at: [0, 300], radius: 300, start: 180, sweep: 180, r: 5, from: -200, to: 200 }, more)
+    const bowl = solid(
+      'bowl',
+      { is: 'arc', at: [0, 300], radius: 300, start: 180, sweep: 180, thick: 10, bottom: -200, top: 200 },
+      more,
+    )
     const [solids, gravity]: [Solid[], XYZ] = i % 2 ? [[ground(brake, more)], SLOPE] : [[bowl], [0, -9.81, 0]]
     const physics = open(solids, gravity)
     const spin = random.direction().map((x) => x * random.between(0, 9000)) as unknown as XYZ

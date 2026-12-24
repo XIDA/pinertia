@@ -23,9 +23,9 @@ const ring = (inner: number, r: number, from: number, to: number, start = 0, swe
   radius: inner + r,
   start,
   sweep,
-  r,
-  from,
-  to,
+  thick: 2 * r,
+  bottom: from,
+  top: to,
 })
 const ray = (angle: number, far: number): XY => [Math.sin(angle) * far, Math.cos(angle) * far]
 const rad = (degrees: number): number => (degrees * Math.PI) / 180
@@ -125,7 +125,7 @@ for (const [kind, make] of Object.entries(KINDS)) {
       }
       for (const place of at) physics.add(state(place))
       const watch = new Watch(physics, all)
-      const aim = turns ? () => physics.aim('it', physics.q('it') + turns) : undefined
+      const aim = turns ? () => physics.aim('it', physics.moved('it') + turns) : undefined
       const first = watchFor(watch, SECONDS * 0.75, aim)
       const places = physics.balls.map((ball) => ({ ...ball }))
       const fault = first ?? watchFor(watch, SECONDS * 0.25, aim)

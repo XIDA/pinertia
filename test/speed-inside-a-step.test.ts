@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { BallState, Hit, Mm, World, Sensor, Solid } from '../src/index.ts'
-import { dice, open, R, sensor, solid, state, STEP, STILL, wall } from './support.ts'
+import { dice, happened, open, R, sensor, solid, state, STEP, STILL, wall } from './support.ts'
 import { Watch, watchFor } from '../src/testing/watch.ts'
 
 const SHOTS = 40
@@ -71,17 +71,17 @@ for (const [who, pusher] of Object.entries(PUSHERS)) {
         const physics = open(all, STILL, 3)
         const ball = physics.add(state([0, 0, Z]))
         for (const other of balls) physics.add(other)
-        const hits: Hit[] = []
+        const hits: ReturnType<typeof happened>[number][] = []
         const name = `${what}, shot ${shot}, ${speed.toFixed(1)} m/s, room ${room}`
         const fault = watchFor(new Watch(physics, all), STEPS * STEP, (step) => {
-          hits.push(...physics.hits)
+          hits.push(...happened(physics))
           before?.(physics, step)
         })
-        hits.push(...physics.hits)
+        hits.push(...happened(physics))
         assert.equal(fault, undefined, name)
         const met = hits.filter((hit) => hit.ball === ball && hit.solid === 'thing')
         assert.ok(met.length > 0, `${name}: nothing was met`)
-        if (what.startsWith('a gate')) assert.ok(met[0]!.passed, `${name}: the open gate did not let it through`)
+        if (what.startsWith('a gate')) assert.ok(met[0]!.what === 'pass', `${name}: the open gate did not let it through`)
       }
     }
   })

@@ -9,8 +9,8 @@ const PARKED: XYZ = [0, 900, 900]
 
 /** Moves a solid home at the speed that it can stand. */
 function home(physics: World, id: string, change: number): void {
-  while (physics.q(id) !== 0) {
-    const q = physics.q(id)
+  while (physics.moved(id) !== 0) {
+    const q = physics.moved(id)
     physics.aim(id, Math.sign(q) * Math.max(0, Math.abs(q) - change))
     physics.step()
   }
@@ -29,11 +29,11 @@ test('no ball gets through a turning arm with 11 m/s at its end', () => {
     const speed = d.between(0, 10) / length
     physics.place(id, state(start, [(goal[0] - start[0]) * speed, (goal[1] - start[1]) * speed, 0]))
     for (let k = 0; k < 15; k++) {
-      physics.aim('arm', physics.q('arm') + way * change)
+      physics.aim('arm', physics.moved('arm') + way * change)
       physics.step()
       hits += physics.hits.length
       const { x, y } = ballOf(physics)
-      const [along, off] = rotate([x, y, 0], STILL, [0, 0, 1], -physics.q('arm'))
+      const [along, off] = rotate([x, y, 0], STILL, [0, 0, 1], -physics.moved('arm'))
       const gap = Math.hypot(along - Math.max(-70, Math.min(70, along)), off) - 4 - R
       assert.ok(gap > -0.01, `shot ${i}: ${-gap} mm inside`)
     }
@@ -53,11 +53,11 @@ test('a press that would squeeze a ball waits and says so', () => {
     const change = d.between(0.2, 3) * 1000 * STEP
     let isBlocked = false
     for (let k = 0; k < 200 && !isBlocked; k++) {
-      physics.aim('press', physics.q('press') + change)
+      physics.aim('press', physics.moved('press') + change)
       physics.step()
       isBlocked = physics.blocked('press')
       const { y } = ballOf(physics)
-      assert.ok(y + 35 - R > -0.01 && 60 - physics.q('press') - 5 - y - R > -0.01, `shot ${i}: ball at ${y}`)
+      assert.ok(y + 35 - R > -0.01 && 60 - physics.moved('press') - 5 - y - R > -0.01, `shot ${i}: ball at ${y}`)
     }
     assert.ok(isBlocked, `shot ${i}: it never says "blocked"`)
   }
@@ -76,11 +76,11 @@ test('no ball falls through a lifting ramp', () => {
     physics.hold(id, false)
     const change = (d.between(-11, 11) / 0.2023) * STEP * (180 / Math.PI)
     for (let k = 0; k < 20; k++) {
-      physics.aim('bridge', Math.max(-34, Math.min(34, physics.q('bridge') + change)))
+      physics.aim('bridge', Math.max(-34, Math.min(34, physics.moved('bridge') + change)))
       physics.step()
       hits += physics.hits.length
       const { x, y, z } = ballOf(physics)
-      const own = rotate([x, y, z], [0, 0, 50], [1, 0, 0], -physics.q('bridge'))
+      const own = rotate([x, y, z], [0, 0, 50], [1, 0, 0], -physics.moved('bridge'))
       if (Math.abs(own[0]) > 25 || own[1] < 5 || own[1] > 195) break
       assert.ok(own[2] - 50 > R - 0.01, `shot ${i}: ${own[2] - 50} mm above the ramp`)
     }
@@ -91,7 +91,7 @@ test('no ball falls through a lifting ramp', () => {
 /** Two flippers that differ in everything. */
 const LEFT = flipper('left', -85, 100, 1)
 const RIGHT: Solid = {
-  ...solid('right', { is: 'wall', path: [[85, 100], [33, 100]], r: 7, rEnd: 5, from: 5, to: 30 }), // prettier-ignore
+  ...solid('right', { is: 'wall', path: [[85, 100], [33, 100]], thick: 14, thickEnd: 10, bottom: 5, top: 30 }), // prettier-ignore
   motion: { is: 'hinge', at: [85, 100, 0], axis: [0, 0, -1], stops: [-17, 34], tipSpeed: { up: 5, down: 2 }, tipWeight: 0.2 },
 }
 
@@ -120,7 +120,10 @@ test('a flipper follows its coil exactly, for taps and double presses inside of 
           q += (speed * STEP) / parts
           if (q >= stops[1] || q <= stops[0]) [q, speed] = [q >= stops[1] ? stops[1] : stops[0], 0]
         }
-        assert.ok(near(physics.q(bat.id), q, 0.1), `${bat.id}, ${name}, step ${k}: ${physics.q(bat.id)} instead of ${q} degrees`)
+        assert.ok(
+          near(physics.moved(bat.id), q, 0.1),
+          `${bat.id}, ${name}, step ${k}: ${physics.moved(bat.id)} instead of ${q} degrees`,
+        )
       }
     }
   }
@@ -134,10 +137,10 @@ test('the end of a flipper reaches its stop with tipSpeed', () => {
   for (let k = 1; k * STEP < lasts; k++) {
     physics.step()
     const q = -25 + 50 * ((k * STEP) / lasts) ** 2
-    assert.ok(near(physics.q('left'), q, 1e-6), `step ${k}: ${physics.q('left')} instead of ${q} degrees`)
+    assert.ok(near(physics.moved('left'), q, 1e-6), `step ${k}: ${physics.moved('left')} instead of ${q} degrees`)
   }
   physics.step()
-  assert.ok(near(physics.q('left'), 25, 1e-9))
+  assert.ok(near(physics.moved('left'), 25, 1e-9))
 })
 
 test('no ball gets through a flipper, with taps, double presses, and long presses', () => {
@@ -161,7 +164,7 @@ test('no ball gets through a flipper, with taps, double presses, and long presse
       physics.step()
       if (physics.hits.some((hit) => hit.solid === bat.id)) hits++
       const { x, y } = ballOf(physics)
-      const own = rotate([x, y, 0], [side * -85, 100, 0], [0, 0, side], -physics.q(bat.id))
+      const own = rotate([x, y, 0], [side * -85, 100, 0], [0, 0, side], -physics.moved(bat.id))
       const along = (own[0] + side * 85) * side
       if (along < 4 || along > length - 4) break
       const isAbove = own[1] > 100

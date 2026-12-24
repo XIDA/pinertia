@@ -1,4 +1,4 @@
-// The limit of the push of led solids: scenes in which it matters. Found by random search and then made small.
+// The limit of the push of carried solids: scenes in which it matters. Found by random search and then made small.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { World, XY } from '../src/index.ts'
@@ -7,12 +7,12 @@ import { floor, open, R, SLOPE, solid, state, STEP, wall } from './support.ts'
 const gateOf = (path: readonly XY[]) => solid('gate', wall(path, 4), { motion: { is: 'slide', along: [0, 1, 0] } })
 /** Moves the gate up the table with this speed, always from where it is. Returns how far it came, in mm. */
 function pushUp(physics: World, speed: number, steps: number): number {
-  const from = physics.q('gate')
+  const from = physics.moved('gate')
   for (let i = 0; i < steps; i++) {
-    physics.aim('gate', physics.q('gate') + speed * STEP * 1000)
+    physics.aim('gate', physics.moved('gate') + speed * STEP * 1000)
     physics.step()
   }
-  return physics.q('gate') - from
+  return physics.moved('gate') - from
 }
 
 test('a slow gate pushes one ball up the normal slope, 10 mm in a second', () => {
@@ -64,14 +64,14 @@ for (const angle of [2, 5, 7, 10, 15, 20]) {
   test(`a smooth bar that leans by ${angle} degrees shoots a ball at a wall no faster than geometry demands`, () => {
     const [dx, dy] = [60 * Math.cos((angle * Math.PI) / 180), 60 * Math.sin((angle * Math.PI) / 180)]
     const top = 2 * R + 30
-    const smooth = solid('bar', wall([[-dx, top - dy], [dx, top + dy]], 4), { grip: 0, motion: { is: 'led', at: [0, top, 0] } }) // prettier-ignore
+    const smooth = solid('bar', wall([[-dx, top - dy], [dx, top + dy]], 4), { grip: 0, motion: { is: 'carried', at: [0, top, 0] } }) // prettier-ignore
     for (const speed of [0.1, 0.3, 1]) {
       for (const x of [-20, 0, 20]) {
         const physics = open([floor(), solid('wall', wall([[-400, -5], [400, -5]], 5, 0, 60)), smooth], [0, 0, -9.81], 1) // prettier-ignore
         physics.add(state([x, R + 0.5, R]))
         let fastest = 0
         for (let i = 1; i < top / (speed * STEP * 1000); i++) {
-          physics.lead('bar', { at: [0, Math.max(0, physics.where('bar').at[1] - speed * STEP * 1000)], angle: 0 })
+          physics.carry('bar', { at: [0, Math.max(0, physics.where('bar').at[1] - speed * STEP * 1000)], angle: 0 })
           physics.step()
           // Only near the bar: later it falls off the end of the floor.
           for (const { x: at, vx, vy, vz } of physics.balls)
@@ -96,9 +96,9 @@ test('a target tells of its hit, also when a gate far away once squeezed this ba
   pushUp(physics, 0.3, 40)
   let hits = 0
   for (let i = 0; i < 20; i++) {
-    physics.aim('target', physics.q('target') + 1000 * STEP)
+    physics.aim('target', physics.moved('target') + 1000 * STEP)
     pushUp(physics, 0.3, 1)
-    hits += physics.hits.filter(({ what, solid: id }) => what === 'hit' && id === 'target').length
+    hits += physics.hits.filter(({ solid: id }) => id === 'target').length
   }
   assert.ok(
     physics.balls.some(({ id, vy }) => id === ball && vy > 1),

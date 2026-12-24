@@ -1,6 +1,7 @@
 // Small helpers for the tests of the physics. A test says what happens in millimeters, meters per second, and degrees.
 import {
   type BallState,
+  type Crossing,
   type Hit,
   type Motion,
   type World,
@@ -49,7 +50,13 @@ export function solid(id: string, shapes: Shape | readonly Shape[], more: Partia
 export function sensor(id: string, shapes: Shape | readonly Shape[], more: Partial<Sensor> = {}): Sensor {
   return { id, sensor: true, shapes: 'is' in shapes ? [shapes] : shapes, ...more }
 }
-export const wall = (path: readonly XY[], r = 5, from = 0, to = 40): Shape => ({ is: 'wall', path, r, from, to })
+export const wall = (path: readonly XY[], r = 5, from = 0, to = 40): Shape => ({
+  is: 'wall',
+  path,
+  thick: 2 * r,
+  bottom: from,
+  top: to,
+})
 export const post = (x: number, y: number, r = 5): Shape => wall([[x, y]], r)
 export const floor = (x0 = -500, y0 = -500, x1 = 500, y1 = 1000): Solid =>
   solid('floor', {
@@ -108,24 +115,43 @@ export function dice(seed: number) {
   return { next: random.next, between, pick, direction }
 }
 
-/** Runs some steps and collects everything that was hit. `at` counts from the first step. */
-export function run(physics: World, steps: number, before?: (step: number) => void): Hit[] {
-  const seen: Hit[] = []
+/** Runs some steps and collects what a look at the world gives after each of them. `after` counts from the first step. */
+function collect<T extends { readonly after: number }>(
+  physics: World,
+  steps: number,
+  look: () => readonly T[],
+  before?: (step: number) => void,
+): T[] {
+  const seen: T[] = []
   for (let i = 0; i < steps; i++) {
     before?.(i)
     physics.step()
-    seen.push(...physics.hits.map((hit) => ({ ...hit, at: hit.at + i * STEP })))
+    seen.push(...look().map((one) => ({ ...one, after: one.after + i * STEP })))
   }
   return seen
 }
+
+/** All hits of some steps. */
+export const run = (physics: World, steps: number, before?: (step: number) => void): Hit[] =>
+  collect(physics, steps, () => physics.hits, before)
+
+/** All crossings of some steps. */
+export const crossed = (physics: World, steps: number, before?: (step: number) => void): Crossing[] =>
+  collect(physics, steps, () => physics.crossings, before)
+
+/** Hits and crossings of the last step together, by time. */
+export const happened = ({
+  hits,
+  crossings,
+}: World): readonly (Omit<Crossing, 'what'> & { readonly what: 'hit' | Crossing['what'] })[] =>
+  [...hits.map((hit) => ({ what: 'hit' as const, ...hit })), ...crossings].sort((a, b) => a.after - b.after)
 
 /** Runs until the ball hits something, at most `most` steps. */
 export function runToHit(physics: World, most = 60, before?: () => void): Hit | undefined {
   for (let i = 0; i < most; i++) {
     before?.()
     physics.step()
-    const hit = physics.hits.find(({ what }) => what === 'hit')
-    if (hit) return hit
+    if (physics.hits[0]) return physics.hits[0]
   }
   return undefined
 }

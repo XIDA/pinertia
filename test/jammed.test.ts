@@ -23,7 +23,7 @@ function openRoom({ room, arm, thick, grip, bounce }: Room): World {
     wall([[-arm, 0], [arm, 0]], thick, 0, 60), // prettier-ignore
     wall([[0, -arm], [0, arm]], thick, 0, 60), // prettier-ignore
   ]
-  const ring: Shape = { is: 'arc', at: [0, 0], radius: room, start: 0, sweep: 360, r: 6, from: 0, to: 60 }
+  const ring: Shape = { is: 'arc', at: [0, 0], radius: room, start: 0, sweep: 360, thick: 12, bottom: 0, top: 60 }
   const solids = [
     { ...floor(), bounce: 0, grip: 0.2 },
     solid('room', ring, { bounce, grip }),
@@ -39,7 +39,7 @@ function mostGain(physics: World, { arm, thick }: Room, steps: number, turnAt: (
   let most = 0
   for (let k = 0; k < steps; k++) {
     const turn = turnAt(k)
-    physics.aim('cross', physics.q('cross') + turn * STEP)
+    physics.aim('cross', physics.moved('cross') + turn * STEP)
     physics.step()
     const now = speeds()
     const tip = ((Math.abs(turn) * Math.PI) / 180) * (arm + thick) * 0.001

@@ -27,7 +27,7 @@ export function refusesTakenPlaces(): void {
   physics.hold(first, true)
   assert.equal(physics.isFree(taken, R), false)
   assert.throws(() => physics.add(state(taken)), /ball 1 is there/)
-  physics.take(first)
+  physics.remove(first)
   assert.equal(physics.isFree([0, 0, 20], R), true)
   physics.add(state([0, 0, 20]))
 }

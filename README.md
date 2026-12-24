@@ -28,13 +28,13 @@ world.put({
 })
 world.put({
   id: 'wall',
-  shapes: [{ is: 'wall', path: [[-200, 0], [-200, 600], [200, 600], [200, 0]], r: 5, from: 0, to: 40 }],
+  shapes: [{ is: 'wall', path: [[-200, 0], [-200, 600], [200, 600], [200, 0]], thick: 10, bottom: 0, top: 40 }],
   bounce: 0.5,
   grip: 0.2,
 })
 world.put({
   id: 'flipper',
-  shapes: [{ is: 'wall', path: [[0, 100], [70, 100]], r: 9, rEnd: 6, from: 3, to: 30 }],
+  shapes: [{ is: 'wall', path: [[0, 100], [70, 100]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
   motion: { is: 'hinge', at: [0, 100, 0], stops: [-25, 25], tipSpeed: { up: 8 } },
   bounce: 0.5,
   grip: 0.4,
@@ -44,8 +44,8 @@ world.add({ at: [40, 160, 13.5] })
 for (let step = 0; step < 0.6 * STEPS_PER_SECOND; step++) {
   if (step === 72) world.power('flipper', true)
   world.step()
-  for (const { solid, speed, at } of world.hits) {
-    const time = step / STEPS_PER_SECOND + at
+  for (const { solid, speed, after } of world.hits) {
+    const time = step / STEPS_PER_SECOND + after
     console.log(`${time.toFixed(3)} s: the ball hits the ${solid} with ${speed.toFixed(2)} m/s`)
   }
 }
@@ -125,8 +125,8 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
   const world = createWorld()
   world.gravity = slope(6.5)
   const floor = { is: 'floor', outline: [[0, 0], [400, 0], [400, 600], [0, 600]], z: 0 }
-  const wall = { is: 'wall', path: [[0, 0], [0, 600], [400, 600], [400, 0]], r: 5, from: 0, to: 40 }
-  const bat = { is: 'wall', path: [[200, 100], [270, 100]], r: 9, from: 3, to: 30 }
+  const wall = { is: 'wall', path: [[0, 0], [0, 600], [400, 600], [400, 0]], thick: 10, bottom: 0, top: 40 }
+  const bat = { is: 'wall', path: [[200, 100], [270, 100]], thick: 18, bottom: 3, top: 30 }
   const hinge = { is: 'hinge', at: [200, 100, 0], stops: [-25, 25], tipSpeed: { up: 8 } }
   world.put({ id: 'floor', shapes: [floor], bounce: 0.3, grip: 0.2 })
   world.put({ id: 'wall', shapes: [wall], bounce: 0.5, grip: 0.2 })
@@ -160,7 +160,7 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
     pen.beginPath()
     pen.arc(x, y, radius, 0, 7)
     pen.fill()
-    const angle = (world.q('flipper') * Math.PI) / 180
+    const angle = (world.moved('flipper') * Math.PI) / 180
     pen.lineWidth = 18
     pen.beginPath()
     pen.moveTo(200, 100)
@@ -190,8 +190,8 @@ To open an example in the repository, run `npm install`, `npm run build`, and `n
 Pinertia only calculates. It draws nothing, plays no sound, and reads no keys, so it goes beside any drawing library or game engine that runs JavaScript modules:
 
 1. Call `world.step()` 240 times for each second of play, as in the example above, and not once for each picture.
-2. After the steps, copy `x`, `y`, and `z` of each ball in `world.balls`, and `world.q(id)` of each moving solid, to your pictures or meshes.
-3. Play sounds and count points from `world.hits`.
+2. After the steps, copy `x`, `y`, and `z` of each ball in `world.balls`, and `world.moved(id)` of each moving solid, to your pictures or meshes.
+3. Play sounds and count points from `world.hits`, and lanes and drains from `world.crossings`.
 
 Lengths are in mm, and x, y, and z are right-handed with z up. In Three.js, tell only the camera, with `camera.up.set(0, 0, 1)`, and take all places as they are: [table-three.html](examples/table-three.html) does it. A library whose y must point up shows a place `[x, y, z]` at `[x, z, -y]`.
 

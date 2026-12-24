@@ -12,8 +12,8 @@ export function lieAbout(ball: number, moments: readonly MomentInStep[]): string
   for (const [i, end] of moments.entries()) {
     const start = moments[i - 1]
     if (!start) continue
-    const lasts = end.at - start.at
-    if (lasts < -ROUNDED || end.at > STEP + ROUNDED) return `the time of ball ${ball} runs from ${start.at} to ${end.at}`
+    const lasts = end.after - start.after
+    if (lasts < -ROUNDED || end.after > STEP + ROUNDED) return `the time of ball ${ball} runs from ${start.after} to ${end.after}`
     const [from, to, velocity] = [start.balls.get(ball), end.balls.get(ball), end.velocities.get(ball)]
     if (!from) return `ball ${ball} came out of nothing inside of a step`
     if (!to || !velocity) return `ball ${ball} is gone`

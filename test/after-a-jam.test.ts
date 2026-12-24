@@ -17,7 +17,7 @@ const bar = (half: number, y: number) =>
 function fastestUnder(physics: World, speed: number, start: number, lowest: number, steps: number): number {
   let fastest = 0
   for (let i = 0; i < steps; i++) {
-    physics.aim('bar', Math.max(lowest - start, physics.q('bar') - speed * STEP * 1000))
+    physics.aim('bar', Math.max(lowest - start, physics.moved('bar') - speed * STEP * 1000))
     physics.step()
     for (const { vx, vy, vz } of physics.balls) fastest = Math.max(fastest, Math.hypot(vx, vy, vz))
   }
@@ -41,7 +41,7 @@ test('a flipper keeps no push of a jam when the gate goes back', () => {
   let fastest = 0
   for (let i = 0; i < 400; i++) {
     const way = jammed < 60 ? -0.3 : 0.3
-    physics.aim('gate', Math.min(0, physics.q('gate') + way * STEP * 1000))
+    physics.aim('gate', Math.min(0, physics.moved('gate') + way * STEP * 1000))
     physics.step()
     if (physics.blocked('gate')) jammed++
     for (const { vx, vy, vz } of physics.balls) fastest = Math.max(fastest, Math.hypot(vx, vy, vz))

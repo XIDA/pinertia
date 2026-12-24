@@ -116,7 +116,7 @@ test('hits of one step come in the order of time', () => {
     physics.step()
     const order = [0, 1, 2, 3, 4, 5].sort((a, b) => times[a]! - times[b]!)
     assert.deepEqual(physics.hits.map((hit) => hit.solid), order.map((i) => `post${i}`)) // prettier-ignore
-    physics.hits.forEach((hit, i) => assert.ok(near(hit.at, times[order[i]!]!, 1e-7)))
+    physics.hits.forEach((hit, i) => assert.ok(near(hit.after, times[order[i]!]!, 1e-7)))
   }
 })
 
@@ -142,7 +142,7 @@ test('a ball that may pass a solid flies through all of its pieces in a straight
   const decide = (): Answer => (asked++, 'pass')
   const bent = solid('bent', wall([[-60, 0], [0, 10], [60, 0], [60, 40]], 3), { decide }) // prettier-ignore
   const round = (id: string, y: number, radius: number, r: number) =>
-    solid(id, { is: 'arc', at: [0, y], radius, start: 0, sweep: 360, r, from: 0, to: 40 }, { decide })
+    solid(id, { is: 'arc', at: [0, y], radius, start: 0, sweep: 360, thick: 2 * r, bottom: 0, top: 40 }, { decide })
   const physics = open([bent, round('round', 200, 60, 3), round('thicker than the ball', 400, 50, 30)])
   const id = physics.add(state([0, -50, 20]))
   for (let i = 0; i < 500; i++) {
@@ -187,17 +187,17 @@ test('the exact answer of `decide` is the speed away from the surface, also of a
         const id = physics.add(state([d.between(-20, 40), isAbove ? 30 : -30, 30], [0, isAbove ? -speed : speed, 0]))
         first = undefined
         for (let k = 0; k < 60 && !first; k++) {
-          if (isDriven) physics.aim('it', physics.q('it') + change)
+          if (isDriven) physics.aim('it', physics.moved('it') + change)
           physics.step()
         }
         if (!first) continue
-        const { at, place, away, speed: arrival } = first as Hit
+        const { after: at, place, away, speed: arrival } = first as Hit
         const ball = ballOf(physics)
-        const before = motion ? physics.q('it') : 0
-        physics.take(id)
+        const before = motion ? physics.moved('it') : 0
+        physics.remove(id)
         // A hinge without a coil goes on with the speed that the ball gave it.
         if (name === 'hinge') physics.step()
-        const turning = ((name === 'hinge' ? physics.q('it') - before : change) / STEP) * (Math.PI / 180)
+        const turning = ((name === 'hinge' ? physics.moved('it') - before : change) / STEP) * (Math.PI / 180)
         const surface: XYZ =
           name === 'slide' ? [0, change / STEP / 1000, 0] : [(-turning * place[1]) / 1000, (turning * (place[0] + 60)) / 1000, 0]
         const leaves = (ball.vx - surface[0]) * away[0] + (ball.vy - surface[1]) * away[1]
@@ -225,9 +225,9 @@ test('balls bounce on the top and under the bottom of every shape', () => {
     radius,
     start,
     sweep,
-    r,
-    from: 20,
-    to: 50,
+    thick: 2 * r,
+    bottom: 20,
+    top: 50,
   })
   const along = (): XYZ => {
     const share = d.between(-1, 1)
@@ -327,7 +327,7 @@ test('a ball that a flipper carries is silent, and a ball that it hits is not', 
 
 test('no two hits of a step come from the same side, also in a round ring', () => {
   // Four hits, and two of them come from the same side.
-  const ring = solid('ring', { is: 'arc', at: [0, 0], radius: 20.5, r: 3, start: 0, sweep: 360, from: 0, to: 40 }, { bounce: 1, grip: 0 }) // prettier-ignore
+  const ring = solid('ring', { is: 'arc', at: [0, 0], radius: 20.5, thick: 6, start: 0, sweep: 360, bottom: 0, top: 40 }, { bounce: 1, grip: 0 }) // prettier-ignore
   let hits = 0
   for (const x of [0, 1, 2, 3, 3.04, 4])
     for (const speed of [5, 10, 20]) {
@@ -389,11 +389,11 @@ test('a ball that comes out of a jam, hits another side of the same solid, and j
     const physics = open([...walls, down, left])
     physics.add(state([-0.8, 0.2, R]))
     for (let i = 0; i < 200 && !physics.blocked('down'); i++) {
-      physics.aim('down', physics.q('down') + 0.01)
+      physics.aim('down', physics.moved('down') + 0.01)
       physics.step()
     }
     assert.ok(physics.blocked('down'), 'the ball is jammed')
-    physics.aim('down', physics.q('down') - 5)
+    physics.aim('down', physics.moved('down') - 5)
     physics.aim('left', 36.6)
     physics.step()
     const right = physics.hits.filter(({ away }) => away[0] < -0.9)

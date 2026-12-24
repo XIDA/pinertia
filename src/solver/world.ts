@@ -118,7 +118,7 @@ export class Mover extends Frame {
   /** Distance from the frame to the farthest point of all parts. */
   reach = 0
 
-  /** Speed of its middle (ox, oy) across the world. Only the game sets it, see the motion 'led'. Always 0 for all others. */
+  /** Speed of its middle (ox, oy) across the world. Only the game sets it, see the motion 'carried'. Always 0 for all others. */
   middleVx = 0
   middleVy = 0
 

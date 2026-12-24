@@ -16,7 +16,7 @@ function squeeze(speed: number, steps: number, bounce = 0.5): Hit[][] {
   physics.add(state([0, 3, R]))
   const seen: Hit[][] = []
   for (let i = 0; i < steps; i++) {
-    physics.aim('gate', physics.q('gate') + speed * 1000 * STEP)
+    physics.aim('gate', physics.moved('gate') + speed * 1000 * STEP)
     physics.step()
     seen.push([...physics.hits])
   }
@@ -44,7 +44,7 @@ test('after a squeeze, the same ball gives hits again', () => {
     solid('gate', upright(-60), { motion: { is: 'slide', along: [1, 0, 0] } }),
   ])
   const id = physics.add(state([0, 3, R]))
-  const drive = (speed: number) => () => physics.aim('gate', physics.q('gate') + speed * 1000 * STEP)
+  const drive = (speed: number) => () => physics.aim('gate', physics.moved('gate') + speed * 1000 * STEP)
   run(physics, 240, drive(0.5))
   assert.ok(physics.blocked('gate'))
   run(physics, 60, drive(-0.2))

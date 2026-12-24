@@ -19,9 +19,9 @@ const WRONG: Record<string, readonly [Solid | Sensor, RegExp]> = {
   'corners on one line': [drawn({ corners: [[-20, 0], [0, 0], [20, 0]] }), /back on itself|no area/], // prettier-ignore
   'no corners': [drawn({ corners: [] }), /Fix:/],
   'the same corner twice': [drawn({ corners: [[0, 0], [0, 0]] }), /same place/], // prettier-ignore
-  'a corner without rounding': [drawn({ r: 0 }), /r of the block is 0.\nFix: use more than 0/],
-  'no height': [drawn({ from: 40 }), /Fix:/],
-  'a number that is none': [drawn({ r: NaN }), /Fix:/],
+  'a corner without rounding': [drawn({ round: 0 }), /round of the block is 0.\nFix: use more than 0/],
+  'no height': [drawn({ bottom: 40 }), /ends at height/],
+  'a number that is none': [drawn({ round: NaN }), /"round" of "block" holds/],
   'an unknown field': [drawn({ hight: 3 }), /hight/],
   'a wall as its shape': [{ ...good, shapes: [post(0, 0)] }, /exactly one shape, a block/],
   'two blocks': [{ ...good, shapes: [good.shapes[0]!, good.shapes[0]!] }, /exactly one shape, a block/],

@@ -8,7 +8,16 @@ import { ballOf, dice, open, R, runToHit, solid, state, STEP, STILL, wall } from
 const TRIES = process.env['LONG'] ? 20_000 : 400
 /** Balls may be this deep in a wall. */
 const DEEPEST = 0.011
-const ring = (radius: number, r: number): Shape => ({ is: 'arc', at: [0, 0], radius, start: 0, sweep: 360, r, from: 0, to: 40 })
+const ring = (radius: number, r: number): Shape => ({
+  is: 'arc',
+  at: [0, 0],
+  radius,
+  start: 0,
+  sweep: 360,
+  thick: 2 * r,
+  bottom: 0,
+  top: 40,
+})
 /** Lets a ball through upward, and is a wall from above. */
 const upward = ({ away }: Hit): 'pass' | 'bounce' => (away[1] < 0 ? 'pass' : 'bounce')
 const inward = ({ away, place: [x, y] }: Hit): 'pass' | 'bounce' => (away[0] * x + away[1] * y > 0 ? 'pass' : 'bounce')
@@ -34,7 +43,7 @@ test('a ball that comes back in the same step finds the gate closed', () => {
     physics.add(state([d.between(-20, 20), i === 0 ? 177.5 : 180 - d.between(0, 1) * speed * 5, R], [d.between(-0.1, 0.1) * speed, speed, 0])) // prettier-ignore
     let passes = 0
     wait(physics, 0.1, () => {
-      passes += physics.hits.filter(({ passed }) => passed).length
+      passes += physics.crossings.length
       const { x, y } = ballOf(physics)
       if (passes && Math.abs(x) < 90)
         assert.ok(y > 200 - R - r, `case ${i}, ${speed.toFixed(1)} m/s: back at y = ${y.toFixed(2)}`)
@@ -73,7 +82,7 @@ test('every bar of a solid asks again, also when a ball crosses all of them in o
     const physics = open([solid('bars', bars, { decide: () => 'pass' })])
     physics.add(state([0, -20, R], [0, speed, 0]))
     const places: number[] = []
-    wait(physics, 0.16 / speed, () => places.push(...physics.hits.map(({ place }) => Math.round(place[1] * 10) / 10)))
+    wait(physics, 0.16 / speed, () => places.push(...physics.crossings.map(({ place }) => Math.round(place[1] * 10) / 10)))
     assert.deepEqual(places, [-0.5, 29.5, 59.5, 89.5], `${speed} m/s`)
   }
 })
@@ -88,10 +97,10 @@ test('a gate that moves is there again as soon as it has passed the ball', () =>
     const perStep = speed * 1000 * STEP
     let above = false
     for (let i = 0; i < 40; i++) {
-      if (physics.q('gate') < 40) physics.aim('gate', Math.min(40, physics.q('gate') + perStep))
+      if (physics.moved('gate') < 40) physics.aim('gate', Math.min(40, physics.moved('gate') + perStep))
       physics.step()
-      above ||= physics.q('gate') > ballOf(physics).y + R + 1
-      if (above) assert.ok(ballOf(physics).y < physics.q('gate') - R - 1 + DEEPEST, `${speed} m/s, step ${i}`)
+      above ||= physics.moved('gate') > ballOf(physics).y + R + 1
+      if (above) assert.ok(ballOf(physics).y < physics.moved('gate') - R - 1 + DEEPEST, `${speed} m/s, step ${i}`)
     }
     assert.ok(above && physics.hits.length === 0)
   }

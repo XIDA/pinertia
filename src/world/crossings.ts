@@ -11,7 +11,7 @@ export interface Bend {
   readonly time: Seconds
   readonly at: XYZ
 }
-export interface Crossing extends Bend {
+export interface Moment extends Bend {
   readonly what: 'enter' | 'leave'
   /** Speed of the ball in mm per second. */ readonly speed: number
   /** Where the ball comes from when it enters, and where it goes when it leaves. Length 1, or 0 for a ball that lies still. */
@@ -24,8 +24,8 @@ export interface MovingSensor {
 }
 
 /** Between two bends, the ball flies straight with an even speed. */
-export function crossings(way: readonly Bend[], sensor: MovingSensor, wasInside: boolean): Crossing[] {
-  const found: Crossing[] = []
+export function crossings(way: readonly Bend[], sensor: MovingSensor, wasInside: boolean): Moment[] {
+  const found: Moment[] = []
   let inside = wasInside
   for (const [i, from] of way.entries()) {
     const to = way[i + 1]

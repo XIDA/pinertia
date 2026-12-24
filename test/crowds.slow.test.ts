@@ -25,7 +25,7 @@ function wander(id: string, low: number, high: number, most: number): Jam['act']
   let speed = 0
   return (physics, step, d) => {
     if (step % 12 === 0) speed = d.between(-most, most) * 1000 * STEP
-    physics.aim(id, Math.min(high, Math.max(low, physics.q(id) + speed)))
+    physics.aim(id, Math.min(high, Math.max(low, physics.moved(id) + speed)))
   }
 }
 

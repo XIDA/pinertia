@@ -1,4 +1,4 @@
-// A led solid that squeezes a ball for a quarter of a second lets it pass until the two are apart. Walls stay solid for the ball.
+// A carried solid that squeezes a ball for a quarter of a second lets it pass until the two are apart. Walls stay solid for the ball.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { World, Shape, Solid, XY, XYZ } from '../src/index.ts'
@@ -14,7 +14,7 @@ const star = (id: string, [x, y]: XY, more: { readonly letsGo?: boolean } = {}):
     const [dx, dy] = [28 * Math.cos((degrees * Math.PI) / 180), 28 * Math.sin((degrees * Math.PI) / 180)]
     return wall([[x + dx, y + dy], [x - dx, y - dy]]) // prettier-ignore
   })
-  return solid(id, bars, { motion: { is: 'led', at: [x, y, 0], ...more } })
+  return solid(id, bars, { motion: { is: 'carried', at: [x, y, 0], ...more } })
 }
 const room = wall([[-150, -150], [150, -150], [150, 150], [-150, 150], [-150, -150]], 5, 0, 60) // prettier-ignore
 
@@ -24,7 +24,7 @@ function hunt(physics: World, id: string, speed: number, turn = 0.75, ball = 0):
   const { x, y } = physics.balls[ball]!
   const far = Math.hypot(x - at[0], y - at[1])
   const share = far > 0.1 ? (speed * STEP * 1000) / far : 0
-  physics.lead(id, { at: [at[0] + (x - at[0]) * share, at[1] + (y - at[1]) * share], angle: angle + turn })
+  physics.carry(id, { at: [at[0] + (x - at[0]) * share, at[1] + (y - at[1]) * share], angle: angle + turn })
 }
 
 function inCorner(more: { readonly letsGo?: boolean } = {}): World {
@@ -58,7 +58,7 @@ test('a hunter at the wall lets the ball go after a quarter of a second, without
   assert.ok(x > -20 && y > -20, `the ball is at ${x}, ${y}`)
   // And back.
   physics.place(1, { ...state([x, y, R], [-1.5, -1.5, 0]) })
-  assert.ok(run(physics, 120).some((hit) => hit.solid === 'it' && !hit.passed), 'it is solid again') // prettier-ignore
+  assert.ok(run(physics, 120).some((hit) => hit.solid === 'it'), 'it is solid again') // prettier-ignore
 })
 
 test('with `letsGo: false`, both wait until the game leads it away', () => {
@@ -69,7 +69,7 @@ test('with `letsGo: false`, both wait until the game leads it away', () => {
   assert.ok(!physics.blocked('it'))
 })
 
-test('a ball between two led solids passes both', () => {
+test('a ball between two carried solids passes both', () => {
   const physics = open([floor(), star('left', [-70, 0]), star('right', [70, 0])])
   physics.add(state([0, 0, R]))
   const freed = new Set<string>()

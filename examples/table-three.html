@@ -27,10 +27,10 @@
     import * as THREE from 'three'
 
     // The table, in mm. x points right, y up the table, and z up from the floor.
-    const wall = (path, r = 5) => ({ is: 'wall', path, r, from: 0, to: 40 })
+    const wall = (path, thick = 10) => ({ is: 'wall', path, thick, bottom: 0, top: 40 })
     const flipper = (id, side) => ({
       id,
-      shapes: [{ is: 'wall', path: [[-80 * side, 96], [-18 * side, 96]], r: 9, rEnd: 6, from: 3, to: 30 }],
+      shapes: [{ is: 'wall', path: [[-80 * side, 96], [-18 * side, 96]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
       motion: {
         is: 'hinge',
         at: [-80 * side, 96, 0],
@@ -42,7 +42,7 @@
     })
     const bumper = (id, x, y) => ({
       id,
-      shapes: [wall([[x, y]], 24)],
+      shapes: [wall([[x, y]], 48)],
       bounce: 0.5,
       grip: 0.2,
       kick: 1.8,
@@ -53,7 +53,7 @@
         id: 'walls',
         shapes: [
           wall([[-91, 106], [-200, 180], [-200, 560]]),
-          { is: 'arc', at: [20, 560], radius: 220, start: 0, sweep: 180, r: 5, from: 0, to: 40 },
+          { is: 'arc', at: [20, 560], radius: 220, start: 0, sweep: 180, thick: 10, bottom: 0, top: 40 },
           wall([[-75, 760], [-55, 715]]), // here a new ball falls to the bumpers
           wall([[240, 560], [240, 60], [200, 60], [200, 500]]), // the lane in which a new ball waits
           wall([[200, 180], [91, 106]]),
@@ -64,7 +64,7 @@
       // Open for a ball that comes up the lane, and closed when it comes back.
       {
         id: 'gate',
-        shapes: [wall([[200, 500], [240, 550]], 2)],
+        shapes: [wall([[200, 500], [240, 550]], 4)],
         bounce: 0.3,
         grip: 0.2,
         decide: ({ away }) => (away[1] < 0 ? 'pass' : 'bounce'),
@@ -74,7 +74,7 @@
       bumper('bumper 3', 0, 450),
       flipper('left', 1),
       flipper('right', -1),
-      { id: 'drain', shapes: [wall([[-200, 15], [190, 15]], 10)], sensor: true },
+      { id: 'drain', shapes: [wall([[-200, 15], [190, 15]], 20)], sensor: true },
     ]
     const world = createWorld()
     world.gravity = slope(6.5) // it leans by 6.5 degrees
@@ -88,8 +88,8 @@
 
     function step() {
       world.step()
-      for (const { what, solid } of world.hits) {
-        if (solid.startsWith('bumper')) score += 100
+      for (const { solid } of world.hits) if (solid.startsWith('bumper')) score += 100
+      for (const { what, solid } of world.crossings) {
         if (what !== 'enter' || solid !== 'drain') continue
         ballsLeft--
         world.place(ball, start)
@@ -136,7 +136,7 @@
 
     /** One mesh for each post, and one for each straight piece between two posts. An arc is many short pieces. */
     function draw(shape, material, group) {
-      const { is, from, to, r, rEnd = r } = shape
+      const { is, bottom, top, thick, thickEnd = thick } = shape
       if (is === 'floor') {
         const outline = new THREE.Shape(shape.outline.map(([x, y]) => new THREE.Vector2(x, y)))
         return group.add(new THREE.Mesh(new THREE.ShapeGeometry(outline), material))
@@ -144,17 +144,18 @@
       const onArc = (i) => [shape.at[0] + shape.radius * Math.cos((i * Math.PI) / 48), shape.at[1] + shape.radius * Math.sin((i * Math.PI) / 48)]
       const path = is === 'arc' ? Array.from({ length: 49 }, (_, i) => onArc(i)) : shape.path
       path.forEach(([x, y], i) => {
-        const thick = i > 0 && i === path.length - 1 ? rEnd : r
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, to - from, 32), material)
+        const before = thick / 2
+        const here = (i > 0 && i === path.length - 1 ? thickEnd : thick) / 2
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(here, here, top - bottom, 32), material)
         post.rotation.x = Math.PI / 2 // a cylinder of Three.js stands along y
-        post.position.set(x, y, (from + to) / 2)
+        post.position.set(x, y, (bottom + top) / 2)
         group.add(post)
         if (i === 0) return
         const [x0, y0] = path[i - 1]
         const length = Math.hypot(x - x0, y - y0)
-        const side = new THREE.Shape([[0, -r], [length, -thick], [length, thick], [0, r]].map(([a, b]) => new THREE.Vector2(a, b)))
-        const piece = new THREE.Mesh(new THREE.ExtrudeGeometry(side, { depth: to - from, bevelEnabled: false }), material)
-        piece.position.set(x0, y0, from)
+        const side = new THREE.Shape([[0, -before], [length, -here], [length, here], [0, before]].map(([a, b]) => new THREE.Vector2(a, b)))
+        const piece = new THREE.Mesh(new THREE.ExtrudeGeometry(side, { depth: top - bottom, bevelEnabled: false }), material)
+        piece.position.set(x0, y0, bottom)
         piece.rotation.z = Math.atan2(y - y0, x - x0)
         group.add(piece)
       })
@@ -212,7 +213,7 @@
       }
       const { x, y, z } = world.balls[0]
       ballMesh.position.set(x, y, z)
-      for (const [id, group] of moving) group.rotation.z = (world.q(id) * Math.PI) / 180
+      for (const [id, group] of moving) group.rotation.z = (world.moved(id) * Math.PI) / 180
       renderer.render(scene, camera)
       text.textContent = ballsLeft > 0 ? `${score} points, ball ${4 - ballsLeft} of 3` : `${score} points. Space or a touch starts again`
       requestAnimationFrame(frame)

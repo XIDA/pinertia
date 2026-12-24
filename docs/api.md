@@ -19,7 +19,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `createWorld(options?)` | Opens an empty `World`, with the gravity of a level floor on Earth: `[0, 0, -9.81]` |
 | `slope(degrees)` | The gravity of a table that leans by so many degrees toward the player, for `world.gravity`. A pinball table has about 6.5, and 0 is a level floor. It has the same bits in every browser |
 | `STEPS_PER_SECOND` | 240. So often `step` has to be called for one second of play |
-| `limits` | `solidSpeed` 12: no solid moves faster by itself. `thrownSpeed` 25: in a world with a `led` solid, no bounce of a moving solid makes a ball faster than this, or than it was. `restSpeed` 0.05: slower than this, nothing bounces or is reported |
+| `limits` | `solidSpeed` 12: no solid moves faster by itself. `thrownSpeed` 25: in a world with a `carried` solid, no bounce of a moving solid makes a ball faster than this, or than it was. `restSpeed` 0.05: slower than this, nothing bounces or is reported |
 | `behavior` | A number that goes up when the same calls give another result. Recordings and saves belong to one of them |
 | `version` | The version of the package |
 | `PinertiaError` | Every error that the engine throws on purpose. Its `code` is an `ErrorCode`, and its `message` ends with a repair |
@@ -38,20 +38,20 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `step()` | Goes on by exactly 1/240 s, and takes no other time |
 | `gravity` | For the whole world, in m/s², `[0, 0, -9.81]` at the start. `slope(6.5)` is that of a table that leans by 6.5 degrees. Set all three at once: the list that it gives is frozen |
 | `ballBounce` | The share of the speed that two balls keep when they hit each other, 0 to 1. Normally 0.5 |
-| `ballFriction` | How well two balls grip each other, 0 to 1. Normally 0.2 |
+| `ballGrip` | How well two balls grip each other, 0 to 1. Normally 0.2 |
 | `force` | A function that gets a `Ball` and returns an extra acceleration, or null: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count. Nobody asks it for a ball that the game holds |
 | `put(solid)` | Adds a `Solid` or a `Sensor`, or replaces the one with the same `id`. An error, and nothing changes, if a ball or a `pushed` solid is in its place. For a solid that comes and goes during the game, use `switch` |
-| `remove(id)` | Takes a solid out of the world |
+| `remove(id)` | Takes a solid or a ball out of the world. The id of a solid is a text, and that of a ball is a number |
 | `switch(id, on)` | Switches a solid on or off. Returns false, and it stays off, while something is in its place |
 | `power(id, on, after?)` | Switches the coil of a `hinge`, `after` this time since the start of the next step |
 | `isOn(id)` | Is this solid switched on? |
 | `isPowered(id)` | What `power` said last for this `hinge`, also while that press still waits for its step or its `after` |
 | `aim(id, q)` | For `turn` and `slide`: be at `q` at the end of the next step. It waits if it would squeeze a ball |
-| `lead(id, to)` | For `led`: be at this `Place` at the end of the next step. It waits if it would squeeze a ball |
+| `carry(id, to)` | For `carried`: be at this `Pose` at the end of the next step. It waits if it would squeeze a ball |
 | `pull(id, by)` | For `pushed`: this acceleration in the next step. All calls before the step add up. Only x and y count |
-| `jump(id, to)` | Puts a `led` or `pushed` solid somewhere else at once, only while it is switched off |
-| `q(id)` | Where a moving solid is now: degrees, or mm for `slide` |
-| `where(id)` | Where a `led` or `pushed` solid is now, as `PlaceNow` |
+| `jump(id, to)` | Puts a `carried` or `pushed` solid somewhere else at once, only while it is switched off |
+| `moved(id)` | Where a moving solid is now: degrees, or mm for `slide` |
+| `where(id)` | Where a `carried` or `pushed` solid is now, as `PoseNow` |
 | `blocked(id)` | True if a moving solid had to wait in the last step, or if a `pushed` one was squeezed |
 | `add(ball)` | Puts a `NewBall` into the world and returns its id, which no other ball of this world had since the last `load`. An error if its place is taken |
 | `place(ball, to)` | Puts a ball somewhere else, where it lies still or gets a new speed and spin. An error if its place is taken |
@@ -59,14 +59,14 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `hold(ball, on)` | Holds a ball, or lets it go. Solids go through a held ball, and balls bounce off it. Returns false, and still holds it, if it shall go while something is in its place |
 | `change(ball, to)` | Gives a ball another size, weight, or other `OwnValues`. One that grows comes out of what it touches, and stays on its side of every wall. Returns false and changes nothing if it finds no free place, if another ball is there, or if the ball grows while it passes a solid |
 | `tag(ball, tag)` | Gives a ball another tag |
-| `take(ball)` | Takes a ball out of the world |
 | `ball(id)` | The ball with this id as it is now, or null if it is not in the world, for example because it was taken out |
 | `balls` | All balls as they are now |
 | `solids` | All solids and sensors as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. A frozen list, and the same one until `put` or `remove` |
-| `hits` | What balls hit in the last step, by time. A touch slower than `limits.restSpeed` is silent, unless `kick` or `decide` sends the ball away faster |
+| `hits` | What balls bounced from in the last step, as a list of `Hit`, by time. A touch slower than `limits.restSpeed` is silent, unless `kick` or `decide` sends the ball away faster |
+| `crossings` | Balls that went into or out of a sensor, or through a solid that let them pass, in the last step, as a list of `Crossing`, by time |
 | `ballHits` | Hits between two balls in the last step, by time. Balls that lie on each other are silent |
 | `touches` | Touches of `pushed` solids in the last step, by time |
-| `freed` | Balls that a `led` solid lets pass from now on, because it squeezed them for too long: a list of `{ ball, solid }` |
+| `freed` | Balls that a `carried` solid lets pass from now on, because it squeezed them for too long: a list of `{ ball, solid }` |
 | `strained` | Normally null. The place of a ball that had too many contacts in the last step and waited for the rest of it: `{ ball, at }`. Without `ball`, it was a `pushed` solid |
 | `isFree(at, radius, but?)` | Is this place free for a ball of this size? `but` is a ball that does not count |
 | `room(at, radius, ball?)` | Free space around a ball of this size, up to the nearest solid. Below 0, a solid is there. With `ball`, solids that this ball passes now do not count |
@@ -74,7 +74,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `fit(at, radius, from?, except?)` | The nearest free place for a ball that grew here from the radius `from`, on its side of every wall, or null. Only solids that never move count, without those in `except`. No ball counts |
 | `touching(ball)` | The ids of the solids that a ball touches now |
 | `save()` | The exact state, as a `SavedWorld` |
-| `load(saved)` | Goes back to a save. The world needs the same solids, put in the same order. A save holds no events, so `hits`, `touches`, `ballHits`, and `freed` are empty until the next step, `strained` is null, and `blocked` is false |
+| `load(saved)` | Goes back to a save. The world needs the same solids, put in the same order. A save holds no events, so `hits`, `crossings`, `touches`, `ballHits`, and `freed` are empty until the next step, `strained` is null, and `blocked` is false |
 
 ## Solids
 
@@ -87,8 +87,8 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `motion?` | How it moves, see `Motion`. Without it, it never moves |
 | `bounce` | What it gives back of a hit, see `Bounce` |
 | `grip` | Friction, 0 to 1 |
-| `brake?` | How much a ball slows down that rolls there, 0 to 1. Normally 0. Not for `hinge`, `led`, and `pushed` |
-| `spinBrake?` | How fast a ball stops turning on the spot there, 0 to 1. Normally 0. Not for `hinge`, `led`, and `pushed` |
+| `brake?` | How much a ball slows down that rolls there, 0 to 1. Normally 0. Not for `hinge`, `carried`, and `pushed` |
+| `spinBrake?` | How fast a ball stops turning on the spot there, 0 to 1. Normally 0. Not for `hinge`, `carried`, and `pushed` |
 | `sensor?` | Never true: that is a `Sensor` |
 | `tag?` | Free for your game. A `pushed` solid that touches this one hears it |
 | `kick?` | Kicks away each ball that hits it, see `Kick`. Not together with `decide` |
@@ -96,7 +96,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 
 ### `Sensor`
 
-It stops no ball, and only reports `enter` and `leave`. So it has no `bounce`, `grip`, `kick`, or `decide`. With a `brake` and only floors, it is a ground, such as sand or ice: it reports nothing, and changes the floor of the same height.
+It stops no ball, and only reports `enter` and `leave` in `crossings`. So it has no `bounce`, `grip`, `kick`, or `decide`. With a `brake` and only floors, it is a ground, such as sand or ice: it reports nothing, and changes the floor of the same height.
 
 | Field | What it is |
 | --- | --- |
@@ -114,11 +114,11 @@ For a solid with a `motion`, the shapes are given as they stand for `q` = 0.
 
 | Value of `is` | Its other fields |
 | --- | --- |
-| `wall` | `path`: points `[x, y]`, one or more. `r`: half of its thickness. `rEnd?`: the same at the last point. `from`, `to`: heights |
-| `arc` | `at`: the middle `[x, y]`. `radius`: to the middle of its thickness. `start`, `sweep`: angles, up to 360. `r`: half of its thickness. `from`, `to`: heights |
+| `wall` | `path`: points `[x, y]`, one or more. `thick`: its whole thickness, or the diameter of a post. `thickEnd?`: the same at the last point. `bottom`, `top`: heights |
+| `arc` | `at`: the middle `[x, y]`. `radius`: to the middle of its thickness. `start`, `sweep`: angles, up to 360. `thick`: its whole thickness. `bottom`, `top`: heights |
 | `road` | `path`: two or more points `[x, y, z]`. `width`. `side`: the height of its side walls, 0 for none |
 | `floor` | `outline`: three or more points `[x, y]` without a dent. `z`: its height |
-| `block` | `corners`: points `[x, y]` without a dent. `r`: how far the body goes around them, more than 0. `from`, `to`: heights. Only for the motion `pushed`, which has exactly one |
+| `block` | `corners`: points `[x, y]` without a dent. `round`: how far the body goes around them, more than 0. `bottom`, `top`: heights. Only for the motion `pushed`, which has exactly one |
 
 ### `Motion`
 
@@ -127,7 +127,7 @@ For a solid with a `motion`, the shapes are given as they stand for `q` = 0.
 | `hinge` | `at`: a point `[x, y, z]` of its axis. `axis?`: the direction of the axis, normally straight up. `stops`: rest and end in degrees. `tipSpeed?`: `{ up, down? }`, the speed of its far end when it arrives without a ball, with the coil on and off. `down` is normally half of `up`. `tipWeight?`: how hard it is to push back, felt at its far end. Normally 0.2 |
 | `turn` | `at`: a point of its axis. `axis?`: as for `hinge` |
 | `slide` | `along`: its direction `[x, y, z]`, of length 1 |
-| `led` | `at`: its middle `[x, y, z]`. `letsGo?`: with false, it never lets a ball pass that it squeezes. Only for the shape `wall` |
+| `carried` | `at`: its middle `[x, y, z]`. `letsGo?`: with false, it never lets a ball pass that it squeezes. Only for the shape `wall` |
 | `pushed` | `at`: its middle `[x, y, z]`. `weight`. `brake`: how strongly it slows down by itself, 0 to 1. `within`: corners of an area without a dent that it never leaves |
 
 ### `Bounce`
@@ -142,16 +142,16 @@ The speed in m/s with which a ball leaves, straight away from the surface. A num
 
 What `decide` returns: `'bounce'`, `'pass'`, or the speed with which the ball leaves. After `'pass'`, the ball is free of the whole solid until it has left all of its shapes.
 
-### `Place`
+### `Pose`
 
 | Field | What it is |
 | --- | --- |
-| `at` | The middle of a `led` or `pushed` solid, `[x, y]` |
+| `at` | The middle of a `carried` or `pushed` solid, `[x, y]` |
 | `angle` | How far it is turned from its shapes as given. 0 for `pushed` |
 
-### `PlaceNow`
+### `PoseNow`
 
-A `Place`, and:
+A `Pose`, and:
 
 | Field | What it is |
 | --- | --- |
@@ -220,16 +220,30 @@ A `BallState` with a `BallSize` and `OwnValues`, and:
 
 ### `Hit`
 
+A ball bounced from a solid.
+
 | Field | What it is |
 | --- | --- |
-| `what` | `'hit'`, or for a sensor `'enter'` or `'leave'` |
 | `ball` | The id of the ball |
 | `solid` | The id of the solid |
-| `speed` | Speed toward the solid just before the hit. For a sensor: the speed of the ball |
-| `at` | Time since the start of the step |
+| `speed` | Speed toward the solid just before the hit |
+| `after` | Time since the start of the step |
 | `place` | Where it was, `[x, y, z]` |
-| `away` | Direction away from the solid, of length 1. For a sensor: where the ball comes from or goes |
-| `passed` | True if `decide` answered `'pass'` |
+| `away` | Direction away from the solid, of length 1 |
+
+### `Crossing`
+
+A ball went into a sensor, out of it, or through a solid.
+
+| Field | What it is |
+| --- | --- |
+| `what` | `'enter'` or `'leave'` for a sensor, and `'pass'` for a solid whose `decide` answered `'pass'` |
+| `ball` | The id of the ball |
+| `solid` | The id of the sensor or the solid |
+| `speed` | The speed of the ball. For `'pass'`: its speed toward the solid, as in a hit |
+| `after` | Time since the start of the step |
+| `place` | Where it was, `[x, y, z]` |
+| `away` | Of length 1. For `'enter'` and `'pass'`: where the ball comes from. For `'leave'`: where it goes. `[0, 0, 0]` if it lies still |
 
 ### `BallHit`
 
@@ -238,7 +252,7 @@ A `BallState` with a `BallSize` and `OwnValues`, and:
 | `ball` | The smaller id of the two balls |
 | `other` | The larger id |
 | `speed` | Speed toward each other just before the hit |
-| `at` | Time since the start of the step |
+| `after` | Time since the start of the step |
 | `place` | Where it was |
 
 ### `Touch`
@@ -251,7 +265,7 @@ Two solids touched, and at least one of them is `pushed`. Each of the two hears 
 | `other` | The other one |
 | `by` | The `tag` of the other one, or `''` |
 | `speed` | Speed toward each other just before the touch |
-| `at` | Time since the start of the step |
+| `after` | Time since the start of the step |
 | `place` | Where it was |
 | `away` | Direction away from the other one, of length 1 |
 
@@ -306,9 +320,9 @@ The type of world that `Watch` and `insideStep` take: a `World`, also if your ga
 
 | Field | What it is |
 | --- | --- |
-| `at` | Time since the start of the step |
+| `after` | Time since the start of the step |
 | `balls` | A map from the id of each ball to its middle |
 | `velocities` | A map from the id of each ball to the speed with which it came here, in mm per second |
 | `q` | A map from the id of each moving solid to its `q` |
-| `middles?` | A map from the id of each `led` or `pushed` solid to its middle |
+| `middles?` | A map from the id of each `carried` or `pushed` solid to its middle |
 | `speeds?` | A map from these ids to the speed of the middle, in mm per second |

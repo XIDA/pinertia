@@ -29,8 +29,8 @@ export function leastDistance({ low, high }: Box, point: XYZ): Mm {
 /** Points whose box holds the whole shape. */
 function cornersOf(shape: Shape): XYZ[] {
   if (shape.is === 'floor' || shape.is === 'road') return trianglesOf(shape).flat()
-  const { from, to } = shape
-  const around = ([x, y]: readonly number[], r: Mm): XYZ[] => [[x! - r, y! - r, from], [x! + r, y! + r, to]] // prettier-ignore
-  if (shape.is === 'arc') return around(shape.at, shape.radius + shape.r)
+  const { bottom, top } = shape
+  const around = ([x, y]: readonly number[], r: Mm): XYZ[] => [[x! - r, y! - r, bottom], [x! + r, y! + r, top]] // prettier-ignore
+  if (shape.is === 'arc') return around(shape.at, shape.radius + shape.thick / 2)
   return barsOf(shape).flatMap(({ a, b, rA, rB }) => [...around(a, rA), ...around(b, rB)])
 }

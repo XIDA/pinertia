@@ -26,7 +26,7 @@ function play(solids: readonly Solid[]): { seen: string; kicks: number } {
   const seen: unknown[] = []
   let kicks = 0
   for (let step = 0; step < 480; step++) {
-    physics.aim('arm', physics.q('arm') + 1)
+    physics.aim('arm', physics.moved('arm') + 1)
     physics.step()
     seen.push(physics.balls, physics.hits, physics.touches, physics.where('crate'))
     kicks += physics.hits.filter(({ solid: id }) => ['one', 'two', 'low', 'arm', 'crate'].includes(id)).length
