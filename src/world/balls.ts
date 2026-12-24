@@ -222,11 +222,12 @@ export class Balls {
 
   /** The balls that are squeezed: the solver holds them, or a part that the game leads may not push harder. A ball that a part holds is none of them. */
   jammed(): number[] {
-    return this.names.flatMap((names, place) => {
-      if (!names || names.held) return []
+    const ids: number[] = []
+    this.names.forEach((names, place) => {
       const { held, squeezedBy } = this.world.balls[place]!
-      return held || squeezedBy >= 0 ? [names.id] : []
+      if (names && !names.held && (held || squeezedBy >= 0)) ids.push(names.id)
     })
+    return ids
   }
 
   /** Numbers of the solids that this ball passes now. */

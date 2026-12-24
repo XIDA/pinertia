@@ -476,7 +476,7 @@ export class RunningWorld implements World {
     this.driveSolids()
     this.applyForce()
     this.runWithPresses()
-    this.waited.clear()
+    if (this.waited.size > 0) this.waited.clear()
     for (const { solid, moverId } of this.solids.all) {
       if (moverId >= 0 && this.solver.movers[moverId]!.timesBlocked !== waits[moverId]) this.waited.add(solid.id)
     }
@@ -565,8 +565,9 @@ export class RunningWorld implements World {
       }
       easeIn(movement.mover)
     }
-    this.goals.clear()
-    this.places.clear()
+    // To clear an empty one leaves garbage, too.
+    if (this.goals.size > 0) this.goals.clear()
+    if (this.places.size > 0) this.places.clear()
   }
 
   private driveLed({ mover, scale }: Movement, to: Place | undefined): void {
@@ -587,9 +588,10 @@ export class RunningWorld implements World {
 
   /** Runs one step. It stops at each moment when a coil changes, so that a press keeps its exact time. */
   private runWithPresses(): void {
+    this.before = 0
+    if (this.presses.length === 0) return this.runUntil(STEP)
     const due = this.presses.filter((press) => press.after < STEP).sort((a, b) => a.after - b.after)
     this.presses = this.presses.filter((press) => press.after >= STEP).map((press) => ({ ...press, after: press.after - STEP }))
-    this.before = 0
     for (const { id, on, after } of due) {
       this.runUntil(after)
       this.solids.get(id).movement!.mover.on = on
