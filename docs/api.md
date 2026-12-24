@@ -62,7 +62,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `take(ball)` | Takes a ball out of the world |
 | `ball(id)` | The ball with this id as it is now, or null if it is not in the world, for example because it was taken out |
 | `balls` | All balls as they are now |
-| `solids` | All solids and sensors as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. They are frozen |
+| `solids` | All solids and sensors as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. A frozen list, and the same one until `put` or `remove` |
 | `hits` | What balls hit in the last step, by time. A touch slower than `limits.restSpeed` is silent, unless `kick` or `decide` sends the ball away faster |
 | `ballHits` | Hits between two balls in the last step, by time. Balls that lie on each other are silent |
 | `touches` | Touches of `pushed` solids in the last step, by time |

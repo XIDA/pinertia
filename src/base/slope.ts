@@ -11,6 +11,7 @@ const EARTH: Acceleration = 9.81
  * It has the same bits in every browser, which `Math.sin` does not promise.
  */
 export function slope(degrees: Degrees): readonly [Acceleration, Acceleration, Acceleration] {
+  if (typeof degrees === 'string') no('bad-input', 'slope', `it got the text "${degrees}"`, 'give a number without quotes, such as 6.5')
   if (!Number.isFinite(degrees)) no('bad-input', 'slope', `it is ${degrees} degrees`, 'use a normal number, such as 6.5')
   // Not -EARTH * ..., because -0 is no nice answer for a level floor.
   return [0, 0 - EARTH * sin(degrees), 0 - EARTH * cos(degrees)]

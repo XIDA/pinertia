@@ -17,6 +17,7 @@ test('a level floor has the gravity of a new world, and a slope has its share up
 })
 
 test('a slope that is no number is an error', () => {
-  for (const wrong of [NaN, Infinity, undefined, '6.5'])
+  for (const wrong of [NaN, Infinity, undefined])
     assert.throws(() => slope(wrong as number), /^PinertiaError: slope: it is [^\n]+\nFix: /)
+  assert.throws(() => slope('6.5' as never), /^PinertiaError: slope: it got the text "6\.5"\.\nFix: give a number without quotes/)
 })
