@@ -21,6 +21,7 @@
   </script>
   <script type="module">
     import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
+    import { controls } from './controls.js'
     // From a CDN, see above. With an install of your own, it is "./node_modules/three/build/three.module.js" there.
     import * as THREE from 'three'
 
@@ -106,29 +107,17 @@
     let last = performance.now()
     let due = 0
     const press = (id, on, { timeStamp }) => world.power(id, on, Math.max(0, due + (timeStamp - last) / 1000))
-    const keys = { ArrowLeft: 'left', ArrowRight: 'right' }
-    addEventListener('keydown', (event) => {
-      if (event.key === ' ' || keys[event.key]) event.preventDefault() // or the page scrolls
-      if (event.repeat) return
-      if (event.key === ' ') launch()
-      if (keys[event.key]) press(keys[event.key], true, event)
-    })
-    addEventListener('keyup', (event) => keys[event.key] && press(keys[event.key], false, event))
-    // Only the table takes a finger, so a page around it can still scroll.
     const canvas = document.querySelector('canvas')
-    const touches = new Map()
-    canvas.addEventListener('pointerdown', (event) => {
-      launch()
-      touches.set(event.pointerId, event.offsetX < canvas.clientWidth / 2 ? 'left' : 'right')
-      press(touches.get(event.pointerId), true, event)
+    controls(canvas, { ArrowLeft: 'left', ArrowRight: 'right' }, press)
+    canvas.addEventListener('pointerdown', launch)
+    addEventListener('keydown', (event) => {
+      if (event.key !== ' ') return
+      event.preventDefault() // or the page scrolls
+      if (!event.repeat) launch()
     })
-    for (const end of ['pointerup', 'pointercancel'])
-      addEventListener(end, (event) => {
-        if (touches.has(event.pointerId)) press(touches.get(event.pointerId), false, event)
-        touches.delete(event.pointerId)
-      })
 
     // The picture. The scene uses the axes and millimeters of the engine, so all places go over as they are.
+    const text = document.querySelector('p')
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
     const scene = new THREE.Scene()
     scene.background = new THREE.Color('#10151c')
@@ -195,7 +184,6 @@
       if (speed > 0) ballMesh.quaternion.premultiply(turn.setFromAxisAngle(axis.divideScalar(speed), (speed * STEP * Math.PI) / 180))
     }
 
-    const text = document.querySelector('p')
     function resize() {
       renderer.setPixelRatio(devicePixelRatio)
       renderer.setSize(innerWidth, innerHeight)

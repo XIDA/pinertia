@@ -140,6 +140,7 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
     world.power('flipper', true)
   })
   addEventListener('keyup', ({ key }) => key === ' ' && world.power('flipper', false))
+  addEventListener('blur', () => world.power('flipper', false)) // another window hears the key go up
 
   const pen = document.querySelector('canvas').getContext('2d')
   pen.lineCap = 'round'
@@ -179,6 +180,7 @@ The [guide](docs/guide.md) goes through everything with short pieces of code, an
 - [bumper.html](examples/bumper.html): bumpers that kick the ball away and count.
 - [table.html](examples/table.html): a tiny complete table with a lane, a gate, bumpers, a drain, and three balls.
 - [table-three.html](examples/table-three.html): the same table in 3D, drawn with Three.js 0.188.0 from a CDN.
+- [controls.js](examples/controls.js): the keys and fingers of the two flippers, for the three pages above that have some.
 - [aim.mjs](examples/aim.mjs): finds the right moment for a shot in Node, and checks that no ball gets into a wall.
 
 To open an example in the repository, run `npm install`, `npm run build`, and `npx http-server`, and open `examples/flipper.html` at the address that it shows.

@@ -1,0 +1,33 @@
+// Keys and fingers for two flippers. Copy it together with the example that uses it.
+
+/**
+ * Calls `press(id, on, event)` when a flipper shall go up or down. `keys` has the id for each key, and a finger on the
+ * left or right half of the canvas moves 'left' or 'right'. It stays up until the last key or finger lets go.
+ */
+export function controls(canvas, keys, press) {
+  const held = new Map() // each key and finger that is down, and its flipper
+  function hold(by, id, event) {
+    held.set(by, id)
+    press(id, true, event)
+  }
+  function letGo(by, event) {
+    const id = held.get(by)
+    held.delete(by)
+    if (id && ![...held.values()].includes(id)) press(id, false, event)
+  }
+  addEventListener('keydown', (event) => {
+    if (!keys[event.key]) return
+    event.preventDefault() // or the page scrolls
+    if (!event.repeat) hold(event.key, keys[event.key], event)
+  })
+  addEventListener('keyup', (event) => letGo(event.key, event))
+  // Only the table takes a finger, so a page around it can still scroll.
+  canvas.addEventListener('pointerdown', (event) => {
+    hold(event.pointerId, event.offsetX < canvas.clientWidth / 2 ? 'left' : 'right', event)
+  })
+  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, (event) => letGo(event.pointerId, event))
+  // A window that loses the focus hears of no key that goes up.
+  addEventListener('blur', (event) => {
+    for (const by of held.keys()) letGo(by, event)
+  })
+}
