@@ -623,12 +623,11 @@ export class RunningWorld implements World {
     if (lost?.isPulled)
       no('lost-number', lost.solid.id, 'it was pulled so hard that its place or speed is no number any more', 'pull less')
     if (lost) no('lost-number', lost.solid.id, 'its place or speed is not a number after this step', FIX_NUMBERS)
-    for (const ball of this.ballList.seen) {
-      if (Number.isFinite(ball.x + ball.y + ball.z + ball.vx + ball.vy + ball.vz + ball.sx + ball.sy + ball.sz)) continue
-      const met = new Set(this.hits.filter((hit) => hit.ball === ball.id).map((hit) => hit.solid))
-      const where = met.size > 0 ? `in which it met ${[...met].join(', ')}` : 'in which it hit nothing'
-      no('lost-number', `Ball ${ball.id}`, `its place, speed, or spin is not a number after this step, ${where}`, FIX_NUMBERS)
-    }
+    const ball = this.ballList.broken()
+    if (!ball) return
+    const met = new Set(this.hits.filter((hit) => hit.ball === ball.id).map((hit) => hit.solid))
+    const where = met.size > 0 ? `in which it met ${[...met].join(', ')}` : 'in which it hit nothing'
+    no('lost-number', `Ball ${ball.id}`, `its place, speed, or spin is not a number after this step, ${where}`, FIX_NUMBERS)
   }
 
   /**
