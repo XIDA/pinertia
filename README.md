@@ -7,7 +7,7 @@
 
 **A ball in motion stays in play.** 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.
 
-[Quick start](#quick-start) · [Guide](docs/guide.md) · [API](https://xida.github.io/pinertia/api/) · [Examples](examples) · [For AI agents](#for-ai-agents) · [Changelog](CHANGELOG.md)
+[**Play with it**](https://xida.github.io/pinertia/) · [Quick start](#quick-start) · [Guide](docs/guide.md) · [API](https://xida.github.io/pinertia/api/) · [Examples](examples) · [For AI agents](#for-ai-agents) · [Changelog](CHANGELOG.md)
 
 > **Early version.** 0.1.0 is in work, and the API may still change. There is no npm package yet: [install it from GitHub](#install).
 
