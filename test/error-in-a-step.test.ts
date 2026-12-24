@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Hit, World, XYZ } from '../src/index.ts'
 import { difference, isClear, play, tried } from './calls-in-decide.ts'
-import { dice, flipper, open, R, solid, state, STEP, STILL, wall } from './support.ts'
+import { dice, flipper, open, R, sensor, solid, state, STEP, STILL, wall } from './support.ts'
 
 const OWN = 'the game itself is wrong'
 const throws = (): never => {
@@ -35,7 +35,7 @@ function table(fault?: Fault): World {
     [
       solid('bell', wall([[-300, 0], [-300, 100]]), { decide: () => ask('decide', 'bounce') as 'bounce' }), // prettier-ignore
       solid('post', wall([[0, 0], [0, 100]])), // prettier-ignore
-      solid('eye', wall([[200, 0], [200, 100]], 10), { sensor: true }), // prettier-ignore
+      sensor('eye', wall([[200, 0], [200, 100]], 10)), // prettier-ignore
       solid('slide', wall([[0, 300], [50, 300]]), { motion: { is: 'slide', along: [0, 1, 0] } }), // prettier-ignore
       solid('led', wall([[180, 300], [220, 300]]), { motion: { is: 'led', at: [200, 300, 0] } }), // prettier-ignore
       flipper('bat', 0, -300, 1),

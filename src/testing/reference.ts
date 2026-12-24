@@ -3,7 +3,7 @@
 // in a bend, and has upright side walls; roads and floors have no thickness. Slow and simple on purpose. Never repair it to match the engine.
 import { isInside } from '../base/math.ts'
 import { no } from '../base/errors.ts'
-import type { Motion, Shape, Solid } from '../base/api.ts'
+import type { Motion, Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 
 const add = (a: XYZ, b: XYZ, k = 1): XYZ => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
@@ -86,7 +86,7 @@ export function seenFrom(motion: Motion | undefined, point: XYZ, q: number, midd
  * Distance from the surface of a solid to a point, below 0 inside of it. `q` says where a moving solid stands, and `middle` where the middle
  * of a 'led' or 'pushed' one is, see `where`.
  */
-export function gapTo({ shapes, motion }: Solid): (point: XYZ, q?: number, middle?: XY) => Mm {
+export function gapTo({ shapes, motion }: Solid | Sensor): (point: XYZ, q?: number, middle?: XY) => Mm {
   const all = shapes.map(reference)
   return (point, q = 0, middle) => {
     const own = seenFrom(motion, point, q, middle)

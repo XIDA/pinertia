@@ -1,5 +1,5 @@
 // Refuses solids and balls that cannot work, before anything changes. Each error names the solid and says how to repair it.
-import type { Bounce, BallSize, BallState, Kick, NewBall, OwnValues, Place, Shape, Solid } from '../base/api.ts'
+import type { Bounce, BallSize, BallState, Kick, NewBall, OwnValues, Place, Sensor, Shape, Solid } from '../base/api.ts'
 import type { XY, XYZ } from '../base/units.ts'
 import { distanceTo } from './distance.ts'
 import { isGround, trianglesOf, type Arc, type Block, type Floor, type Road, type Wall } from './geometry.ts'
@@ -11,6 +11,7 @@ import { cross, dot, lengthOf, minus } from '../base/vectors.ts'
 /** The fields of everything that comes in. A field with ? may be missing. */
 const FIELDS: Readonly<Record<string, string>> = {
   solid: 'id shapes bounce grip motion? brake? spinBrake? sensor? tag? kick? decide?',
+  sensor: 'id shapes sensor motion? brake? spinBrake? tag?',
   kick: 'speed above',
   bounce: 'slow fast',
   wall: 'is path r rEnd? from to',
@@ -64,14 +65,17 @@ export function checkBallHits(name: 'ballBounce' | 'ballFriction', share: number
   if (!(share >= 0 && share <= 1)) no('bad-input', name, `it is ${share}`, 'use a share from 0 to 1')
 }
 
-export function checkSolid(solid: Solid): void {
+export function checkSolid(solid: Solid | Sensor): void {
   const who = solid.id
   if (typeof who !== 'string' || !who) no('bad-input', 'A solid', 'it has no id', 'give it a unique name')
   if (!Array.isArray(solid.shapes) || solid.shapes.length === 0)
     no('bad-input', who, 'it has no shapes', 'give a list with at least one shape')
-  checkFields(who, 'solid', solid)
-  checkShare(who, 'grip', solid.grip)
-  checkBounce(who, solid.bounce)
+  checkFields(who, solid.sensor ? 'sensor' : 'solid', solid)
+  if (!solid.sensor) {
+    checkShare(who, 'grip', solid.grip)
+    checkBounce(who, solid.bounce)
+    if (solid.kick !== undefined) checkKick(who, solid.kick, solid.decide)
+  }
   for (const name of ['brake', 'spinBrake'] as const) {
     checkShare(who, name, solid[name] ?? 0)
     if (!solid[name] && !(name === 'brake' && solid.sensor && solid.brake !== undefined)) continue
@@ -85,7 +89,6 @@ export function checkSolid(solid: Solid): void {
         name === 'brake' ? 'write it as `motion.brake`, which slows the solid itself' : 'leave it out',
       )
   }
-  if (solid.kick !== undefined) checkKick(who, solid.kick, solid.decide)
   for (const shape of solid.shapes) checkShape(who, shape)
   if (solid.sensor) checkSensor(solid)
   if (solid.motion) checkMotion(who, solid.motion)
@@ -136,17 +139,16 @@ export function checkPlace(who: string, { at, angle }: Place): void {
     no('bad-input', who, `its new place is ${at.join(', ')}, turned by ${angle}`, 'use normal numbers')
 }
 
-function checkSensor({ id, shapes, motion, decide, brake }: Solid): void {
-  if (brake !== undefined) return checkGround(id, shapes, motion ?? decide)
+function checkSensor({ id, shapes, motion, brake }: Sensor): void {
+  if (brake !== undefined) return checkGround(id, shapes, motion)
   const thin = shapes.find(({ is }) => is === 'road' || is === 'floor')
   if (thin) no('bad-input', id, `a sensor cannot be a ${thin.is}, which has no inside`, "use the shape 'wall' or 'arc'")
   if (motion?.is === 'hinge')
     no('bad-input', id, 'a sensor cannot be a hinge, because no ball can push it', "use 'turn' or 'slide'")
   if (motion?.is === 'led') no('bad-input', id, 'a sensor cannot be led', "use 'turn' or 'slide'")
-  if (decide) no('bad-input', id, 'a sensor never calls decide, because it stops no ball', 'remove `decide`, or remove `sensor`')
 }
 
-function checkGround(id: string, shapes: readonly Shape[], more: unknown): void {
+function checkGround(id: string, shapes: readonly Shape[], motion: unknown): void {
   if (shapes.some(({ is }) => is !== 'floor'))
     no(
       'bad-input',
@@ -154,7 +156,7 @@ function checkGround(id: string, shapes: readonly Shape[], more: unknown): void 
       'a sensor with a `brake` is a ground, and it has a shape that is no floor',
       "use only the shape 'floor', or leave out `brake`",
     )
-  if (more) no('bad-input', id, 'a ground cannot move or decide', 'remove `motion` and `decide`')
+  if (motion) no('bad-input', id, 'a ground cannot move', 'remove `motion`')
 }
 
 function checkShape(who: string, shape: Shape): void {
@@ -267,7 +269,7 @@ function checkCorners(who: string, { corners, r }: Block): void {
     )
 }
 
-function checkPushed({ id, shapes, motion, sensor }: Solid): void {
+function checkPushed({ id, shapes, motion, sensor }: Solid | Sensor): void {
   if (motion?.is !== 'pushed')
     return no('bad-input', id, "a block is only for the motion 'pushed'", "build other solids from the shape 'wall'")
   if (sensor) no('bad-input', id, 'a sensor cannot be pushed', "use 'turn' or 'slide'")
@@ -381,7 +383,7 @@ function checkSize(who: string, { radius, mass }: BallSize): void {
 }
 
 /** Two grounds on each other would give one place two numbers. `others` are the solids that stay. */
-export function checkGrounds(solid: Solid, others: readonly Solid[]): void {
+export function checkGrounds(solid: Solid | Sensor, others: readonly (Solid | Sensor)[]): void {
   if (!isGround(solid)) return
   const other = others.find((one) => isGround(one) && doOverlap(solid, one))
   if (other) no('bad-input', solid.id, `this ground lies on the ground ${other.id}`, 'let them touch, but not overlap')
@@ -391,8 +393,8 @@ export function checkGrounds(solid: Solid, others: readonly Solid[]): void {
 const TOUCH = 0.1
 
 /** Do two grounds have more than an edge in common? */
-function doOverlap(one: Solid, other: Solid): boolean {
-  const floorsOf = ({ shapes }: Solid): Floor[] => shapes.filter((shape): shape is Floor => shape.is === 'floor')
+function doOverlap(one: Solid | Sensor, other: Solid | Sensor): boolean {
+  const floorsOf = ({ shapes }: Solid | Sensor): Floor[] => shapes.filter((shape): shape is Floor => shape.is === 'floor')
   return floorsOf(one).some((a) => floorsOf(other).some((b) => a.z === b.z && !isApart(a, b) && !isApart(b, a)))
 }
 

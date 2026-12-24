@@ -1,13 +1,13 @@
 // Sand, grass, and ice: areas that change only the brake of the floor under them.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { World, Solid, XY, XYZ } from '../src/index.ts'
+import type { World, Sensor, Solid, XY, XYZ } from '../src/index.ts'
 import { ballOf, floor, near, open, R, run, SLOPE, solid, state, STEP, wall } from './support.ts'
 
 const LEVEL: XYZ = [0, 0, -9.81]
 const table = (brake: number): Solid => ({ ...floor(-3000, -3000, 9000, 3000), brake, grip: 0.5 })
-const ground = (id: string, x0: number, x1: number, brake: number, z = 0, y1 = 500): Solid =>
-  ({ id, bounce: 0, grip: 0, sensor: true, brake, shapes: [{ is: 'floor', outline: [[x0, -500], [x1, -500], [x1, y1], [x0, y1]], z }] }) // prettier-ignore
+const ground = (id: string, x0: number, x1: number, brake: number, z = 0, y1 = 500): Sensor =>
+  ({ id, sensor: true, brake, shapes: [{ is: 'floor', outline: [[x0, -500], [x1, -500], [x1, y1], [x0, y1]], z }] }) // prettier-ignore
 const rolling = (v: number): XYZ => [0, ((v / (R / 1000)) * 180) / Math.PI, 0]
 /** How much slower a rolling ball gets in a tenth of a second, as a brake. */
 function brakeNow(physics: World): number {
@@ -15,7 +15,7 @@ function brakeNow(physics: World): number {
   run(physics, 0.1 / STEP)
   return (before - ballOf(physics).vx) / 0.1 / 9.81
 }
-function roll(solids: readonly Solid[], x = 0): World {
+function roll(solids: readonly (Solid | Sensor)[], x = 0): World {
   const physics = open(solids, LEVEL)
   physics.add(state([x, 0, R], [2, 0, 0], rolling(2)))
   return physics
@@ -94,7 +94,7 @@ test('a ball that lay on grass in a corner rolls away as soon as the grass is go
 })
 
 test('two grounds may touch at a long edge whose corner is rounded', () => {
-  const of = (id: string, outline: readonly XY[]): Solid => ({
+  const of = (id: string, outline: readonly XY[]): Sensor => ({
     ...ground(id, 0, 1, 0.1),
     shapes: [{ is: 'floor', z: 0, outline }],
   })
@@ -108,12 +108,12 @@ test('two grounds may touch at a long edge whose corner is rounded', () => {
 
 test('grounds that cannot work are refused', () => {
   const grass = ground('grass', 0, 500, 0.1)
-  const refused = (solids: readonly Solid[], why: RegExp) => assert.throws(() => open([table(0), ...solids]), why)
+  const refused = (solids: readonly (Solid | Sensor)[], why: RegExp) => assert.throws(() => open([table(0), ...solids]), why)
   refused([grass, ground('sand', 400, 900, 0.2)], /sand: this ground lies on the ground grass[^]*Fix:/)
   refused([ground('sand', 100, 200, 0.2, 0, 0), grass], /grass: this ground lies on the ground sand[^]*Fix:/)
   open([table(0), grass, ground('sand', 500, 900, 0.2), ground('high', 0, 500, 0.2, 60)])
   const three: XY[] = [[400, 600], [600, 400], [600, 600]] // prettier-ignore
   open([table(0), grass, { ...grass, id: 'beside', shapes: [{ is: 'floor', z: 0, outline: three }] }])
   refused([{ ...grass, shapes: [wall([[0, 0]], 50)] }], /has a shape that is no floor[^]*Fix:/)
-  refused([{ ...grass, motion: { is: 'slide', along: [1, 0, 0] } }], /cannot move or decide[^]*Fix:/)
+  refused([{ ...grass, motion: { is: 'slide', along: [1, 0, 0] } }], /a ground cannot move[^]*Fix:/)
 })

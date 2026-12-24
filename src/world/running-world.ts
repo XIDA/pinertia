@@ -11,6 +11,7 @@ import type {
   Place,
   PlaceNow,
   SavedWorld,
+  Sensor,
   Solid,
   Touch,
   WorldOptions,
@@ -135,7 +136,7 @@ export class RunningWorld implements World {
     this.lettingGo = new LettingGo(this.solidList, this.ballList, this.pushed, TOUCHING)
     this.solver.onHit = (part, ball, arrives, x, y, z) => {
       const placed = this.solidList.ofPart(part)
-      if (!this.pushed.isOne(ball)) return this.answer(placed.solid, ball, arrives, x, y, z)
+      if (!this.pushed.isOne(ball)) return this.answer(placed.obstacle, ball, arrives, x, y, z)
       this.pushed.hitPart(ball, placed, arrives, this.before + this.solver.now, [x, y, z])
       return NORMAL_BOUNCE
     }
@@ -150,7 +151,7 @@ export class RunningWorld implements World {
       return NORMAL_BOUNCE
     }
     const [ball, shape, way] = isShape[0] ? [second, first, -1] : [first, second, 1]
-    return this.answer(this.pushed.at(shape).solid, ball, arrives, meeting.nx * way, meeting.ny * way, meeting.nz * way)
+    return this.answer(this.pushed.at(shape).obstacle, ball, arrives, meeting.nx * way, meeting.ny * way, meeting.nz * way)
   }
 
   /** What a solid does with a ball that arrives. (x, y, z) points away from the solid. */
@@ -162,7 +163,7 @@ export class RunningWorld implements World {
   get balls(): readonly Ball[] {
     return this.ballList.forGame()
   }
-  get solids(): readonly Solid[] {
+  get solids(): readonly (Solid | Sensor)[] {
     return Array.from(this.solidList.all, ({ forGame }) => forGame)
   }
   /** Frozen, or `world.gravity[1] = -5` would change nothing without a word. The same list as long as it is right, so it makes no garbage. */
@@ -202,7 +203,7 @@ export class RunningWorld implements World {
     this.solver.ballFriction = share
   }
 
-  put(given: Solid): void {
+  put(given: Solid | Sensor): void {
     this.mayChange('put')
     checkSolid(given)
     const solid = copyOfSolid(given)
@@ -223,7 +224,7 @@ export class RunningWorld implements World {
   }
 
   /** Puts it there for a moment under another name, because only the solver knows how far two solids are apart. */
-  private checkInWay(solid: Solid): void {
+  private checkInWay(solid: Solid | Sensor): void {
     const trial = new PlacedSolid({ ...solid, id: '' })
     this.enter(trial)
     const inWay = this.pushed.inWay(trial, solid.id)

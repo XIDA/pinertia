@@ -1,7 +1,7 @@
 // The interface, through one small world.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { type BallState, type World, type Solid, type XYZ, createWorld, STEPS_PER_SECOND } from '../src/index.ts'
+import { type BallState, type World, type Sensor, type Solid, type XYZ, createWorld, STEPS_PER_SECOND } from '../src/index.ts'
 
 const still: XYZ = [0, 0, 0]
 const at = (place: XYZ, velocity: XYZ = still): BallState => ({ at: place, velocity, spin: still })
@@ -47,7 +47,7 @@ const bat: Solid = {
   motion: { is: 'hinge', at: still, stops: [-25, 25], tipSpeed: { up: 5, down: 2 }, tipWeight: 0.3 },
 }
 
-function open(...solids: Solid[]): World {
+function open(...solids: (Solid | Sensor)[]): World {
   const physics = createWorld({ maxBalls: 4 })
   physics.gravity = [0, 0, -9.81]
   for (const solid of [floor, ...solids]) physics.put(solid)
@@ -101,7 +101,7 @@ test('a flipper throws a ball, and an earlier press throws it differently', () =
 })
 
 test('a sensor tells when a fast ball enters and leaves', () => {
-  const physics = open({ ...post, id: 'lane/end', sensor: true })
+  const physics = open({ id: 'lane/end', sensor: true, shapes: post.shapes })
   physics.add(at([0, 100, 13.5], [0, -15, 0]))
   assert.deepEqual(
     run(physics, 6).filter((hit) => hit.includes('lane')),

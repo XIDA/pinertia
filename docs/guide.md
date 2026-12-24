@@ -261,8 +261,6 @@ world.put({
   shapes: [at([[-240, 200], [-150, 200], [-150, 300], [-240, 300]])],
   sensor: true,
   brake: 0.1,
-  bounce: 0,
-  grip: 0,
 })
 ```
 
@@ -284,15 +282,13 @@ console.log(points)
 
 `speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. The `enter` and `leave` of a sensor, and a ball that `decide` lets pass, or that `kick` or `decide` sends away faster than that, are reported at any speed: a ball that lay there and was kicked has a `speed` of nearly 0.
 
-A solid with `sensor: true` stops nothing. It only reports `enter` and `leave`, for lanes, holes, and drains:
+A solid with `sensor: true` stops nothing. It only reports `enter` and `leave`, for lanes, holes, and drains. So it has no `bounce` and no `grip`. In TypeScript, it has the type `Sensor`, and a list of a whole table is a `(Solid | Sensor)[]`:
 
 ```js
 world.put({
   id: 'drain',
   shapes: [{ is: 'wall', path: [[-250, 20], [250, 20]], r: 10, from: 0, to: 40 }],
   sensor: true,
-  bounce: 0,
-  grip: 0,
 })
 ```
 

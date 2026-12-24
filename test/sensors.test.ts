@@ -1,9 +1,9 @@
 // Sensors see every ball that crosses them, once in and once out, at the right time.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { dice, near, open, run, solid, state, STEP, wall } from './support.ts'
+import { dice, near, open, run, sensor, solid, state, STEP, wall } from './support.ts'
 
-const line = (y: number, r: number) => solid('line', wall([[-60, y], [60, y]], r), { sensor: true }) // prettier-ignore
+const line = (y: number, r: number) => sensor('line', wall([[-60, y], [60, y]], r)) // prettier-ignore
 
 test('a fast ball crosses a line of 1 mm', () => {
   const d = dice(1)
@@ -75,7 +75,7 @@ test('a very slow ball enters once, and leaves when it is put elsewhere', () => 
 })
 
 test('a sensor that moves or is round sees balls too, and forgets them when it is switched off', () => {
-  const ring = solid('ring', { is: 'arc', at: [0, 0], radius: 60, start: 0, sweep: 360, r: 2, from: 0, to: 40 }, { sensor: true })
+  const ring = sensor('ring', { is: 'arc', at: [0, 0], radius: 60, start: 0, sweep: 360, r: 2, from: 0, to: 40 })
   const physics = open([ring, { ...line(300, 2), motion: { is: 'slide', along: [0, 1, 0] } }])
   const id = physics.add(state([0, 0, 20], [0, 2, 0]))
   assert.deepEqual(run(physics, 12).map((hit) => `${hit.what} ${hit.solid}`), ['enter ring', 'leave ring']) // prettier-ignore

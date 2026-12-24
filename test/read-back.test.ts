@@ -1,13 +1,13 @@
 // What a game can read back from the world: its solids as they were put, what is on, and one ball. Also after a save is loaded.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Solid, World } from '../src/index.ts'
-import { flipper, open, post, R, run, solid, state, STILL, wall } from './support.ts'
+import type { Sensor, Solid, World } from '../src/index.ts'
+import { flipper, open, post, R, run, sensor, solid, state, STILL, wall } from './support.ts'
 
-const solids = (): Solid[] => [
+const solids = (): (Solid | Sensor)[] => [
   flipper('bat', 0, 0, 1),
   solid('target', post(200, 0)),
-  solid('eye', post(300, 0), { sensor: true }),
+  sensor('eye', post(300, 0)),
   solid('door', wall([[400, 0], [440, 0]]), { motion: { is: 'slide', along: [0, 1, 0] }, decide: () => 'bounce' }), // prettier-ignore
 ]
 const NAMES = ['bat', 'target', 'eye', 'door']
@@ -17,7 +17,7 @@ test('`solids` gives them back as they were put, in this order, and nobody can c
   const given = solids()
   const world = open(given)
   assert.deepEqual(world.solids, given)
-  assert.equal(world.solids[3]!.decide, given[3]!.decide)
+  assert.equal((world.solids[3] as Solid).decide, (given[3] as Solid).decide)
   world.switch('target', false)
   world.aim('door', 5)
   world.step()

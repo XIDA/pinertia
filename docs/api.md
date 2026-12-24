@@ -40,7 +40,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `ballBounce` | The share of the speed that two balls keep when they hit each other, 0 to 1. Normally 0.5 |
 | `ballFriction` | How well two balls grip each other, 0 to 1. Normally 0.2 |
 | `force` | A function that gets a `Ball` and returns an extra acceleration, or null: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count |
-| `put(solid)` | Adds a solid, or replaces the one with the same `id`. An error, and nothing changes, if a ball or a `pushed` solid is in its place. For a solid that comes and goes during the game, use `switch` |
+| `put(solid)` | Adds a `Solid` or a `Sensor`, or replaces the one with the same `id`. An error, and nothing changes, if a ball or a `pushed` solid is in its place. For a solid that comes and goes during the game, use `switch` |
 | `remove(id)` | Takes a solid out of the world |
 | `switch(id, on)` | Switches a solid on or off. Returns false, and it stays off, while something is in its place |
 | `power(id, on, after?)` | Switches the coil of a `hinge`, `after` this time since the start of the next step |
@@ -62,7 +62,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `take(ball)` | Takes a ball out of the world |
 | `ball(id)` | The ball with this id as it is now, or null if it is not in the world, for example because it was taken out |
 | `balls` | All balls as they are now |
-| `solids` | All solids as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. They are frozen |
+| `solids` | All solids and sensors as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. They are frozen |
 | `hits` | What balls hit in the last step, by time. A touch slower than `limits.restSpeed` is silent, unless `kick` or `decide` sends the ball away faster |
 | `ballHits` | Hits between two balls in the last step, by time. Balls that lie on each other are silent |
 | `touches` | Touches of `pushed` solids in the last step, by time |
@@ -89,10 +89,24 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `grip` | Friction, 0 to 1 |
 | `brake?` | How much a ball slows down that rolls there, 0 to 1. Normally 0. Not for `hinge`, `led`, and `pushed` |
 | `spinBrake?` | How fast a ball stops turning on the spot there, 0 to 1. Normally 0. Not for `hinge`, `led`, and `pushed` |
-| `sensor?` | True: no obstacle, it only reports `enter` and `leave`. With a `brake` and only floors, it is a ground, such as sand or ice |
+| `sensor?` | Never true: that is a `Sensor` |
 | `tag?` | Free for your game. A `pushed` solid that touches this one hears it |
-| `kick?` | Kicks away each ball that hits it, see `Kick`. Not together with `decide`, and not for a sensor |
+| `kick?` | Kicks away each ball that hits it, see `Kick`. Not together with `decide` |
 | `decide?` | A function that gets the `Hit` and the `Ball` at the moment of a hit, and returns an `Answer` |
+
+### `Sensor`
+
+It stops no ball, and only reports `enter` and `leave`. So it has no `bounce`, `grip`, `kick`, or `decide`. With a `brake` and only floors, it is a ground, such as sand or ice: it reports nothing, and changes the floor of the same height.
+
+| Field | What it is |
+| --- | --- |
+| `id` | Its unique name |
+| `sensor` | Always true |
+| `shapes` | One or more. Only `wall` and `arc`, or for a ground, only `floor` |
+| `motion?` | Only `turn` and `slide`. Not for a ground |
+| `brake?` | Makes it a ground: how much a ball slows down that rolls there, 0 to 1 |
+| `spinBrake?` | Only for a ground: how fast a ball stops turning on the spot there, 0 to 1. Without it, as the floor under it |
+| `tag?` | Free for your game |
 
 ### `Shape`
 

@@ -1,10 +1,10 @@
 // Plays random games with this version and an older one, and says at the first bit that is not the same.
 // node bench/same.ts <commit> [number of games] [first seed]
 import { isDeepStrictEqual } from 'node:util'
-import type { Motion, NewBall, Shape, Solid, World, XY, XYZ } from '../src/index.ts'
+import type { Motion, NewBall, Shape, Sensor, Solid, World, XY, XYZ } from '../src/index.ts'
 import { createWorld } from '../src/index.ts'
 import { box, pushed, randomOutline } from '../test/pushed-shapes.ts'
-import { dice, flipper, floor, solid, wall } from '../test/support.ts'
+import { dice, flipper, floor, sensor, solid, wall } from '../test/support.ts'
 import { ROOT, unpack } from './report.ts'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -17,7 +17,7 @@ type Dice = ReturnType<typeof dice>
 const [commit = 'HEAD', games = '100', seeds = '1'] = process.argv.slice(2)
 const old = (await import(pathToFileURL(join(ROOT, unpack(commit)!, 'src/index.ts')).href)) as { createWorld: Create }
 
-function randomSolid(d: Dice, id: string): Solid {
+function randomSolid(d: Dice, id: string): Solid | Sensor {
   const at: XY = [d.between(-HALF, HALF), d.between(-HALF, HALF)]
   const near = (): XY => [at[0] + d.between(-70, 70), at[1] + d.between(-70, 70)]
   const shapes: Shape[] = [
@@ -42,7 +42,7 @@ function randomSolid(d: Dice, id: string): Solid {
     return pushed(id, [at[0] * 0.7, at[1] * 0.7], corners, options)
   }
   if (kind === 'still') return solid(id, d.pick(shapes), more)
-  if (kind === 'sensor') return solid(id, d.pick(shapes), { sensor: true })
+  if (kind === 'sensor') return sensor(id, d.pick(shapes))
   if (kind === 'led') return solid(id, d.pick(shapes.slice(0, 3)), { ...more, motion: { is: 'led', at: middle } })
   const motions: Record<string, Motion> = {
     turn: { is: 'turn', at: middle, axis: d.pick<XYZ>([[0, 0, 1], [1, 0, 0]]) }, // prettier-ignore
@@ -82,7 +82,7 @@ function game(seed: number, worlds: readonly World[]): boolean {
   const gravity = d.pick<XYZ>([[0, -1.11, -9.74], [0, 0, -9.81], [0, -4, -9]]) // prettier-ignore
   for (const world of worlds) world.gravity = gravity
   const room = solid('room', wall([...box(-HALF - 40, -HALF - 40, HALF + 40, HALF + 40), [-HALF - 40, -HALF - 40]], 6, 0, 90))
-  const solids = [floor(-500, -500, 500, 500), room, flipper('left', -90, -200, 1), flipper('right', 90, -200, -1)]
+  const solids: (Solid | Sensor)[] = [floor(-500, -500, 500, 500), room, flipper('left', -90, -200, 1), flipper('right', 90, -200, -1)]
   const count = Math.floor(d.between(0, 25))
   for (let i = 0; i < count; i++) solids.push(randomSolid(d, `s${i}`))
   const placed = solids.filter((one) => both('put', (world) => void world.put(one)) === undefined)

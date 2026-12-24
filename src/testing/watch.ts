@@ -1,7 +1,7 @@
 // Watches a running world with its own geometry (reference.ts) and says when a ball is inside of something, or went through it.
 // It follows each ball along the exact way that the solver tells about the inside of the step (inside-step.ts), and also checks that this way
 // can be true (honest.ts). watch-blind.test.ts plays broken solvers that it must find.
-import type { Ball, Solid } from '../base/api.ts'
+import type { Ball, Sensor, Solid } from '../base/api.ts'
 import type { XY, XYZ } from '../base/units.ts'
 import { lieAbout, ROUNDED } from './honest.ts'
 import { insideStep, type MomentInStep, type PlayingWorld } from './inside-step.ts'
@@ -56,7 +56,7 @@ export class Watch {
   /** `deep`: how far in is a fault, in mm. `off`: solids that a game took away for now, which the judge hears from the game and not from the solver. */
   constructor(
     world: PlayingWorld,
-    solids: readonly Solid[],
+    solids: readonly (Solid | Sensor)[],
     deep = DEEP,
     inside = insideStep,
     off: ReadonlySet<string> = new Set(),
@@ -66,7 +66,7 @@ export class Watch {
     this.inside = inside
     this.off = off
     this.watched = solids
-      .filter(({ sensor }) => !sensor)
+      .filter((solid): solid is Solid => !solid.sensor)
       .map((solid) => ({ solid, gap: gapTo(solid), reach: reachOf(solid), outside: outsideOf(solid) }))
     this.seeThrough()
   }

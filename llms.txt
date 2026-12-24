@@ -9,6 +9,7 @@ Rules that are easy to get wrong:
 - Call `world.step()` 240 times for each second of play, and not once for each picture.
 - `add`, `place`, and `put` throw if the place is taken. `switch`, `change`, and `hold` return false instead, because it is normal in play. A ball without `velocity` lies still, also after `place`.
 - `aim` and `lead` count for one step only. Call them before each step, and start from `world.q(id)` or `world.where(id)`.
+- A solid needs `bounce` and `grip`. One with `sensor: true` has neither: it stops nothing, and only reports `enter` and `leave`.
 - `kick: 2.5` makes a bumper. `decide` is for other rules, such as one-way gates. A solid without `decide` is plain data.
 - `decide` and `force` may only ask the world. Change it after `step()`.
 - The right flipper is the left one with its shape pointing left, and `stops` with the other signs.
@@ -46,7 +47,7 @@ for (const [id, side] of [['left', 1], ['right', -1]]) {
   })
 }
 world.put({ id: 'bumper', shapes: [wall([[0, 700]], 30)], ...rubber, kick: 2.5 })
-world.put({ id: 'drain', shapes: [wall([[-250, 15], [250, 15]], 10)], sensor: true, ...steel })
+world.put({ id: 'drain', shapes: [wall([[-250, 15], [250, 15]], 10)], sensor: true })
 
 const start = { at: [5, 900, 13.5] }
 const ball = world.add(start)

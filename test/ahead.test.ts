@@ -91,7 +91,7 @@ test('a ball that flies there really hits the same solid at the same moment', ()
 
 test('what the ball passes now, a sensor, a solid that is off, and the ball itself are not in the way', () => {
   const across = (x: number, more: Partial<Solid> = {}): Solid => solid(`at${x}`, wall([[x, -50], [x, 50]], 3), more) // prettier-ignore
-  const physics = open([across(40, { sensor: true }), across(80), across(120), across(200)], STILL, 2)
+  const physics = open([{ id: 'eye', sensor: true, shapes: across(40).shapes }, across(80), across(120), across(200)], STILL, 2)
   const ball = physics.add(state([0, 0, R]))
   physics.switch('at80', false)
   const ahead = (but?: number) => physics.ahead([0, 0, R], [500, 0, 0], R, but)

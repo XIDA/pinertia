@@ -8,7 +8,7 @@ import { box, pushed } from './pushed-shapes.ts'
 const room = solid('room', wall([...box(-200, -200, 200, 200), [-200, -200]]), { bounce: 0.8 })
 
 /** Bumpers, a kicker on which balls may lie, one that turns, and one that balls push, all with this rule. */
-const table = (rule: Pick<Extract<Solid, { decide?: unknown }>, 'kick' | 'decide'>): Solid[] => [
+const table = (rule: Pick<Solid, 'kick' | 'decide'>): Solid[] => [
   floor(),
   room,
   solid('one', post(-80, 60, 25), rule),
@@ -47,7 +47,7 @@ test('a kick gives the same bits as the `decide` that answers its speed, also af
     assert.equal(kicks.seen, play(table({ decide: ({ speed }) => (speed > above ? out : 'bounce') })).seen, JSON.stringify(kick))
     assert.equal(kicks.seen, play(structuredClone(table({ kick }))).seen)
     assert.equal(kicks.seen, play(JSON.parse(JSON.stringify(table({ kick }))) as Solid[]).seen)
-    assert.equal(kicks.seen, play(open(table({ kick })).solids).seen, 'and as `solids` gives them back')
+    assert.equal(kicks.seen, play(open(table({ kick })).solids as Solid[]).seen, 'and as `solids` gives them back')
   }
 })
 

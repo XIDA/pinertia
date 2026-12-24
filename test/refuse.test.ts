@@ -1,7 +1,7 @@
 // Wrong input stops before anything changes, with the name of the solid and a way to repair it. Limits are errors, not surprises.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { type World, type Shape, type Solid, createWorld } from '../src/index.ts'
+import { type World, type Sensor, type Shape, type Solid, createWorld } from '../src/index.ts'
 import type { SolverWorld } from '../src/solver/world.ts'
 import { ballOf, flipper, open, post, R, run, solid, state, STILL, wall } from './support.ts'
 
@@ -14,7 +14,9 @@ const arc = (fields: object): Solid =>
 const bat = (fields: object): Solid => flipper('it', 0, 0, 1, fields)
 const change = (fields: object): Solid => ({ ...it, ...fields }) as Solid
 
-const WRONG: Record<string, Solid> = {
+const eye = (fields: object): Sensor => ({ id: 'it', sensor: true, shapes: it.shapes, ...fields })
+
+const WRONG: Record<string, Solid | Sensor> = {
   'unknown field of a solid': change({ bouncy: 1 }),
   'unknown field of a shape': shape({ ...post(0, 0), hight: 3 }),
   'unknown shape': shape({ is: 'cube' }),
@@ -67,9 +69,13 @@ const WRONG: Record<string, Solid> = {
   'flipper with half of a coil': bat({ tipSpeed: { down: 3 } as never }),
   'axis that is too long': change({ motion: { is: 'turn', at: STILL, axis: [0, 0, 2] } }),
   'way that is too long': change({ motion: { is: 'slide', along: [1, 1, 0] } }),
-  'sensor without an inside': { ...flat([0, 0], [100, 0], [0, 100]), sensor: true },
-  'sensor that is a hinge': { ...bat({}), sensor: true },
-  'sensor that decides': change({ sensor: true, decide: () => 'pass' }),
+  'sensor without an inside': eye({ shapes: flat([0, 0], [100, 0], [0, 100]).shapes }),
+  'sensor that is a hinge': eye({ motion: bat({}).motion }),
+  'sensor that is led': eye({ motion: { is: 'led', at: STILL } }),
+  'sensor that decides': eye({ decide: () => 'pass' }),
+  'sensor that kicks': eye({ kick: 1 }),
+  'sensor with a bounce': eye({ bounce: 0 }),
+  'ground that moves': eye({ brake: 0.1, shapes: flat([0, 0], [100, 0], [0, 100]).shapes, motion: { is: 'turn', at: STILL } }), // prettier-ignore
 }
 
 test('a wrong solid stops with its name and a repair', () => {

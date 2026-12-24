@@ -65,7 +65,7 @@
       bumper('bumper 3', 0, 450),
       flipper('left', 1),
       flipper('right', -1),
-      { id: 'drain', shapes: [wall([[-200, 15], [190, 15]], 10)], sensor: true, bounce: 0, grip: 0 },
+      { id: 'drain', shapes: [wall([[-200, 15], [190, 15]], 10)], sensor: true },
     ]
     const world = createWorld()
     world.gravity = slope(6.5) // it leans by 6.5 degrees

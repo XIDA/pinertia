@@ -5,6 +5,7 @@ import {
   type Motion,
   type World,
   type Ball,
+  type Sensor,
   type Shape,
   type Solid,
   type XY,
@@ -24,7 +25,7 @@ export const SLOPE: XYZ = [0, -1.11, -9.74]
 export const state = (at: XYZ, velocity: XYZ = STILL, spin: XYZ = STILL): Required<BallState> => ({ at, velocity, spin })
 
 /** A world with these solids. */
-export function open(solids: readonly Solid[] = [], gravity: XYZ = STILL, maxBalls = 1): World {
+export function open(solids: readonly (Solid | Sensor)[] = [], gravity: XYZ = STILL, maxBalls = 1): World {
   const physics = createWorld({ maxBalls })
   physics.gravity = gravity
   for (const solid of solids) physics.put(solid)
@@ -32,7 +33,7 @@ export function open(solids: readonly Solid[] = [], gravity: XYZ = STILL, maxBal
 }
 
 /** Was there room for it? */
-export function isPut(physics: World, it: Solid): boolean {
+export function isPut(physics: World, it: Solid | Sensor): boolean {
   try {
     physics.put(it)
     return true
@@ -44,6 +45,9 @@ export function isPut(physics: World, it: Solid): boolean {
 
 export function solid(id: string, shapes: Shape | readonly Shape[], more: Partial<Solid> = {}): Solid {
   return { id, bounce: 0.5, grip: 0.2, shapes: 'is' in shapes ? [shapes] : shapes, ...more }
+}
+export function sensor(id: string, shapes: Shape | readonly Shape[], more: Partial<Sensor> = {}): Sensor {
+  return { id, sensor: true, shapes: 'is' in shapes ? [shapes] : shapes, ...more }
 }
 export const wall = (path: readonly XY[], r = 5, from = 0, to = 40): Shape => ({ is: 'wall', path, r, from, to })
 export const post = (x: number, y: number, r = 5): Shape => wall([[x, y]], r)

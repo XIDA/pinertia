@@ -1,5 +1,5 @@
 // The solids that balls push. In the solver, each one is a ball with an outline, in the same list as the balls.
-import type { PlaceNow, Solid, Touch } from '../base/api.ts'
+import type { PlaceNow, Sensor, Solid, Touch } from '../base/api.ts'
 import type { Speed, XY, XYZ } from '../base/units.ts'
 import { REST_SPEED } from '../base/limits.ts'
 import { checkWithin } from './check.ts'
@@ -65,7 +65,7 @@ export class Pushed {
 
   /** After `solids.add`, which gives it a number. */
   add(placed: PlacedSolid): void {
-    const { motion, shapes, bounce, grip } = placed.solid
+    const { motion, shapes, bounce, grip } = placed.obstacle
     if (motion?.is !== 'pushed') return
     const { corners, r, from, to } = shapes[0] as Block
     const [x, y] = [motion.at[0] * M, motion.at[1] * M]
@@ -230,7 +230,7 @@ export class Pushed {
   }
 
   /** Its place or speed is not a number. */
-  broken(): { readonly solid: Solid; readonly isPulled: boolean } | undefined {
+  broken(): { readonly solid: Solid | Sensor; readonly isPulled: boolean } | undefined {
     if (!this.hasAny) return undefined
     const placed = [...this.placed.values()].find(({ body }) => !Number.isFinite(body!.x + body!.y + body!.vx + body!.vy))
     return placed && { solid: placed.solid, isPulled: this.pulls.has(placed) }

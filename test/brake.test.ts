@@ -1,9 +1,9 @@
 // The loss while rolling: how far a ball rolls, where it lies still, and that it never gets energy from it.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { World, Solid, XYZ } from '../src/index.ts'
+import type { World, Sensor, Solid, XYZ } from '../src/index.ts'
 import { partsOf, WORLD_AXES } from '../src/world/shapes.ts'
-import { ballOf, dice, energyOf, floor, near, open, R, SLOPE, solid, state, STEP, wall } from './support.ts'
+import { ballOf, dice, energyOf, floor, near, open, R, SLOPE, sensor, solid, state, STEP, wall } from './support.ts'
 
 const LEVEL: XYZ = [0, 0, -9.81]
 /** With a grip of 0.5, because friction slows the ball: with 0.2, a brake above 0.2 would slow no more. */
@@ -118,8 +118,8 @@ test('without grip, a brake does nothing to a ball that also touches a wall', ()
 })
 
 test('ice ends the turn of a ball as the floor under it, unless it says something else', () => {
-  const ice = (more: Partial<Solid>) => ({ ...ground(0, { sensor: true, bounce: 0, grip: 0 }), id: 'ice', ...more })
-  const left = (floorSpin: number, more: Partial<Solid>) => {
+  const ice = (more: Partial<Sensor>) => sensor('ice', ground(0).shapes, { brake: 0, ...more })
+  const left = (floorSpin: number, more: Partial<Sensor>) => {
     const physics = open([{ ...ground(0.05), spinBrake: floorSpin }, ice(more)], LEVEL)
     physics.add(state([0, 0, R], [0, 0, 0], [0, 0, 1080]))
     steps(physics, 2)

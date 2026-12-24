@@ -1,5 +1,5 @@
 // The world's own copy of a solid, so that a game may change or use again the objects that it gave. And a frozen one for a game that reads it back.
-import type { Solid } from '../base/api.ts'
+import type { Sensor, Solid } from '../base/api.ts'
 
 /** What is done with each new object and list. */
 type Finish = <T extends object>(made: T) => T
@@ -11,5 +11,5 @@ function copyOf<T>(value: T, finish: Finish): T {
 }
 
 /** After `checkSolid`, which looks at the same fields. `decide` may also be a method of a class, and then it is no entry. */
-export const copyOfSolid = (solid: Solid, finish: Finish = (made) => made): Solid =>
-  finish({ ...copyOf(solid, finish), ...(solid.decide && { decide: solid.decide }) })
+export const copyOfSolid = <T extends Solid | Sensor>(solid: T, finish: Finish = (made) => made): T =>
+  finish({ ...copyOf(solid, finish), ...(!solid.sensor && solid.decide && { decide: solid.decide }) })

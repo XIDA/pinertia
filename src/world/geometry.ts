@@ -1,6 +1,6 @@
 // The simple pieces of every shape: bars, round ends, and triangles.
 // Solver parts, distances, and checks all start from these, so they cannot disagree about where a shape is.
-import type { Shape, Solid } from '../base/api.ts'
+import type { Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 import { cos, distance, sin } from '../base/math.ts'
 
@@ -88,4 +88,4 @@ export function roadEdges({ path, width }: Road): [XYZ, XYZ][] {
 }
 
 /** Sand, grass, or ice: a sensor that only changes the `brake` of the floor under it. */
-export const isGround = ({ sensor, brake }: Solid): boolean => sensor === true && brake !== undefined
+export const isGround = ({ sensor, brake }: Solid | Sensor): boolean => sensor === true && brake !== undefined

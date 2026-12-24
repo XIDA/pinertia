@@ -1,5 +1,5 @@
 // The solids of a world: their parts in the solver, their names, and how far away they are.
-import type { Solid } from '../base/api.ts'
+import type { Sensor, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 import { boxAround, leastDistance, type Box } from './box.ts'
 import { copyOfSolid } from './copy.ts'
@@ -23,13 +23,13 @@ const ROUNDING: Mm = 1e-6
 const SAME_HEIGHT = 1e-6
 
 /** Its outlines, as the solver wants them. */
-const groundsOf = ({ shapes, brake = 0, spinBrake }: Solid): (Ground & { z: Mm })[] =>
+const groundsOf = ({ shapes, brake = 0, spinBrake }: Solid | Sensor): (Ground & { z: Mm })[] =>
   shapes.flatMap((shape) =>
     shape.is === 'floor' ? [{ z: shape.z, brake, spinBrake, corners: shape.outline.flat().map((side) => side * M) }] : [],
   )
 
 export class PlacedSolid {
-  readonly solid: Solid
+  readonly solid: Solid | Sensor
   readonly movement: Movement | null
   /** Its number in the solver, which the solver calls the owner of its parts. */
   number = -1
@@ -37,14 +37,14 @@ export class PlacedSolid {
   moverId = -1
   on = true
   /** For the game, made when it asks. The engine does not use it: a loop over a frozen list makes garbage. */
-  private shown: Solid | null = null
+  private shown: Solid | Sensor | null = null
   /** Of a solid that balls push: its place and speed in the solver, see pushed.ts. */
   body: Ball | null = null
   private readonly distance: DistanceTo
   /** Null for a solid that moves. */
   private readonly box: Box | null
 
-  constructor(solid: Solid) {
+  constructor(solid: Solid | Sensor) {
     this.solid = solid
     const { motion } = solid
     this.movement = motion && motion.is !== 'pushed' ? movementOf(solid, motion, limits.solidSpeed) : null
@@ -52,7 +52,11 @@ export class PlacedSolid {
     this.box = solid.motion ? null : boxAround(solid.shapes)
   }
 
-  get forGame(): Solid {
+  /** For all that has parts or a body in the solver: a sensor has none. */
+  get obstacle(): Solid {
+    return this.solid as Solid
+  }
+  get forGame(): Solid | Sensor {
     return (this.shown ??= copyOfSolid(this.solid, Object.freeze))
   }
   /** Sensors and solids that are switched off do not stop a ball. */
@@ -171,7 +175,7 @@ export class Solids {
   }
 
   private addParts(placed: PlacedSolid): void {
-    const { solid, movement, moverId, number } = placed
+    const { obstacle: solid, movement, moverId, number } = placed
     const parts =
       solid.motion?.is === 'pushed' ? fenceOf(solid, solid.motion.within) : partsOf(solid, movement?.axes ?? WORLD_AXES)
     placed.partIds = parts.map((part) =>

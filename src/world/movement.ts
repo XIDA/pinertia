@@ -1,5 +1,5 @@
 // Turns the motion of a solid into a mover of the solver, and `q` (degrees, mm) into its position (radians, meters) and back.
-import type { Motion, Solid } from '../base/api.ts'
+import type { Motion, Sensor, Solid } from '../base/api.ts'
 import type { Mm, Speed, XY, XYZ } from '../base/units.ts'
 import { cos, sin, RADIANS } from '../base/math.ts'
 import { barsOf, trianglesOf } from './geometry.ts'
@@ -28,7 +28,7 @@ const TIP_WEIGHT = 0.2
 const DOWN = 0.5
 
 /** What the game or a coil moves. Things that are pushed are no movers, see pushed.ts. */
-export function movementOf(solid: Solid, motion: Exclude<Motion, { is: 'pushed' }>, fastest: Speed): Movement {
+export function movementOf(solid: Solid | Sensor, motion: Exclude<Motion, { is: 'pushed' }>, fastest: Speed): Movement {
   if (motion.is === 'slide') {
     const x = motion.along
     return driven('slide', axesOf([0, 0, 0], x, unit(cross(x, sideOf(x)))), M, 1)
@@ -95,7 +95,7 @@ export function seenBy(motion: Motion | undefined, point: XYZ, q: number, middle
 }
 
 /** Largest distance of the surface from the axis. There, a ball feels `tipSpeed` and `tipWeight`. */
-function farEndOf(solid: Solid, at: XYZ, axis: XYZ): Mm {
+function farEndOf(solid: Solid | Sensor, at: XYZ, axis: XYZ): Mm {
   const far = (point: XYZ): Mm => lengthOf(cross(minus(point, at), axis))
   const upright = axis[0] === 0 && axis[1] === 0
   const round = (x: Mm, y: Mm, r: Mm, heights: readonly Mm[]): Mm => {

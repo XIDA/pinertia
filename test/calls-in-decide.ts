@@ -1,7 +1,7 @@
 // The scene and the calls for calls-in-decide.slow.test.ts and calls-in-force.slow.test.ts: what the game may call while it is asked, and what counts as the same.
-import type { World, SavedWorld, Solid, XYZ } from '../src/index.ts'
+import type { World, SavedWorld, Sensor, Solid, XYZ } from '../src/index.ts'
 import { box, pushed } from './pushed-shapes.ts'
-import { dice, flipper, open, post, R, solid, state, STEP, STILL, wall } from './support.ts'
+import { dice, flipper, open, post, R, sensor, solid, state, STEP, STILL, wall } from './support.ts'
 
 const Z = 20
 const at = (x: number, y: number): XYZ => [x, y, Z]
@@ -18,7 +18,7 @@ const before = (x: number, share: number): number => x - 2 - R - WAY * (WARM + s
 
 const gateNew: Solid = solid('new', wall([[300, -60], [300, 60]], 2)) // prettier-ignore
 
-function solids(ring: () => void): Solid[] {
+function solids(ring: () => void): (Solid | Sensor)[] {
   return [
     solid('bell', wall([[-400, -50], [-400, 50]]), { decide: () => (ring(), 'bounce') }), // prettier-ignore
     solid('room', wall([[-600, -600], [600, -600], [600, 600], [-600, 600], [-600, -600]])), // prettier-ignore
@@ -26,8 +26,8 @@ function solids(ring: () => void): Solid[] {
     // When the bell rings, FLYER is half a step away from this one, and ball 5 from the place of the next one.
     solid('drop', wall([[0, -60], [0, 60]], 2)), // prettier-ignore
     solid('gate', wall([[0, 100], [0, 160]], 2)), // prettier-ignore
-    solid('eye', wall([[0, 300], [0, 360]], 10), { sensor: true }), // prettier-ignore
-    solid('eye2', wall([[-300, 200], [-300, 260]], 10), { sensor: true }), // prettier-ignore
+    sensor('eye', wall([[0, 300], [0, 360]], 10)), // prettier-ignore
+    sensor('eye2', wall([[-300, 200], [-300, 260]], 10)), // prettier-ignore
     solid('slide', wall([[-200, -200], [-100, -200]]), { motion: { is: 'slide', along: [0, 1, 0] } }), // prettier-ignore
     solid('turn', wall([[100, -200], [200, -200]]), { motion: { is: 'turn', at: [150, -200, 0] } }), // prettier-ignore
     solid('led', wall([[-20, -300], [20, -300]]), { motion: { is: 'led', at: [0, -300, 0] } }), // prettier-ignore

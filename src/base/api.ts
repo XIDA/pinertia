@@ -167,7 +167,7 @@ export type Bounce =
       readonly fast: number
     }
 
-/** One solid or sensor. */
+/** One solid. It stops balls. */
 export interface Solid {
   /** Unique, for example 'bumper'. Saves and the order of hits at the same moment depend on it. */
   readonly id: string
@@ -183,14 +183,35 @@ export interface Solid {
   readonly brake?: number
   /** How fast a ball stops turning on the spot there, 0 to 1. Normally 0. Not for 'hinge', 'led', and 'pushed'. */
   readonly spinBrake?: number
-  /** No obstacle: it only reports 'enter' and 'leave'. With a `brake` and only floors, it is a ground, such as sand or ice: it reports nothing, and the floor of the same height has this `brake` there. */
-  readonly sensor?: boolean
+  /** Never true: that is a `Sensor`. */
+  readonly sensor?: false
   /** Free for the game. A pushed solid that touches this one hears it, see `Touch`. */
   readonly tag?: string
-  /** Kicks away each ball that hits it, see `Kick`. The same as a `decide` that answers this speed, but plain data. Not together with `decide`, and not for a sensor. */
+  /** Kicks away each ball that hits it, see `Kick`. The same as a `decide` that answers this speed, but plain data. Not together with `decide`. */
   readonly kick?: Kick
-  /** Asked during the step, at the moment of the hit and before the bounce. It may only ask the world, and never change it. Without it: 'bounce'. Not for a sensor. */
+  /** Asked during the step, at the moment of the hit and before the bounce. It may only ask the world, and never change it. Without it: 'bounce'. */
   readonly decide?: (hit: Hit, ball: Ball) => Answer
+}
+
+/**
+ * It stops no ball, and only reports 'enter' and 'leave'. So it has no `bounce`, `grip`, `kick`, or `decide`. With a `brake` and only floors, it is a
+ * ground, such as sand or ice: it reports nothing, and the floor of the same height has this `brake` there.
+ */
+export interface Sensor {
+  /** Unique, for example 'drain'. */
+  readonly id: string
+  /** Always true. */
+  readonly sensor: true
+  /** One or more. Only 'wall' and 'arc', or for a ground, only 'floor'. */
+  readonly shapes: readonly Shape[]
+  /** Only 'turn' and 'slide'. Without it, the sensor never moves. Not for a ground. */
+  readonly motion?: Motion
+  /** Makes it a ground: how much a ball slows down that rolls there, 0 to 1. */
+  readonly brake?: number
+  /** Only for a ground: how fast a ball stops turning on the spot there, 0 to 1. Without it, as the floor under it. */
+  readonly spinBrake?: number
+  /** Free for the game. */
+  readonly tag?: string
 }
 
 /** A ball, read only. `place`, `push`, `tag`, `change`, and `hold` act on it. */
@@ -357,8 +378,8 @@ export interface WorldOptions {
 export interface World {
   /** All balls as they are now. */
   readonly balls: readonly Ball[]
-  /** All solids as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. They are frozen. */
-  readonly solids: readonly Solid[]
+  /** All solids and sensors as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. They are frozen. */
+  readonly solids: readonly (Solid | Sensor)[]
   /** What balls hit in the last step, by time, then solid, then ball. A touch slower than `limits.restSpeed` is silent, unless `kick` or `decide` sends the ball away faster. */
   readonly hits: readonly Hit[]
   /** Touches of pushed solids in the last step, one entry for each of the two, by time. */
@@ -382,8 +403,8 @@ export interface World {
   ballFriction: number
   /** Extra acceleration for one ball: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count. */
   force: ((ball: Ball) => XYZ | null) | null
-  /** Adds a solid, or replaces the one with the same id. An error, and nothing changes, if a ball or a 'pushed' solid is in its place. For a solid that comes and goes during the game, use `switch`. */
-  put(solid: Solid): void
+  /** Adds a solid or a sensor, or replaces the one with the same id. An error, and nothing changes, if a ball or a 'pushed' solid is in its place. For a solid that comes and goes during the game, use `switch`. */
+  put(solid: Solid | Sensor): void
   /** Takes a solid out of the world. */
   remove(id: string): void
   /** Switches a solid. Returns false, and it stays off, while something is in its place. */

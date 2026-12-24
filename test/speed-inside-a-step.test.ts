@@ -1,8 +1,8 @@
 // A ball at rest gets its speed in the middle of a step, right in front of something thin. Each search for the next contact must count that speed.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { BallState, Hit, Mm, World, Solid } from '../src/index.ts'
-import { dice, open, R, solid, state, STEP, STILL, wall } from './support.ts'
+import type { BallState, Hit, Mm, World, Sensor, Solid } from '../src/index.ts'
+import { dice, open, R, sensor, solid, state, STEP, STILL, wall } from './support.ts'
 import { Watch, watchFor } from '../src/testing/watch.ts'
 
 const SHOTS = 40
@@ -13,7 +13,7 @@ type Dice = ReturnType<typeof dice>
 /** Everything that pushes the resting ball at (0, 0) to the right. */
 interface Pusher {
   readonly balls?: readonly BallState[]
-  readonly solids?: readonly Solid[]
+  readonly solids?: readonly (Solid | Sensor)[]
   readonly before?: (physics: World, step: number) => void
 }
 const upright = (x: Mm, r: Mm): Solid['shapes'][number] => wall([[x, -150], [x, 150]], r, 0, 60) // prettier-ignore
@@ -49,11 +49,11 @@ const PUSHERS: Readonly<Record<string, (d: Dice, speed: number) => Pusher>> = {
 
 const closedFromRight = ({ away }: Hit): 'pass' | 'bounce' => (away[0] < 0 ? 'pass' : 'bounce')
 /** What stands with its near side at x, right in front of the ball. */
-const THINGS: Readonly<Record<string, (x: Mm) => readonly Solid[]>> = {
+const THINGS: Readonly<Record<string, (x: Mm) => readonly (Solid | Sensor)[]>> = {
   'a thin wall': (x) => [solid('thing', upright(x + 1, 1))],
   'a bumper': (x) => [solid('thing', upright(x + 1, 1), { decide: () => 7 })],
   'a wall that can move': (x) => [solid('thing', upright(x + 1, 1), { motion: { is: 'slide', along: [1, 0, 0] } })],
-  'a thin sensor': (x) => [solid('thing', upright(x - R + 1.02, 1), { sensor: true })],
+  'a thin sensor': (x) => [sensor('thing', upright(x - R + 1.02, 1))],
   'a gate with a rail behind it': (x) => [
     solid('thing', upright(x + 1, 1), { decide: closedFromRight }),
     solid('rail', upright(x + 2 + 2 * R + 3.3, 3), { bounce: 0.8 }),

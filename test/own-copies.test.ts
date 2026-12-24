@@ -2,8 +2,8 @@
 // after a call, the world and its saves stay as they are.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createWorld, limits, type Ball, type SavedWorld, type Solid, type XYZ } from '../src/index.ts'
-import { flipper, floor, open, post, R, SLOPE, solid, wall } from './support.ts'
+import { createWorld, limits, type Ball, type SavedWorld, type Sensor, type Solid, type XYZ } from '../src/index.ts'
+import { flipper, floor, open, post, R, SLOPE, sensor, solid, wall } from './support.ts'
 
 /** Changes every number, text, function, and list in it, as far as it lets us. */
 function spoil(value: unknown): void {
@@ -20,13 +20,13 @@ function spoil(value: unknown): void {
 }
 
 const square = (): [number, number][] => [[-180, 100], [180, 100], [180, 400], [-180, 400]] // prettier-ignore
-const solids = (): Solid[] => [
+const solids = (): (Solid | Sensor)[] => [
   floor(-300, -100, 300, 900),
   solid('sides', [wall([[-250, 0], [-250, 700], [250, 700], [250, 0], [-250, 0]])]), // prettier-ignore
   solid('ring', { is: 'arc', at: [0, 550], radius: 60, start: 0, sweep: 300, r: 4, from: 0, to: 40 }, { bounce: { slow: 0.8, fast: 0.5 } }), // prettier-ignore
   solid('ramp', { is: 'road', path: [[-200, 420, 0], [-200, 600, 60]], width: 50, side: 20 }), // prettier-ignore
-  solid('grass', { is: 'floor', outline: [[0, 420], [100, 420], [100, 480], [0, 480]], z: 0 }, { sensor: true, brake: 0.2 }), // prettier-ignore
-  solid('light', post(100, 300), { sensor: true }),
+  sensor('grass', { is: 'floor', outline: [[0, 420], [100, 420], [100, 480], [0, 480]], z: 0 }, { brake: 0.2 }), // prettier-ignore
+  sensor('light', post(100, 300)),
   solid('kicker', post(-60, 300, 12), { decide: ({ speed }) => (speed > 0.2 ? 1 : 'bounce') }),
   flipper('bat', -60, 60, 1),
   solid('arm', wall([[120, 550], [180, 550]]), { motion: { is: 'turn', at: [150, 550, 0], axis: [0, 0, 1] } }), // prettier-ignore

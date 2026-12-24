@@ -6,7 +6,7 @@ import { gapTo } from '../src/testing/reference.ts'
 import { Watch, watchFor } from '../src/testing/watch.ts'
 import { changeWatched } from './change-watched.ts'
 import { KINDS, randomShape } from './random-shapes.ts'
-import { ballOf, dice, flipper, floor, near, open, post, R, run, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
+import { ballOf, dice, flipper, floor, near, open, post, R, run, SLOPE, sensor, solid, state, STEP, STILL, wall } from './support.ts'
 
 const SCENES = process.env['LONG'] ? 4000 : 300
 /** How deep a ball may lie after it grew, in mm. The solver says 0.01, and two geometries never agree to the last digit. */
@@ -210,7 +210,7 @@ test('moving solids count where they are now, for `change` but not for `fit`', (
 test('`fit` counts only what never moves, without `except` and balls, and changes nothing', () => {
   const pillar = solid('pillar', post(0, 0, 10))
   const off = solid('off', post(100, 0, 10))
-  const light = solid('light', post(200, 0, 10), { sensor: true })
+  const light = sensor('light', post(200, 0, 10))
   const physics = open([floor(), pillar, off, light], SLOPE, 2)
   physics.switch('off', false)
   physics.add(state([300, 0, R]))

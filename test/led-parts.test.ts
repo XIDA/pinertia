@@ -6,7 +6,7 @@ import type { Hit, Mm, World, Place, Shape, Solid, XY, XYZ } from '../src/index.
 import { insideStep, type PlayingWorld } from '../src/testing/inside-step.ts'
 import { reference, rotate } from '../src/testing/reference.ts'
 import { play, small } from './small-game.ts'
-import { ballOf, dice, floor, near, open, post, R, run, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
+import { ballOf, dice, floor, near, open, post, R, run, SLOPE, sensor, solid, state, STEP, STILL, wall } from './support.ts'
 import { Watch, watchFor } from '../src/testing/watch.ts'
 
 /** A wall of 60 mm hides mistakes: the ball is near it before the search begins. So all of these are low. */
@@ -374,7 +374,7 @@ test('what a led solid cannot be is an error that says how to repair it', () => 
   const physics = open([led('it', square(30))])
   const motion = { is: 'led', at: STILL } as const
   assert.throws(() => physics.put(solid('arc', { is: 'arc', at: [300, 0], radius: 30, start: 0, sweep: 360, r: 3, from: 0, to: 30 }, { motion })), /arc[\s\S]*Fix:/) // prettier-ignore
-  assert.throws(() => physics.put(solid('sensor', wall([[300, 0], [330, 0]]), { motion, sensor: true })), /sensor[\s\S]*Fix:/) // prettier-ignore
+  assert.throws(() => physics.put(sensor('sensor', wall([[300, 0], [330, 0]]), { motion })), /sensor[\s\S]*Fix:/) // prettier-ignore
   assert.throws(() => physics.aim('it', 3), /lead/)
   assert.throws(() => physics.lead('it', { at: [30, 0], angle: 90 }), /m\/s[\s\S]*where/)
   assert.throws(() => physics.lead('it', { at: [NaN, 0], angle: 0 }), /normal numbers/)

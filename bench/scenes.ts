@@ -1,7 +1,7 @@
 // The scenes of the bench: from one ball on a normal table to a hundred in one pile. Each one plays itself, and always in the same way.
-import type { createWorld, NewBall, Solid, World, XY, XYZ } from '../src/index.ts'
+import type { createWorld, NewBall, Sensor, Solid, World, XY, XYZ } from '../src/index.ts'
 import { box, pushed } from '../test/pushed-shapes.ts'
-import { dice, flipper, floor, post, R, SLOPE, solid, state, wall } from '../test/support.ts'
+import { dice, flipper, floor, post, R, SLOPE, sensor, solid, state, wall } from '../test/support.ts'
 
 export type Create = typeof createWorld
 
@@ -14,7 +14,7 @@ export interface Scene {
   readonly play: (world: World, step: number) => void
 }
 
-function open(create: Create, solids: readonly Solid[], gravity: XYZ = SLOPE): World {
+function open(create: Create, solids: readonly (Solid | Sensor)[], gravity: XYZ = SLOPE): World {
   const world = create()
   world.gravity = gravity
   for (const one of solids) world.put(one)
@@ -41,13 +41,13 @@ const bow = (x: number, y: number, radius: number, from: number, to: number, pie
   })
 
 /** A pinball table with about 90 solids: lanes, posts, bumpers, targets, a ramp, gates, a disc, sensors, and two flippers. */
-function tableSolids(): Solid[] {
+function tableSolids(): (Solid | Sensor)[] {
   const kick = (away: number) => ({ decide: ({ speed }: { speed: number }) => (speed > 0.15 ? away + speed / 2 : 'bounce') }) as const
   const mirrored = (id: string, path: readonly XY[], more: Partial<Solid> = {}, r = 4): Solid[] => [
     solid(`${id} left`, wall(path, r), more),
     solid(`${id} right`, wall(path.map(([x, y]): XY => [-x, y]).reverse(), r), more),
   ]
-  const at = (count: number, make: (i: number) => Solid): Solid[] => Array.from({ length: count }, (_, i) => make(i))
+  const at = (count: number, make: (i: number) => Solid | Sensor): (Solid | Sensor)[] => Array.from({ length: count }, (_, i) => make(i))
   return [
     floor(-280, -120, 280, 1100),
     ...mirrored('side', [[-260, -60], [-260, 760]], {}, 5), // prettier-ignore
@@ -68,8 +68,8 @@ function tableSolids(): Solid[] {
     solid('spinner', wall([[-30, 580], [30, 580]], 2), { motion: { is: 'turn', at: [0, 580, 0] } }), // prettier-ignore
     solid('swing', wall([[-215, 660], [-160, 660]], 2), { motion: { is: 'hinge', at: [-215, 660, 0], stops: [-60, 60], tipWeight: 0.1 } }), // prettier-ignore
     solid('lift', wall([[150, 700], [190, 700]], 3), { motion: { is: 'slide', along: [0, 0, 1] } }), // prettier-ignore
-    ...at(24, (i) => solid(`light${i}`, post(-200 + (i % 8) * 57, 300 + Math.floor(i / 8) * 230, 12), { sensor: true })),
-    solid('drain', wall([[-250, -80], [250, -80]], 5), { sensor: true }), // prettier-ignore
+    ...at(24, (i) => sensor(`light${i}`, post(-200 + (i % 8) * 57, 300 + Math.floor(i / 8) * 230, 12))),
+    sensor('drain', wall([[-250, -80], [250, -80]], 5)), // prettier-ignore
   ]
 }
 

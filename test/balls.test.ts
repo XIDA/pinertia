@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { type XYZ } from '../src/index.ts'
-import { ballOf, dice, floor, isPut, near, open, post, R, run, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
+import { ballOf, dice, floor, isPut, near, open, post, R, run, SLOPE, sensor, solid, state, STEP, STILL, wall } from './support.ts'
 import { refusesTakenPlaces } from './taken-places.ts'
 
 const DOWN: XYZ = [0, 0, -9.81]
@@ -95,7 +95,7 @@ test('a ball can be held inside of a gate that it passes, and goes on', () => {
 test('touching names what a ball lies on, in the order of put', () => {
   const corner = solid('corner', wall([[-60, 0], [60, 0]])) // prettier-ignore
   const gone = { ...corner, id: 'switched off' }
-  const physics = open([corner, gone, solid('zone', post(0, 20, 30), { sensor: true }), floor()], DOWN)
+  const physics = open([corner, gone, sensor('zone', post(0, 20, 30)), floor()], DOWN)
   physics.switch('switched off', false)
   const id = physics.add(state([0, 5 + R, R]))
   physics.step()
