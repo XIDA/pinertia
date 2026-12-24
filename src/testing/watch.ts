@@ -115,10 +115,10 @@ export class Watch {
     const { balls } = world
     const moving = watched.filter(({ solid }) => solid.motion)
     return {
-      at,
+      after: at,
       balls: new Map(balls.map(({ id, x, y, z }) => [id, [x, y, z]])),
       velocities: new Map(balls.map(({ id }) => [id, [0, 0, 0]])),
-      q: new Map(moving.map(({ solid: { id } }) => [id, world.q(id)])),
+      q: new Map(moving.map(({ solid: { id } }) => [id, world.moved(id)])),
       middles: new Map(moving.filter(roams).map(({ solid: { id } }) => [id, world.where(id).at])),
     }
   }
@@ -126,7 +126,7 @@ export class Watch {
   /** Jumps along the way, as far as the free space allows. A solid that lets the ball through is there again when the ball has left it. */
   private follow({ id, radius }: Ball, { solid, gap, reach }: Watched, trail: readonly MomentInStep[]): string | undefined {
     const pair = `${id} ${solid.id}`
-    const passes = this.world.hits.filter((hit) => hit.passed && hit.ball === id && hit.solid === solid.id).map(({ at }) => at)
+    const passes = this.world.hits.filter((hit) => hit.passed && hit.ball === id && hit.solid === solid.id).map(({ after: at }) => at)
     // At least so far from the solid. After a way of 1 mm it is at most 1 mm less, so most places need no exact distance.
     let free = -Infinity
     let isExact = false
@@ -137,7 +137,7 @@ export class Watch {
       const [q0, q1] = [start.q.get(solid.id) ?? 0, end.q.get(solid.id) ?? 0]
       const [middle0, middle1] = [start.middles?.get(solid.id), end.middles?.get(solid.id)]
       const wayOfMiddle = middle0 && middle1 ? Math.hypot(middle1[0] - middle0[0], middle1[1] - middle0[1]) : 0
-      if (passes.some((at) => Math.abs(at - start.at) < 1e-9)) this.passing.add(pair)
+      if (passes.some((at) => Math.abs(at - start.after) < 1e-9)) this.passing.add(pair)
       const length = distance(from, to) + Math.abs(q1 - q0) * reach + wayOfMiddle
       for (let done = 0; ;) {
         if (!isExact && free <= LEFT) {
@@ -169,7 +169,7 @@ export class Watch {
     let last: MomentInStep | undefined
     for (const [i, moment] of trail.entries()) {
       // Without time, nothing moves, and the speed says nothing.
-      if (i === 0 || moment.at - trail[i - 1]!.at <= ROUNDED) continue
+      if (i === 0 || moment.after - trail[i - 1]!.after <= ROUNDED) continue
       const from = last && trail[i - 1]!
       const turns = last ? distance(last.velocities.get(ball.id)!, moment.velocities.get(ball.id)!) : 0
       last = moment
@@ -178,7 +178,7 @@ export class Watch {
       const place = balls.get(ball.id)!
       const isAt = (other: Ball): boolean =>
         other.id !== ball.id && distance(balls.get(other.id)!, place) - other.radius - ball.radius < TOUCHES
-      const before = trail.findLast(({ at }) => at < from.at - ROUNDED)
+      const before = trail.findLast(({ after: at }) => at < from.after - ROUNDED)
       const touches = ({ solid, gap }: Watched): boolean => {
         const most = arrives(solid, before?.q.get(solid.id), q.get(solid.id)) ? LIES : TOUCHES
         return gap(place, q.get(solid.id) ?? 0, middles?.get(solid.id)) - ball.radius < most
@@ -216,7 +216,7 @@ const pairsOf = (balls: readonly Ball[]): (readonly [Ball, Ball])[] =>
 const pairOf = (one: Ball, two: Ball): string => `${one.id} ${two.id}`
 
 /** Has it a middle that goes anywhere? */
-const roams = ({ solid: { motion } }: Watched): boolean => motion?.is === 'led' || motion?.is === 'pushed'
+const roams = ({ solid: { motion } }: Watched): boolean => motion?.is === 'carried' || motion?.is === 'pushed'
 
 /** Does a flipper reach one of its stops between these two places? */
 const arrives = ({ motion }: Solid, before: number | undefined, now = 0): boolean =>

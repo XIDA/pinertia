@@ -29,7 +29,7 @@ export function distancesTo(shapes: readonly Shape[]): DistanceTo[] {
     const upright = bars.map(
       (bar): DistanceTo =>
         ([x, y, z]) =>
-          standing(flatToBar(x, y, bar), z, shape.from, shape.to),
+          standing(flatToBar(x, y, bar), z, shape.bottom, shape.top),
     )
     return shape.is === 'wall' ? upright : [distanceToShape(shape), ...upright]
   })
@@ -65,21 +65,21 @@ function distanceToShape(shape: Shape): DistanceTo {
   }
   if (shape.is === 'arc') {
     const flat = flatToArc(shape)
-    return ([x, y, z]) => standing(flat(x, y), z, shape.from, shape.to)
+    return ([x, y, z]) => standing(flat(x, y), z, shape.bottom, shape.top)
   }
   if (shape.is === 'wall') {
     const bars = barsOf(shape)
     return ([x, y, z]) => {
       let flat = Infinity
       for (const bar of bars) flat = Math.min(flat, flatToBar(x, y, bar))
-      return standing(flat, z, shape.from, shape.to)
+      return standing(flat, z, shape.bottom, shape.top)
     }
   }
   if (shape.is === 'block') {
-    const sides = barsOf({ ...shape, r: 0 })
+    const sides = barsOf({ ...shape, round: 0 })
     return ([x, y, z]) => {
       const flat = sides.reduce((nearest, side) => Math.min(nearest, flatToBar(x, y, side)), Infinity)
-      return standing((isInside(shape.corners, x, y) ? -flat : flat) - shape.r, z, shape.from, shape.to)
+      return standing((isInside(shape.corners, x, y) ? -flat : flat) - shape.round, z, shape.bottom, shape.top)
     }
   }
   return distanceToNearest(trianglesOf(shape))
@@ -130,10 +130,11 @@ function flatToBar(x: Mm, y: Mm, { a, b, rA, rB }: Bar): Mm {
   return Math.sqrt(ahead * ahead + beside * beside) - (rA - thinning * nearest)
 }
 
-const roundEndsOf = (arc: Arc): Bar[] => endsOf(arc).map((end) => ({ a: end, b: end, rA: arc.r, rB: arc.r }))
+const roundEndsOf = (arc: Arc): Bar[] => endsOf(arc).map((end) => ({ a: end, b: end, rA: arc.thick / 2, rB: arc.thick / 2 }))
 
 function flatToArc(arc: Arc): (x: Mm, y: Mm) => Mm {
-  const { at, radius, start, sweep, r } = arc
+  const { at, radius, start, sweep } = arc
+  const r = arc.thick / 2
   const ends = roundEndsOf(arc)
   const [middleX, middleY, reaches] = [cos(start + sweep / 2), sin(start + sweep / 2), cos(sweep / 2)]
   return (x, y) => {

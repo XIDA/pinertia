@@ -12,7 +12,7 @@ const SECONDS = process.env['LONG'] ? 60 : 5
 const LEVEL: XYZ = [0, 0, -9.81]
 
 function cup(hole: number, start = 0, sweep = 360): Shape {
-  return { is: 'arc', at: [0, 0], radius: hole + THICK, start, sweep, r: THICK, from: 0, to: TOP }
+  return { is: 'arc', at: [0, 0], radius: hole + THICK, start, sweep, thick: 2 * THICK, bottom: 0, top: TOP }
 }
 
 /** Puts a ball on the hole and waits. Returns how deep it was in the cup at most, in mm. */

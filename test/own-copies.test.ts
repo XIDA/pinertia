@@ -23,7 +23,7 @@ const square = (): [number, number][] => [[-180, 100], [180, 100], [180, 400], [
 const solids = (): Solid[] => [
   floor(-300, -100, 300, 900),
   solid('sides', [wall([[-250, 0], [-250, 700], [250, 700], [250, 0], [-250, 0]])]), // prettier-ignore
-  solid('ring', { is: 'arc', at: [0, 550], radius: 60, start: 0, sweep: 300, r: 4, from: 0, to: 40 }, { bounce: { slow: 0.8, fast: 0.5 } }), // prettier-ignore
+  solid('ring', { is: 'arc', at: [0, 550], radius: 60, start: 0, sweep: 300, thick: 8, bottom: 0, top: 40 }, { bounce: { slow: 0.8, fast: 0.5 } }), // prettier-ignore
   solid('ramp', { is: 'road', path: [[-200, 420, 0], [-200, 600, 60]], width: 50, side: 20 }), // prettier-ignore
   solid('grass', { is: 'floor', outline: [[0, 420], [100, 420], [100, 480], [0, 480]], z: 0 }, { sensor: true, brake: 0.2 }), // prettier-ignore
   solid('light', post(100, 300), { sensor: true }),
@@ -31,8 +31,8 @@ const solids = (): Solid[] => [
   flipper('bat', -60, 60, 1),
   solid('arm', wall([[120, 550], [180, 550]]), { motion: { is: 'turn', at: [150, 550, 0], axis: [0, 0, 1] } }), // prettier-ignore
   solid('lift', post(210, 640), { motion: { is: 'slide', along: [0, 1, 0] } }),
-  solid('ghost', post(-100, 500, 10), { motion: { is: 'led', at: [-100, 500, 0] } }),
-  solid('crate', { is: 'block', corners: [[20, 180], [60, 180], [60, 220], [20, 220]], r: 2, from: 0, to: 30 }, { motion: { is: 'pushed', at: [40, 200, 0], weight: 1, brake: 0.1, within: square() } }), // prettier-ignore
+  solid('ghost', post(-100, 500, 10), { motion: { is: 'carried', at: [-100, 500, 0] } }),
+  solid('crate', { is: 'block', corners: [[20, 180], [60, 180], [60, 220], [20, 220]], round: 2, bottom: 0, top: 30 }, { motion: { is: 'pushed', at: [40, 200, 0], weight: 1, brake: 0.1, within: square() } }), // prettier-ignore
 ]
 
 /** Plays the same game with a player who leaves everything alone, or changes all that went in or came out. Returns all that it saw. */
@@ -87,9 +87,9 @@ function play(spoils: boolean): string[] {
     world.push('crate', give([0.01, 0, 0]))
     world.pull('crate', give([0.5, 0.2, 0]))
     world.push(ball, give([0.001, 0, 0]))
-    world.aim('arm', world.q('arm') + 1)
+    world.aim('arm', world.moved('arm') + 1)
     const { at, angle } = world.where('ghost')
-    world.lead('ghost', give({ at: [at[0] + 0.3, at[1]], angle: angle + 1 }))
+    world.carry('ghost', give({ at: [at[0] + 0.3, at[1]], angle: angle + 1 }))
     after(null)
     if (step % 40 === 25) {
       // In the middle of the calls for the next step, so that the save holds all kinds of wishes.
@@ -145,7 +145,7 @@ test('a list of balls that the game changed is right again at the next question'
 test('a place that `lead` got cannot change afterwards, so nothing gets past the limit of the speed', () => {
   const world = open([solids().find(({ id }) => id === 'ghost')!])
   const to = { at: [-100, 501] as [number, number], angle: 0 }
-  world.lead('ghost', to)
+  world.carry('ghost', to)
   to.at[1] = 800
   world.step()
   assert.deepEqual(world.where('ghost').at.map(Math.round), [-100, 501])

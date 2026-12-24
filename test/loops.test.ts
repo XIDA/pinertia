@@ -169,7 +169,7 @@ test('hard shots at every edge and every place where two pieces meet', () => {
     const share = d.pick([0, 1, d.next()])
     const [way, far, speed] = [d.direction(), d.between(30, 80), d.between(0.5, 25)]
     const at = a.map((from, k) => from + (b[k]! - from) * share + d.between(-13, 13) - way[k]! * far) as unknown as XYZ
-    for (const { id } of physics.balls) physics.take(id)
+    for (const { id } of physics.balls) physics.remove(id)
     if (physics.room(at, R) < 0) continue
     physics.add(state(at, way.map((x) => x * speed) as unknown as XYZ)) // prettier-ignore
     const watch = new Watch(physics, PARK)
@@ -259,7 +259,7 @@ test('balls pile up in a round pipe and come to rest', () => {
   for (const { vx, vy, vz } of physics.balls) assert.ok(Math.hypot(vx, vy, vz) < 0.02)
 })
 
-const BLOCK: Shape = { is: 'block', corners: [[-300, 0]], r: 10, from: 0, to: 20 }
+const BLOCK: Shape = { is: 'block', corners: [[-300, 0]], round: 10, bottom: 0, top: 20 }
 
 /** Everything that a game can see of these steps. */
 function story(physics: World, steps: number): string[] {

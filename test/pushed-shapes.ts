@@ -40,7 +40,7 @@ export function pushed(id: string, [x, y]: XY, corners: readonly XY[], options: 
   const at: XYZ = [x, y, 0]
   return solid(
     id,
-    { is: 'block', corners: placed, r, from, to },
+    { is: 'block', corners: placed, round: r, bottom: from, top: to },
     { motion: { is: 'pushed', at, weight, brake, within }, ...more },
   )
 }

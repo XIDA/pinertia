@@ -14,7 +14,7 @@ const star = (id: string, [x, y]: XY, more: { readonly letsGo?: boolean } = {}):
     const [dx, dy] = [28 * Math.cos((degrees * Math.PI) / 180), 28 * Math.sin((degrees * Math.PI) / 180)]
     return wall([[x + dx, y + dy], [x - dx, y - dy]]) // prettier-ignore
   })
-  return solid(id, bars, { motion: { is: 'led', at: [x, y, 0], ...more } })
+  return solid(id, bars, { motion: { is: 'carried', at: [x, y, 0], ...more } })
 }
 const room = wall([[-150, -150], [150, -150], [150, 150], [-150, 150], [-150, -150]], 5, 0, 60) // prettier-ignore
 
@@ -24,7 +24,7 @@ function hunt(physics: World, id: string, speed: number, turn = 0.75, ball = 0):
   const { x, y } = physics.balls[ball]!
   const far = Math.hypot(x - at[0], y - at[1])
   const share = far > 0.1 ? (speed * STEP * 1000) / far : 0
-  physics.lead(id, { at: [at[0] + (x - at[0]) * share, at[1] + (y - at[1]) * share], angle: angle + turn })
+  physics.carry(id, { at: [at[0] + (x - at[0]) * share, at[1] + (y - at[1]) * share], angle: angle + turn })
 }
 
 function inCorner(more: { readonly letsGo?: boolean } = {}): World {

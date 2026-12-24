@@ -41,13 +41,13 @@ for (const [name, { start, act }] of Object.entries(ways))
   })
 
 test('after an error inside of `decide`, the game can change things again', () => {
-  const bad = solid('bad', wall([[-50, -100], [50, -100]]), { decide: () => physics.take(1) as never }) // prettier-ignore
+  const bad = solid('bad', wall([[-50, -100], [50, -100]]), { decide: () => physics.remove(1) as never }) // prettier-ignore
   const physics: World = open([floor(), bad], [0, 0, -9.81], 2)
   const ball = physics.add(state([0, -70, R], [0, -10, 0]))
   assert.throws(() => {
     for (let step = 0; step < 24; step++) physics.step()
   }, /decide` calls `take`/)
-  physics.take(ball)
+  physics.remove(ball)
   assert.equal(physics.balls.length, 0)
 })
 

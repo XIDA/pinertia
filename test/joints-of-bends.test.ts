@@ -102,9 +102,9 @@ test('a sliding tube of 8 bends that is hardly wider than its ball does not pres
     const physics = open([solid('tube', road, { bounce: 0.5, grip: 0.3, motion: { is: 'slide', along: [0, 0, 1] } })], [0, -1.11, -9.75]) // prettier-ignore
     physics.add({ at: [0, 0, radius], radius: radius - room, velocity: [0, 1 + seed, 0] })
     for (let step = 0; step < steps; step++) {
-      if (way > 0) physics.aim('tube', physics.q('tube') + way * Math.sin((step * (seed + 1)) / 20))
+      if (way > 0) physics.aim('tube', physics.moved('tube') + way * Math.sin((step * (seed + 1)) / 20))
       physics.step()
-      const deep = depth(ballOf(physics).y, ballOf(physics).z - radius - physics.q('tube'), room)
+      const deep = depth(ballOf(physics).y, ballOf(physics).z - radius - physics.moved('tube'), room)
       assert.ok(deep < DEEPEST, `game ${seed}, step ${step}: ${deep} mm in the wall`)
     }
   }

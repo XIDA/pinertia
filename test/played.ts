@@ -70,7 +70,7 @@ export function played(
       last = via
       const places = Object.entries(via.balls).map(([id, [x, y, z]]): [number, XYZ] => [Number(id), [x, y, z]])
       return {
-        at: via.share * STEP,
+        after: via.share * STEP,
         balls: new Map(places),
         velocities: new Map(velocities),
         q: new Map(moving.map((id) => [id, via.q ?? 0])),

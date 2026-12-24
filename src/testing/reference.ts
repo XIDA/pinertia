@@ -14,7 +14,8 @@ const size = (a: XYZ): number => Math.sqrt(inner(a, a))
 /** Distance from the surface. Below 0 is inside. */
 export function reference(shape: Shape): (point: XYZ) => number {
   if (shape.is === 'wall') {
-    const { path, r, rEnd = r, from, to } = shape
+    const { path, thick: whole, thickEnd = whole, bottom: from, top: to } = shape
+    const [r, rEnd] = [whole / 2, thickEnd / 2]
     const last = path.length - 1
     return ([x, y, z]) => {
       let flat = Infinity
@@ -30,7 +31,8 @@ export function reference(shape: Shape): (point: XYZ) => number {
     }
   }
   if (shape.is === 'arc') {
-    const { at, radius, start, sweep, r, from, to } = shape
+    const { at, radius, start, sweep, bottom: from, top: to } = shape
+    const r = shape.thick / 2
     return ([px, py, z]) => {
       const [x, y] = [px - at[0], py - at[1]]
       const turn = ((((Math.atan2(y, x) * 180) / Math.PI - start) % 360) + 360) % 360
@@ -43,7 +45,7 @@ export function reference(shape: Shape): (point: XYZ) => number {
     }
   }
   if (shape.is === 'block') {
-    const { corners, r, from, to } = shape
+    const { corners, round: r, bottom: from, top: to } = shape
     return ([x, y, z]) => {
       const sides = corners.map((a, i) => thickLine(x, y, a, corners[(i + 1) % corners.length]!, 0, 0))
       const flat = Math.min(...sides)
@@ -70,7 +72,7 @@ export function reference(shape: Shape): (point: XYZ) => number {
 /** The point as the solid sees it that stands at q. A 'led' one also needs its middle, because q is only its angle. */
 export function seenFrom(motion: Motion | undefined, point: XYZ, q: number, middle?: XY): XYZ {
   if (!motion) return point
-  if (motion.is === 'led') {
+  if (motion.is === 'carried') {
     if (!middle) no('bad-input', 'gapTo', 'nobody said where the middle of this led solid is', 'give it, see `where`')
     const [x, y, z] = point
     return rotate([x - middle[0] + motion.at[0], y - middle[1] + motion.at[1], z], motion.at, [0, 0, 1], -q)

@@ -37,7 +37,7 @@ function table(fault?: Fault): World {
       solid('post', wall([[0, 0], [0, 100]])), // prettier-ignore
       solid('eye', wall([[200, 0], [200, 100]], 10), { sensor: true }), // prettier-ignore
       solid('slide', wall([[0, 300], [50, 300]]), { motion: { is: 'slide', along: [0, 1, 0] } }), // prettier-ignore
-      solid('led', wall([[180, 300], [220, 300]]), { motion: { is: 'led', at: [200, 300, 0] } }), // prettier-ignore
+      solid('led', wall([[180, 300], [220, 300]]), { motion: { is: 'carried', at: [200, 300, 0] } }), // prettier-ignore
       flipper('bat', 0, -300, 1),
     ],
     STILL,
@@ -55,7 +55,7 @@ function table(fault?: Fault): World {
 }
 function order(physics: World): void {
   physics.aim('slide', 10)
-  physics.lead('led', { at: [205, 300], angle: 10 })
+  physics.carry('led', { at: [205, 300], angle: 10 })
   physics.power('bat', false, 0.7 * STEP)
 }
 
@@ -67,7 +67,7 @@ function goOn(physics: World): { hits: string[]; q: number[] } {
     physics.step()
     hits.push(...physics.hits.map(nameOf))
   }
-  return { hits: hits.sort(), q: ['slide', 'led', 'bat'].map((id) => Math.round(physics.q(id))) }
+  return { hits: hits.sort(), q: ['slide', 'led', 'bat'].map((id) => Math.round(physics.moved(id))) }
 }
 
 for (const [name, fault] of Object.entries(faults)) {
@@ -140,7 +140,7 @@ for (const [name, fault] of Object.entries(faults)) {
     let errors = 0
     let saved = physics.save()
     for (let step = 0; step < 3000; step++) {
-      const answer = tried(() => (physics.aim('bat', physics.q('bat') + 1), physics.step())) as { error?: string }
+      const answer = tried(() => (physics.aim('bat', physics.moved('bat') + 1), physics.step())) as { error?: string }
       if (answer.error) {
         errors++
         // If it cannot go on, a saved game must help.

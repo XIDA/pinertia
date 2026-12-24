@@ -51,7 +51,7 @@ function tableSolids(): Solid[] {
   return [
     floor(-280, -120, 280, 1100),
     ...mirrored('side', [[-260, -60], [-260, 760]], {}, 5), // prettier-ignore
-    solid('top', { is: 'arc', at: [0, 760], radius: 260, start: 0, sweep: 180, r: 5, from: 0, to: 60 }),
+    solid('top', { is: 'arc', at: [0, 760], radius: 260, start: 0, sweep: 180, thick: 10, bottom: 0, top: 60 }),
     ...mirrored('lane', [[-222, 330], [-222, 185], [-100, 118]]), // prettier-ignore
     ...mirrored('sling', [[-180, 330], [-180, 235], [-125, 200], [-180, 330]], { bounce: { slow: 0.8, fast: 0.5 }, ...kick(1.5) }), // prettier-ignore
     ...mirrored('guide', bow(-200, 560, 60, -80, 80, 12), { bounce: 0.6 }),
@@ -97,9 +97,9 @@ function table(balls: number, steps: number): Scene {
         world.power('left', false)
         world.power('right', false)
       }
-      world.aim('spinner', world.q('spinner') + 2)
-      if (step % 480 < 60) world.aim('lift', Math.min(50, world.q('lift') + 2))
-      else if (step % 480 >= 240) world.aim('lift', Math.max(0, world.q('lift') - 2))
+      world.aim('spinner', world.moved('spinner') + 2)
+      if (step % 480 < 60) world.aim('lift', Math.min(50, world.moved('lift') + 2))
+      else if (step % 480 >= 240) world.aim('lift', Math.max(0, world.moved('lift') - 2))
       for (const { id, y, vx, vy } of world.balls) {
         // Nothing may stay in a corner of the table, because that costs less than a game.
         if (step % 60 === 0 && Math.abs(vx) + Math.abs(vy) < 0.05) world.push(id, [0.4, 1.5, 0])
@@ -172,7 +172,7 @@ const led: Scene = {
     const parts = Array.from({ length: LED }, (_, i) => {
       const [x, y] = MIDDLE(i)
       const path: XY[] = i % 2 ? [[x - 15, y], [x + 15, y]] : [[x - 12, y - 8], [x, y + 8], [x + 12, y - 8]] // prettier-ignore
-      return solid(`led${i}`, wall(path, 4), { motion: { is: 'led', at: [x, y, 0] } })
+      return solid(`led${i}`, wall(path, 4), { motion: { is: 'carried', at: [x, y, 0] } })
     })
     const disc = bow(0, 420, 330, 0, 345, 23)
     const world = open(create, [
@@ -185,7 +185,7 @@ const led: Scene = {
     return world
   },
   play(world, step) {
-    world.aim('disc', world.q('disc') + 0.4)
+    world.aim('disc', world.moved('disc') + 0.4)
     for (let i = 0; i < LED; i++) {
       const [x, y] = MIDDLE(i)
       const angle = (step * (1.5 + (i % 4) * 0.5) * Math.PI) / 180
@@ -193,7 +193,7 @@ const led: Scene = {
       const to: XY = [x + 25 * Math.sin(angle), y + 25 * (1 - Math.cos(angle))]
       const way: XY = [to[0] - at[0], to[1] - at[1]]
       const share = Math.min(1, 4 / Math.max(1e-9, Math.hypot(...way)))
-      world.lead(`led${i}`, { at: [at[0] + way[0] * share, at[1] + way[1] * share], angle: turned + (i % 3) - 1 })
+      world.carry(`led${i}`, { at: [at[0] + way[0] * share, at[1] + way[1] * share], angle: turned + (i % 3) - 1 })
     }
     if (step % 120 !== 0) return
     const each = dice(step + 1)

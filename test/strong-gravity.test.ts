@@ -80,12 +80,12 @@ test('a stopped gate starts again against a strong force', () => {
     physics.add(state([0, 4 + R + 0.01, R]))
     physics.force = () => [0, -pull, 0]
     const go = (steps: number): number => {
-      const from = physics.q('gate')
+      const from = physics.moved('gate')
       for (let i = 0; i < steps; i++) {
-        physics.aim('gate', physics.q('gate') + 0.1 * STEP * 1000)
+        physics.aim('gate', physics.moved('gate') + 0.1 * STEP * 1000)
         physics.step()
       }
-      return (physics.q('gate') - from) / (0.1 * STEP * 1000 * steps)
+      return (physics.moved('gate') - from) / (0.1 * STEP * 1000 * steps)
     }
     go(60)
     assert.ok(physics.blocked('gate'))

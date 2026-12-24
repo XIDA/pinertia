@@ -8,7 +8,7 @@ import { ballOf, dice, open, R, runToHit, solid, state, STEP, STILL, wall } from
 const TRIES = process.env['LONG'] ? 20_000 : 400
 /** Balls may be this deep in a wall. */
 const DEEPEST = 0.011
-const ring = (radius: number, r: number): Shape => ({ is: 'arc', at: [0, 0], radius, start: 0, sweep: 360, r, from: 0, to: 40 })
+const ring = (radius: number, r: number): Shape => ({ is: 'arc', at: [0, 0], radius, start: 0, sweep: 360, thick: 2 * r, bottom: 0, top: 40 })
 /** Lets a ball through upward, and is a wall from above. */
 const upward = ({ away }: Hit): 'pass' | 'bounce' => (away[1] < 0 ? 'pass' : 'bounce')
 const inward = ({ away, place: [x, y] }: Hit): 'pass' | 'bounce' => (away[0] * x + away[1] * y > 0 ? 'pass' : 'bounce')
@@ -91,10 +91,10 @@ test('a gate that moves is there again as soon as it has passed the ball', () =>
     const perStep = speed * 1000 * STEP
     let above = false
     for (let i = 0; i < 40; i++) {
-      if (physics.q('gate') < 40) physics.aim('gate', Math.min(40, physics.q('gate') + perStep))
+      if (physics.moved('gate') < 40) physics.aim('gate', Math.min(40, physics.moved('gate') + perStep))
       physics.step()
-      above ||= physics.q('gate') > ballOf(physics).y + R + 1
-      if (above) assert.ok(ballOf(physics).y < physics.q('gate') - R - 1 + DEEPEST, `${speed} m/s, step ${i}`)
+      above ||= physics.moved('gate') > ballOf(physics).y + R + 1
+      if (above) assert.ok(ballOf(physics).y < physics.moved('gate') - R - 1 + DEEPEST, `${speed} m/s, step ${i}`)
     }
     assert.ok(above && physics.hits.length === 0)
     physics.free()

@@ -55,8 +55,8 @@ export const bendsOf = (shapes: readonly Shape[]): Box[] =>
 function cornersOf(shape: Shape): XYZ[] {
   if (shape.is === 'road' && shape.pieces) return partsOfRoad(shape).flatMap((part) => Object.values(boxOf(part)))
   if (shape.is === 'floor' || shape.is === 'road') return trianglesOf(shape).flat()
-  const { from, to } = shape
+  const { bottom: from, top: to } = shape
   const around = ([x, y]: readonly number[], r: Mm): XYZ[] => [[x! - r, y! - r, from], [x! + r, y! + r, to]] // prettier-ignore
-  if (shape.is === 'arc') return around(shape.at, shape.radius + shape.r)
+  if (shape.is === 'arc') return around(shape.at, shape.radius + shape.thick / 2)
   return barsOf(shape).flatMap(({ a, b, rA, rB }) => [...around(a, rA), ...around(b, rB)])
 }

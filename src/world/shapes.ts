@@ -64,7 +64,7 @@ export function partOf([kind, at, x, y, z, sizes]: Spec, axes = WORLD_AXES): Par
 const seenFrom = (axes: Axes, v: XYZ): XYZ => [dot(axes.x, v), dot(axes.y, v), dot(axes.z, v)]
 
 function addShape(shape: Shape, add: Add): void {
-  if (shape.is === 'wall') for (const bar of barsOf(shape)) addBar(bar, shape.from, shape.to, add)
+  if (shape.is === 'wall') for (const bar of barsOf(shape)) addBar(bar, shape.bottom, shape.top, add)
   else if (shape.is === 'arc') addArc(shape, add)
   else if (shape.is === 'road' && shape.pieces) for (const spec of new Set(sidesOf(shape).flat())) add(...spec)
   else if (shape.is === 'block')
@@ -82,7 +82,8 @@ function addBar({ a, b, rA, rB }: Bar, from: Mm, to: Mm, add: Add): void {
 }
 
 function addArc(arc: Arc, add: Add): void {
-  const { at, radius, start, sweep, r, from, to } = arc
+  const { at, radius, start, sweep, bottom: from, top: to } = arc
+  const r = arc.thick / 2
   const middle = start + sweep / 2
   const x: XYZ = [cos(middle), sin(middle), 0]
   const y: XYZ = [-x[1], x[0], 0]

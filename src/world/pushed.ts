@@ -1,5 +1,5 @@
 // The solids that balls push. In the solver, each one is a ball with an outline, in the same list as the balls.
-import type { PlaceNow, Solid, Touch } from '../base/api.ts'
+import type { PoseNow, Solid, Touch } from '../base/api.ts'
 import type { Speed, XY, XYZ } from '../base/units.ts'
 import { REST_SPEED } from '../base/limits.ts'
 import { checkWithin } from './check.ts'
@@ -67,7 +67,7 @@ export class Pushed {
   add(placed: PlacedSolid): void {
     const { motion, shapes, bounce, grip } = placed.solid
     if (motion?.is !== 'pushed') return
-    const { corners, r, from, to } = shapes[0] as Block
+    const { corners, round: r, bottom: from, top: to } = shapes[0] as Block
     const [x, y] = [motion.at[0] * M, motion.at[1] * M]
     const own: Outline = {
       ...cornersOf(corners.map(([cornerX, cornerY]) => [cornerX * M - x, cornerY * M - y] as const)),
@@ -136,7 +136,7 @@ export class Pushed {
     return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) > reach * reach
   }
 
-  where({ body }: PlacedSolid): PlaceNow {
+  where({ body }: PlacedSolid): PoseNow {
     const { x, y, vx, vy, held } = body!
     return { at: [x / M, y / M], angle: 0, velocity: held ? [0, 0] : [vx, vy] }
   }
@@ -211,7 +211,7 @@ export class Pushed {
     const isJammed = ({ body }: PlacedSolid): boolean => body !== null && isSqueezed(body) && this.jammed.includes(body)
     const heard = this.pairs.filter(({ solid, other }) => !isJammed(solid) && !isJammed(other))
     return heard.flatMap(({ solid: a, other: b, speed, at, place, away }): Touch[] => {
-      const told = { speed, at, place }
+      const told = { speed, after: at, place }
       return [
         { ...told, solid: a.solid.id, other: b.solid.id, by: b.solid.tag ?? '', away },
         { ...told, solid: b.solid.id, other: a.solid.id, by: a.solid.tag ?? '', away: times(away, -1) },

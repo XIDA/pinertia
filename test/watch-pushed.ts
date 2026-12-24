@@ -41,7 +41,7 @@ export class WatchPushed {
       return others.flatMap((other) => {
         const shapes = other.shapes
           .filter((shape) => shape.is === 'wall' || shape.is === 'arc' || shape.is === 'block')
-          .filter((shape) => shape.from < blockOf(block).to && shape.to > blockOf(block).from)
+          .filter((shape) => shape.bottom < blockOf(block).top && shape.top > blockOf(block).bottom)
           .flatMap(convex)
           .map((shape) => ({ shape, distance: reference(shape) }))
         const name = `${block.id} and ${other.id}`
@@ -77,12 +77,12 @@ export class WatchPushed {
     for (const { id, motion, shapes } of this.blocks) {
       if (this.off.has(id) || motion?.is !== 'pushed') continue
       const [from, to] = [start.middles!.get(id)!, end.middles!.get(id)!]
-      const [speed, lasts] = [end.speeds!.get(id)!, end.at - start.at]
+      const [speed, lasts] = [end.speeds!.get(id)!, end.after - start.after]
       const off = Math.hypot(to[0] - from[0] - speed[0] * lasts, to[1] - from[1] - speed[1] * lasts)
       if (!(off <= JUMP)) return `${id} jumped ${off.toFixed(3)} mm`
       if (from[0] === to[0] && from[1] === to[1]) continue
-      const { corners, r } = shapes[0] as Block
-      const area = reference({ is: 'block', corners: motion.within, r: 0, from: -1e6, to: 1e6 })
+      const { corners, round: r } = shapes[0] as Block
+      const area = reference({ is: 'block', corners: motion.within, round: 0, bottom: -1e6, top: 1e6 })
       for (const [x, y] of corners) {
         const room = -r - area([x + to[0] - motion.at[0], y + to[1] - motion.at[1], 0])
         if (!(room > -DEEP)) return `${id} is ${-room} mm outside of its area`
@@ -126,13 +126,13 @@ export class WatchPushed {
     const [now, q] = [middleOf(block.id)!, between(start.q.get(other.id) ?? 0, end.q.get(other.id) ?? 0)]
     const at = (block.motion as { at: XYZ }).at
     const otherMiddle = middleOf(other.id)
-    const { corners, r, from, to } = blockOf(block)
+    const { corners, round: r, bottom: from, top: to } = blockOf(block)
     const seenAt = (x: number, y: number, z: Mm): XYZ =>
       seenFrom(other.motion, [x + now[0] - at[0], y + now[1] - at[1], z], q, otherMiddle)
     const far = Math.max(...corners.map(([x, y]) => Math.hypot(x - at[0], y - at[1])))
     let nearest = Infinity
     for (const { shape, distance } of shapes) {
-      const z = (Math.max(from, shape.from) + Math.min(to, shape.to)) / 2
+      const z = (Math.max(from, shape.bottom) + Math.min(to, shape.top)) / 2
       // All of the block is in this circle around its middle.
       const least = distance(seenAt(at[0], at[1], z)) - far
       if (least >= nearest) continue
@@ -148,7 +148,7 @@ export class WatchPushed {
       for (const [i, a] of placed.entries()) nearest = Math.min(nearest, nearestOnSide(a, placed[(i + 1) % placed.length]!, toOther)) // prettier-ignore
       // All of the other one can be inside.
       const [x, y] = somewhereOn(shape)
-      const area = reference({ is: 'block', corners: placed, r: 0, from: -1e6, to: 1e6 })
+      const area = reference({ is: 'block', corners: placed, round: 0, bottom: -1e6, top: 1e6 })
       if (area([x, y, z]) < 0) return -Infinity
     }
     return nearest - r
@@ -167,8 +167,8 @@ function somewhereOn(shape: Upright): XY {
 /** Pieces without a dent. An arc has one, so it is looked at more closely, see PIECES. */
 function convex(shape: Upright): Upright[] {
   if (shape.is !== 'wall' || shape.path.length < 3) return [shape]
-  const { path, r, rEnd = r } = shape
-  return path.slice(1).map((b, i) => ({ ...shape, path: [path[i]!, b], rEnd: i === path.length - 2 ? rEnd : r }))
+  const { path, thick, thickEnd = thick } = shape
+  return path.slice(1).map((b, i) => ({ ...shape, path: [path[i]!, b], thickEnd: i === path.length - 2 ? thickEnd : thick }))
 }
 
 /** The least distance of all places of a straight side. */

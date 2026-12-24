@@ -12,7 +12,7 @@ const SECONDS = 0.12
 type Dice = ReturnType<typeof dice>
 type Decide = NonNullable<Solid['decide']>
 
-const arc = (radius: number, start: number, sweep: number, r: number): Shape => ({ is: 'arc', at: [0, 0], radius, start, sweep, r, from: 0, to: 60 }) // prettier-ignore
+const arc = (radius: number, start: number, sweep: number, r: number): Shape => ({ is: 'arc', at: [0, 0], radius, start, sweep, thick: 2 * r, bottom: 0, top: 60 }) // prettier-ignore
 
 /** Shapes with room for a ball between them, or nearly without. Each is a wall for itself. */
 function shapesOf(d: Dice): Shape[] {

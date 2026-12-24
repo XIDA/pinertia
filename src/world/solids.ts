@@ -128,7 +128,7 @@ export class Solids {
 
   /** A 'led' solid can meet a ball between any two others, so then the bounce of nothing that a game moves may make a ball faster than `limits.thrownSpeed`. A 'pushed' one needs no limit, as a ball needs none: it only passes on what it has. */
   private limitThrows(): void {
-    const canMeetAny = [...this.all].some(({ solid }) => solid.motion?.is === 'led')
+    const canMeetAny = [...this.all].some(({ solid }) => solid.motion?.is === 'carried')
     this.world.mostThrow = canMeetAny ? limits.thrownSpeed : FAR
   }
 
@@ -215,7 +215,7 @@ export class Solids {
     // Its parts are only its fence, and nothing else sees them.
     if (placed.body) return
     // It may be somewhere else when it comes back.
-    if (!on && placed.solid.motion?.is === 'led') this.forget(placed)
+    if (!on && placed.solid.motion?.is === 'carried') this.forget(placed)
     for (const partId of placed.partIds) this.world.parts[partId]!.role = on ? 'solid' : 'off'
     if (isGround(placed.solid)) this.layGrounds()
   }
@@ -240,8 +240,8 @@ const FENCE: Mm = 1
 
 /** Walls around this area, from the lowest to the highest place of the solid. */
 function fenceOf({ id, shapes, bounce }: Solid, within: readonly XY[]): Part[] {
-  const { from, to } = shapes[0] as Block
-  const wall = { is: 'wall', path: around(within), r: FENCE, from, to } as const
+  const { bottom: from, top: to } = shapes[0] as Block
+  const wall = { is: 'wall', path: around(within), thick: 2 * FENCE, bottom: from, top: to } as const
   return partsOf({ id, bounce, grip: 0, shapes: [wall] }, WORLD_AXES).map((part) =>
     Object.assign(part, { role: 'fence', asksGame: false }),
   )

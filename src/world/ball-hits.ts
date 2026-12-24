@@ -24,7 +24,7 @@ export class BallHits {
   add(first: number, second: number, speed: number, at: Seconds, away: XYZ): void {
     const [a, b] = [this.balls.at(first), this.balls.at(second)]
     const place = plus([a.x, a.y, a.z], away, -a.radius)
-    const hit = { ball: Math.min(a.id, b.id), other: Math.max(a.id, b.id), speed, at, place }
+    const hit = { ball: Math.min(a.id, b.id), other: Math.max(a.id, b.id), speed, after: at, place }
     const same = this.found.findIndex(({ ball, other }) => ball === hit.ball && other === hit.other)
     if (same < 0) this.found = [...this.found, hit]
     else if (speed > this.found[same]!.speed) this.found = this.found.map((old, i) => (i === same ? hit : old))
@@ -45,7 +45,7 @@ export class BallHits {
     if (this.found.length === 0) return this.none.get()
     const isNew = ({ ball, other }: BallHit): boolean =>
       !(jammedBefore.includes(pairOf(ball, other)) && (jammedNow.includes(ball) || jammedNow.includes(other)))
-    return this.found.filter(isNew).sort((a, b) => a.at - b.at || a.ball - b.ball || a.other - b.other)
+    return this.found.filter(isNew).sort((a, b) => a.after - b.after || a.ball - b.ball || a.other - b.other)
   }
 }
 

@@ -55,7 +55,7 @@ test('solids go through a held ball', () => {
   physics.hold(id, true)
   physics.power('bat', true)
   run(physics, 60)
-  assert.ok(physics.q('bat') > 24.9)
+  assert.ok(physics.moved('bat') > 24.9)
   assert.deepEqual([other(physics, id).x, other(physics, id).y], [60, 20])
 })
 

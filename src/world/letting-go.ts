@@ -41,7 +41,7 @@ export class LettingGo {
     for (const id of waited) {
       const placed = this.solids.get(id)
       const { motion } = placed.solid
-      if (motion?.is !== 'led' || motion.letsGo === false) continue
+      if (motion?.is !== 'carried' || motion.letsGo === false) continue
       // It stays impatient for a while, so that it does not stand still once more for each ball of a crowd.
       const steps = Math.min(PATIENCE, (this.waits.get(id) ?? 0) + 1)
       this.waits.set(id, steps)

@@ -62,7 +62,7 @@ export class Sensors {
         for (const { what, time, at, speed, away } of crossings(this.bendsOf(way), movingSensor(placed, lasts), isInside)) {
           if (what === 'enter') inside.add(way.ball)
           else inside.delete(way.ball)
-          hits.push({ what, ball: way.ball, solid: id, speed: speed * M, at: before + time, place: at, away, passed: false }) // prettier-ignore
+          hits.push({ what, ball: way.ball, solid: id, speed: speed * M, after: before + time, place: at, away, passed: false }) // prettier-ignore
         }
       }
     }

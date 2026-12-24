@@ -32,7 +32,7 @@ test('a hit has both balls, the speed, the moment, and the place, and no other s
   const [hit] = physics.ballHits
   assert.equal(physics.ballHits.length, 1)
   assert.deepEqual(bare(hit!), { ball: 1, other: 2, speed: 2 })
-  assert.ok(near(hit!.at, 0.0025, 1e-9) && near(hit!.place[0], 5 + R, 1e-6), JSON.stringify(hit))
+  assert.ok(near(hit!.after, 0.0025, 1e-9) && near(hit!.place[0], 5 + R, 1e-6), JSON.stringify(hit))
   assert.equal(physics.hits.length, 0)
   physics.step()
   const none = physics.ballHits
@@ -61,7 +61,7 @@ test('a held ball is hit like any other, and a load forgets the hits', () => {
 test('in a break of 16 balls, each ball that changes its way without a wall is in a hit', () => {
   const cage = solid('cage', wall([[-200, -200], [200, -200], [200, 200], [-200, 200], [-200, -200]], 5, -50, 50), { grip: 0 }) // prettier-ignore
   const physics = open([cage], STILL, 16)
-  physics.ballFriction = 0
+  physics.ballGrip = 0
   physics.add(state([3, -150, 0], [0, 5, 0]))
   for (let row = 0; row < 5; row++)
     for (let i = 0; i <= row; i++) physics.add(state([(i - row / 2) * (2 * R + 0.01), row * (R * Math.sqrt(3) + 0.01), 0]))

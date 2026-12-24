@@ -22,7 +22,7 @@ export function changeWatched(
     const all = shapes.map(reference)
     const own = (point: XYZ): number => Math.min(...all.map((distance) => distance(point)))
     const seen = ({ x, y, z }: Ball): XYZ =>
-      seenFrom(motion, [x, y, z], motion ? physics.q(id) : 0, motion?.is === 'led' ? physics.where(id).at : undefined)
+      seenFrom(motion, [x, y, z], motion ? physics.moved(id) : 0, motion?.is === 'carried' ? physics.where(id).at : undefined)
     if (isInMiddle(own, seen(old), seen(now))) return `ball ${ball} went through ${id}`
     const deep = now.radius - own(seen(now))
     if (deep > most) return `ball ${ball} is ${deep.toFixed(4)} mm inside of ${id}`

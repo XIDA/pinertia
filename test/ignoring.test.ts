@@ -125,7 +125,7 @@ test('every question knows it: a free place, a new ball, a growing one, and what
   assert.equal(physics.ahead([0, 0, R], [-200, 0, 0], R, steel), null)
 
   // A new ball in the place of a ghost is none.
-  physics.take(ghost)
+  physics.remove(ghost)
   const next = physics.add(state([-50, 0, R], [2, 0, 0]))
   assert.deepEqual(byId(physics, next).ignores, [])
   let hits = 0

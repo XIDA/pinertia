@@ -15,10 +15,10 @@ test('a gate goes on with its full speed while a flipper far away throws two bal
   let thrown = 0
   for (let i = 0; i < 200; i++) {
     if (i === 100) physics.power('bat', true)
-    const q = physics.q('gate')
+    const q = physics.moved('gate')
     physics.aim('gate', q + step)
     physics.step()
-    assert.ok(Math.abs(physics.q('gate') - q - step) < 1e-9, `step ${i}: the gate went ${physics.q('gate') - q} mm, not ${step}`)
+    assert.ok(Math.abs(physics.moved('gate') - q - step) < 1e-9, `step ${i}: the gate went ${physics.moved('gate') - q} mm, not ${step}`)
     thrown = Math.max(thrown, ...physics.balls.map(({ vx, vy }) => Math.hypot(vx, vy)))
   }
   assert.ok(thrown > 1, `the flipper threw the balls with ${thrown} m/s only`)
@@ -37,12 +37,12 @@ function behindPost(motion: Solid['motion'], left: number, gravity: number, slop
 
 /** Moves the part by `way` for each step, always from where it is. Returns which share of its way it came. */
 function shareOfWay(physics: World, way: number, steps: number): number {
-  const from = physics.q('part')
+  const from = physics.moved('part')
   for (let i = 0; i < steps; i++) {
-    physics.aim('part', physics.q('part') + way)
+    physics.aim('part', physics.moved('part') + way)
     physics.step()
   }
-  return (physics.q('part') - from) / (way * steps)
+  return (physics.moved('part') - from) / (way * steps)
 }
 
 for (const grip of [0, 0.3, 0.8])
@@ -112,9 +112,9 @@ test('a part pushes balls with an own gravity as hard as on a table with this gr
     for (const x of [-40, -10, 20]) physics.add(state([x, 4 + R + 0.01, R]))
     const ways: number[] = []
     for (let i = 0; i < 240; i++) {
-      physics.aim('part', physics.q('part') + 0.75)
+      physics.aim('part', physics.moved('part') + 0.75)
       physics.step()
-      ways.push(physics.q('part'))
+      ways.push(physics.moved('part'))
     }
     return ways
   }
