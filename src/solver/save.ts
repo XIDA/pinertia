@@ -23,6 +23,7 @@ const WORLD_FIELDS = [
   'holds',
   'stepsGivenUp',
   'overlaps',
+  'lastPushLength',
 ] as const
 const PART_FIELDS = ['role', 'asksGame'] as const
 const MOVER_FIELDS = [

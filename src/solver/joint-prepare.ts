@@ -1,5 +1,6 @@
 // Before several contacts are solved together: is each contact really there, and which speed should the ball leave with?
 
+import { STEP } from '../base/limits.ts'
 import { askGame, askMeeting, NORMAL_BOUNCE, PASS, stops } from './ask-game.ts'
 import { brakeUnder } from './brake.ts'
 import { REMEMBER, TOUCH } from './constants.ts'
@@ -163,9 +164,9 @@ function prepareShape(world: SolverWorld, contact: Contact, ball: Ball, reach: n
   return true
 }
 
-/** Lets a small gap close within this step, and pushes an overlap apart slowly. */
+/** Lets a small gap close within this step, and pushes an overlap apart slowly: not faster in a short piece of a step, because the balls keep this speed. */
 function closingSpeed(world: SolverWorld, gap: number): number {
   if (gap > TOUCH) return -gap / world.stepLength
-  if (gap < -1e-6) return Math.min(0.05, (-0.1 * gap) / world.stepLength)
+  if (gap < -1e-6) return Math.min(0.05, (-0.1 * gap) / Math.max(world.stepLength, STEP))
   return 0
 }

@@ -393,6 +393,8 @@ export class SolverWorld {
   tickLength = FINEST_MOTOR_TICK
   motorsIdle = false
   moversChanged = true
+  /** How long the step was, or the piece of one, that gave each contact its `lastPush`. Never 0. */
+  lastPushLength = 1
   /** Loading a game begins a new one. */
   meetings = new Meetings()
 
