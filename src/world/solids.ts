@@ -87,6 +87,9 @@ export class Solids {
   private readonly freeMovers: number[] = []
   /** Grows when a solid is added or removed. */
   changes = 0
+  /** What each step looks at, in the order of `all`. Most solids are none of both. */
+  moving: readonly PlacedSolid[] = []
+  sensors: readonly PlacedSolid[] = []
 
   private hasGrounds = false
 
@@ -145,12 +148,20 @@ export class Solids {
     placed.number = free < 0 ? this.byNumber.length : free
     this.byNumber[placed.number] = placed
     this.byId.set(solid.id, placed)
+    this.sort()
     if (movement) placed.moverId = take(this.world.movers, this.freeMovers, movement.mover)
     if (!solid.sensor) this.addParts(placed)
     this.limitThrows()
     this.layGrounds()
     this.world.moversChanged = true
     this.world.gridReady = false
+  }
+
+  /** Fills `moving` and `sensors`. */
+  private sort(): void {
+    const all = [...this.all]
+    this.moving = all.filter(({ movement }) => movement)
+    this.sensors = all.filter(({ solid }) => solid.sensor && !isGround(solid))
   }
 
   private addParts(placed: PlacedSolid): void {
@@ -176,6 +187,7 @@ export class Solids {
     }
     this.byNumber[placed.number] = null
     this.byId.delete(id)
+    this.sort()
     this.limitThrows()
     this.layGrounds()
     world.moversChanged = true

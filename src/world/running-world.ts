@@ -477,9 +477,8 @@ export class RunningWorld implements World {
     this.applyForce()
     this.runWithPresses()
     if (this.waited.size > 0) this.waited.clear()
-    for (const { solid, moverId } of this.solids.all) {
-      if (moverId >= 0 && this.solver.movers[moverId]!.timesBlocked !== waits[moverId]) this.waited.add(solid.id)
-    }
+    for (const { solid, moverId } of this.solids.moving)
+      if (this.solver.movers[moverId]!.timesBlocked !== waits[moverId]) this.waited.add(solid.id)
     for (const { solid } of this.pushed.squeezed()) this.waited.add(solid.id)
     this.newHits = oncePerSide(this.newHits)
     if (jammed.length > 0) this.silence(jammed)
@@ -555,7 +554,7 @@ export class RunningWorld implements World {
   }
 
   private driveSolids(): void {
-    for (const { solid, movement } of this.solids.all) {
+    for (const { solid, movement } of this.solids.moving) {
       if (!movement || solid.motion?.is === 'hinge') continue
       if (solid.motion?.is === 'led') {
         this.driveLed(movement, this.places.get(solid.id))

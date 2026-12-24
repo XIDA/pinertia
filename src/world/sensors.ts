@@ -3,7 +3,6 @@ import type { Hit } from '../base/api.ts'
 import type { Seconds, XYZ } from '../base/units.ts'
 import type { Balls } from './balls.ts'
 import { crossings, EDGE, type Bend, type MovingSensor } from './crossings.ts'
-import { isGround } from './geometry.ts'
 import type { PlacedSolid, Solids } from './solids.ts'
 import { lengthOf as solverLength } from '../solver/math.ts'
 import { WAY_ROW } from '../solver/ways.ts'
@@ -46,8 +45,8 @@ export class Sensors {
   /** Before each piece of a step. */
   start(): void {
     this.watched.length = this.starts.length = 0
-    for (const placed of this.solids.all) {
-      if (!placed.solid.sensor || !placed.on || isGround(placed.solid)) continue
+    for (const placed of this.solids.sensors) {
+      if (!placed.on) continue
       this.watched.push(placed)
       this.starts.push(placed.q)
     }
