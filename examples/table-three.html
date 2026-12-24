@@ -42,7 +42,7 @@
       shapes: [wall([[x, y]], 24)],
       bounce: 0.5,
       grip: 0.2,
-      decide: ({ speed }) => (speed > 0.2 ? 1.8 : 'bounce'),
+      kick: 1.8,
     })
     const solids = [
       { id: 'floor', shapes: [{ is: 'floor', outline: [[-210, 0], [250, 0], [250, 790], [-210, 790]], z: 0 }], bounce: 0.3, grip: 0.2 },

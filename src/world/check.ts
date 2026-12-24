@@ -1,5 +1,5 @@
 // Refuses solids and balls that cannot work, before anything changes. Each error names the solid and says how to repair it.
-import type { Bounce, BallSize, BallState, NewBall, OwnValues, Place, Shape, Solid } from '../base/api.ts'
+import type { Bounce, BallSize, BallState, Kick, NewBall, OwnValues, Place, Shape, Solid } from '../base/api.ts'
 import type { XY, XYZ } from '../base/units.ts'
 import { distanceTo } from './distance.ts'
 import { isGround, trianglesOf, type Arc, type Block, type Floor, type Road, type Wall } from './geometry.ts'
@@ -10,7 +10,8 @@ import { cross, dot, lengthOf, minus } from '../base/vectors.ts'
 
 /** The fields of everything that comes in. A field with ? may be missing. */
 const FIELDS: Readonly<Record<string, string>> = {
-  solid: 'id shapes bounce grip motion? brake? spinBrake? sensor? tag? decide?',
+  solid: 'id shapes bounce grip motion? brake? spinBrake? sensor? tag? kick? decide?',
+  kick: 'speed above',
   bounce: 'slow fast',
   wall: 'is path r rEnd? from to',
   arc: 'is at radius start sweep r from to',
@@ -84,6 +85,7 @@ export function checkSolid(solid: Solid): void {
         name === 'brake' ? 'write it as `motion.brake`, which slows the solid itself' : 'leave it out',
       )
   }
+  if (solid.kick !== undefined) checkKick(who, solid.kick, solid.decide)
   for (const shape of solid.shapes) checkShape(who, shape)
   if (solid.sensor) checkSensor(solid)
   if (solid.motion) checkMotion(who, solid.motion)
@@ -94,6 +96,13 @@ export function checkSolid(solid: Solid): void {
 
 function checkShare(who: string, name: string, share: number): void {
   if (!(share >= 0 && share <= 1)) no('bad-input', who, `${name} is ${share}`, 'use a share from 0 to 1')
+}
+
+function checkKick(who: string, kick: Kick, decide: unknown): void {
+  if (decide) no('bad-input', who, 'it has `kick` and `decide`', 'leave out `kick`, and let `decide` answer its speed')
+  if (typeof kick !== 'number') checkFields(who, 'kick', kick)
+  for (const [name, speed] of Object.entries(typeof kick === 'number' ? { kick } : kick))
+    if (!(speed >= 0)) no('bad-input', who, `${name} is ${speed}`, 'use a speed from 0 on in m/s')
 }
 
 function checkBounce(who: string, bounce: Bounce): void {

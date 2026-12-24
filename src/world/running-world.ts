@@ -156,7 +156,7 @@ export class RunningWorld implements World {
   /** What a solid does with a ball that arrives. (x, y, z) points away from the solid. */
   private answer(solid: Solid, ball: number, arrives: Speed, x: number, y: number, z: number): number {
     // Most touches are soft and nobody hears of them, so they leave no garbage.
-    return solid.decide || arrives > REST_SPEED ? this.decide(solid, ball, arrives, [x, y, z]) : NORMAL_BOUNCE
+    return solid.decide || solid.kick || arrives > REST_SPEED ? this.decide(solid, ball, arrives, [x, y, z]) : NORMAL_BOUNCE
   }
 
   get balls(): readonly Ball[] {
@@ -714,7 +714,8 @@ export class RunningWorld implements World {
       passed: false,
     }
     this.ballList.haveMoved()
-    const answer = (solid.decide && this.ask(solid.id, 'decide', () => solid.decide!(hit, ball))) ?? 'bounce'
+    const { decide, kick } = solid
+    const answer = (decide ? this.ask(solid.id, 'decide', () => solid.decide!(hit, ball)) : kicked(kick, speed)) ?? 'bounce'
     const passed = answer === 'pass'
     const out = passed ? PASS : answer === 'bounce' ? NORMAL_BOUNCE : answer
     // Plain JavaScript may answer `true` or '3', which would count as a number.
@@ -794,6 +795,12 @@ export class RunningWorld implements World {
 }
 
 refuseOtherNames(RunningWorld)
+
+/** The answer of a solid with a `kick`, which is that of a `decide`, or none. */
+function kicked(kick: Solid['kick'], speed: Speed): Speed | undefined {
+  const { speed: out, above } = typeof kick === 'object' ? kick : { speed: kick, above: REST_SPEED }
+  return speed > above ? out : undefined
+}
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 

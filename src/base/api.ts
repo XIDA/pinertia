@@ -140,6 +140,20 @@ export type Motion =
 export type Answer = 'bounce' | 'pass' | Speed
 
 /**
+ * A solid that kicks balls away, such as a bumper. A plain number is the speed in m/s with which a ball leaves it, straight away from the surface, after each hit
+ * faster than `limits.restSpeed`, 0.05 m/s: these are all hits that `hits` reports, and a ball that only lies there is not kicked. With `above`,
+ * the hit must be faster than that. A slower one bounces normally.
+ */
+export type Kick =
+  | Speed
+  | {
+      /** With which the ball leaves, from 0 on. */
+      readonly speed: Speed
+      /** The hit must be faster than this, from 0 on. */
+      readonly above: Speed
+    }
+
+/**
  * The share of the speed straight into a solid that a ball gets back, 0 to 1. A plain number is the same share at each speed. Rubber gives back less of
  * a fast hit: `slow` up to 1 m/s, `fast` at 10 m/s, and in between and above, 1 / share grows evenly with the speed. `fast` is at least a fifth
  * of `slow` and at most `slow`, so a faster hit always leaves faster.
@@ -173,6 +187,8 @@ export interface Solid {
   readonly sensor?: boolean
   /** Free for the game. A pushed solid that touches this one hears it, see `Touch`. */
   readonly tag?: string
+  /** Kicks away each ball that hits it, see `Kick`. The same as a `decide` that answers this speed, but plain data. Not together with `decide`, and not for a sensor. */
+  readonly kick?: Kick
   /** Asked during the step, at the moment of the hit and before the bounce. It may only ask the world, and never change it. Without it: 'bounce'. Not for a sensor. */
   readonly decide?: (hit: Hit, ball: Ball) => Answer
 }
@@ -343,7 +359,7 @@ export interface World {
   readonly balls: readonly Ball[]
   /** All solids as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. They are frozen. */
   readonly solids: readonly Solid[]
-  /** What balls hit in the last step, by time, then solid, then ball. A touch slower than `limits.restSpeed` is silent, unless `decide` sends the ball away faster. */
+  /** What balls hit in the last step, by time, then solid, then ball. A touch slower than `limits.restSpeed` is silent, unless `kick` or `decide` sends the ball away faster. */
   readonly hits: readonly Hit[]
   /** Touches of pushed solids in the last step, one entry for each of the two, by time. */
   readonly touches: readonly Touch[]

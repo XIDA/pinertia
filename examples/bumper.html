@@ -30,7 +30,7 @@
         bounce: 0.5,
         grip: 0.2,
         // The engine asks at the moment of the hit. The answer is the speed with which the ball leaves, or a normal bounce.
-        decide: ({ speed }) => (speed > 0.2 ? 2.2 : 'bounce'),
+        kick: 2.2,
       })
     const start = { at: [15, 200, 13.5] }
     const ball = world.add(start)

@@ -63,7 +63,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `ball(id)` | The ball with this id as it is now, or null if it is not in the world, for example because it was taken out |
 | `balls` | All balls as they are now |
 | `solids` | All solids as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. They are frozen |
-| `hits` | What balls hit in the last step, by time. A touch slower than `limits.restSpeed` is silent, unless `decide` sends the ball away faster |
+| `hits` | What balls hit in the last step, by time. A touch slower than `limits.restSpeed` is silent, unless `kick` or `decide` sends the ball away faster |
 | `ballHits` | Hits between two balls in the last step, by time. Balls that lie on each other are silent |
 | `touches` | Touches of `pushed` solids in the last step, by time |
 | `freed` | Balls that a `led` solid lets pass from now on, because it squeezed them for too long: a list of `{ ball, solid }` |
@@ -91,6 +91,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `spinBrake?` | How fast a ball stops turning on the spot there, 0 to 1. Normally 0. Not for `hinge`, `led`, and `pushed` |
 | `sensor?` | True: no obstacle, it only reports `enter` and `leave`. With a `brake` and only floors, it is a ground, such as sand or ice |
 | `tag?` | Free for your game. A `pushed` solid that touches this one hears it |
+| `kick?` | Kicks away each ball that hits it, see `Kick`. Not together with `decide`, and not for a sensor |
 | `decide?` | A function that gets the `Hit` and the `Ball` at the moment of a hit, and returns an `Answer` |
 
 ### `Shape`
@@ -118,6 +119,10 @@ For a solid with a `motion`, the shapes are given as they stand for `q` = 0.
 ### `Bounce`
 
 The share of the speed that a ball gets back, 0 to 1. A number is the same share at each speed. `{ slow, fast }` is rubber: `slow` up to 1 m/s, `fast` at 10 m/s, and in between and above, 1 / share grows evenly with the speed. `fast` is at least a fifth of `slow`, and at most `slow`.
+
+### `Kick`
+
+The speed in m/s with which a ball leaves, straight away from the surface. A number kicks after each hit faster than `limits.restSpeed`, 0.05 m/s: these are all hits that `hits` reports, and a ball that only lies there is not kicked. `{ speed, above }` kicks only after a hit faster than `above`. A slower one bounces normally.
 
 ### `Answer`
 

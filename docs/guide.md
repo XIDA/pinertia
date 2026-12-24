@@ -282,7 +282,7 @@ for (let step = 0; step < STEPS_PER_SECOND; step++) {
 console.log(points)
 ```
 
-`speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. The `enter` and `leave` of a sensor, and a ball that `decide` lets pass or sends away faster than that, are reported at any speed: a ball that lay there and was kicked has a `speed` of nearly 0.
+`speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. The `enter` and `leave` of a sensor, and a ball that `decide` lets pass, or that `kick` or `decide` sends away faster than that, are reported at any speed: a ball that lay there and was kicked has a `speed` of nearly 0.
 
 A solid with `sensor: true` stops nothing. It only reports `enter` and `leave`, for lanes, holes, and drains:
 
@@ -300,15 +300,7 @@ world.put({
 
 ## Rules of a solid
 
-A solid can have the function `decide`. The engine asks it at the moment of a hit, before the bounce. It answers with one of three things:
-
-| Answer | What happens |
-| --- | --- |
-| `'bounce'` | A normal bounce. The same as without `decide` |
-| `'pass'` | The ball goes through until it has left the solid |
-| A number | The ball leaves the solid with this speed in m/s |
-
-So a bumper and a one-way gate are one line each. `away` points from the solid to the ball:
+**A `kick`** sends a ball away with this speed in m/s, whatever its own speed was. This is a bumper or a slingshot:
 
 ```js
 world.put({
@@ -316,8 +308,23 @@ world.put({
   shapes: [{ is: 'wall', path: [[0, 800]], r: 25, from: 0, to: 40 }],
   bounce: 0.5,
   grip: 0.2,
-  decide: ({ speed }) => (speed > 0.2 ? 2.5 : 'bounce'),
+  kick: 2.5,
 })
+```
+
+It kicks after each hit that `world.hits` reports, so faster than `limits.restSpeed`, 0.05 m/s. A ball that only lies there is not kicked. If it should need a harder hit, say how hard: `kick: { speed: 2.5, above: 0.2 }`. A slower one bounces normally.
+
+**`decide`** is for all other rules. It is a function of a solid, in place of `kick`. The engine asks it at the moment of a hit, before the bounce. It answers with one of three things:
+
+| Answer | What happens |
+| --- | --- |
+| `'bounce'` | A normal bounce. The same as without `decide` |
+| `'pass'` | The ball goes through until it has left the solid |
+| A number | The ball leaves the solid with this speed in m/s |
+
+So a one-way gate is one line. `away` points from the solid to the ball:
+
+```js
 world.put({
   id: 'gate', // open from below, closed from above
   shapes: [{ is: 'wall', path: [[-240, 720], [-120, 720]], r: 2, from: 0, to: 40 }],
@@ -328,6 +335,8 @@ world.put({
 ```
 
 `decide` may ask the world, but not change it: that is an error. Count points and switch things after the step, from `world.hits`.
+
+Without `decide`, a solid is plain data, also with a `kick`: JSON and `structuredClone` keep all of it. A function is no data, so a table with `decide` cannot be stored as JSON.
 
 ## Balls
 
@@ -445,7 +454,7 @@ try {
 
 ## Test your game
 
-A table is plain data, so a test can play it in Node, much faster than a player. `pinertia/testing` has a judge for it. It is a second entry, so your game does not load it.
+A table needs no screen, so a test can play it in Node, much faster than a player. `pinertia/testing` has a judge for it. It is a second entry, so your game does not load it.
 
 ```js
 import { Watch } from 'pinertia/testing'
