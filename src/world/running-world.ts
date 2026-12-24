@@ -24,10 +24,11 @@ import { copyOfSolid } from './copy.ts'
 import { placeToGrow } from './growing.ts'
 import { Sensors, type SavedSensors } from './sensors.ts'
 import { LettingGo, type SavedWaits } from './letting-go.ts'
-import { limits, REST_SPEED, STEP } from '../base/limits.ts'
+import { limits, REST_SPEED, STEP, STEPS_PER_SECOND } from '../base/limits.ts'
 import { behavior } from '../base/version.ts'
 import { no } from '../base/errors.ts'
 import type { Movement } from './movement.ts'
+import { refuseOtherNames } from './no-other-names.ts'
 import { Pushed, type SavedPushed } from './pushed.ts'
 import { NEAR, PlacedSolid, Solids } from './solids.ts'
 import { NORMAL_BOUNCE, PASS } from '../solver/ask-game.ts'
@@ -96,6 +97,7 @@ export class RunningWorld implements World {
   strained: World['strained'] = null
   freed: World['freed'] = []
   private ownForce: World['force'] = null
+  private seenGravity: XYZ = Object.freeze([0, 0, 0] as const)
   private readonly solver = new SolverWorld()
   private readonly solidList: Solids
   private readonly ballList: Balls
@@ -163,8 +165,12 @@ export class RunningWorld implements World {
   get solids(): readonly Solid[] {
     return Array.from(this.solidList.all, ({ solid }) => solid)
   }
+  /** Frozen, or `world.gravity[1] = -5` would change nothing without a word. The same list as long as it is right, so it makes no garbage. */
   get gravity(): XYZ {
-    return [this.solver.gravityX, this.solver.gravityY, this.solver.gravityZ]
+    const { gravityX, gravityY, gravityZ } = this.solver
+    const [x, y, z] = this.seenGravity
+    if (x !== gravityX || y !== gravityY || z !== gravityZ) this.seenGravity = Object.freeze([gravityX, gravityY, gravityZ] as const)
+    return this.seenGravity
   }
   set gravity(gravity: XYZ) {
     this.mayChange('gravity')
@@ -488,7 +494,14 @@ export class RunningWorld implements World {
     return [...this.solidList.all].filter(touches).map((placed) => placed.solid.id)
   }
 
-  step(): void {
+  step(seconds?: never): void {
+    if (seconds !== undefined)
+      no(
+        'bad-input',
+        'step',
+        `it got ${seconds}, and it takes no time`,
+        `call \`step()\` ${STEPS_PER_SECOND} times for each second of play: it always goes on by 1/${STEPS_PER_SECOND} s`,
+      )
     this.mayChange('step')
     this.isWhole()
     this.isInStep = true
@@ -779,6 +792,8 @@ export class RunningWorld implements World {
     )
   }
 }
+
+refuseOtherNames(RunningWorld)
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 

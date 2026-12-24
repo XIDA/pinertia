@@ -108,6 +108,27 @@ test('a wrong call stops with a repair', () => {
   assert.deepEqual([ballOf(physics).x, physics.gravity[1]], [0, 0], 'nothing has changed')
 })
 
+test('what plain JavaScript would swallow without a word is an error', () => {
+  const physics = open()
+  const wrong = physics as unknown as Record<string, unknown> & { step: (seconds: number) => void }
+  assert.throws(() => wrong.step(1 / 60), /^PinertiaError: step: it got 0.01[^\n]+\nFix: call `step\(\)` 240 times/)
+  assert.throws(() => (wrong['ballbounce'] = 0.9), /^PinertiaError: The world: it has no field "ballbounce"\.\nFix: set one of [^\n]+`ballBounce`/)
+  assert.throws(() => ((physics.gravity as unknown as number[])[1] = -5), TypeError)
+  assert.deepEqual(physics.gravity, STILL)
+  assert.equal(physics.gravity, physics.gravity, 'it is the same list, so it makes no garbage')
+  const saved = physics.save()
+  physics.gravity = [0, -5, 0]
+  assert.deepEqual(physics.gravity, [0, -5, 0])
+  physics.load(saved)
+  assert.deepEqual(physics.gravity, STILL)
+  // A test of a game may listen to a method.
+  let steps = 0
+  const step = physics.step.bind(physics)
+  physics.step = () => (steps++, step())
+  physics.step()
+  assert.equal(steps, 1)
+})
+
 test('an answer of decide that is no speed stops with the name of the solid', () => {
   // The last ones can only come from plain JavaScript.
   for (const answer of [Infinity, -1, NaN, true, false, '3', '', [], [2]] as number[]) {

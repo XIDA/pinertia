@@ -35,7 +35,7 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 
 | Name | What it does |
 | --- | --- |
-| `step()` | Goes on by exactly 1/240 s |
+| `step()` | Goes on by exactly 1/240 s, and takes no other time |
 | `gravity` | For the whole world, in m/s², `[0, 0, -9.81]` at the start. `slope(6.5)` is that of a table that leans by 6.5 degrees. Set all three at once: the list that it gives is frozen |
 | `ballBounce` | The share of the speed that two balls keep when they hit each other, 0 to 1. Normally 0.5 |
 | `ballFriction` | How well two balls grip each other, 0 to 1. Normally 0.2 |

@@ -426,7 +426,7 @@ export interface World {
   fit(at: XYZ, radius: Mm, from?: Mm, except?: readonly string[]): XYZ | null
   /** The solids that a ball touches now, in the order of `put`. No sensors, nothing that is off or that it passes, and none for a held ball. It changes nothing. */
   touching(ball: number): readonly string[]
-  /** Goes on by exactly 1/240 s. After an error of `decide` or `force`, only `load` helps. */
+  /** Goes on by exactly 1/240 s, and takes no other time. After an error of `decide` or `force`, only `load` helps. */
   step(): void
   /** Never changes the world. */
   save(): SavedWorld
