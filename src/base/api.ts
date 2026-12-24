@@ -214,6 +214,11 @@ export interface Sensor {
   readonly tag?: string
 }
 
+/**
+ * A solid or a sensor, as in `world.solids`. What only a `Solid` has, such as `decide` and `bounce`, can be read from it, and is undefined for a sensor.
+ */
+export type AnySolid = Solid | (Sensor & { readonly [Name in Exclude<keyof Solid, keyof Sensor>]?: never })
+
 /** A ball, read only. `place`, `push`, `tag`, `change`, and `hold` act on it. */
 export interface Ball {
   /** The number that `add` returned. */
@@ -404,7 +409,7 @@ export interface World {
   /** All balls as they are now. */
   readonly balls: readonly Ball[]
   /** All solids and sensors as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. A frozen list, and the same one until `put` or `remove`. */
-  readonly solids: readonly (Solid | Sensor)[]
+  readonly solids: readonly AnySolid[]
   /** What balls bounced from in the last step, by time, then solid, then ball. A touch slower than `limits.restSpeed` is silent, unless `kick` or `decide` sends the ball away faster. */
   readonly hits: readonly Hit[]
   /** Balls that went into or out of a sensor, or through a solid that let them pass, in the last step, in the same order. */

@@ -153,6 +153,8 @@ export class Writer {
         }
         return `{ ${children.map((one) => `${one.name}${one.flags.isOptional ? '?' : ''}: ${this.type(one.type)}`).join('; ')} }`
       }
+      case 'mapped':
+        return `{ [${type.parameter} in ${this.type(type.parameterType)}]${type.optionalModifier === '+' ? '?' : ''}: ${this.type(type.templateType)} }`
       default:
         throw new Error(`No way to write the type "${type.type}". Fix: add it to website/build/api.ts.`)
     }

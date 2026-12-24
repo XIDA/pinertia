@@ -6,9 +6,6 @@ import type { Seconds, XY, XYZ } from '../base/units.ts'
 import { RunningWorld } from '../world/running-world.ts'
 import { no } from '../base/errors.ts'
 
-/** A game may put its own calls in place of those that save, because it saves more than the world. */
-export type PlayingWorld = Omit<World, 'save' | 'load'>
-
 /** Where everything is at one moment inside of a step. */
 export interface MomentInStep {
   /** Time since the start of the step. */
@@ -25,10 +22,15 @@ export interface MomentInStep {
   readonly speeds?: ReadonlyMap<string, XY>
 }
 
-/** The first moment is the start, and the last one is what everybody sees after the step. */
-export function insideStep(world: PlayingWorld): readonly MomentInStep[] {
+/** Does one step of a world, and not of an own object around it. The first moment is the start, and the last one is what everybody sees after the step. */
+export function insideStep(world: World): readonly MomentInStep[] {
   if (!(world instanceof RunningWorld))
-    no('bad-input', 'insideStep', 'this is no world of this engine', 'give what `createWorld` returned')
+    no(
+      'bad-input',
+      'insideStep',
+      'this is no world of this engine, but perhaps an object around one',
+      'give what `createWorld` returned',
+    )
   const solver = world['solver']
   const balls = world['ballList']
   const moving = [...world['solidList'].all].filter(({ solid }) => solid.motion)

@@ -298,7 +298,7 @@ console.log(points)
 
 `speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. A ball that `kick` or `decide` sends away faster than that is always reported: one that lay there and was kicked has a `speed` of nearly 0. `after` is the time since the start of the step, and `place` is where it was.
 
-A solid with `sensor: true` stops nothing. It only reports in `world.crossings` when the middle of a ball goes in and out, for lanes, holes, and drains. So the middle must pass between its `bottom` and `top`: that of a steel ball is 13.5 mm above its floor. It has no `bounce` and no `grip`. In TypeScript, it has the type `Sensor`, and a list of a whole table is a `(Solid | Sensor)[]`:
+A solid with `sensor: true` stops nothing. It only reports in `world.crossings` when the middle of a ball goes in and out, for lanes, holes, and drains. So the middle must pass between its `bottom` and `top`: that of a steel ball is 13.5 mm above its floor. It has no `bounce` and no `grip`. In TypeScript, it has the type `Sensor`, and a list of a whole table is an `AnySolid[]`:
 
 ```js
 world.put({
@@ -310,7 +310,11 @@ world.step()
 for (const { what, solid } of world.crossings) if (what === 'enter' && solid === 'drain') console.log('The ball is lost.')
 ```
 
-`what` is `'enter'` or `'leave'` for a sensor, and `'pass'` for a ball that went through a solid because its [`decide`](#rules-of-a-solid) let it. Crossings are reported at any speed, and none of them is in `hits`.
+`what` is `'enter'` or `'leave'` for a sensor, and `'pass'` for a ball that went through a solid because its [`decide`](#rules-of-a-solid) let it. Crossings are reported at any speed, and none of them is in `hits`. If your game needs both lists in one order of time, for example because a hole takes the ball away and nothing after that counts:
+
+```js
+const met = [...world.hits, ...world.crossings].sort((a, b) => a.after - b.after) // at the same moment, hits come first
+```
 
 `world.ballHits` has the hits between two balls, and `world.touches` those of `pushed` solids with other solids.
 
@@ -504,6 +508,6 @@ for (let step = 0; step < 100; step++) {
 }
 ```
 
-`Watch` follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball. It is slow, so use it in tests and not in a game. `insideStep` does a step and gives you the places on the way, and `gapTo` tells how far a point is from a solid.
+`Watch` follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball. It is slow, so use it in tests and not in a game. Both take the world itself. If your game has its own object around it, let that object take the step from outside, as in `game.step(() => watch.step())`. `insideStep` does a step and gives you the places on the way, and `gapTo` tells how far a point is from a solid.
 
 A world needs no end. Forget it, and JavaScript takes its memory back.

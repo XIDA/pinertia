@@ -1,7 +1,7 @@
 // Watches the solids that balls push: is one inside of another solid, outside of its area, or somewhere that its speed cannot reach?
 // Like watch.ts, it follows the exact way that the solver tells about the inside of a step, with its own geometry (reference.ts).
 import type { Mm, World, Shape, Solid, XY, XYZ } from '../src/index.ts'
-import { insideStep, type MomentInStep, type PlayingWorld } from '../src/testing/inside-step.ts'
+import { insideStep, type MomentInStep } from '../src/testing/inside-step.ts'
 import { reference, seenFrom } from '../src/testing/reference.ts'
 import { reachOf } from '../src/testing/watch-bounds.ts'
 import { Watch } from '../src/testing/watch.ts'
@@ -63,7 +63,7 @@ export class WatchPushed {
     for (const pair of this.pairs) pair.free = -Infinity
   }
 
-  private follow(world: PlayingWorld): readonly MomentInStep[] {
+  private follow(world: World): readonly MomentInStep[] {
     const trail = insideStep(world)
     for (const [i, end] of trail.entries()) {
       const start = trail[i - 1]

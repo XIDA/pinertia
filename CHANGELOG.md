@@ -28,9 +28,12 @@ Since 0.1.0-dev.4:
   - `world.remove` takes balls, too, in place of `world.take`.
   - The types `Pose` and `PoseNow` in place of `Place` and `PlaceNow`.
   - `world.hits` has only bounces. `enter` and `leave` of a sensor are in the new list `world.crossings`, and a ball that `decide` lets through is there as `pass`. A `Hit` has no `what` and no `passed` any more.
+    **Warning:** a game in JavaScript that only reads `hits` hears nothing of its drains and lanes now, and gets no error. This gives one list by time again: `[...world.hits, ...world.crossings].sort((a, b) => a.after - b.after)`.
 - `pinertia/play` is a third entry, for a game that draws. `Play` does the steps that are due, and says where each ball and solid is between the last two of them, and how a ball is turned.
 - A ball at rest that `decide` kicks away is in `hits`. It was silent.
 - `world.solids`, `world.isOn(id)`, `world.isPowered(id)`, and `world.ball(id)` are new.
+- The type `AnySolid` is a solid or a sensor, as in `world.solids`, and `const { decide, bounce } = solid` works with it.
+- `Watch` and `insideStep` take a `World`, and `PlayingWorld` is gone. An own object around a world passed the types, and failed only when it ran.
 - `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees, with the same bits in every browser.
 - Three mistakes that nobody heard of are errors now: `world.step(1 / 60)`, `world.gravity[1] = -5`, and a wrong name such as `world.ballbounce = 0.9`. So nothing can be added to a world, also no other function in place of a method.
 - `switch`, `power`, and `hold` take only true or false, `isFree`, `room`, and `fit` refuse a place or a radius that is not a number, and `load` refuses a save with another format or a missing part. All of them were silent.
