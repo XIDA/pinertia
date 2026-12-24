@@ -33,7 +33,12 @@ export function timeToCarried(world: SolverWorld, part: Part, ball: Ball, most: 
   const leastTime = LEAST_WAY / approachLimit
   const hollow = part.curved && part.side !== 'solid' && part.side !== 'outside'
 
-  let leap = LEAST_WAY_BESIDE / approachLimit
+  // A ball that lies in one bend of a road rolls into the next one just as deep. Everything else it touches only from outside.
+  const deepest = part.halfAngle > 0 ? 2 * DEEPEST_REST : 0
+
+  // In a round road that is hardly wider than the ball, a longer leap would go over the whole next bend.
+  const space = part.halfAngle > 0 && hollow && part.kind === 'cylinder' ? part.radius - ball.radius : 1
+  let leap = Math.max(LEAST_WAY, Math.min(LEAST_WAY_BESIDE, space / 4)) / approachLimit
   let leapt = 0
   let t = 0
   for (let round = 0; round < ROUNDS; round++) {
@@ -62,7 +67,7 @@ export function timeToCarried(world: SolverWorld, part: Part, ball: Ball, most: 
       longest = roundness / (2 * approachLimit)
     }
     if (!surface.onPart && gap < LEAST_WAY_BESIDE) {
-      let forward = -gap / approachLimit
+      let forward = (-gap - deepest) / approachLimit
       if (forward < leap) forward = leapt = Math.min(leap, most - t)
       t += forward
       if (t > most || forward <= 0) return NO_CONTACT

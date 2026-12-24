@@ -6,8 +6,6 @@ import { angle, angleOf, sinCos } from './math.ts'
 import type { Part } from './world.ts'
 
 const ARC_PIECES = 32
-/** Half of a full circle in radians, and a little more. */
-const LARGEST_ANGLE = 3.15
 
 /** Also works out the numbers that a triangle needs. */
 export function measurePart(part: Part): void {
@@ -38,7 +36,8 @@ function measureBox(part: Part): void {
 }
 
 function measureLayer(part: Part): void {
-  if (part.kind === 'triangle') {
+  // A bend lies on its side, and nothing of it stands upright.
+  if (part.kind === 'triangle' || part.halfAngle > 0 || part.kind === 'line') {
     part.layerLow = part.minZ
     part.layerHigh = part.maxZ
     return
@@ -55,16 +54,10 @@ function measureLayer(part: Part): void {
   if (part.kind === 'flipper') {
     add(part.oz, part.radius, part.halfZ * upright)
     add(part.oz + part.length * part.xz, part.tipRadius, part.halfZ * upright)
-  } else if (part.kind === 'line') {
-    add(part.oz, 0, 0)
-    add(part.oz + part.length * part.xz, 0, 0)
   } else if (part.kind === 'cylinder') {
-    add(part.oz + part.low * part.zz, part.radius, Math.abs(part.lowRise) * upright * LARGEST_ANGLE)
-    add(part.oz + part.high * part.zz, part.radius, Math.abs(part.highRise) * upright * LARGEST_ANGLE)
-  } else {
-    const thick = part.wireRadius + Math.abs(part.rise) * part.halfAngle * upright
-    add(part.oz, part.kind === 'ring' ? part.outerRadius : part.radius, thick)
-  }
+    add(part.oz + part.low * part.zz, part.radius, 0)
+    add(part.oz + part.high * part.zz, part.radius, 0)
+  } else add(part.oz, part.kind === 'ring' ? part.outerRadius : part.radius, part.wireRadius)
 }
 
 /** Makes the box large enough for a point of the part (in its frame) with some room around it. */

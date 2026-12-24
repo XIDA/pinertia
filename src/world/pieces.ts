@@ -98,6 +98,12 @@ function straight(road: PieceRoad, from: Stop, to: Stop): Spec[][] {
   return road.side === 0 ? [floor] : [floor, wall(a, c, aUp, cUp), wall(b, d, bUp, dUp)]
 }
 
+/**
+ * In degrees. Each bend goes on so far beyond its end. A ball exactly at a joint is on one side of it for the one bend and on the other side for the
+ * other one, by rounding, and without this both may say that it is not on them. Chosen: 1000 times more than rounding, and nobody sees it.
+ */
+const HAIR: Degrees = 1e-7
+
 type Bend = Extract<RoadPiece, { up: Degrees }>
 
 /**
@@ -122,7 +128,7 @@ function bent(road: PieceRoad, from: Stop, to: Stop, { up, radius, shift = 0 }: 
   }
   const [low, high] = up > 0 ? [edgeOf(1), edgeOf(-1)] : [edgeOf(-1), edgeOf(1)]
   // -2 is below every cosine, so a full circle has no gap from rounding.
-  const whole = { cosHalfAngle: turn === 360 ? -2 : cos(turn / 2), halfAngle: (turn / 2) * RADIANS, curved: true }
+  const whole = { cosHalfAngle: turn === 360 ? -2 : cos(turn / 2 + HAIR), halfAngle: (turn / 2) * RADIANS, curved: true }
   const strip = { ...whole, low: low.z * M, lowRise: low.rise * M, high: high.z * M, highRise: high.rise * M, radius: radius * M }
   const floor: Spec[] = [
     ['cylinder', middle, ...axesAt(0.5), { ...strip, side: 'hollow' }],
@@ -136,7 +142,7 @@ function bent(road: PieceRoad, from: Stop, to: Stop, { up, radius, shift = 0 }: 
       const [x, y, axis] = axesAt(share)
       const at = plus(middle, axis, z + rise * turn * RADIANS * (share - 0.5))
       const halfAngle = turn / 2 / pieces
-      const cosHalfAngle = pieces === 1 ? whole.cosHalfAngle : cos(halfAngle)
+      const cosHalfAngle = pieces === 1 ? whole.cosHalfAngle : cos(halfAngle + HAIR)
       return [
         kind,
         at,
@@ -168,8 +174,8 @@ function bent(road: PieceRoad, from: Stop, to: Stop, { up, radius, shift = 0 }: 
     const edge = edgeOf(i ? -1 : 1)
     const [inner, outer] = [Math.min(radius, top) * M, Math.max(radius, top) * M]
     const sides = [
-      ...rounds[i]!,
       ...along('ring', edge, { ...WALL, innerRadius: inner, outerRadius: outer }),
+      ...rounds[i]!,
       ...along('wire', edge, { radius: top * M }),
     ]
     if (isClosed) return sides
