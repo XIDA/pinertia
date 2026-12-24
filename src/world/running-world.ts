@@ -476,10 +476,9 @@ export class RunningWorld implements World {
     this.driveSolids()
     this.applyForce()
     this.runWithPresses()
-    this.waited.clear()
-    for (const { solid, moverId } of this.solids.all) {
-      if (moverId >= 0 && this.solver.movers[moverId]!.timesBlocked !== waits[moverId]) this.waited.add(solid.id)
-    }
+    if (this.waited.size > 0) this.waited.clear()
+    for (const { solid, moverId } of this.solids.moving)
+      if (this.solver.movers[moverId]!.timesBlocked !== waits[moverId]) this.waited.add(solid.id)
     for (const { solid } of this.pushed.squeezed()) this.waited.add(solid.id)
     this.newHits = oncePerSide(this.newHits)
     if (jammed.length > 0) this.silence(jammed)
@@ -550,11 +549,12 @@ export class RunningWorld implements World {
 
   free(): void {
     this.mayChange('free')
-    Object.assign(this.solver, { parts: [], movers: [], balls: [], contacts: [], grid: [], ways: [] })
+    Object.assign(this.solver, { parts: [], movers: [], balls: [], contacts: [], grid: [] })
+    this.solver.ways.length = this.solver.wayNumbers = 0
   }
 
   private driveSolids(): void {
-    for (const { solid, movement } of this.solids.all) {
+    for (const { solid, movement } of this.solids.moving) {
       if (!movement || solid.motion?.is === 'hinge') continue
       if (solid.motion?.is === 'led') {
         this.driveLed(movement, this.places.get(solid.id))
@@ -564,8 +564,9 @@ export class RunningWorld implements World {
       }
       easeIn(movement.mover)
     }
-    this.goals.clear()
-    this.places.clear()
+    // To clear an empty one leaves garbage, too.
+    if (this.goals.size > 0) this.goals.clear()
+    if (this.places.size > 0) this.places.clear()
   }
 
   private driveLed({ mover, scale }: Movement, to: Place | undefined): void {
@@ -586,9 +587,10 @@ export class RunningWorld implements World {
 
   /** Runs one step. It stops at each moment when a coil changes, so that a press keeps its exact time. */
   private runWithPresses(): void {
+    this.before = 0
+    if (this.presses.length === 0) return this.runUntil(STEP)
     const due = this.presses.filter((press) => press.after < STEP).sort((a, b) => a.after - b.after)
     this.presses = this.presses.filter((press) => press.after >= STEP).map((press) => ({ ...press, after: press.after - STEP }))
-    this.before = 0
     for (const { id, on, after } of due) {
       this.runUntil(after)
       this.solids.get(id).movement!.mover.on = on
@@ -623,12 +625,11 @@ export class RunningWorld implements World {
     if (lost?.isPulled)
       no('lost-number', lost.solid.id, 'it was pulled so hard that its place or speed is no number any more', 'pull less')
     if (lost) no('lost-number', lost.solid.id, 'its place or speed is not a number after this step', FIX_NUMBERS)
-    for (const ball of this.ballList.seen) {
-      if (Number.isFinite(ball.x + ball.y + ball.z + ball.vx + ball.vy + ball.vz + ball.sx + ball.sy + ball.sz)) continue
-      const met = new Set(this.hits.filter((hit) => hit.ball === ball.id).map((hit) => hit.solid))
-      const where = met.size > 0 ? `in which it met ${[...met].join(', ')}` : 'in which it hit nothing'
-      no('lost-number', `Ball ${ball.id}`, `its place, speed, or spin is not a number after this step, ${where}`, FIX_NUMBERS)
-    }
+    const ball = this.ballList.broken()
+    if (!ball) return
+    const met = new Set(this.hits.filter((hit) => hit.ball === ball.id).map((hit) => hit.solid))
+    const where = met.size > 0 ? `in which it met ${[...met].join(', ')}` : 'in which it hit nothing'
+    no('lost-number', `Ball ${ball.id}`, `its place, speed, or spin is not a number after this step, ${where}`, FIX_NUMBERS)
   }
 
   /**

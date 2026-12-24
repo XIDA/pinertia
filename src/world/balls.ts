@@ -75,7 +75,7 @@ export class Balls {
     return this.given
   }
 
-  /** Say it before the game may ask in the middle of a step. The new list is only made if it asks, and nothing else changes: a question may not change a bit. */
+  /** The new list is only made if somebody asks, because a game draws only some of the steps. Say it also before the game may ask in the middle of a step. A question may not change a bit. */
   haveMoved(): void {
     this.isOld = true
   }
@@ -194,10 +194,15 @@ export class Balls {
 
   /** The ball in this place of the solver. */
   at(place: number): Ball {
+    const { id, tag, held, ignores } = this.names[place]!
     const ball = this.inSolver(place)
     const { x, y, z, vx, vy, vz, wx, wy, wz, radius, mass, bounce, grip } = ball
+    // One by one, because a spread leaves twice as much garbage here.
     return {
-      ...this.names[place]!,
+      id,
+      tag,
+      held,
+      ignores,
       x: x / M,
       y: y / M,
       z: z / M,
@@ -217,11 +222,12 @@ export class Balls {
 
   /** The balls that are squeezed: the solver holds them, or a part that the game leads may not push harder. A ball that a part holds is none of them. */
   jammed(): number[] {
-    return this.names.flatMap((names, place) => {
-      if (!names || names.held) return []
+    const ids: number[] = []
+    this.names.forEach((names, place) => {
       const { held, squeezedBy } = this.world.balls[place]!
-      return held || squeezedBy >= 0 ? [names.id] : []
+      if (names && !names.held && (held || squeezedBy >= 0)) ids.push(names.id)
     })
+    return ids
   }
 
   /** Numbers of the solids that this ball passes now. */
@@ -255,9 +261,19 @@ export class Balls {
     return place
   }
 
+  /** After each change between two steps, and after each step. */
   look(): void {
     updateWhoGoesThrough(this.world, this.names)
-    this.makeList()
+    this.haveMoved()
+  }
+
+  /** The first ball whose place, speed, or spin is no number any more. */
+  broken(): Ball | undefined {
+    const place = this.names.findIndex((names, i) => {
+      const { x, y, z, vx, vy, vz, wx, wy, wz } = this.inSolver(i)
+      return names && !Number.isFinite(x + y + z + vx + vy + vz + wx + wy + wz)
+    })
+    return place < 0 ? undefined : this.at(place)
   }
 
   private makeList(): void {
