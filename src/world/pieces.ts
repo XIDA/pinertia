@@ -24,7 +24,7 @@ export const wayAt = (road: Heading, slope: Degrees): XYZ => plus(times(ahead(ro
 export const awayAt = (road: Heading, slope: Degrees): XYZ => plus(times(ahead(road), -sin(slope)), UP, cos(slope))
 
 /** After this share of a piece that starts at `from`. */
-function goOn(road: PieceRoad, from: Stop, piece: RoadPiece, share = 1): Stop {
+export function goOn(road: PieceRoad, from: Stop, piece: RoadPiece, share = 1): Stop {
   const width = from.width + ((piece.width ?? from.width) - from.width) * share
   if ('go' in piece) return { at: plus(from.at, wayAt(road, from.slope), piece.go * share), slope: from.slope, width }
   const slope = from.slope + piece.up * share
@@ -41,19 +41,6 @@ export function jointsOf(road: PieceRoad): Stop[] {
   return joints
 }
 
-/** The start, and then so many places that no straight line between two of them is farther than `off` from the floor or the walls. */
-export function stopsOf(road: PieceRoad, off: Mm): Stop[] {
-  const joints = jointsOf(road)
-  const stops = road.pieces.flatMap((piece, i) => {
-    if ('go' in piece) return [joints[i + 1]!]
-    // The middle of a line between two points of a circle is radius * (1 - cos(angle / 2)) from it, and that is less than radius * angle² / 8.
-    const farthest = piece.radius + (piece.up < 0 ? road.side : 0)
-    const steps = Math.max(1, Math.ceil((Math.abs(piece.up) * RADIANS) / Math.sqrt((8 * off) / farthest)))
-    return Array.from({ length: steps }, (_, k) => goOn(road, joints[i]!, piece, (k + 1) / steps))
-  })
-  return [joints[0]!, ...stops]
-}
-
 /** The corners of the floor and the walls at one place: left, right, and the upper ends of both walls. */
 function cornersAt(road: PieceRoad, { at, slope, width }: Stop): XYZ[] {
   const [left, away] = [leftOf(road), awayAt(road, slope)]
@@ -61,11 +48,13 @@ function cornersAt(road: PieceRoad, { at, slope, width }: Stop): XYZ[] {
   return [...floor, ...floor.map((point) => plus(point, away, road.side))]
 }
 
-/** Chosen, in mm: much less than what a player can see. */
-export const FINE: Mm = 0.1
-
-/** Points along all of its edges. */
-export const pointsOf = (road: PieceRoad): XYZ[] => stopsOf(road, FINE).flatMap((stop) => cornersAt(road, stop))
+/** Points along all of its edges, 65 for each piece. */
+export function pointsOf(road: PieceRoad): XYZ[] {
+  const joints = jointsOf(road)
+  return road.pieces.flatMap((piece, i) =>
+    Array.from({ length: 65 }, (_, k) => cornersAt(road, goOn(road, joints[i]!, piece, k / 64))).flat(),
+  )
+}
 
 export type Sizes = Partial<Omit<Part, 'kind' | 'mover'>>
 /** What a part of the solver is made of: its place in mm, its axes, and its sizes in meters. */
@@ -74,9 +63,16 @@ export type Spec = readonly [kind: PartKind, at: XYZ, x: XYZ, y: XYZ, z: XYZ, si
 /** The floor and the walls of each piece of the road. A round edge between the two is the same object in both. */
 export function sidesOf(road: PieceRoad): Spec[][] {
   const joints = jointsOf(road)
-  return road.pieces.flatMap((piece, i) =>
-    'go' in piece ? straight(road, joints[i]!, joints[i + 1]!) : bent(road, joints[i]!, joints[i + 1]!, piece),
-  )
+  return road.pieces.flatMap((piece, i) => {
+    const [from, to] = [joints[i]!, joints[i + 1]!]
+    if ('go' in piece) return straight(road, from, to)
+    if (Math.abs(piece.up) <= 180) return bent(road, from, to, piece)
+    // The solver wants a screw in pieces of at most half a turn, because there an angle has only one meaning.
+    const { up, radius, shift = 0 } = piece
+    const half = { up: up / 2, radius, shift: shift / 2 }
+    const middle = goOn(road, from, piece, 0.5)
+    return [...bent(road, from, middle, half), ...bent(road, middle, to, half)]
+  })
 }
 
 /** Nothing slows a ball that turns on the spot while it rolls along a wall. */
@@ -104,6 +100,7 @@ function straight(road: PieceRoad, from: Stop, to: Stop): Spec[][] {
  */
 const HAIR: Degrees = 1e-7
 
+type Edge = { readonly z: Mm; readonly rise: Mm }
 type Bend = Extract<RoadPiece, { up: Degrees }>
 
 /**
@@ -112,78 +109,56 @@ type Bend = Extract<RoadPiece, { up: Degrees }>
  */
 function bent(road: PieceRoad, from: Stop, to: Stop, { up, radius, shift = 0 }: Bend): Spec[][] {
   const turn = Math.abs(up)
-  const way = up > 0 ? 1 : -1
-  const isClosed = turn === 360 && shift === 0
-  const middle = plus(from.at, awayAt(road, from.slope), way * radius)
+  const way = Math.sign(up)
   const left = leftOf(road)
-  /** Seen from the middle of the circle, in the middle of this much of the bend. `z` goes to the right in a bend up, and else to the left. */
-  const axesAt = (share: number): [x: XYZ, y: XYZ, z: XYZ] => {
-    const slope = from.slope + up * share
-    return [times(awayAt(road, slope), -way), wayAt(road, slope), times(left, -way)]
-  }
-  /** Where an edge is along `z` in the middle of the bend, and how far it goes on with each radian. */
-  const edgeOf = (side: 1 | -1): { z: Mm; rise: Mm } => {
+  const middle = plus(from.at, awayAt(road, from.slope), way * radius)
+  // Seen from the middle of the circle, in the middle of the bend. `z` goes to the right in a bend up, and else to the left.
+  const slope = from.slope + up / 2
+  const axes = [times(awayAt(road, slope), -way), wayAt(road, slope), times(left, -way)] as const
+  const whole = { cosHalfAngle: cos(turn / 2 + HAIR), halfAngle: (turn / 2) * RADIANS, curved: true }
+  /** The left and the right edge: where it is along `z` in the middle of the bend, and how far it goes on with each radian. */
+  const edges = [1, -1].map((side) => {
     const [start, end] = [(side * from.width) / 2, shift + (side * to.width) / 2]
     return { z: (-way * (start + end)) / 2, rise: (-way * (end - start)) / (turn * RADIANS) }
-  }
-  const [low, high] = up > 0 ? [edgeOf(1), edgeOf(-1)] : [edgeOf(-1), edgeOf(1)]
-  // -2 is below every cosine, so a full circle has no gap from rounding.
-  const whole = { cosHalfAngle: turn === 360 ? -2 : cos(turn / 2 + HAIR), halfAngle: (turn / 2) * RADIANS, curved: true }
+  }) as [Edge, Edge]
+  const [low, high] = up > 0 ? edges : [edges[1], edges[0]]
   const strip = { ...whole, low: low.z * M, lowRise: low.rise * M, high: high.z * M, highRise: high.rise * M, radius: radius * M }
-  const floor: Spec[] = [
-    ['cylinder', middle, ...axesAt(0.5), { ...strip, side: 'hollow' }],
-    ['cylinder', middle, ...axesAt(0.5), { ...strip, side: 'outside', innerRadius: radius * M }],
-  ]
-  /** A circle or a ring along an edge. The solver wants a screw in pieces of at most half a turn. */
-  const along = (kind: 'wire' | 'ring', { z, rise }: { z: Mm; rise: Mm }, sizes: Sizes): Spec[] => {
-    const pieces = rise !== 0 && turn > 180 ? 2 : 1
-    return Array.from({ length: pieces }, (_, i): Spec => {
-      const share = (i + 0.5) / pieces
-      const [x, y, axis] = axesAt(share)
-      const at = plus(middle, axis, z + rise * turn * RADIANS * (share - 0.5))
-      const halfAngle = turn / 2 / pieces
-      const cosHalfAngle = pieces === 1 ? whole.cosHalfAngle : cos(halfAngle + HAIR)
-      return [
-        kind,
-        at,
-        x,
-        y,
-        axis,
-        { ...sizes, cosHalfAngle, halfAngle: halfAngle * RADIANS, rise: rise * M, curved: kind === 'wire' || rise !== 0 },
-      ]
-    })
+  /** A circle or a ring along an edge. */
+  const along = (kind: 'wire' | 'ring', { z, rise }: Edge, sizes: Sizes): Spec => {
+    const curved = kind === 'wire' || rise !== 0
+    return [kind, plus(middle, axes[2], z), ...axes, { ...whole, ...sizes, rise: rise * M, curved }]
   }
-  const top = radius - way * road.side
-  const [starts, ends] = [cornersAt(road, from), cornersAt(road, to)] as [[XYZ, XYZ, XYZ, XYZ], [XYZ, XYZ, XYZ, XYZ]]
-  /** The way into the bend from its start or end. Square to the floor lines, and along the edges that have this `rise`. */
-  const inward = (slope: Degrees, isEnd: boolean, rise = 0): XYZ => {
-    const on = plus(times(wayAt(road, slope), radius), left, -way * rise)
-    return times(unit(on), isEnd ? -1 : 1)
-  }
-  for (const [corners, { slope }, isEnd] of [
-    [starts, from, false],
-    [ends, to, true],
-  ] as const)
-    // prettier-ignore
-    if (!isClosed)
-      floor.push(line(corners[0], corners[1], [inward(slope, isEnd), ...[1, -1].map((side) => inward(slope, isEnd, edgeOf(side as 1 | -1).rise))]))
-  const rounds = ([1, -1] as const).map((side) => along('wire', edgeOf(side), { radius: radius * M }))
-  floor.push(...rounds.flat())
-  if (road.side === 0) return [floor]
-  const wall = (i: 0 | 1): Spec[] => {
-    const edge = edgeOf(i ? -1 : 1)
-    const [inner, outer] = [Math.min(radius, top) * M, Math.max(radius, top) * M]
-    const sides = [
-      ...along('ring', edge, { ...WALL, innerRadius: inner, outerRadius: outer }),
-      ...rounds[i]!,
-      ...along('wire', edge, { radius: top * M }),
-    ]
-    if (isClosed) return sides
+  const [starts, ends] = [from, to].map((stop) => {
+    const [a, b, aUp, bUp] = cornersAt(road, stop) as [XYZ, XYZ, XYZ, XYZ]
+    /** The way into the bend from here: square to the lines across, or along the edges that have this `rise`. */
+    const inward = (rise = 0): XYZ =>
+      times(unit(plus(times(wayAt(road, stop.slope), radius), left, -way * rise)), stop === to ? -1 : 1)
     // On a screw, each place of the end goes on in another direction. So nobody can say who is nearer, and the end always counts.
-    const ways = (slope: Degrees, isEnd: boolean): XYZ[] => (edge.rise === 0 ? Array<XYZ>(3).fill(inward(slope, isEnd)) : [])
-    return [...sides, line(starts[i], starts[i + 2]!, ways(from.slope, false)), line(ends[i], ends[i + 2]!, ways(to.slope, true))]
-  }
-  return [floor, wall(0), wall(1)]
+    const upright = (p: XYZ, q: XYZ, { rise }: Edge): Spec => line(p, q, rise === 0 ? [inward(), inward(), inward()] : [])
+    return [
+      line(a, b, [inward(), ...edges.map(({ rise }) => inward(rise))]),
+      upright(a, aUp, edges[0]),
+      upright(b, bUp, edges[1]),
+    ]
+  }) as [Spec[], Spec[]]
+  const rounds = edges.map((edge) => along('wire', edge, { radius: radius * M }))
+  const floor: Spec[] = [
+    ['cylinder', middle, ...axes, { ...strip, side: 'hollow' }],
+    ['cylinder', middle, ...axes, { ...strip, side: 'outside', innerRadius: radius * M }],
+    ...rounds,
+    starts[0]!,
+    ends[0]!,
+  ]
+  if (road.side === 0) return [floor]
+  const top = radius - way * road.side
+  const walls = edges.map((edge, i) => [
+    along('ring', edge, { ...WALL, innerRadius: Math.min(radius, top) * M, outerRadius: Math.max(radius, top) * M }),
+    along('wire', edge, { radius: top * M }),
+    rounds[i]!,
+    starts[i + 1]!,
+    ends[i + 1]!,
+  ])
+  return [floor, ...walls]
 }
 
 /** `ways` go into the surface that ends there: square to the line, and along its edges from `a` and from `b`. */
