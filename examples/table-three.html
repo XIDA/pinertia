@@ -16,12 +16,14 @@
     {
       "imports": {
         "pinertia": "../dist/index.js",
+        "pinertia/play": "../dist/play.js",
         "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"
       }
     }
   </script>
   <script type="module">
-    import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
+    import { createWorld, slope } from 'pinertia'
+    import { Play } from 'pinertia/play'
     import { controls } from './controls.js'
 
     // The table, in mm. x points right, y up the table, and z up from the floor.
@@ -84,8 +86,8 @@
     let score = 0
     let ballsLeft = 3
 
-    function step() {
-      world.step()
+    function rules(step) {
+      step()
       for (const { solid } of world.hits) if (solid.startsWith('bumper')) score += 100
       for (const { what, solid } of world.crossings) {
         if (what !== 'enter' || solid !== 'drain') continue
@@ -101,11 +103,12 @@
       world.push(ball, [0, 1.78 + Math.random() * 0.4, 0])
     }
 
-    // The controls. The world is a little behind the clock: `due` seconds are not played yet. So each press keeps its exact time.
-    const STEP = 1 / STEPS_PER_SECOND
+    // The controls.
+    const play = new Play(world)
     let last = performance.now()
-    let due = 0
-    const press = (id, on, { timeStamp }) => world.power(id, on, Math.max(0, due + (timeStamp - last) / 1000))
+    /** Seconds since the last picture. After a pause, the game goes on without a rush. */
+    const since = (time) => Math.min((time - last) / 1000, 0.1)
+    const press = (id, on, event) => world.power(id, on, play.after(since(event.timeStamp))) // it keeps its exact time
     const canvas = document.querySelector('canvas')
     controls(canvas, { ArrowLeft: 'left', ArrowRight: 'right' }, press)
     canvas.addEventListener('pointerdown', launch)
@@ -184,16 +187,6 @@
     // A stripe, so that one can see how the ball rolls.
     ballMesh.add(new THREE.Mesh(new THREE.TorusGeometry(13, 1.2, 8, 32), new THREE.MeshStandardMaterial({ color: '#e2492f' })))
     scene.add(ballMesh)
-    const turn = new THREE.Quaternion()
-    const axis = new THREE.Vector3()
-
-    /** The engine gives how fast a ball turns. This adds up how it is turned. */
-    function roll() {
-      const { sx, sy, sz } = world.balls[0]
-      const speed = axis.set(sx, sy, sz).length()
-      if (speed > 0) ballMesh.quaternion.premultiply(turn.setFromAxisAngle(axis.divideScalar(speed), (speed * STEP * Math.PI) / 180))
-    }
-
     function resize() {
       renderer.setPixelRatio(devicePixelRatio)
       renderer.setSize(innerWidth, innerHeight)
@@ -207,15 +200,12 @@
     resize()
 
     requestAnimationFrame(function frame(now) {
-      due = Math.min(due + Math.max(0, now - last) / 1000, 0.1) // after a pause, the game goes on without a rush
+      play.go(since(now), rules)
       last = now
-      for (; due >= STEP; due -= STEP) {
-        step()
-        roll()
-      }
-      const { x, y, z } = world.balls[0]
-      ballMesh.position.set(x, y, z)
-      for (const [id, group] of moving) group.rotation.z = (world.moved(id) * Math.PI) / 180
+      const { at, turned } = play.ball(ball)
+      ballMesh.position.set(...at)
+      ballMesh.quaternion.set(...turned)
+      for (const [id, group] of moving) group.rotation.z = (play.moved(id) * Math.PI) / 180
       renderer.render(scene, camera)
       text.textContent = ballsLeft > 0 ? `${score} points, ball ${4 - ballsLeft} of 3` : `${score} points. Space or a touch starts again`
       requestAnimationFrame(frame)

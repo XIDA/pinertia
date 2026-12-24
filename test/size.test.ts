@@ -10,10 +10,21 @@ const MOST_BYTES = 72_600
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
   assert.ok(!files.some(({ name }) => name.includes('testing')), 'the help for tests is not in the main entry')
+  assert.ok(!files.some(({ name }) => name.includes('play')), 'what helps to draw is not in the main entry')
   const size = gzipSync(files.map(({ text }) => text).join('\n')).length
   assert.ok(size > 1000, 'the files were found')
   assert.ok(
     size <= MOST_BYTES,
     `It has ${size} bytes.\nFix: make it smaller. Only raise the number for something that games need.`,
   )
+})
+
+/** Of `pinertia/play` alone, beside the main entry. */
+const MOST_OF_PLAY = 1_700
+
+test(`the entry for a game that draws adds less than ${MOST_OF_PLAY} bytes`, () => {
+  const main = loadedBy('dist/index.js')
+  const own = [...loadedBy('dist/play.js').values()].filter(({ name }) => !main.has(name))
+  const size = gzipSync(own.map(({ text }) => text).join('\n')).length
+  assert.ok(size > 500 && size <= MOST_OF_PLAY, `It has ${size} bytes.`)
 })

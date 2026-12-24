@@ -10,10 +10,11 @@
   </style>
   <canvas width="520" height="520"></canvas>
   <script type="importmap">
-    { "imports": { "pinertia": "../dist/index.js" } }
+    { "imports": { "pinertia": "../dist/index.js", "pinertia/play": "../dist/play.js" } }
   </script>
   <script type="module">
-    import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
+    import { createWorld, slope } from 'pinertia'
+    import { Play } from 'pinertia/play'
 
     const SIZE = 30
     const world = createWorld()
@@ -35,11 +36,11 @@
     const start = { at: [15, 200, 13.5] }
     const ball = world.add(start)
 
-    // What happened is counted after the step.
+    // What happened is counted after each step.
     const lit = { low: 0, left: 0, right: 0 } // for so many steps, it stays bright
     let count = 0
-    function step() {
-      world.step()
+    function rules(step) {
+      step()
       for (const id in lit) lit[id]--
       for (const { solid, speed } of world.hits) {
         if (!(solid in bumpers) || speed <= 0.2) continue
@@ -69,19 +70,19 @@
       pen.fill()
     }
 
+    const play = new Play(world)
     let last = performance.now()
-    let due = 0
     requestAnimationFrame(function frame(now) {
-      due = Math.min(due + Math.max(0, now - last) / 1000, 0.1)
+      play.go(Math.min((now - last) / 1000, 0.1), rules) // after a pause, the game goes on without a rush
       last = now
-      for (; due >= 1 / STEPS_PER_SECOND; due -= 1 / STEPS_PER_SECOND) step()
 
       circle(0, 0, 250, '#7d8ca0')
       circle(0, 0, 240, '#1b2430')
       pen.fillStyle = '#7d8ca0'
       pen.fillText(count, 260, 190)
       for (const [id, [x, y]] of Object.entries(bumpers)) circle(x, y, SIZE, lit[id] > 0 ? '#ffd0c4' : '#ff6b4a')
-      circle(world.balls[0].x, world.balls[0].y, 13.5, '#f1f4f8')
+      const [x, y] = play.ball(ball).at
+      circle(x, y, 13.5, '#f1f4f8')
       requestAnimationFrame(frame)
     })
   </script>

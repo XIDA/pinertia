@@ -117,10 +117,16 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
 <meta charset="utf-8">
 <canvas width="400" height="600"></canvas>
 <script type="importmap">
-  { "imports": { "pinertia": "./node_modules/pinertia/dist/index.js" } }
+  {
+    "imports": {
+      "pinertia": "./node_modules/pinertia/dist/index.js",
+      "pinertia/play": "./node_modules/pinertia/dist/play.js"
+    }
+  }
 </script>
 <script type="module">
-  import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
+  import { createWorld, slope } from 'pinertia'
+  import { Play } from 'pinertia/play'
 
   const world = createWorld()
   world.gravity = slope(6.5)
@@ -146,21 +152,20 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
   pen.lineCap = 'round'
   pen.setTransform(1, 0, 0, -1, 0, 600) // y points up on the table, and down on a canvas
 
+  const play = new Play(world)
   let last = performance.now()
-  let due = 0
   requestAnimationFrame(function frame(now) {
-    due = Math.min(due + (now - last) / 1000, 0.1) // no rush after a pause
+    play.go(Math.min((now - last) / 1000, 0.1)) // no rush after a pause
     last = now
-    for (; due >= 1 / STEPS_PER_SECOND; due -= 1 / STEPS_PER_SECOND) world.step()
-    const { x, y, radius } = world.balls[0]
+    const [x, y] = play.ball(ball).at
     if (y < -50) world.place(ball, start)
 
     pen.clearRect(0, 0, 400, 600)
     pen.strokeRect(5, -10, 390, 605) // its lower edge is open
     pen.beginPath()
-    pen.arc(x, y, radius, 0, 7)
+    pen.arc(x, y, 13.5, 0, 7)
     pen.fill()
-    const angle = (world.moved('flipper') * Math.PI) / 180
+    const angle = (play.moved('flipper') * Math.PI) / 180
     pen.lineWidth = 18
     pen.beginPath()
     pen.moveTo(200, 100)
@@ -189,13 +194,11 @@ To open an example in the repository, run `npm install`, `npm run build`, and `n
 
 Pinertia only calculates. It draws nothing, plays no sound, and reads no keys, so it goes beside any drawing library or game engine that runs JavaScript modules:
 
-1. Call `world.step()` 240 times for each second of play, as in the example above, and not once for each picture.
-2. After the steps, copy `x`, `y`, and `z` of each ball in `world.balls`, and `world.moved(id)` of each moving solid, to your pictures or meshes.
-3. Play sounds and count points from `world.hits`, and lanes and drains from `world.crossings`.
+1. For each picture, call `play.go(seconds)`, as in the example above. It calls `world.step()` 240 times for each second of play. Or call that yourself.
+2. Then copy `play.ball(id).at` of each ball, and `play.moved(id)` of each moving solid, to your pictures or meshes. `turned` is for a ball with a pattern.
+3. Play sounds and count points from `world.hits`, and lanes and drains from `world.crossings`, after each step.
 
 Lengths are in mm, and x, y, and z are right-handed with z up. In Three.js, tell only the camera, with `camera.up.set(0, 0, 1)`, and take all places as they are: [table-three.html](examples/table-three.html) does it. A library whose y must point up shows a place `[x, y, z]` at `[x, z, -y]`.
-
-A ball with a pattern needs [a few lines more](docs/guide.md#draw-between-two-steps).
 
 ## For AI agents
 

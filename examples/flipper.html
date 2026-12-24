@@ -10,10 +10,11 @@
   </style>
   <canvas width="520" height="820"></canvas>
   <script type="importmap">
-    { "imports": { "pinertia": "../dist/index.js" } }
+    { "imports": { "pinertia": "../dist/index.js", "pinertia/play": "../dist/play.js" } }
   </script>
   <script type="module">
-    import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
+    import { createWorld, slope } from 'pinertia'
+    import { Play } from 'pinertia/play'
     import { controls } from './controls.js'
 
     // The table, in mm. x = 0 is its middle, and y = 0 its lower edge.
@@ -47,30 +48,17 @@
     const start = { at: [-150, 500, 13.5], velocity: [0.6, 0, 0] }
     const ball = world.add(start)
 
-    // The world is always a little behind the clock: `due` seconds are not played yet.
-    const STEP = 1 / STEPS_PER_SECOND
+    const play = new Play(world)
     let last = performance.now()
-    let due = 0
-
-    /** A press keeps its exact time, whatever the picture rate is: `after` counts from the start of the next step. */
-    function press(id, on, event) {
-      const after = Math.max(0, due + (event.timeStamp - last) / 1000)
-      world.power(id, on, after)
-    }
+    /** Seconds since the last picture. After a pause, the game goes on without a rush. */
+    const since = (time) => Math.min((time - last) / 1000, 0.1)
+    const press = (id, on, event) => world.power(id, on, play.after(since(event.timeStamp))) // it keeps its exact time
     const canvas = document.querySelector('canvas')
     controls(canvas, { ArrowLeft: 'left', ArrowRight: 'right' }, press)
 
-    const look = () => ({ x: world.balls[0].x, y: world.balls[0].y, left: world.moved('left'), right: world.moved('right') })
-    let before = look()
-    let after = before
-
-    function step() {
-      before = after
-      world.step()
-      const isLost = world.balls[0].y < -40
-      if (isLost) world.place(ball, start)
-      after = look()
-      if (isLost) before = after // it is somewhere else at once, and does not fly there
+    function rules(step) {
+      step()
+      if (world.ball(ball).y < -40) world.place(ball, start)
     }
 
     const pen = canvas.getContext('2d')
@@ -85,8 +73,7 @@
       pen.stroke()
     }
 
-    function draw(share) {
-      const now = Object.fromEntries(Object.keys(after).map((name) => [name, before[name] + (after[name] - before[name]) * share]))
+    function draw() {
       pen.clearRect(-260, -10, 520, 820)
       line(sides, 10, '#7d8ca0')
       line(mirrored(sides), 10, '#7d8ca0')
@@ -94,20 +81,20 @@
       pen.arc(0, 550, 250, 0, Math.PI)
       pen.stroke()
       for (const { id, x, side } of flippers) {
-        const angle = (now[id] * Math.PI) / 180
+        const angle = (play.moved(id) * Math.PI) / 180
         line([[x, 90], [x + LENGTH * side * Math.cos(angle), 90 + LENGTH * side * Math.sin(angle)]], 15, '#ff6b4a')
       }
       pen.beginPath()
-      pen.arc(now.x, now.y, 13.5, 0, 2 * Math.PI)
+      const { at } = play.ball(ball)
+      pen.arc(at[0], at[1], 13.5, 0, 2 * Math.PI)
       pen.fillStyle = '#f1f4f8'
       pen.fill()
     }
 
     requestAnimationFrame(function frame(now) {
-      due = Math.min(due + Math.max(0, now - last) / 1000, 0.1) // after a pause, the game goes on without a rush
+      play.go(since(now), rules)
       last = now
-      for (; due >= STEP; due -= STEP) step()
-      draw(due / STEP)
+      draw()
       requestAnimationFrame(frame)
     })
   </script>

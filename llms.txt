@@ -6,7 +6,7 @@ Rules that are easy to get wrong:
 
 - Lengths are in mm, speeds in m/s, accelerations in m/s², angles in degrees. A steel ball has the radius 13.5.
 - x points right, y up the table, z up from the floor. The floor stays level: the slope is in the gravity, `world.gravity = slope(6.5)`. A ball that lies on the floor has z = 13.5.
-- Call `world.step()` 240 times for each second of play, and not once for each picture.
+- Call `world.step()` 240 times for each second of play, and not once for each picture. A game that draws uses `Play`, see below.
 - `add`, `place`, and `put` throw if the place is taken. `switch`, `change`, and `hold` return false instead, because it is normal in play. A ball without `velocity` lies still, also after `place`.
 - `aim` and `carry` count for one step only. Call them before each step, and start from `world.moved(id)` or `world.where(id)`.
 - A solid needs `bounce` and `grip`. One with `sensor: true` has neither: it stops nothing, and only reports `enter` and `leave` in `world.crossings`.
@@ -68,6 +68,17 @@ console.log({ score, x, y })
 ```
 
 Shapes: `wall`, `arc`, `road` (a ramp), `floor`, `block`. Motions: `hinge` (flipper: `power`), `turn` and `slide` (`aim`), `carried` (`carry`), `pushed` (balls push it).
+
+A game that draws lets `Play` do the steps, and draws between the last two of them:
+
+```text
+import { Play } from 'pinertia/play'
+const play = new Play(world)
+play.go(Math.min(seconds, 0.1), (step) => { step(); countPoints() }) // for each picture. Read world.hits only in this function
+play.ball(id) // { at: [x, y, z], turned: [x, y, z, w] }
+play.moved(id) // the angle of a flipper, and play.pose(id) for `carried` and `pushed`
+world.power('left', true, play.after(secondsSinceGo)) // a press at its exact time
+```
 
 A test in Node can replace `world.step()` with `new Watch(world, solids).step()` from `pinertia/testing`, on one `Watch` for the whole game. It returns a text if a ball got into something.
 

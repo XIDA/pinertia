@@ -46,6 +46,8 @@ A new world is empty, and its gravity is `[0, 0, -9.81]`, as on a level floor. T
 
 `world.step()` goes on by exactly 1/240 of a second. Call it 240 times for each second of play, however many pictures your game draws. Everything that you read afterwards, such as `world.balls` and `world.hits`, belongs to the end of this step.
 
+For a game with pictures, [`Play`](#draw-between-two-steps) makes these calls.
+
 A press of a button can have its exact time. The third number says how long after the start of the next step it happens. It may also be longer than a step:
 
 ```js
@@ -72,59 +74,47 @@ world.step()
 
 ## Draw between two steps
 
-A screen does not show 240 pictures in a second, and often not a whole number of steps for each picture. So keep the place before the last step, and draw between the two:
+A screen does not show 240 pictures in a second, and often not a whole number of steps for each picture. `pinertia/play` does the steps that are due and says where everything is between the last two of them. It is an entry of its own, so a game that does not draw loads nothing of it.
 
 ```js
-const look = () => ({
-  balls: new Map(world.balls.map(({ id, x, y, z }) => [id, [x, y, z]])),
-  left: world.moved('left'),
-})
-const mix = (from, to, share) => from + (to - from) * share
+import { Play } from 'pinertia/play'
 
-let before = look()
-let after = before
-let due = 0 // time that is not played yet
+const play = new Play(world)
+let last = 0 // the time of the last picture, in ms
+const since = (now) => Math.min((now - last) / 1000, 0.1) // after a pause, the game goes on without a rush
 
-function frame(seconds, draw) {
-  due = Math.min(due + seconds, 0.1) // after a pause, the game goes on without a rush
-  while (due >= 1 / STEPS_PER_SECOND) {
-    before = after
-    world.step()
-    after = look()
-    due -= 1 / STEPS_PER_SECOND
+function frame(now, draw) {
+  play.go(since(now), (step) => {
+    // Here, a game moves its solids.
+    step()
+    for (const { solid } of world.hits) console.log(solid) // and here, it counts points
+  })
+  last = now
+  for (const { id } of world.balls) {
+    const { at, turned } = play.ball(id)
+    draw(id, at, turned)
   }
-  const share = due * STEPS_PER_SECOND
-  for (const [id, to] of after.balls) {
-    const from = before.balls.get(id) ?? to // a new ball has no place before
-    draw(id, to.map((x, axis) => mix(from[axis], x, share)))
-  }
-  draw('left', mix(before.left, after.left, share))
+  draw('left', play.moved('left'))
 }
 
-frame(1 / 60, () => {})
+frame(1000 / 60, () => {})
 ```
 
-After `place`, a ball is somewhere else at once. Set `before = after = look()` then, or it is drawn on the way.
+- **Your function is called once for each step**, and it calls `step` exactly once. A slow phone may need 12 steps for one picture, and a fast screen sometimes none. `hits` and all other events hold only the last step, so read them in this function, and never beside `go`. A game that needs no events leaves it out.
+- **`play.ball(id)`** gives `at`, the place, and `turned`, for a ball with a pattern. In Three.js, that is `mesh.position.set(...at)` and `mesh.quaternion.set(...turned)`. **`play.moved(id)`** is for a `hinge`, a `turn`, and a `slide`, and **`play.pose(id)`** for something `carried` or `pushed`.
+- What your game puts somewhere else with `place`, `jump`, or `load` is drawn there at once, and never on the way.
+- `go` has no limit: `go(60)` plays a minute. So limit the time yourself, as `since` does. Slow motion is a smaller time, such as `0.2 * since(now)`, for `go` and for `after`. A pause is no `go` at all.
+- `play.go(1 / STEPS_PER_SECOND)` is always exactly one step, for a test or to go on step by step.
 
-**A ball with a pattern** needs to know how it is turned. The engine gives only its turning speed (`sx`, `sy`, `sz`), because a plain ball needs no more. So add up its turns, once after each step. This keeps them in a quaternion, `[x, y, z, w]`, as most 3D libraries want it:
+A press keeps its exact time with `play.after`. Give it the same `since`, or the flipper goes up late after a pause:
 
 ```js
-function turn([x, y, z, w], { sx, sy, sz }) {
-  const speed = Math.hypot(sx, sy, sz)
-  if (speed === 0) return [x, y, z, w]
-  const half = (speed * Math.PI) / 360 / STEPS_PER_SECOND // half of the turn in one step, in radians
-  const [a, b, c, d] = [...[sx, sy, sz].map((s) => (s / speed) * Math.sin(half)), Math.cos(half)]
-  return [
-    d * x + a * w + b * z - c * y,
-    d * y - a * z + b * w + c * x,
-    d * z + a * y - b * x + c * w,
-    d * w - a * x - b * y - c * z,
-  ]
-}
+const press = (id, on, event) => world.power(id, on, play.after(since(event.timeStamp)))
 
-let turned = [0, 0, 0, 1] // not turned yet
-for (const one of world.balls) turned = turn(turned, one) // here with one ball
+press('left', true, { timeStamp: 20 }) // here in place of the event of a key
 ```
+
+**In a worker**, `Play` stays beside the world, because it asks the world directly. The page can then ask for each picture with a message, and draws it one message late. If the page shall not wait, let the worker send the places of each step, and mix them in the page.
 
 ## Solids and their shapes
 
@@ -469,7 +459,7 @@ try {
 
 ## Test your game
 
-A table needs no screen, so a test can play it in Node, much faster than a player. `pinertia/testing` has a judge for it. It is a second entry, so your game does not load it.
+A table needs no screen, so a test can play it in Node, much faster than a player. `pinertia/testing` has a judge for it. It is an entry of its own, so your game does not load it.
 
 ```js
 import { Watch } from 'pinertia/testing'

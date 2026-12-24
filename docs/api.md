@@ -8,6 +8,7 @@ Each public name once. How to use them is in the [guide](guide.md). Your editor 
 - [Balls](#balls)
 - [What happened](#what-happened)
 - [Small types](#small-types)
+- [`pinertia/play`](#pinertiaplay)
 - [`pinertia/testing`](#pinertiatesting)
 
 A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, accelerations in m/s², angles in degrees, times in seconds, and weights in steel balls.
@@ -301,6 +302,25 @@ Plain data that JSON can hold.
 | `Seconds` | A time |
 | `XY` | A point seen from above, `[x, y]` |
 | `XYZ` | A point with its height, or a direction, speed, or acceleration, `[x, y, z]` |
+
+## `pinertia/play`
+
+For a game that draws. The guide [shows it](guide.md#draw-between-two-steps).
+
+| Name | What it does |
+| --- | --- |
+| `Play` | `new Play(world)` runs a world in real time and says what to draw |
+| `Quaternion` | The type of `turned`: four numbers `[x, y, z, w]`, as most 3D libraries take them |
+
+### `Play`
+
+| Call | What it does |
+| --- | --- |
+| `go(seconds, each?)` | Does all steps that are due after this time, and keeps the rest for the next call. `each(step)` is called once for each of them and must call `step()` exactly once. A negative time counts as 0 |
+| `after(seconds)` | The `after` for `power`, for something that happened so long after the last `go` |
+| `ball(id)` | Where to draw a ball: `at`, its middle, and `turned`, a `Quaternion`. Null if it is not in the world. `turned` is not in a save, and through the steps between two pictures, the ball turns evenly |
+| `moved(id)` | Where to draw a `hinge`, a `turn`, or a `slide`: degrees, or mm |
+| `pose(id)` | Where to draw something `carried` or `pushed`, as a `Pose` |
 
 ## `pinertia/testing`
 

@@ -217,6 +217,10 @@ test('the API page has each public name and each field once', () => {
     '## `pinertia/testing`',
     entry('src/testing.ts').filter((name) => !['MomentInStep', 'PlayingWorld'].includes(name)),
   )
+  const calls = [...read('src/play.ts').matchAll(/^ {2}(?!constructor)(\w+)\(/gm)].map(([, name]) => name!)
+  assert.ok(calls.length > 3)
+  compare('### `Play`', calls)
+  compare('## `pinertia/play`', ['Play', 'Quaternion'])
   const types = [...api.matchAll(/^export (?:type|interface) (\w+)/gm)].map(([, name]) => name!)
   for (const name of [...types, 'MomentInStep', 'PlayingWorld']) {
     const headings = page.match(new RegExp(`^##+ \`${name}\`$`, 'gm'))
