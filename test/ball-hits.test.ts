@@ -43,8 +43,8 @@ test('a hit has both balls, the speed, the moment, and the place, and no other s
 
 test('a hit goes on through balls that touch', () => {
   const physics = twoBalls([[4 * R + 5, 0, 0]])
-  // Half of the first speed is lost at each bounce of 0.5: 2 m/s, then 1.5.
-  assert.deepEqual(run(physics, 5).map(bare), [{ ball: 1, other: 2, speed: 2 }, { ball: 1, other: 3, speed: 1.5 }]) // prettier-ignore
+  // Each hit passes on half of the speed and half of the bounce of 0.92: 2 m/s, then 1.92.
+  assert.deepEqual(run(physics, 5).map(bare), [{ ball: 1, other: 2, speed: 2 }, { ball: 1, other: 3, speed: 1.92 }]) // prettier-ignore
 })
 
 test('a held ball is hit like any other, and a load forgets the hits', () => {

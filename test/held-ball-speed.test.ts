@@ -53,20 +53,21 @@ test('a ball bounces on a held ball as high as on one that never moved', () => {
         physics.hold(low, true)
         const high = physics.add(state([0, 0, 2 * R + height]))
         const share = topAfterBounce(physics, high) / height
-        // Balls keep half of their speed, so a quarter of the height.
-        assert.ok(Math.abs(share - 0.25) < 0.004, `${share} of ${height} mm at ${gravity} m/s², fell before: ${fell}`)
+        // Balls keep 0.92 of their speed, so the square of that of the height.
+        assert.ok(Math.abs(share - 0.92 ** 2) < 0.002, `${share} of ${height} mm at ${gravity} m/s², fell before: ${fell}`)
       }
     }
   }
 })
 
+/** How high the ball goes, from its place and speed one step after the bounce. The ends of the steps miss the top by up to 0.13 mm. */
 function topAfterBounce(physics: World, id: number): number {
-  let top = 0
   for (let step = 0; step < 400; step++) {
     physics.step()
+    if (physics.balls.find((ball) => ball.id === id)!.vz <= 0) continue
+    physics.step()
     const { z, vz } = physics.balls.find((ball) => ball.id === id)!
-    if (vz > 0) top = Math.max(top, z - 2 * R)
-    else if (top > 0) return top
+    return z - 2 * R + (vz ** 2 / 2 / -physics.gravity[2]) * 1000
   }
-  throw new Error('The ball never came down again')
+  throw new Error('The ball never came up again')
 }

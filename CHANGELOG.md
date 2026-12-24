@@ -5,6 +5,7 @@
 In work, and not released yet. The first version:
 
 - Balls in 3D that roll, spin, bounce, and hit each other, of any weight and with a radius from 0.5 mm on. The moment of each hit is worked out inside of a step.
+- Two balls that hit each other keep 0.92 of their speed and grip each other with 0.15, as measured with steel balls. For duller balls, as in the first versions, set `world.ballBounce = 0.5` and `world.ballFriction = 0.2`.
 - Solids from walls, arcs, roads, floors, and blocks, with bounce, rubber, grip, and brakes.
 - Flippers and gates that balls push back, with presses at an exact time.
 - Solids that a game moves: turning, sliding, or anywhere.

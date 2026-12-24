@@ -154,18 +154,25 @@ test('one ball never gets energy, in any throw, with any brake', () => {
 
 test('a jam of six balls comes to rest and stays there', () => {
   const cup = solid('cup', wall([[-300, 400], [-30, 0], [30, 0], [300, 400]], 5, 0, 60)) // prettier-ignore
-  for (const gravity of [SLOPE, LEVEL, [0, -4, -9] as XYZ])
-    for (const brake of [0.01, 0.12, 0.4]) {
+  // The energy of half a step of gravity, for the 6 balls. Nobody can say whether a ball that just came to a wall has it still.
+  const halfPush = (6 * ((9.81 * STEP) / 2) ** 2) / 2
+  const pairs = [[0.5, 0.2, 1e-6], [0.92, 0.15, halfPush]] as const // prettier-ignore
+  for (const [bounce, friction, most] of pairs)
+    for (const [gravity, brake] of [SLOPE, LEVEL, [0, -4, -9] as XYZ].flatMap((pull) =>
+      [0.01, 0.12, 0.4].map((b) => [pull, b] as const),
+    )) {
       const physics = open([ground(brake), cup], gravity, 6)
+      physics.ballBounce = bounce
+      physics.ballFriction = friction
       for (let i = 0; i < 6; i++) {
         const at: XYZ = [((i % 3) - 1) * 40, 60 + R + Math.floor(i / 3) * 40 + (i % 2) * 7, R]
         physics.add(state(at, [(i - 2) * 0.2, 0.1 * i - 0.5, 0], [100 * i, 0, 500 * i]))
       }
-      let most = energyOf(physics, gravity)
+      let last = energyOf(physics, gravity)
       steps(physics, 8, () => {
         const now = energyOf(physics, gravity)
-        assert.ok(now <= most + 1e-6, `${now - most} J/kg more`)
-        most = now
+        assert.ok(now <= last + most, `${now - last} J/kg more`)
+        last = now
       })
       const places = physics.balls
       assert.ok(speedOf(physics) < 1e-9, `gravity ${gravity}, brake ${brake}: still ${speedOf(physics)} m/s`)

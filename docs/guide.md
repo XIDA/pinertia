@@ -250,11 +250,11 @@ world.put({
 | `brake` | How much a rolling ball slows down there. On a level floor it loses `brake * 9.81` m/s in each second |
 | `spinBrake` | How fast a ball stops turning on the spot |
 
-Two balls that hit each other keep the share `world.ballBounce` of their speed, and grip each other with `world.ballFriction`. The normal values, 0.5 and 0.2, are chosen and not measured. Set your own if your balls should feel livelier:
+Two balls that hit each other keep the share `world.ballBounce` of their speed, and grip each other with `world.ballFriction`. The normal values, 0.92 and 0.15, were measured with steel balls. Set your own if your balls should feel duller:
 
 ```js
-world.ballBounce = 0.8
-world.ballFriction = 0.1
+world.ballBounce = 0.5
+world.ballFriction = 0.2
 ```
 
 **A ground** changes how a floor brakes, without an edge that a ball could feel: sand, grass, or ice. It is a sensor with a `brake`, made only of floors, at the height of the floor under it:

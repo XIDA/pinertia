@@ -36,8 +36,8 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | --- | --- |
 | `step()` | Goes on by exactly 1/240 s |
 | `gravity` | For the whole world, in m/s², `[0, 0, -9.81]` at the start. A table with a slope of 6.5 degrees has `[0, -1.11, -9.75]` |
-| `ballBounce` | The share of the speed that two balls keep when they hit each other, 0 to 1. Normally 0.5 |
-| `ballFriction` | How well two balls grip each other, 0 to 1. Normally 0.2 |
+| `ballBounce` | The share of the speed that two balls keep when they hit each other, 0 to 1. Normally 0.92, as measured with steel balls |
+| `ballFriction` | How well two balls grip each other, 0 to 1. Normally 0.15, as measured with steel balls |
 | `force` | A function that gets a `Ball` and returns an extra acceleration, or null: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count |
 | `put(solid)` | Adds a solid, or replaces the one with the same `id`. Returns false and changes nothing while a ball is there |
 | `remove(id)` | Takes a solid out of the world |

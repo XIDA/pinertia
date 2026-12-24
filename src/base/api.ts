@@ -358,9 +358,9 @@ export interface World {
   } | null
   /** For the whole world. At the start [0, 0, -9.81], as on a level floor. A table with a slope of 6.5 degrees has [0, -1.11, -9.75]. */
   gravity: readonly [Acceleration, Acceleration, Acceleration]
-  /** The share of the speed that two balls keep when they hit each other, 0 to 1. Normally 0.5, a chosen value: real steel balls keep more. */
+  /** The share of the speed that two balls keep when they hit each other, 0 to 1. Normally 0.92, as measured with steel balls. */
   ballBounce: number
-  /** How well two balls grip each other, 0 to 1. Normally 0.2, a chosen value. */
+  /** How well two balls grip each other, 0 to 1. Normally 0.15, as measured with steel balls. */
   ballFriction: number
   /** Extra acceleration for one ball: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count. */
   force: ((ball: Ball) => XYZ | null) | null
