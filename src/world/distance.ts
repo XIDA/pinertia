@@ -37,15 +37,25 @@ export function distancesTo(shapes: readonly Shape[]): DistanceTo[] {
 
 const M = 0.001
 
-/** The solver has the only formula for a screw, so it is asked. */
+/**
+ * The solver has the only formula for a screw, so it is asked. It is slow, and a ball asks for many points near each other. The distance to a part
+ * changes at most as much as the point moves, so the last answer mostly tells that a part cannot be the nearest one.
+ */
 const distancesToPieces = (road: PieceRoad): DistanceTo[] =>
   sidesOf(road).map((side) => {
-    const parts = side.map((spec) => partOf(spec))
-    return ([x, y, z]) =>
-      parts.reduce((nearest, part) => {
-        const distance = toPart(part, x * M, y * M, z * M) / M
-        return surface.onPart ? Math.min(nearest, distance) : nearest
-      }, Infinity)
+    const parts = side.map((spec) => ({ part: partOf(spec), from: [0, 0, 0] as XYZ, gap: -Infinity }))
+    return (point) => {
+      let nearest = Infinity
+      for (const one of parts) {
+        if (one.gap - lengthOf(minus(point, one.from)) > nearest + ROUNDING) continue
+        const distance = toPart(one.part, point[0] * M, point[1] * M, point[2] * M) / M
+        one.from = point
+        // One that is not beside the point can be nearer to the next one.
+        one.gap = surface.onPart ? distance : -Infinity
+        if (surface.onPart && distance < nearest) nearest = distance
+      }
+      return nearest
+    }
   })
 
 function distanceToShape(shape: Shape): DistanceTo {
