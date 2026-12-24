@@ -137,7 +137,6 @@ for (const [kind, make] of Object.entries(KINDS)) {
       const says = Math.max(...[places[0]!, now].map(({ vx, vy, vz }) => Math.hypot(vx, vy, vz))) * 1000 * SECONDS * 0.25
       if (!turns && moved > 2 * says + 0.05)
         faults.push(`place ${i}: it creeps ${moved.toFixed(3)} mm, its speed says ${says.toFixed(3)}`)
-      physics.free()
     }
     assert.deepEqual(faults.slice(0, 6), [], `${faults.length} of ${PLACES} places`)
   })

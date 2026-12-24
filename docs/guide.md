@@ -36,7 +36,7 @@ x points right, y up the table, away from the player, and z up from the floor. A
 ## The world and its steps
 
 ```js
-import { createWorld, limits, PinertiaError, STEPS_PER_SECOND } from 'pinertia'
+import { createWorld, PinertiaError, STEPS_PER_SECOND } from 'pinertia'
 
 const world = createWorld()
 world.gravity = [0, -1.11, -9.75]
@@ -467,9 +467,4 @@ for (let step = 0; step < 100; step++) {
 
 `Watch` follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball. It is slow, so use it in tests and not in a game. `insideStep` does a step and gives you the places on the way, and `gapTo` tells how far a point is from a solid.
 
-When you are done with a world, `free` ends it. Do not use it afterwards:
-
-```js
-trial.free()
-console.log(limits.solidSpeed) // 12
-```
+A world needs no end. Forget it, and JavaScript takes its memory back.

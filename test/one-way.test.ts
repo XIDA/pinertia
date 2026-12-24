@@ -40,7 +40,6 @@ test('a ball that comes back in the same step finds the gate closed', () => {
         assert.ok(y > 200 - R - r, `case ${i}, ${speed.toFixed(1)} m/s: back at y = ${y.toFixed(2)}`)
     })
     assert.equal(passes, 1, `case ${i}`)
-    physics.free()
   }
 })
 
@@ -65,7 +64,6 @@ test('a ball that enters a ring can never leave it, however fast it is', () => {
     })
     // A ball has left a solid when it is 0.1 mm away for 0.1 mm of its way. It flies near enough to the middle for that.
     assert.ok(isIn, `case ${i}: it never came in`)
-    physics.free()
   }
 })
 
@@ -77,7 +75,6 @@ test('every bar of a solid asks again, also when a ball crosses all of them in o
     const places: number[] = []
     wait(physics, 0.16 / speed, () => places.push(...physics.hits.map(({ place }) => Math.round(place[1] * 10) / 10)))
     assert.deepEqual(places, [-0.5, 29.5, 59.5, 89.5], `${speed} m/s`)
-    physics.free()
   }
 })
 
@@ -97,7 +94,6 @@ test('a gate that moves is there again as soon as it has passed the ball', () =>
       if (above) assert.ok(ballOf(physics).y < physics.q('gate') - R - 1 + DEEPEST, `${speed} m/s, step ${i}`)
     }
     assert.ok(above && physics.hits.length === 0)
-    physics.free()
   }
 })
 

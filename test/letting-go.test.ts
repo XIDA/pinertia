@@ -102,7 +102,6 @@ test('no freed ball gets into a wall, and no other fault, in rooms with two hunt
     assert.equal(fault, undefined, `scene ${seed}`)
     const { x, y, z } = ballOf(physics)
     assert.ok(reference(room)([x, y, z] as XYZ) - R > -0.02, `scene ${seed}: in the wall`)
-    physics.free()
   }
   assert.ok(freed > 15, `only ${freed} times`)
 })
@@ -121,7 +120,6 @@ test('in a crowd, it does not stand still once more for each ball', () => {
       hunt(physics, 'it', 0.6, 1, Math.floor(step / 240) % 4)
     })
     assert.equal(fault, undefined, `scene ${seed}`)
-    physics.free()
   }
   assert.ok(longest >= PATIENCE && longest < PATIENCE + 5, `${longest} steps`)
 })

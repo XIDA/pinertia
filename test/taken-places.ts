@@ -30,5 +30,4 @@ export function refusesTakenPlaces(): void {
   physics.take(first)
   assert.equal(physics.isFree([0, 0, 20], R), true)
   physics.add(state([0, 0, 20]))
-  physics.free()
 }

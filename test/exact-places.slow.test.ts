@@ -38,7 +38,6 @@ function cases() {
     if (fault) faults.push(`${name}: ${fault}`)
     const fastest = Math.max(...physics.balls.map(({ vx, vy, vz }) => Math.hypot(vx, vy, vz)))
     if (fastest > 60) faults.push(`${name}: a ball flies with ${fastest} m/s`)
-    physics.free()
   }
   const finish = (least: number): void => {
     assert.deepEqual(faults.slice(0, 8), [], `${faults.length} of ${count} cases`)

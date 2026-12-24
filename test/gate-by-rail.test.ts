@@ -32,7 +32,6 @@ function shoot(width: number, seed: number): { passed: boolean; fault: string | 
   let passed = false
   const watch = new Watch(physics, solids)
   const fault = watchFor(watch, 0.1, () => (passed ||= physics.hits.some((hit) => hit.passed && hit.solid === 'gate')))
-  physics.free()
   return { passed, fault }
 }
 

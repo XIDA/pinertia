@@ -22,7 +22,6 @@ function shoot({ balls, speed }: (typeof SCENES)[number], falls: boolean): XY {
     physics.step()
   }
   const { vx, vy, x, y } = physics.balls.find(({ id }) => id === first)!
-  physics.free()
   assert.ok(Math.hypot(x, y) > 300, 'the ball must be far away')
   return [vx, vy]
 }
@@ -48,7 +47,6 @@ test('a ball gets its last push at once, also when it is still very near when th
     const { vx, vy } = physics.balls[0]!
     physics.step()
     const later = physics.balls[0]!
-    physics.free()
     const change = Math.hypot(later.vx - vx, later.vy - vy + PULL * STEP)
     assert.ok(change < 1e-9, `press after ${press.toFixed(3)} ticks: a free ball changes its speed by ${change.toFixed(4)} m/s`)
   }

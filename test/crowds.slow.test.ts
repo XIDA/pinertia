@@ -133,7 +133,6 @@ for (const [kind, make] of Object.entries(KINDS)) {
       // 0.02 = one resting ball gets a speed of 0.2 m/s from nothing.
       if (most > before + 0.02)
         faults.push(`jam ${i}: energy from nothing, one ball would get ${Math.sqrt(2 * (most - before)).toFixed(2)} m/s`)
-      physics.free()
     }
     assert.deepEqual(faults.slice(0, 6), [], `${faults.length} of ${JAMS} jams`)
   })

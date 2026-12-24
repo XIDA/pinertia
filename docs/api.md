@@ -70,7 +70,6 @@ A `?` marks a field that you may leave out. Lengths are in mm, speeds in m/s, ac
 | `touching(ball)` | The ids of the solids that a ball touches now |
 | `save()` | The exact state, as a `SavedWorld` |
 | `load(saved)` | Goes back to a save. The world needs the same solids, put in the same order. A save holds no events, so `hits`, `touches`, `ballHits`, and `freed` are empty until the next step, `strained` is null, and `blocked` is false |
-| `free()` | Ends the world: its balls and solids no longer meet. Do not use it afterwards. Its calls and fields may still answer without an error, but their answers mean nothing |
 
 ## Solids
 

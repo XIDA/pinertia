@@ -55,7 +55,6 @@ test('a resting ball falls or rolls on when the solid under it goes away', () =>
         isFree,
         `${name}: after 0.5 s it is ${fell.toFixed(2)} mm lower and rolled ${rolled.toFixed(2)} mm, from ${[x, y, z].map(Math.round)}`,
       )
-      physics.free()
     }
 })
 
@@ -95,6 +94,5 @@ test('a gate forgets a ball that has passed, and stops it on its way back', () =
             assert.ok(bounced || ballOf(physics).y > -R, `${label}: it went back through the gate`)
           }
           assert.ok(bounced, `${label}: it never met the gate again`)
-          physics.free()
         }
 })

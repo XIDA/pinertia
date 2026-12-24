@@ -70,7 +70,6 @@ test('a ball that gets another size among random solids is in nothing afterwards
       if (growth > 0) grown++
       if (way > 1e-9) moved++
     }
-    physics.free()
   }
   assert.ok(grown > SCENES && moved > SCENES / 2 && refused > SCENES / 50, `${grown} grew, ${moved} moved, ${refused} could not`)
 })
@@ -103,7 +102,6 @@ test('it goes to the nearest free place: no place that is nearer and in reach is
       const isInReach = Array.from({ length: 100 }, (_, k) => gap(there(k / 100)) >= radius).every(Boolean)
       assert.ok(!isInReach, `seed ${seed}: ${there(1)} is nearer than ${found}`)
     }
-    physics.free()
   }
   assert.ok(tried > 50 * SCENES, `only ${tried} places were tried`)
 })

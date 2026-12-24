@@ -424,6 +424,4 @@ export interface World {
   save(): SavedWorld
   /** Goes back to a save, in a world with the same solids, put in the same order. The events of the last step are gone afterwards. */
   load(saved: SavedWorld): void
-  /** Ends the world. Do not use it afterwards: its answers mean nothing any more. */
-  free(): void
 }

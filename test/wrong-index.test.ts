@@ -14,7 +14,6 @@ test('no index of the solver is wrong in a whole game', () => {
   const physics = small()
   play(physics, 0, STEPS, () => {})
   for (const ball of physics.balls) assert.ok(Number.isFinite(ball.x + ball.y + ball.z + ball.vx + ball.vy + ball.vz))
-  physics.free()
   assert.ok(placesChecked > 60, `only ${placesChecked} places are checked`)
 })
 

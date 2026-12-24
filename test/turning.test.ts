@@ -22,7 +22,6 @@ function speeds(radius: number, turn: number, start: XYZ, velocity: XYZ, bounce:
     const { vx, vy, vz } = physics.balls[0]!
     list.push(Math.hypot(vx, vy, vz))
   }
-  physics.free()
   return list
 }
 
@@ -69,5 +68,4 @@ test('a gate that shoves a ball along a wall does not sink into it', () => {
     const deep = R + 2 - Math.abs(dy * Math.cos(angle) - dx * Math.sin(angle))
     if (along > 0 && along < reach) assert.ok(deep < 0.0101, `step ${step}: ${deep.toFixed(4)} mm deep`)
   }
-  physics.free()
 })

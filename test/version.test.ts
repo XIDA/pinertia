@@ -17,7 +17,6 @@ test('the number of the behavior belongs to its bits', () => {
     for (const { x, y, z, vx, vy, vz, sx, sy, sz } of physics.balls) numbers.push(x, y, z, vx, vy, vz, sx, sy, sz)
     for (const { at, speed, place, away } of physics.hits) numbers.push(at, speed, ...place, ...away)
   })
-  physics.free()
   const now = checksum(numbers)
   assert.equal(behavior, BEHAVIOR, `The behavior changed.\nFix: store ${behavior} and the checksum '${now}' in this file.`)
   assert.equal(

@@ -547,12 +547,6 @@ export class RunningWorld implements World {
     this.isInStep = false
   }
 
-  free(): void {
-    this.mayChange('free')
-    Object.assign(this.solver, { parts: [], movers: [], balls: [], contacts: [], grid: [] })
-    this.solver.ways.length = this.solver.wayNumbers = 0
-  }
-
   private driveSolids(): void {
     for (const { solid, movement } of this.solids.moving) {
       if (!movement || solid.motion?.is === 'hinge') continue

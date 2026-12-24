@@ -195,7 +195,6 @@ export function shots(many: number, isOpen = false): Found & { readonly hits: nu
     }
     if (!count.touched) missed++
   }
-  world.free()
   return { ...found(count), hits, missed }
 }
 
@@ -254,7 +253,6 @@ export function presses(
     for (let step = 0; step < 30; step++) world.step()
     if (world.q('flipper') !== rest) throw new Error(`The flipper is at ${world.q('flipper')} degrees and not back at ${rest}.`)
   }
-  world.free()
   return { ...found(count), angles, speeds }
 }
 

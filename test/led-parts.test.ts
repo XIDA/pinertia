@@ -75,7 +75,6 @@ test('a ball meets a low solid that slides and turns at the exact moment', () =>
       const room = roomAt(shape, placeAt(end), ballAt(end))
       assert.ok(Math.abs(room) < 0.002, `shot ${i}: ${room} mm away at the hit`)
     }
-    physics.free()
   }
   assert.ok(hits > 200, `only ${hits} hits`)
 })
@@ -104,7 +103,6 @@ test('a led solid that only slides or only turns is the same as today', () => {
         way.push(x, y, vx * 10, vy * 10, physics.hits.length)
       }
       ways.push(way)
-      physics.free()
     }
     // The search may stop up to 0.001 mm early, and a hit on a corner makes that larger.
     const apart = Math.max(...ways[0]!.map((value, k) => Math.abs(value - ways[1]![k]!)))
@@ -132,7 +130,6 @@ test('one speed added to everything changes no shot', () => {
       }
       const { x, y, vx, vy, sz } = ballOf(physics)
       ends.push([x - 40 * stride(ux), y - 40 * stride(uy), vx - ux, vy - uy, sz])
-      physics.free()
     }
     ends[0]!.forEach((value, k) =>
       assert.ok(near(value, ends[1]![k]!, 1e-4 * (1 + Math.abs(value))), `scene ${i}: ${ends.join(' | ')}`),
@@ -175,7 +172,6 @@ test('no ball gets into a star that turns, slides, and reverses in each step, al
       assert.ok(Math.abs(x) < 145 - R + 0.02 && Math.abs(y) < 145 - R + 0.02, 'it left the room')
       assert.ok(Math.hypot(vx, vy) <= 25.01, `${Math.hypot(vx, vy)} m/s`)
     }
-    physics.free()
   }
   assert.ok(hits > 1000, `only ${hits} hits`)
 })
@@ -223,7 +219,6 @@ test('between two led solids, a ball gets no faster than the tests reach, stays 
       }
     }
     assert.ok(!physics.blocked('left') && !physics.blocked('right'), 'the ball is free when they go apart')
-    physics.free()
   }
   assert.ok(blocked > 100, `squeezed for only ${blocked} steps`)
   assert.ok(fastest > 10 && fastest <= 25.01, `${fastest} m/s`)
@@ -246,7 +241,6 @@ test('between a led solid and a gate that closes, a ball gets no faster either',
       const { vx, vy } = ballOf(physics)
       fastest = Math.max(fastest, Math.hypot(vx, vy))
     }
-    physics.free()
   }
   // Without the limit for the gate, it is nearly twice as fast.
   assert.ok(fastest > 20 && fastest <= 25.01, `${fastest} m/s`)
@@ -281,7 +275,6 @@ function judged(seed: number, inside = insideStep): string | undefined {
       go(physics, enemies[i]!.id, [x, y], turn)
     }
   })
-  physics.free()
   return fault
 }
 
@@ -361,7 +354,6 @@ test('led solids that no ball touches change no bit, beside flippers that swing 
       steps.push(JSON.stringify([physics.balls, physics.hits]))
       for (const { id } of more) go(physics, id, [Math.sin(steps.length / 20) * 4, Math.cos(steps.length / 20) * 4], 3)
     })
-    physics.free()
     return steps
   }
   // Outside of the walls, from 25 mm on, and below the flippers.

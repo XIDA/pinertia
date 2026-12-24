@@ -52,7 +52,6 @@ function play(shapes: readonly Shape[], isOne: boolean, passes: readonly boolean
     for (const { passed, place } of physics.hits) hits.push(`${passed ? 'passes' : 'hits'} ${place.map((x) => x.toFixed(4))}`)
   }
   const { x, y, z } = ballOf(physics)
-  physics.free()
   return { hits, fault, end: [x, y, z].map((at) => at.toFixed(4)).join() }
 }
 

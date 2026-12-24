@@ -46,7 +46,6 @@ for (const speed of SPEEDS) {
           hits += physics.hits.length
           assert.ok(isInside(ballOf(physics)), `shot ${shot}, step ${step}: the ball is out`)
         }
-        physics.free()
       }
       assert.ok(hits > 100, `only ${hits} hits`)
     })
@@ -67,7 +66,6 @@ for (const speed of SPEEDS) {
         assert.ok(isInside(ballOf(physics)), `shot ${shot}, step ${step}: the ball is out`)
       }
       assert.ok(fastest > speed * 0.99, `the ball got only ${fastest} m/s`)
-      physics.free()
     }
   })
 
@@ -108,7 +106,6 @@ for (const speed of SPEEDS)
         touches += physics.touches.length
         hits += physics.hits.filter(({ solid: id }) => id.startsWith('p')).length
       }
-      physics.free()
     }
     assert.ok(touches > 25 && hits > 25, `only ${touches} touches of pushed solids and ${hits} hits of balls`)
   })

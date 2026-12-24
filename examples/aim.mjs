@@ -32,7 +32,6 @@ function play(press) {
     if (fault) throw new Error(`Pressed after ${press} s: ${fault}`)
     if (world.hits.some(({ solid }) => solid === 'target')) hasHit = true
   }
-  world.free()
   return hasHit
 }
 

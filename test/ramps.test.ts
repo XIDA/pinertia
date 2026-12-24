@@ -128,7 +128,6 @@ for (const [name, make] of Object.entries(CASES)) {
       if (fault) faults.push(`shot ${i}: ${fault}`)
       count++
     }
-    physics.free()
     assert.deepEqual(faults.slice(0, 6), [], `${faults.length} of ${count} shots`)
     assert.ok(count > SHOTS * 0.3, `only ${count} shots`)
   })

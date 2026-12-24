@@ -68,7 +68,6 @@ function play(solids: readonly Solid[], at: XY, velocity: XY): End | string {
     const { x, y } = physics.balls[0]!
     return { hits: hits.join(', '), at: `${x.toFixed(3)} ${y.toFixed(3)}`, passes }
   } finally {
-    physics.free()
   }
 }
 

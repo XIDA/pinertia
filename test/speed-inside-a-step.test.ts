@@ -82,7 +82,6 @@ for (const [who, pusher] of Object.entries(PUSHERS)) {
         const met = hits.filter((hit) => hit.ball === ball && hit.solid === 'thing')
         assert.ok(met.length > 0, `${name}: nothing was met`)
         if (what.startsWith('a gate')) assert.ok(met[0]!.passed, `${name}: the open gate did not let it through`)
-        physics.free()
       }
     }
   })

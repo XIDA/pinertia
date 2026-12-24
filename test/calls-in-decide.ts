@@ -236,7 +236,6 @@ export const cases: Record<string, Case> = {
   // What is in a save is compared by its own test: only the game that it gives counts.
   save: { now: (physics) => typeof physics.save() },
   load: { now: (physics) => physics.load(kept!), ofTheHit: true },
-  free: { refused: (physics) => physics.free() },
 }
 
 /** Another number of events cuts the way of a solid into other pieces, so the last digit may differ. */

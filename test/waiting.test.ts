@@ -54,7 +54,6 @@ test('a pocket as wide as the ball stops the ball', () => {
       const isIn = low > -0.05 && high < highest + 0.05
       assert.ok(isIn, `ball of ${radius} mm with ${play} mm of play: y from ${low.toFixed(3)} to ${high.toFixed(3)}`)
       assert.equal(strained, 0, `ball of ${radius} mm with ${play} mm of play: too many contacts`)
-      physics.free()
     }
   }
 })
@@ -76,7 +75,6 @@ test('a ball that is shot into a pocket as wide as it is never gets into the wal
       const deep = y < 0 ? Math.hypot(x, y) - play : 0
       assert.ok(deep < 0.011, `${play} mm of play, sweep ${sweep}, ${beside} mm beside, ${speed} m/s: ${deep.toFixed(3)} mm deep`)
     })
-    physics.free()
   }
 })
 
@@ -98,7 +96,6 @@ test('a ball does not sink into a pocket that goes a little over half around it'
       const deep = y < 0 ? Math.hypot(x, y) - play : 0
       assert.ok(deep < 0.011, `${play} mm of play, ${sweep} degrees: ${deep.toFixed(3)} mm deep`)
     })
-    physics.free()
   }
 })
 
@@ -112,7 +109,6 @@ test('a ball that swings in one place comes to rest', () => {
     const speed = speedOf(ballOf(physics))
     assert.ok(speed < 0.002, `${speed.toFixed(4)} m/s, ${(6 + step * STEP).toFixed(2)} s after the start`)
   })
-  physics.free()
 })
 
 test('a ball that waited leaves as fast as one that did not', () => {
@@ -125,7 +121,6 @@ test('a ball that waited leaves as fast as one that did not', () => {
     physics.remove('bar')
     wait(physics, 0.1)
     speeds.push(ballOf(physics).vy)
-    physics.free()
   }
   assert.ok(Math.abs(speeds[0]! - speeds[1]!) < 1e-4, `${speeds.join(' and ')} m/s`)
 })
@@ -144,7 +139,6 @@ test('a ball that lies on a hole comes to rest', () => {
       const name = `ball of ${radius} mm on a hole of ${(2 * hole).toFixed(1)} mm`
       assert.ok(fastest < 0.02, `${name}: still ${fastest.toFixed(3)} m/s`)
       assert.ok(z > onHole(hole, radius) - 0.01, `${name}: at height ${z.toFixed(3)}`)
-      physics.free()
     }
   }
 })
@@ -158,7 +152,6 @@ test('a ball does not sink into a ring that is open on one side', () => {
     const deep = R - Math.hypot(hole - Math.hypot(x, y), z - TOP)
     assert.ok(z > TOP && deep < 0.011, `${deep.toFixed(3)} mm deep at height ${z.toFixed(3)}`)
   })
-  physics.free()
 })
 
 test('a ball beside a held ball moves as fast as it says', () => {
@@ -173,7 +166,6 @@ test('a ball beside a held ball moves as fast as it says', () => {
   wait(physics, 1)
   const way = (other().x - x) / 1000
   assert.ok(Math.abs(way - vx) < 0.002, `says ${vx.toFixed(4)} m/s and goes ${way.toFixed(4)} m in a second`)
-  physics.free()
 })
 
 test('time goes on for a ball in a hole that turns', () => {
@@ -185,7 +177,6 @@ test('time goes on for a ball in a hole that turns', () => {
         physics.add(state([0, 0, onHole(hole) + 0.05]))
         const strained = wait(physics, 3, () => physics.aim('ring', physics.q('ring') + turn * STEP))
         assert.equal(strained, 0, `hole of ${2 * hole} mm, ${turn} degrees per second, grip ${grip}`)
-        physics.free()
       }
     }
   }
@@ -205,7 +196,6 @@ test('a ball in a hole that rocks moves with it, and is as fast as it says', () 
     assert.ok(Math.abs(way - speedOf(now)) < 0.005, `step ${i}: says ${speedOf(now).toFixed(4)} m/s, goes ${way.toFixed(4)} m/s`)
     before = now
   }
-  physics.free()
 })
 
 test('time goes on in a tube with almost no play', () => {
@@ -214,6 +204,5 @@ test('time goes on in a tube with almost no play', () => {
     physics.add(state([0, 0, R + 0.0001]))
     const push = (i: number): void => void (i % 60 === 0 && physics.push(ballOf(physics).id, [1e-4, 5e-5, 0]))
     assert.equal(wait(physics, 5, push), 0, `${play} mm of play`)
-    physics.free()
   }
 })

@@ -51,7 +51,6 @@ for (const [name, shapes] of Object.entries(FLOORS)) {
             if (speed >= 3) assert.ok(Math.hypot(vx, vy) > speed * 0.9, `${what}: ${Math.hypot(vx, vy)} m/s are left`)
             assert.ok(z > TOP + R - 0.0105, `${what}: ${TOP + R - z} mm deep`)
           }
-          physics.free()
         }
   })
 }
@@ -65,6 +64,5 @@ test('a ball that lands on a turning disc still hits it', () => {
     physics.step()
     assert.equal(physics.hits.length, 1, `with ${speed} m/s`)
     assert.ok(Math.abs(ballOf(physics).vz - 1) < 0.05, `it leaves with ${ballOf(physics).vz} m/s`)
-    physics.free()
   }
 })

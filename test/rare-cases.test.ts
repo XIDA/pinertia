@@ -35,7 +35,6 @@ test('a raised flipper that is hit gives way as far as its motor allows, at any 
     // It is seen only 240 times a second, so the lowest place can be missed by up to 0.8 degrees, but never passed.
     const way = 25 - lowest
     assert.ok(way < wanted + 0.05 && way > wanted - 0.8, `hit ${k}: ${way.toFixed(2)} instead of ${wanted.toFixed(2)} degrees`)
-    physics.free()
   }
 })
 
@@ -60,7 +59,6 @@ test('a ball that left a round wall bounces there like a new ball', () => {
       for (let i = 0; i < 200 && !hasTurned(); i++) physics.step()
       assert.ok(hasTurned(), 'it never came back to the wall')
       after.push([ballOf(physics).vx, ballOf(physics).vy])
-      physics.free()
     }
     const [old, fresh] = after as [number[], number[]]
     const apart = Math.hypot(old[0]! - fresh[0]!, old[1]! - fresh[1]!)
@@ -90,7 +88,6 @@ test('a part that code moves needs no motor: a leftover motor makes no wrong num
       for (const { x, vx, vy, vz } of physics.balls)
         assert.ok(Number.isFinite(x + vx + vy + vz), `shaft ${i}, step ${k}: ${x}, ${vx}, ${vy}, ${vz}`)
     }
-    physics.free()
   }
 })
 
@@ -128,7 +125,6 @@ test('a ball that waits in a jam gets no spin', () => {
       waits++
       assert.ok(spin() < before + 1e-6, `x ${x}, step ${i}: ${before.toFixed(0)} to ${spin().toFixed(0)} degrees a second`)
     }
-    physics.free()
   }
   assert.ok(waits > 100, `the ball waited only ${waits} times`)
 })

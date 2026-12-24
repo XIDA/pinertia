@@ -11,10 +11,15 @@ In work, and not released yet. The first version:
 - Solids that balls push around.
 - Sensors, grounds such as sand and ice, one-way walls, and bumpers.
 - Own gravity, forces, held balls, and balls that go through each other.
-- Hits with their time, place, and speed, also of a ball at rest that `decide` kicks away.
+- Hits with their time, place, and speed.
 - Questions: free places, free space, and what is ahead.
 - Saves that go on exactly, and recordings that stay valid for the same `behavior`.
 - `pinertia/testing`: a judge that finds a ball inside of a solid, for tests of games.
+
+Since 0.1.0-dev.4:
+
+- A ball at rest that `decide` kicks away is in `hits`. It was silent.
+- `world.free` is gone. It released nothing that JavaScript does not release by itself, and a step after it crashed.
 
 Known limits:
 

@@ -276,7 +276,6 @@ test('a fast ball that flies exactly into the middle of a corner keeps its bounc
         run(physics, 40)
         const { vx, vy } = ballOf(physics)
         speeds.push(Math.hypot(vx, vy))
-        physics.free()
       }
       assert.ok(near(speeds[0]!, speeds[1]!, 0.01), `${angle} degrees, bounce ${bounce}: ${speeds.join(' and ')} m/s`)
     }

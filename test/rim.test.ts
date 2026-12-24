@@ -28,7 +28,6 @@ function deepest(shape: Shape, hole: number, gravity: XYZ, more: Partial<Solid> 
     deep = Math.max(deep, R - distance([x, y, z]))
     assert.ok(z > TOP, `the ball fell through a hole of ${2 * hole} mm after ${(k * STEP).toFixed(1)} s`)
   }
-  physics.free()
   return deep
 }
 

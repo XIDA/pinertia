@@ -60,7 +60,6 @@ function shoot(kind: string, shots: number, more: Partial<Solid> = {}): { faults
     }
     if (hasMet) met++
     if (most > start * (1 + 1e-9)) faults.push(`shot ${i}: ${start.toFixed(4)} J/kg became ${most.toFixed(4)}`)
-    physics.free()
   }
   return { faults, met }
 }
@@ -105,7 +104,6 @@ test('a ball that touches two rubbers at once gets no energy', () => {
     }
     if (met.size === 2) both++
     if (most > start * (1 + 1e-9)) faults.push(`shot ${i}: ${start.toFixed(4)} J/kg became ${most.toFixed(4)}`)
-    physics.free()
   }
   assert.deepEqual(faults.slice(0, 5), [], `${faults.length} of ${SHOTS} shots`)
   assert.ok(both > SHOTS * 0.8, `only ${both} of ${SHOTS} balls met both`)
@@ -157,7 +155,6 @@ function throwBalls(isRubber: boolean): void {
     if (back > standing * own + 0.05) thrown++
     const limit = mostAfter(own, up, bounce)
     if (fastest > limit) faults.push(`shot ${i}: ${fastest.toFixed(2)} m/s, at most ${limit.toFixed(2)}`)
-    physics.free()
   }
   assert.deepEqual(faults.slice(0, 5), [], `${faults.length} of ${SHOTS} shots`)
   assert.ok(thrown > SHOTS * 0.3, `only ${thrown} of ${SHOTS} balls were thrown`)

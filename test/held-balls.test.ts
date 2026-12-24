@@ -44,7 +44,6 @@ test('a ball bounces off a held ball as off a wall that cannot move', () => {
         [0, 0, 0.5],
         'it keeps its speed',
       )
-      physics.free()
     }
   }
 })
@@ -82,7 +81,6 @@ test('balls lie still on a held ball, and all go on when it is let go', () => {
   assert.equal(physics.hold(held, false), true, 'a ball that only touches it is no reason to refuse')
   run(physics, 0.3 / STEP, () => assert.ok(deepest(physics) < DEEPEST))
   for (const ball of physics.balls) assert.ok(ball.vy < -0.2, `ball ${ball.id} stays`)
-  physics.free()
 })
 
 test('a held ball that is shot takes the balls that lie on it along', () => {
@@ -92,7 +90,6 @@ test('a held ball that is shot takes the balls that lie on it along', () => {
   physics.push(held, [0, 3, 0])
   run(physics, 0.05 / STEP, () => assert.ok(deepest(physics) < DEEPEST))
   for (const { id, vy } of physics.balls) assert.ok(vy > 0.5, `ball ${id}: ${vy} m/s`)
-  physics.free()
 })
 
 test('a saved game goes on exactly, while a ball lies on a held one', () => {
@@ -129,7 +126,6 @@ test('a flipper that presses a ball against a held ball waits', () => {
       assert.ok(deepest(physics) < DEEPEST, `case ${i}, step ${step}: ${deepest(physics)} mm deep`)
     })
     assert.equal(strained, 0, `case ${i}`)
-    physics.free()
   }
 })
 
