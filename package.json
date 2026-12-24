@@ -49,6 +49,7 @@
     "test": "npm run build && node --test \"test/!(*.slow).test.ts\"",
     "test:all": "npm run build && node --test \"test/*.test.ts\"",
     "test:long": "npm run build && node --env-file=test/long.env --test \"test/*.test.ts\"",
+    "bench": "node bench/compare.ts",
     "prepack": "npm run build"
   },
   "devDependencies": {
