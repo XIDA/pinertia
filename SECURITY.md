@@ -1,6 +1,6 @@
 # Security
 
-Please do not report a security problem in a public issue. Use the [private report of GitHub](https://github.com/XIDA/Pinertia/security/advisories/new) instead. Only the maintainers see it.
+Please do not report a security problem in a public issue. Use the [private report of GitHub](https://github.com/XIDA/pinertia/security/advisories/new) instead. Only the maintainers see it.
 
 Say which version you use, what happens, and how to repeat it.
 

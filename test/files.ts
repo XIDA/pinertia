@@ -27,10 +27,25 @@ export function codeOf(text: string): string {
   })
 }
 
+/** All comments, but nothing in a text that only looks like one. */
+export const commentsOf = (text: string): string[] =>
+  [...text.matchAll(/(\/\*[^]*?\*\/|\/\/[^\n]*)|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\[^]|[^`\\])*`/g)].flatMap(
+    ([, comment]) => comment ?? [],
+  )
+
 /** The files that this one imports, from the root. A name without a dot at its start, such as 'node:fs', stays as it is. */
 export function importsOf({ name, text }: SourceFile): string[] {
   const code = text.replace(/\/\*[^]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
   return [...code.matchAll(/\b(?:from|import|import\()\s*(['"])([^'"\n]+)\1/g)].map(([, , from = '']) =>
     from.startsWith('.') ? posix.normalize(posix.join(posix.dirname(name), from)) : from,
   )
+}
+
+/** This file and all that it loads, with what those load. For types too, whose imports name the source. */
+export function loadedBy(name: string, all = new Map<string, SourceFile>()): Map<string, SourceFile> {
+  if (all.has(name)) return all
+  const file = { name, text: readFileSync(join(ROOT, name), 'utf8') }
+  all.set(name, file)
+  for (const from of importsOf(file)) loadedBy(name.endsWith('.d.ts') ? from.replace(/\.ts$/, '.d.ts') : from, all)
+  return all
 }

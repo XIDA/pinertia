@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.repository == 'XIDA/Pinertia' && vars.NPM_PUBLISH == 'on'
+    if: github.repository == 'XIDA/pinertia' && vars.NPM_PUBLISH == 'on'
     runs-on: ubuntu-latest
     permissions:
       contents: write # the release on GitHub

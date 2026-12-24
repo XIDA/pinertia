@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { ROOT } from './files.ts'
+import { commentsOf, loadedBy, ROOT } from './files.ts'
 
 const own = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
   version: string
@@ -40,12 +40,33 @@ const packed = (): string[] => {
 test('the package needs no other one and holds only its own files', () => {
   assert.equal(own.dependencies, undefined)
   const files = packed()
-  assert.ok(files.includes('dist/index.js') && files.includes('dist/index.d.ts') && files.includes('LICENSE'))
-  const allowed = /^(dist\/.+\.(js|d\.ts)|package\.json|README\.md|LICENSE|CHANGELOG\.md|llms\.txt)$/
+  const needed = ['index.js', 'testing.js', 'index.d.ts', 'testing.d.ts'].flatMap((name) => [...loadedBy(`dist/${name}`).keys()])
+  const texts = ['package.json', 'README.md', 'LICENSE', 'CHANGELOG.md', 'llms.txt']
+  assert.deepEqual(files.sort(), [...new Set([...needed, ...texts])].sort(), 'Fix: change `files` in package.json.')
+})
+
+test('the code has no comments, and the types have all that the source has', () => {
+  assert.deepEqual(commentsOf("a = '//' // b\n/* c */ `/* d */`"), ['// b', '/* c */'], 'comments are found')
+  const code = ['index', 'testing'].flatMap((name) => [...loadedBy(`dist/${name}.js`).values()])
   assert.deepEqual(
-    files.filter((name) => !allowed.test(name)),
+    code.flatMap(({ name, text }) => commentsOf(text).map((comment) => `${name}: ${comment}`)),
     [],
   )
+  const helpIn = (text: string): string[] => (text.match(/\/\*\*[^]*?\*\//g) ?? []).map((help) => help.replace(/\s+/g, ' '))
+  const types = ['index', 'testing'].flatMap((name) => [...loadedBy(`dist/${name}.d.ts`).values()])
+  for (const { name, text } of types) {
+    const source = readFileSync(join(ROOT, name.replace('dist/', 'src/').replace('.d.ts', '.ts')), 'utf8')
+    // The interface is all public. Of the other files, only what they export.
+    const isPublic = name === 'dist/base/api.d.ts'
+    const wanted = isPublic ? source : (source.match(/\/\*\*(?:(?!\*\/)[^])*\*\/\nexport /g) ?? []).join('')
+    if (isPublic) assert.ok(helpIn(wanted).length > 50, 'the comments of the source are found')
+    const help = helpIn(text)
+    assert.deepEqual(
+      helpIn(wanted).filter((one) => !help.includes(one)),
+      [],
+      name,
+    )
+  }
 })
 
 for (const module of [
