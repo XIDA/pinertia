@@ -550,7 +550,8 @@ export class RunningWorld implements World {
 
   free(): void {
     this.mayChange('free')
-    Object.assign(this.solver, { parts: [], movers: [], balls: [], contacts: [], grid: [], ways: [] })
+    Object.assign(this.solver, { parts: [], movers: [], balls: [], contacts: [], grid: [] })
+    this.solver.ways.length = this.solver.wayNumbers = 0
   }
 
   private driveSolids(): void {

@@ -80,7 +80,8 @@ function startStep(world: SolverWorld, time: number): void {
   world.motorsIdle = false
   world.strained = null
   world.moversChanged = true
-  world.there.length = 0
+  // It keeps its room, because it would leave garbage in each step to grow again.
+  let there = 0
   for (let id = 0; id < world.balls.length; id++) {
     const ball = world.balls[id]!
     ball.wasHeld = ball.held
@@ -89,7 +90,7 @@ function startStep(world: SolverWorld, time: number): void {
     ball.start.solve = -1
     ball.stepContacts = 0
     if (!isThere(ball)) continue
-    world.there.push(id)
+    world.there[there++] = id
     ball.search = true
     ball.pressLimit = 1e-9
     ball.momentContacts = 0
@@ -108,13 +109,14 @@ function startStep(world: SolverWorld, time: number): void {
     if (ball.justPlaced) findOverlaps(world, id)
     if (ball.curvePart >= 0 && hasLeftCurve(world, ball)) ball.curvePart = -1
   }
+  world.there.length = there
   for (let i = 0; i < world.movers.length; i++) {
     const mover = world.movers[i]!
     mover.waiting = false
     mover.workBefore = mover.fastest = 0
   }
   if (world.recordWays) {
-    world.ways.length = 0
+    world.wayNumbers = 0
     recordAllWays(world)
   }
 }

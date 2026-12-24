@@ -28,5 +28,10 @@ function recordWay(world: SolverWorld, ballId: number): void {
   ball.wayVx = ball.vx * moves
   ball.wayVy = ball.vy * moves
   ball.wayVz = ball.vz * moves
-  world.ways.push(ballId, world.now, ball.x, ball.y, ball.z)
+  const { ways } = world
+  ways[world.wayNumbers++] = ballId
+  ways[world.wayNumbers++] = world.now
+  ways[world.wayNumbers++] = ball.x
+  ways[world.wayNumbers++] = ball.y
+  ways[world.wayNumbers++] = ball.z
 }

@@ -411,7 +411,9 @@ export class SolverWorld {
 
   /** True: every step fills `ways` with the straight pieces of all balls, see ways.ts. */
   recordWays = false
-  ways: number[] = []
+  /** Only its first `wayNumbers` numbers are from this step. It never gets shorter, because it would leave garbage in each step to grow again. */
+  readonly ways: number[] = []
+  wayNumbers = 0
   /** For tests: called whenever the balls have moved, also in the middle of a step. */
   onMoved: (() => void) | null = null
 }
