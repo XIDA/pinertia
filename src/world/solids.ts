@@ -73,7 +73,7 @@ export class PlacedSolid {
   get forGame(): Solid | Sensor {
     return (this.shown ??= copyOfSolid(this.solid, Object.freeze))
   }
-  /** Another one if a number of the solid is another one (FNV-1a, 32 bits). Of `decide`, it only knows if there is one. */
+  /** Another one if the solid was written in another way, also if only a normal value was left out (FNV-1a, 32 bits). Of `decide`, it only knows if there is one. */
   get mark(): number {
     if (this.ownMark !== null) return this.ownMark
     let mark = 0x811c9dc5
