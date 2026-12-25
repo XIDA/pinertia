@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0
+## 0.2.0
 
-In work, and not released yet. The first version:
+The first release. What the engine can do:
 
 - Balls in 3D that roll, spin, bounce, and hit each other, of any weight and with a radius from 0.5 mm on. The moment of each hit is worked out inside of a step.
 - Solids from walls, arcs, roads, floors, and blocks, with bounce, rubber, grip, and brakes.

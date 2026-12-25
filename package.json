@@ -1,6 +1,6 @@
 {
   "name": "pinertia",
-  "version": "0.1.0-dev.4",
+  "version": "0.2.0",
   "private": true,
   "description": "3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.",
   "keywords": [
@@ -63,6 +63,7 @@
     "bench:pair": "node bench/pair.ts",
     "bench:browser": "node bench/browser.ts",
     "bench:shots": "node bench/shots.ts",
+    "version": "node tools/version.ts && git add src/base/version.ts README.md",
     "prepack": "npm run build"
   },
   "devDependencies": {

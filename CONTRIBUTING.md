@@ -15,3 +15,10 @@ What you send us for inclusion comes under the [MIT License](LICENSE), and you c
 5. Say in the pull request what was wrong, and why your change is right.
 
 If you want to add something larger, please open an issue first.
+
+**A release** is a commit and a tag such as `v0.2.0`, and a released file is never replaced. Texts, the website, and tests need none. The number says what changed:
+
+- **Patch**, 0.2.1: repairs and speed. The same calls give the same bits, so recordings and saves still fit.
+- **Minor**, 0.3.0: something new, a changed name, or a new `behavior`.
+
+Give the new number a heading in the [changelog](CHANGELOG.md), commit it, and run `npm version patch` or `npm version minor`. This writes the number everywhere, and makes the commit and the tag.

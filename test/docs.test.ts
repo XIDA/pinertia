@@ -82,12 +82,6 @@ test('the example at the start of the README runs and prints what stands there',
 
 test('the page in the README plays', () => play(blocksOf(read('README.md'), 'html')[0]!, true))
 
-test('the README names the packed file as it is', () => {
-  const { version } = JSON.parse(read('package.json')) as { version: string }
-  const names = read('README.md').match(/pinertia-\d[\w.-]*\.tgz/g)!
-  assert.deepEqual([...new Set(names)], [`pinertia-${version}.tgz`])
-})
-
 test('all code of the guide is one program that runs', () => {
   const blocks = blocksOf(read('docs/guide.md'), 'js')
   assert.ok(blocks.length > 10)

@@ -9,7 +9,7 @@
 
 [**Play with it**](https://xida.github.io/pinertia/) · [Quick start](#quick-start) · [Guide](docs/guide.md) · [API](https://xida.github.io/pinertia/api/) · [Examples](https://github.com/XIDA/pinertia/tree/main/examples) · [For AI agents](#for-ai-agents) · [Changelog](CHANGELOG.md)
 
-> **Early version.** 0.1.0 is in work, and the API may still change. There is no npm package yet: [install it from GitHub](#install).
+> **Early version.** Before 1.0, the API may still change: the [changelog](CHANGELOG.md) names each change. There is no npm package yet: [install it from GitHub](#install).
 
 A floor, a wall, a flipper, and a ball. The button goes down after 0.3 seconds:
 
@@ -96,10 +96,10 @@ npm install
 npm pack
 ```
 
-`npm pack` writes the file `pinertia-0.1.0-dev.4.tgz`. Now go to your project, and install the file there. If your project lies in a folder beside `pinertia`, this is:
+`npm pack` writes the file `pinertia-0.2.0.tgz`. Now go to your project, and install the file there. If your project lies in a folder beside `pinertia`, this is:
 
 ```sh
-npm install ../pinertia/pinertia-0.1.0-dev.4.tgz
+npm install ../pinertia/pinertia-0.2.0.tgz
 ```
 
 Installing straight from the GitHub address does not work: the built files are not in the repository.
