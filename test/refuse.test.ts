@@ -14,6 +14,7 @@ import {
   type World,
   type WorldOptions,
   type XY,
+  type XYZ,
   createWorld,
 } from '../src/index.ts'
 import type { SolverWorld } from '../src/solver/world.ts'
@@ -438,6 +439,30 @@ test('a solid that finds no room leaves nothing behind that a later hit could sh
     })
     assert.deepEqual(games[1], games[0], `${late.id} beside ${there.map(({ id }) => id).join(', ')}`)
   }
+})
+
+test('a field that comes from a class is refused, because a copy would lose it without a word', () => {
+  const physics = open([it])
+  const id = physics.add({ at: [0, 0, 20] })
+  /** An object of a class that gives these by `get`, with all others as own fields. */
+  const byClass = <T extends object>(own: T, more: object): T =>
+    Object.assign(Object.create(Object.defineProperties({}, Object.fromEntries(Object.entries(more).map(([name, value]) => [name, { get: () => value }])))), own) // prettier-ignore
+  const wrong: Record<string, () => unknown> = {
+    'the speed of a new ball': () => physics.add(byClass({ at: [0, 90, 20] as XYZ }, { velocity: [1, 0, 0] })),
+    'the size of a new ball': () => physics.add(byClass({ at: [0, 90, 20] as XYZ }, { radius: 10 })),
+    'the gravity of a ball': () => physics.change(id, byClass({ mass: 2 }, { gravity: [0, 0, 0] })),
+    'the mass of a ball': () => physics.change(id, byClass({ radius: 10 }, { mass: 2 })),
+    'the spin of a ball': () => physics.place(id, byClass({ at: [0, 90, 20] as XYZ }, { spin: [1, 0, 0] })),
+    'the kick of a solid': () => physics.put(byClass({ ...it, id: 'new' }, { kick: 2 })),
+    'the bottom of a wall': () => physics.put({ ...it, id: 'new', shapes: [byClass(post(0, 300), { thickEnd: 3 })] }),
+    'the stops of a hinge': () =>
+      physics.put({ ...it, id: 'new', motion: byClass({ is: 'hinge', at: STILL }, { stops: [0, 9] }) }),
+  }
+  const before = physics.save()
+  for (const [name, call] of Object.entries(wrong)) assert.throws(call, /one of its class[^]*Fix: give a plain object/, name)
+  assert.deepEqual(physics.save(), before)
+  // But a class may have a method of its own, and what this engine does not know.
+  physics.put(byClass({ ...it, id: 'new' }, { decide: () => 'stop', color: 'red' }))
 })
 
 test('an answer that is missing stops the step, and is no bounce', () => {

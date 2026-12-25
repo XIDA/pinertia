@@ -17,6 +17,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - A ball waits (`strained`) only after 200 contacts of its own in one step. Before, all balls of a table shared these 200, so two balls in two narrow channels stopped each other. In jams of 40 balls under a press, 6 steps are `strained` in place of 199, and they take as long as before; only the very fullest step has up to three times as many contacts.
 - After a squeeze, a `turn`, `slide`, or `carried` solid that the game leads away from the ball goes at its full speed at once. Before, it stuck for five steps, and `blocked` was false.
 - A `Play.go` whose function fails takes no time. Before, the next call made up for the steps that did not come.
+- A field that comes from the class of a ball or solid, such as `get velocity()`, is refused with a clear error. Before, it was lost without a word, and the ball started with the speed 0.
 
 ## 0.13.0
 
