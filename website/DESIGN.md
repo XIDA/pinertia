@@ -223,6 +223,7 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 | A button for copying did nothing when the browser refused | Try each button also where it cannot work |
 | An icon from a library brought 12 kB of styles with it | Look at the size after each new import |
 | The low walls met the higher front of the plate, and it stood out like two ears | Look closely at each place where two solids of different heights meet |
+| A phone that was turned measured its texts with the marks of the window before, and the command stood in the wrong place | Before you measure, put everything back. Turn the window there and back, and compare |
 | A press that a swipe, a second finger, or the pause cut in half left something behind | `test/hands.test.ts` plays such sequences. Add the new one there first |
 
 ## Before a change goes online

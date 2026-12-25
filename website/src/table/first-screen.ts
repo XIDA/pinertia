@@ -67,9 +67,11 @@ export function firstScreen(page: Page): Station {
     known = now
     hero.style.setProperty('--mm', `${pixelsOf(screen)}px`)
     const layoutOf = (text: number): HeroLayout => heroLayout({ ...screen, text } satisfies HeroScreen)
-    // On a phone, there may be no room for the goal between the flippers. The words below the table take some of it. Then the goal stands with the other words.
-    delete hero.dataset['text']
+    // First, everything goes back to its place. Else it is measured as the last window has left it.
+    for (const name of ['text', 'command']) delete hero.dataset[name]
+    goal.classList.remove('beside', 'below')
     hero.querySelector('.field')!.before(goal)
+    // On a phone, there may be no room for the goal between the flippers. The words below the table take some of it. Then the goal stands with the other words.
     const isElsewhere = layoutOf(screen.isWide ? 0 : cards.offsetHeight).goal === undefined
     if (isElsewhere && screen.isWide) keys.prepend(goal)
     goal.classList.toggle('beside', isElsewhere && screen.isWide)
@@ -83,7 +85,6 @@ export function firstScreen(page: Page): Station {
     hero.style.setProperty('--logo', `${304 * logo.scale * pixels}px`)
     texts.forEach(fitText)
     // On a phone on its side, the command stays on the table, too, if it does not reach the walls.
-    delete hero.dataset['command']
     if (hero.dataset['text'] === 'line') {
       hero.dataset['command'] = 'beside'
       const [box, whole] = [command.getBoundingClientRect(), hero.getBoundingClientRect()]
