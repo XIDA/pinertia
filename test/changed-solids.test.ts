@@ -4,6 +4,7 @@ import test from 'node:test'
 import type { Sensor, Solid, World } from '../src/index.ts'
 import type { SavedGame } from '../src/solver/save.ts'
 import { randomGame } from './random-game.ts'
+import { pieceWith, read } from './guide.ts'
 import { box, pushed } from './pushed-shapes.ts'
 import { dice, flipper, floor, near, open, post, R, run, SLOPE, solid, state, wall } from './support.ts'
 
@@ -429,4 +430,35 @@ test('a save with more balls than the world may have is refused', () => {
   for (const options of [{}, { solidsMayDiffer: true }])
     assert.throws(() => small.load(world.save(), options), { code: 'too-many-balls', message: /full with 1 balls/ })
   assert.equal(small.balls.length, 0)
+})
+
+test('the function of the guide makes a world for each save, also if something is now where a crate was at its start', async () => {
+  const code = pieceWith('function worldFor').replace(/^worldFor\(.*$/m, '')
+  const { worldFor } = await read<{ worldFor: (solids: World['solids']) => World }>(code, 'worldFor')
+  const crate = (id: string, x: number): Solid => pushed(id, [x, 0], box(-20, -20, 20, 20), { brake: 0.3 })
+  for (const isOff of [false, true]) {
+    const world = open([solid('early', post(0, 300)), crate('a', 0), crate('b', 100)], SLOPE, 2)
+    for (const id of ['a', 'b']) {
+      world.switch(id, false)
+      world.jump(id, { at: [id === 'a' ? -200 : 300, 0], angle: 0 })
+      world.switch(id, !(isOff && id === 'b'))
+    }
+    world.put(solid('late', post(100, 0)))
+    // It keeps its place in the list, before the crates.
+    world.put(solid('early', post(0, 0)))
+    world.add(state([-200, 80, R], [0, -1, 0]))
+    run(world, 10)
+    assert.throws(() => open(world.solids), { code: 'place-taken' })
+    const other = worldFor(world.solids)
+    other.load(JSON.parse(JSON.stringify(world.save())) as never)
+    const changed = worldFor(world.solids.map((one) => (one.id === 'late' ? { ...one, bounce: 0.1 } : one) as Solid))
+    changed.load(world.save(), { solidsMayDiffer: true })
+    for (const next of [other, changed]) {
+      assert.deepEqual([next.isOn('a'), next.isOn('b')], [true, !isOff])
+      assert.deepEqual([next.where('a'), next.where('b')], [world.where('a'), world.where('b')])
+    }
+    for (const one of [world, other]) run(one, 240)
+    assert.ok(world.where('a').at[1] < -1, 'the ball has pushed it')
+    assert.deepEqual([other.balls, other.where('a')], [world.balls, world.where('a')])
+  }
 })
