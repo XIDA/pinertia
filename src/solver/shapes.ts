@@ -102,7 +102,7 @@ function awayFrom(part: Part, dx: number, dy: number, dz: number): number {
   return d
 }
 
-/** `beside` has the ways for the line, for its start, and for its end. The other side of a seam has them, too, and the surface that ends here. */
+/** See lookBeside(). `beside` has the ways for the line, for its start, and for its end. The other side of a seam has them, too, and the surface that ends here. */
 function toLine(part: Part, px: number, py: number, pz: number): number {
   const at = clamp(point.x, 0, part.length)
   lookBeside(part, at, px, py, pz)

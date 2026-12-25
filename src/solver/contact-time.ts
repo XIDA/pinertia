@@ -201,7 +201,7 @@ function timeToRounded(part: Part): number {
     if (gap > TOUCH) t += gap / -v
     else if (surface.onPart) return t
     else {
-      // It touches the neighbor here, and this triangle only later.
+      // It touches the neighbor here, and this part only later.
       t += timeToCount(part, x + vx * t, y + vy * t, z + vz * t)
     }
     if (t > most) return NO_CONTACT

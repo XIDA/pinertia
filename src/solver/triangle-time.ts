@@ -1,4 +1,4 @@
-// When does the ball of `flight` come to a triangle, beside its neighbors? The search itself is in contact-time.ts.
+// When does the ball of `flight` come to a triangle, or to the end of a line or bar, beside its neighbors? The search itself is in contact-time.ts.
 
 import { TOUCH } from './constants.ts'
 import { flight } from './flight.ts'
@@ -37,7 +37,7 @@ const from = { x: 0, y: 0, z: 0, hair: 0, first: 0 }
  * The ball touches a neighbor of this triangle at this place. Time until the triangle itself counts: when the ball comes over its face, or
  * before that to an edge or corner that no neighbor holds there. The face alone is not enough: a ball that slides from the corner of a
  * neighbor along an open edge would go into it.
- * The straight end of a bend has no face, and else it is the same.
+ * The straight end of a bend and a bar have no face here, and else it is the same. A bar never asks from beside its flat sides, because there it counts.
  */
 export function timeToCount(part: Part, x: number, y: number, z: number): number {
   // A hair further, because the exact time can end one rounding before the edge. The rest of the way is then too short to change the
