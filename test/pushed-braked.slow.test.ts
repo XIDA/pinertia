@@ -44,10 +44,14 @@ function room(d: Dice, part: Solid, low: number): { physics: World; watch: Watch
 
 const worldOf = (physics: World): SolverWorld => (physics as unknown as { solver: SolverWorld }).solver
 
-/** Joule of all that moves, and of the height of the balls. */
-const energyIn = ({ balls }: SolverWorld): number =>
-  balls.reduce((sum, { active, outline, mass, inverseInertia, vx, vy, vz, wx, wy, wz, z }) => {
+/**
+ * Joule of all that moves, and of the height of the balls. A ball that touched something still gets the last half step of gravity in the next step.
+ * One that flies on has that energy already, and one that lies there never gets it, because the floor takes it away. So there are two sums.
+ */
+const energyIn = ({ balls }: SolverWorld, withOwed: boolean): number =>
+  balls.reduce((sum, { active, outline, mass, inverseInertia, vx, vy, vz: seen, wx, wy, wz, z, owed }) => {
     if (!active) return sum
+    const vz = withOwed && !outline ? seen - 9.81 * owed : seen
     const turns = outline ? 0 : (wx * wx + wy * wy + wz * wz) / inverseInertia / 2 + mass * 9.81 * z
     return sum + (mass * (vx * vx + vy * vy + vz * vz)) / 2 + turns
   }, 0)
@@ -60,9 +64,11 @@ test('a bat that hits rows of crates with brakes', () => {
     const [bat] = world.movers
     for (let k = 0; k < 300; k++) {
       if (k % 48 === 0) physics.power('bat', k % 96 === 0)
-      const [stood, before] = [bat!.atStop, energyIn(world)]
+      const stood = bat!.atStop
+      const before = [energyIn(world, false), energyIn(world, true)] as const
       assert.equal(watch.step(), undefined, `seed ${seed}, step ${k}`)
-      const more = energyIn(world) - before
+      // What comes from nothing is in both.
+      const more = Math.min(energyIn(world, false) - before[0], energyIn(world, true) - before[1])
       assert.ok(!stood || !bat!.atStop || bat!.speed !== 0 || more < EXACT, `seed ${seed}, step ${k}: ${more} J from nothing`)
       touches += physics.touches.filter((touch) => touch.solid === 'bat').length
     }
