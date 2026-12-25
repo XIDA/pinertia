@@ -44,10 +44,7 @@ export function boxMover(world: SolverWorld, mover: Mover, room: number): void {
 export function wakeMover({ awake }: SolverWorld, id: number): void {
   let place = awake.length
   while (place > 0 && awake[place - 1]! > id) place--
-  if (awake[place - 1] === id) return
-  awake.push(id)
-  awake.copyWithin(place + 1, place, awake.length - 1)
-  awake[place] = id
+  if (awake[place - 1] !== id) awake.splice(place, 0, id)
 }
 
 /** Can no part of this mover touch the ball within `most` seconds? Ask once for all of its parts, and before lookAtMover(). */

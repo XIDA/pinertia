@@ -216,3 +216,11 @@ for (let seed = 1; seed <= 12 * MANY; seed++)
       wakeAll(worlds[1]!)
     })
   })
+
+test('a call that comes in each step makes no list of the names of the fields again', ({ mock }) => {
+  const world = open([bar('bar', 0, 0)], LEVEL, 1)
+  const split = mock.method(String.prototype, 'split')
+  move(world, 'bar', [1, 0], 1)
+  world.add(state([90, 90, R]))
+  assert.equal(split.mock.callCount(), 0)
+})
