@@ -100,7 +100,12 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
     ball.curvePart = partId
     ball.curveSpeed = curveSpeed
   }
-  if (mover && inverseInertia > 0 && pushMover(ball, mover, inverseInertia, rx, ry, rz, vn, out, grip, radius, canHold)) return
+  if (
+    mover &&
+    inverseInertia > 0 &&
+    pushMover(ball, mover, inverseInertia, rx, ry, rz, vn, out, grip, radius, canHold, curveSpeed > 0)
+  )
+    return
 
   const push = (out - vn) / ball.inverseMass
   along.x = rx - vn * nx
@@ -152,6 +157,7 @@ function pushMover(
   grip: number,
   radius: number,
   canHold: boolean,
+  hops: boolean,
 ): boolean {
   const { nx, ny, nz } = surface
   chooseAlong(nx, ny, nz)
@@ -165,6 +171,7 @@ function pushMover(
   let pushed = 0
   let held = 0
   let before = mover.speed
+  const energyBefore = (before * before) / inverseInertia
   if (canHold) {
     // Is it still after this push? Then it answers as if it stood firm.
     vn += before * leverN
@@ -201,12 +208,37 @@ function pushMover(
     if ((restsHigh(mover) && turn > 0 && speed > 0) || (restsLow(mover) && turn < 0 && speed < 0)) return false
     mover.speed = speed
   }
+  if (hops && mover.pushOn === 0) payForHop(ball, mover, energyBefore, radius)
   ball.rolls = push.a * push.a + push.b * push.b < 0.999 * grip * push.n * grip * push.n
   ball.vx += (push.n * nx + push.a * ax + push.b * bx) * ball.inverseMass
   ball.vy += (push.n * ny + push.a * ay + push.b * by) * ball.inverseMass
   ball.vz += (push.n * nz + push.a * az + push.b * bz) * ball.inverseMass
   spinBall(ball, radius)
   return true
+}
+
+/**
+ * A hop off a turning part is only a way to follow it, see curve.ts, and must not bring energy from nothing. The push of a hop off the round
+ * end of a gate goes through its axis, so it does not slow the gate, and a real one gets slower only when it has turned on a little. So
+ * here the gate pays at once with its own speed. If that is not enough, the ball gets all of it. A coil pays for the hops off a flipper.
+ * had: twice the energy that the part had before the push.
+ */
+function payForHop(ball: Ball, mover: Mover, had: number, radius: number): void {
+  const { nx, ny, nz } = surface
+  const { ax, ay, az, bx, by, bz } = directions
+  const { inverseMass, vx, vy, vz, wx, wy, wz } = ball
+  const vn = dot(vx, vy, vz, nx, ny, nz)
+  const va = dot(vx, vy, vz, ax, ay, az) - radius * dot(wx, wy, wz, bx, by, bz)
+  const vb = dot(vx, vy, vz, bx, by, bz) + radius * dot(wx, wy, wz, ax, ay, az)
+  const easyAlong = inverseMass + radius * radius * ball.inverseInertia
+  const { n, a, b } = push
+  const got = n * (2 * vn + n * inverseMass) + a * (2 * va + a * easyAlong) + b * (2 * vb + b * easyAlong)
+  const most = (had - got) * mover.inverseInertia
+  if (mover.speed * mover.speed <= most) return
+  mover.speed = mover.speed < 0 ? -Math.sqrt(Math.max(0, most)) : Math.sqrt(Math.max(0, most))
+  if (most >= 0) return
+  push.n = Math.min(n, (Math.sqrt(vn * vn + had * inverseMass) - vn) / inverseMass)
+  push.a = push.b = 0
 }
 
 /** Only then a stop holds the mover. One that another ball knocked away in this same moment is still at its stop, but nothing holds it there. */

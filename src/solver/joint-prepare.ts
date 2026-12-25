@@ -86,7 +86,10 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
   }
   const followsCurve = part.mover < 0 && goesOnFrom(world, ball.curvePart, contact.part) && ball.curveCorner === contact.corner
   contact.oldCurveSpeed = followsCurve ? Math.max(0, Math.min(ball.curveSpeed, -vn)) : 0
-  contact.wantedSpeed = Math.max(contact.nest > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, rx, ry, rz), answer)
+  let hop = contact.nest > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, rx, ry, rz)
+  // Off a hinge without a coil, a ball leaves no faster than it came, because nobody pays for more. See payForHop() in hit-part.ts.
+  if (inverseInertia > 0 && world.movers[part.mover]!.pushOn === 0) hop = Math.min(hop, Math.max(0, -vn))
+  contact.wantedSpeed = Math.max(hop, answer)
   let curveSpeed = contact.wantedSpeed
   if (part.halfAngle > 0 && vn > 0) {
     // The step began while the ball hops off a bend. It has that speed already, pays for it only once, and comes down with all of it.
