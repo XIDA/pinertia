@@ -174,6 +174,8 @@ kbd { display: inline-block; font: 700 1em/1 var(--values); padding: 0.2em 0.45e
 :root[data-stage='on'] .last-dot { fill-opacity: 0.3; }
 :root:not([data-stage]) .needs-stage, :root[data-stage='off'] .needs-stage { display: none; }
 :root[data-stage='wait'] .needs-stage, .station:not([data-live]) .needs-stage { visibility: hidden; }
+/* On a low screen, this text would lie on the line until the table stands and says where there is room. */
+@media (max-height: 35rem) and (min-aspect-ratio: 115/100) { :root[data-stage='wait'] .why { visibility: hidden; } }
 /* Without its table, the first screen has only its words, one below the other. */
 :root:is(:not([data-stage]), [data-stage='off']) {
   .hero { min-height: 0; padding-top: var(--menu); }
@@ -262,6 +264,8 @@ input[type='range']::-moz-range-thumb { width: 28px; height: 28px; border-radius
 text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; }
 .legend { list-style: none; padding: 0; font-size: 0.95rem; color: var(--soft); }
 .legend li { display: flex; align-items: center; gap: 0.7em; padding: 0.15em 0; }
+/* With large letters on a small phone, a word may be longer than its line. */
+.legend li, .ruler p { overflow-wrap: anywhere; }
 /* Two legends in the same place, so that nothing moves. */
 .legends { display: grid; }
 .legends > * { grid-area: 1 / 1; }
@@ -324,7 +328,7 @@ text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; 
 /* It takes the place of the text above the command, so the card does not grow into the rail, and it hides nothing that one can press. */
 .card:has(.command[data-copy='failed'] .status:not(:empty)) .why { visibility: hidden; }
 .command.primary[data-copy='failed'] .icon { width: 2.5em; height: 100%; }
-.command.primary[data-copy='failed'] .status:not(:empty) { position: absolute; top: auto; bottom: 100%; left: 0; z-index: 1; width: max-content; max-width: min(22rem, 80vw); padding: 0.3em 0; }
+.command.primary[data-copy='failed'] .status:not(:empty) { position: absolute; top: auto; bottom: 100%; left: 0; z-index: 1; width: max-content; max-width: min(16rem, 80vw); padding: 0.3em 0; text-wrap: balance; }
 .command.primary[data-copy='failed'] .code::selection, .command.primary[data-copy='failed'] code::selection { color: var(--press); background: var(--on-press); }
 .hero[data-command] .command.primary .code { padding-inline-end: 3em; }
 .command.primary .icon { place-items: center end; padding: 0 0.5em; color: var(--on-press); }
@@ -384,7 +388,8 @@ footer p + p { margin-top: 0.6em; }
   /* The two flippers side by side, as on the table. */
   #tape .buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4em), 1fr)); }
   #tape-go { grid-column: 1 / -1; order: 1; }
-  .button { padding: 0.95em 1.05em; }
+  /* With large letters, the longest words need the room at the sides. */
+  .button { padding: 0.95em min(1.05em, 5.5vw); }
   .code { padding: 1rem; font-size: 0.85rem; }
 }
 /* The smallest phones: more parts of the page fit into the bar, and the names of both flippers into their buttons. */
@@ -398,6 +403,7 @@ footer p + p { margin-top: 0.6em; }
 }
 /* The bar has eight things in 320 px, and the names of the pages are longer in some languages. */
 @media (max-width: 21rem) {
+  .bar { column-gap: 0.1rem; }
   .bar .sites { font-size: 0.8rem; }
   .bar .sites a:not(.icon) { padding-inline: 0.15rem; }
   .bar .icon { width: 34px; }
@@ -425,6 +431,11 @@ a[target='_blank']:not(:has(svg))::after { content: '\2197'; content: '\2197' / 
 .languages[open] summary { color: var(--press); }
 .languages ul { position: absolute; top: 100%; right: 0; margin: 0; padding: 0.4rem 0; list-style: none; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; max-height: calc(100svh - 56px); overflow-y: auto; }
 .bar .languages a { display: block; padding: 0.55rem 1.1rem; white-space: nowrap; }
+/* In a narrow window, the list belongs to the bar. Below its button, large letters would begin left of the window. */
+@media (max-width: 34rem) {
+  .languages { position: static; }
+  .bar .languages a { white-space: normal; }
+}
 .languages [aria-current], .languages-list [aria-current] { font-weight: 700; }
 .languages-list { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin-top: 0.9em; padding: 0; list-style: none; }
 /* The font of the site has no letters of these languages, so each system gives its own. Latin letters and digits stay in the font of the site. */
