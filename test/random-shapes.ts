@@ -8,8 +8,8 @@ export interface RandomShape {
   readonly shape: Shape
   /** A point on its surface or inside of it. */ readonly spot: () => XYZ
 }
-export type Kind = Shape['is'] | 'road in pieces' | 'leaning floor'
-export const KINDS: readonly Kind[] = ['wall', 'arc', 'road', 'floor', 'road in pieces', 'leaning floor']
+export type Kind = Shape['is'] | 'road in pieces' | 'leaning floor' | 'road like a wave'
+export const KINDS: readonly Kind[] = ['wall', 'arc', 'road', 'floor', 'road in pieces', 'leaning floor', 'road like a wave']
 /** For scenes in which something rare must happen, which loops leave less room for. */
 export const WITHOUT_LOOPS = KINDS.slice(0, 4)
 
@@ -27,6 +27,7 @@ export function randomShape(kind: Kind, d: Dice): RandomShape {
   if (kind === 'arc') return randomArc(d, r, from, to, height)
   if (kind === 'road in pieces') return randomPieces(d, from)
   if (kind === 'leaning floor') return randomLeaning(d, from)
+  if (kind === 'road like a wave') return randomRoad(d, from, true)
   return kind === 'road' ? randomRoad(d, from) : randomFloor(d, from)
 }
 
@@ -58,8 +59,8 @@ function randomArc(d: Dice, r: number, from: number, to: number, height: () => n
   return { shape: { is: 'arc', at, radius, start, sweep, thick: 2 * r, bottom: from, top: to }, spot }
 }
 
-/** Bends that climb too: up to 30 degrees steep, with a radius down to one road width. */
-function randomRoad(d: Dice, z: number): RandomShape {
+/** Bends that climb too: up to 30 degrees steep, with a radius down to one road width. A wave goes up and down on its way, up to 70 degrees steep. */
+function randomRoad(d: Dice, z: number, isWave = false): RandomShape {
   const width = d.between(20, 80)
   const isBent = d.next() < 0.6
   const points = isBent ? d.pick([4, 6, 9]) : d.pick([2, 3])
@@ -69,7 +70,10 @@ function randomRoad(d: Dice, z: number): RandomShape {
   const climb = d.pick([0, 1, d.between(-1, 1)]) * Math.tan(Math.PI / 6)
   const path: XYZ[] = [[d.between(-20, 20), d.between(-20, 20), z]]
   for (let angle = d.between(0, 6.28); path.length < points; angle += turn) {
-    path.push([...out(path.at(-1)!, angle, piece), path.at(-1)![2] + piece * climb])
+    path.push([
+      ...out(path.at(-1)!, angle, piece),
+      path.at(-1)![2] + piece * (isWave ? d.pick([0.5, 0.5, 2.7]) * d.between(-1, 1) : climb),
+    ])
   }
   return onFaces(d, { is: 'road', path, width, side: d.pick([0, d.between(1, 6), d.between(6, 40)]) })
 }

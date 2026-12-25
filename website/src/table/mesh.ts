@@ -1,6 +1,6 @@
 // Makes the picture of a solid from the same shapes that the engine uses, so what one sees is what a ball hits.
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, SphereGeometry, type Material } from 'three'
-import type { Shape, Solid } from 'pinertia'
+import { lineOf, type Road, type RoadPoint, type Shape, type Solid } from 'pinertia'
 
 type Point = readonly [x: number, y: number, z: number]
 
@@ -92,28 +92,25 @@ function arc(to: Triangles, { at, radius, start, sweep, thick, bottom: from = 0,
 /** Half of the thickness with which the side walls of a road are drawn. For the engine, they have none. */
 const EDGE = 1.3
 
-/** A road along a path, with its side walls. */
-function road(to: Triangles, { path, width, side }: Extract<Shape, { is: 'road' }>): void {
-  if (!path) throw new Error('No table of the homepage has a road in pieces, so nothing draws it. Fix: use a path, or draw it from lineOf().')
-  // At each point: the way to the left, and the middle of the road.
-  const points = path.map((point, i) => {
-    const [before, after] = [path[Math.max(0, i - 1)]!, path[Math.min(path.length - 1, i + 1)]!]
-    const length = Math.hypot(after[0] - before[0], after[1] - before[1])
-    return { point, left: [-(after[1] - before[1]) / length, (after[0] - before[0]) / length] as const }
-  })
+/** A road with its side walls. */
+function road(to: Triangles, shape: Road): void {
+  const { side } = shape
+  const points = lineOf(shape)
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1]!, points[i]!]
-    const on = ({ point: [x, y, z], left }: typeof a, across: number, up: number): Point => [x + left[0] * across, y + left[1] * across, z + up]
-    const half = width / 2
-    to.quad('bed', [on(a, -half, 0), on(b, -half, 0), on(b, half, 0), on(a, half, 0)], [0, 0, 1])
+    // So many halves of its width to the left, then so far beyond that, and so far up along the wall.
+    const on = ({ at, left, width, up }: RoadPoint, halves: number, beyond: number, high: number): Point => {
+      const across = (halves * width) / 2 + beyond
+      return [at[0] + left[0] * across + up[0] * high, at[1] + left[1] * across + up[1] * high, at[2] + up[2] * high]
+    }
+    to.quad('bed', [on(a, -1, 0, 0), on(b, -1, 0, 0), on(b, 1, 0, 0), on(a, 1, 0, 0)], a.up, b.up)
     if (side === 0) continue
     for (const sign of [1, -1] as const) {
-      const [near, far] = [half * sign, half * sign + 2 * EDGE * sign]
-      const [right, left] = sign === 1 ? [near, far] : [far, near]
+      const [right, left] = sign === 1 ? [0, 2 * EDGE] : [-2 * EDGE, 0]
       const normal: Point = [(a.left[0] + b.left[0]) / 2, (a.left[1] + b.left[1]) / 2, 0]
-      to.quad('top', [on(a, right, side), on(b, right, side), on(b, left, side), on(a, left, side)], [0, 0, 1])
-      to.quad('side', [on(b, left, 0), on(a, left, 0), on(a, left, side), on(b, left, side)], normal)
-      to.quad('side', [on(a, right, 0), on(b, right, 0), on(b, right, side), on(a, right, side)], [-normal[0], -normal[1], 0])
+      to.quad('top', [on(a, sign, right, side), on(b, sign, right, side), on(b, sign, left, side), on(a, sign, left, side)], a.up, b.up)
+      to.quad('side', [on(b, sign, left, 0), on(a, sign, left, 0), on(a, sign, left, side), on(b, sign, left, side)], normal)
+      to.quad('side', [on(a, sign, right, 0), on(b, sign, right, 0), on(b, sign, right, side), on(a, sign, right, side)], [-normal[0], -normal[1], 0])
     }
   }
 }

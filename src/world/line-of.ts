@@ -1,14 +1,13 @@
 // The finished line of a road, for everybody who draws it or goes on where it ends. So nobody has to build the engine's geometry again.
 import type { Road, RoadPoint } from '../base/api.ts'
-import type { Degrees, Mm, XYZ } from '../base/units.ts'
+import type { Degrees, Mm } from '../base/units.ts'
 import { distance, RADIANS } from '../base/math.ts'
 import { no } from '../base/errors.ts'
 import { angleOf } from '../solver/math.ts'
 import { checkRoad } from './check.ts'
-import { roadEdges, type PathRoad } from './geometry.ts'
+import { risesOf, roadEdges, type PathRoad } from './geometry.ts'
 import { awayAt, FINE, leftOf, stopsOf, wayAt } from './pieces.ts'
 
-const UP: XYZ = [0, 0, 1]
 /** Chosen, in mm. Less gives only more points, in the end more than the memory holds. */
 const LEAST_OFF: Mm = 1e-4
 
@@ -34,6 +33,7 @@ export function lineOf(road: Road, off: Mm = FINE): RoadPoint[] {
 
 function alongPath(road: PathRoad): RoadPoint[] {
   const { path } = road
+  const rises = risesOf(road)
   const slopes = path
     .slice(1)
     .map((to, i): Degrees => angleOf(to[2] - path[i]![2], distance([to[0], to[1]], [path[i]![0], path[i]![1]])) / RADIANS)
@@ -42,6 +42,6 @@ function alongPath(road: PathRoad): RoadPoint[] {
     // In a bend, the line across halves it, and so does the slope.
     const slope = (slopes[Math.max(0, i - 1)]! + slopes[Math.min(slopes.length - 1, i)]!) / 2
     const angle = angleOf(right[0] - left[0], left[1] - right[1]) / RADIANS
-    return { at: path[i]!, angle, slope, width, along: wayAt({ angle }, slope), left: leftOf({ angle }), up: UP }
+    return { at: path[i]!, angle, slope, width, along: wayAt({ angle }, slope), left: leftOf({ angle }), up: [0, 0, rises[i]!] }
   })
 }

@@ -45,7 +45,7 @@ export type Shape =
       readonly path: readonly XYZ[]
       /** From one side to the other, more than 0. */
       readonly width: Mm
-      /** Height of its side walls, 0 or more. 0 for none. Along a `path` they stand upright, so where it is steep, they are lower for a ball. */
+      /** Height of its side walls, 0 or more. 0 for none. It is measured square to the floor, up to a slope of 60 degrees. */
       readonly side: Mm
       /** Only of a road without a `path`. */
       readonly pieces?: undefined
@@ -135,7 +135,7 @@ export interface RoadPoint {
   readonly along: XYZ
   /** The way across to its left edge, always level, with length 1. */
   readonly left: XYZ
-  /** The way from the floor along the side walls, with length 1. */
+  /** The way from the floor to the upper end of a side wall of height 1. Along a `path` it goes straight up, and is longer than 1 where the road is steep. */
   readonly up: XYZ
 }
 

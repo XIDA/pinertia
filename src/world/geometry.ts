@@ -61,17 +61,30 @@ export function trianglesOf(shape: PathRoad | Floor): Triangle[] {
 
 /** Two flat triangles between two points of the path, and two more for each side wall. */
 function roadTriangles(road: PathRoad): Triangle[] {
-  const edges = roadEdges(road)
+  const [edges, rises] = [roadEdges(road), risesOf(road)]
   return edges.slice(1).flatMap(([c, d], i): Triangle[] => {
     const [a, b] = edges[i]!
-    const up = ([x, y, z]: XYZ): XYZ => [x, y, z + road.side]
+    const up = ([x, y, z]: XYZ, k = i): XYZ => [x, y, z + road.side * rises[k]!]
     const floor: Triangle[] = [
       [a, b, c],
       [b, d, c],
     ]
     if (road.side === 0) return floor
-    return [...floor, [a, c, up(a)], [c, up(c), up(a)], [b, up(b), d], [d, up(b), up(d)]]
+    return [...floor, [a, c, up(a)], [c, up(c, i + 1), up(a)], [b, up(b), d], [d, up(b), up(d, i + 1)]]
   })
+}
+
+/**
+ * So much higher than `side` do the walls stand at each point. They are upright, so on a slope they need 1 / cos(slope) for their full height over the
+ * floor, and where the slope changes, the steeper side counts. At most 2, for 60 degrees: beyond that, a wall would soon be a tower.
+ */
+export function risesOf({ path }: PathRoad): number[] {
+  const rises = path.slice(1).map(([x, y, z], i) => {
+    const [a, b, c] = path[i]!
+    const flat = distance([x, y], [a, b])
+    return Math.min(2, Math.sqrt(flat * flat + (z - c) * (z - c)) / flat)
+  })
+  return path.map((_, i) => Math.max(rises[i - 1] ?? 1, rises[i] ?? 1))
 }
 
 /** Left and right edge at each point. In a bend, both edges meet on the line that halves it, so the road keeps its width. */
