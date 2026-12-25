@@ -231,9 +231,9 @@ function improve(world: SolverWorld, contact: Contact): void {
   impulse.push = push - contact.push
   contact.push = push
 
-  let rubX = contact.rubX - (rx - vn * nx - (wy * nz - wz * ny)) / easiness
-  let rubY = contact.rubY - (ry - vn * ny - (wz * nx - wx * nz)) / easiness
-  let rubZ = contact.rubZ - (rz - vn * nz - (wx * ny - wy * nx)) / easiness
+  let rubX = contact.rubX - (rx - vn * nx - contact.slipX - (wy * nz - wz * ny)) / easiness
+  let rubY = contact.rubY - (ry - vn * ny - contact.slipY - (wz * nx - wx * nz)) / easiness
+  let rubZ = contact.rubZ - (rz - vn * nz - contact.slipZ - (wx * ny - wy * nx)) / easiness
   const rubbing = lengthOf(rubX, rubY, rubZ)
   const most = friction * push
   if (rubbing > most) {

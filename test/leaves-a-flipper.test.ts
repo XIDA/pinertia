@@ -50,18 +50,18 @@ test('every other turn near a flipper is a fault', () => {
   }
   // The tip gets its 9 m/s evenly on the way between both stops. A touch gives a ball the speed of the middle of the motor tick, so half a tick of
   // that push can be wrong, less at a ball nearer to the axis. Gravity may add its own in each step.
-  const [TICK, tip, sweep] = [1 / 3840, 72, (50 * Math.PI) / 180]
+  const [TICK, tip, sweep] = [1 / 1920, 72, (50 * Math.PI) / 180]
   const push = (9000 ** 2 / (2 * sweep * tip)) * (Math.hypot(40, 9 + R) / tip)
   const most = (push * TICK) / 2 + 9810 * STEP
-  // It leaves after 0.04 of the step. The solver knows that when two ticks have passed.
+  // It leaves after 0.04 of the step. The solver knows that when a tick has passed.
   const after = (ticks: number): number => 0.04 + (ticks * TICK) / STEP
-  for (const right of [judge(-0.95 * most), judge(0.95 * most), judge(-0.5 * most, 20), judge(-0.95 * most, 0, after(2))])
+  for (const right of [judge(-0.95 * most), judge(0.95 * most), judge(-0.5 * most, 20), judge(-0.95 * most, 0, after(1))])
     assert.equal(right, undefined)
   const wrong = {
     'too much': judge(-1.05 * most),
     'too much toward it': judge(1.05 * most),
     'to a side': judge(0, 0.95 * most),
-    'too late': judge(-0.95 * most, 0, after(2.5)),
+    'too late': judge(-0.95 * most, 0, after(1.25)),
     'without a coil': judge(-0.95 * most, 0, 0.1, { tipSpeed: undefined }),
     'with a weak coil': judge(-0.95 * most, 0, 0.1, { tipSpeed: { up: 4 } }),
   }

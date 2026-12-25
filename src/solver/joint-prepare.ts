@@ -5,13 +5,14 @@ import { askGame, askMeeting, NORMAL_BOUNCE, PASS, stops } from './ask-game.ts'
 import { brakeUnder } from './brake.ts'
 import { REMEMBER, TOUCH } from './constants.ts'
 import { isThere } from './contacts.ts'
-import { goesOnFrom, letHopEnd, outgoingSpeed } from './curve.ts'
+import { goesOnFrom, letHopEnd, outgoingSpeed, slip, slipFromTurn } from './curve.ts'
 import { pressedTogether, pullBetween, tellBallHit } from './hit-balls.ts'
 import { easeOf, letThrough } from './hit-shape.ts'
 import { correctionNow, loosenessAt, pressedAt, pulledAt, restSpeedAt, restSpeedOf, speedToReport } from './impact.ts'
 import { dot, lengthOf } from './math.ts'
 import { lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { findNest, nest } from './nest.ts'
+import { LIES_ON } from './motor.ts'
 import { passes } from './shape-room.ts'
 import { gapThere, meet, meeting, standAt, standBack } from './shape-touch.ts'
 import { fills, pushAgainstWay, surface } from './shapes.ts'
@@ -23,7 +24,8 @@ const TOUCHES_NOW = 1e-7
 /** Works out everything about the contact that stays the same in all rounds. Returns false if it does not count now. */
 export function prepareContact(world: SolverWorld, contact: Contact, atStepStart: boolean): boolean {
   const ball = world.balls[contact.ball]!
-  const reach = atStepStart ? REMEMBER : TOUCHES_NOW
+  const isCarried = contact.part >= 0 && contact.part === ball.carrierPart && !ball.leftCarrier
+  const reach = isCarried ? LIES_ON : atStepStart ? REMEMBER : TOUCHES_NOW
   if (contact.part >= 0) {
     standAt(world, ball, world.parts[contact.part]!, contact.corner)
     const isLive = preparePart(world, contact, ball, reach, atStepStart)
@@ -87,10 +89,15 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
   }
   const followsCurve = part.mover < 0 && goesOnFrom(world, ball.curvePart, contact.part) && ball.curveCorner === contact.corner
   contact.oldCurveSpeed = followsCurve ? Math.max(0, Math.min(ball.curveSpeed, -vn)) : 0
-  let hop = contact.nest > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, rx, ry, rz)
+  let hop = contact.nest > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, contact.gap, rx, ry, rz)
   // Off a hinge without a coil, a ball leaves no faster than it came, because nobody pays for more. See payForHop() in hit-part.ts.
   if (inverseInertia > 0 && world.movers[part.mover]!.pushOn === 0) hop = Math.min(hop, Math.max(0, -vn))
   contact.wantedSpeed = Math.max(hop, answer)
+  slip.x = slip.y = slip.z = 0
+  if (part.mover >= 0 && contact.nest === 0) slipFromTurn(world, world.movers[part.mover]!, ball, ball.radius)
+  contact.slipX = slip.x
+  contact.slipY = slip.y
+  contact.slipZ = slip.z
   let curveSpeed = contact.wantedSpeed
   if (part.halfAngle > 0 && vn > 0) {
     // The step began while the ball hops off a bend. It has that speed already, pays for it only once, and comes down with all of it.
@@ -151,7 +158,7 @@ function prepareBalls(world: SolverWorld, contact: Contact, ball: Ball, reach: n
   contact.nest = 0
   contact.brake = 0
   contact.wantedSpeed = closingSpeed(world, contact.gap)
-  contact.oldCurveSpeed = 0
+  contact.oldCurveSpeed = contact.slipX = contact.slipY = contact.slipZ = 0
   contact.impulseForSpeed = 1 / (ball.inverseMass + (other.held ? 0 : other.inverseMass))
   return true
 }
@@ -187,7 +194,7 @@ function prepareShape(world: SolverWorld, contact: Contact, ball: Ball, reach: n
   // This contact can be a used one, from a ball that rolled on a floor with a brake.
   contact.brake = 0
   contact.wantedSpeed = answer + closingSpeed(world, contact.gap)
-  contact.oldCurveSpeed = 0
+  contact.oldCurveSpeed = contact.slipX = contact.slipY = contact.slipZ = 0
   contact.impulseForSpeed = 1 / ease
   return true
 }

@@ -2,10 +2,10 @@
 // There the ball needs a steady push. Between two contacts it flies straight, so it follows the curve in a row of short straight
 // pieces. It leaves each piece's start with a small outgoing speed, and arrives at the next one with the same speed inward.
 
-import { LONGEST_BEND_ANGLE, LONGEST_BEND_TIME } from './constants.ts'
-import { dot } from './math.ts'
-import { distanceNow } from './moving.ts'
-import { surface } from './shapes.ts'
+import { FINEST_MOTOR_TICK, LONGEST_BEND_ANGLE, LONGEST_BEND_TIME } from './constants.ts'
+import { clamp, dot } from './math.ts'
+import { distanceNow, lever } from './moving.ts'
+import { alongZ, surface } from './shapes.ts'
 import type { Ball, Mover, Part, SolverWorld } from './world.ts'
 
 /** Way to the second place that shows how the surface bends. */
@@ -18,11 +18,23 @@ const FINE_PROBE = 1e-6
 /** A turning flat part may never push the ball off faster than this. */
 const MOST_TURN_PUSH = 0.5
 
+/** So far above a turning part, in m, a ball ends a motor tick, or it would touch the part again just before that. Twice as much changes nothing. */
+const RIDES_AT = 3e-6
+
 /**
  * Outgoing speed for the next piece, 0 where nothing bends.
- * (rx, ry, rz) is the speed of the ball seen from the touched point. `surface` holds the normal at the contact and keeps it.
+ * (rx, ry, rz) is the speed of the ball seen from the touched point. `surface` holds the normal at the contact and keeps it. gap: between both.
+ * Below 0 on the round end of a part that turns: the ball comes nearer first, as far as there is a gap, and is as far away again when the piece ends.
  */
-export function outgoingSpeed(world: SolverWorld, part: Part, ball: Ball, rx: number, ry: number, rz: number): number {
+export function outgoingSpeed(
+  world: SolverWorld,
+  part: Part,
+  ball: Ball,
+  gap: number,
+  rx: number,
+  ry: number,
+  rz: number,
+): number {
   let bendingOfTurn = 0
   let longest = Math.min(world.stepLength, LONGEST_BEND_TIME)
   if (part.mover >= 0) {
@@ -36,9 +48,20 @@ export function outgoingSpeed(world: SolverWorld, part: Part, ball: Ball, rx: nu
       ry = middle.vy
       rz = middle.vz
       if (!part.curved) {
-        return bendingOfTurn > 0
-          ? Math.min(bendingOfTurn * Math.min(world.stepLength, world.tickLength) * 0.5, MOST_TURN_PUSH)
+        // Without a coil, no motor tick follows in which the ball gets the rest.
+        if (mover.pushOn === 0)
+          return clamp(bendingOfTurn * Math.min(world.stepLength, FINEST_MOTOR_TICK) * 0.5, 0, MOST_TURN_PUSH)
+        // The ball rolls away over the round end of a flipper, so it needs less push there.
+        if (surface.bend > 0) bendingOfTurn -= surface.bend * speedAcross(part)
+        // Less than the turn needs would be too little: the part has this speed until the next tick, and would touch the ball at once again.
+        const faster = mover.on
+          ? Math.max(0, stillToCome(world, mover) * dot(lever.x, lever.y, lever.z, surface.nx, surface.ny, surface.nz))
           : 0
+        const push = 0.5 * bendingOfTurn * (world.nextMotorTick - world.now) + faster
+        if (bendingOfTurn < 0) return Math.max(push, -Math.sqrt(-2 * bendingOfTurn * Math.max(0, gap)))
+        // The error of a tick is a tiny way. Without the last part, these would add up until the ball no longer lies on the part.
+        // A flipper that hardly turns lifts nothing.
+        return Math.min(push, MOST_TURN_PUSH) + Math.min(push, (RIDES_AT - Math.max(0, gap)) / (2 * FINEST_MOTOR_TICK))
       }
       longest = Math.min(longest, LONGEST_BEND_ANGLE / Math.abs(mover.speed))
     }
@@ -85,6 +108,14 @@ export function outgoingSpeed(world: SolverWorld, part: Part, ball: Ball, rx: nu
   return push
 }
 
+/** The square of the speed of `middle` around the axis of a flipper. */
+function speedAcross(part: Part): number {
+  const { vx, vy, vz } = middle
+  const out = dot(vx, vy, vz, surface.nx, surface.ny, surface.nz)
+  const up = alongZ(part, vx, vy, vz)
+  return vx * vx + vy * vy + vz * vz - out * out - up * up
+}
+
 /** The next bend of a road goes on where the last one ended, so what the ball followed there is no impact here. `last` is the part that it followed. */
 export const goesOnFrom = (world: SolverWorld, last: number, part: number): boolean =>
   last === part || (last >= 0 && world.parts[part]!.halfAngle > 0 && world.parts[last]!.halfAngle > 0)
@@ -98,6 +129,55 @@ const MOST_HOP_SPEED = 1e-3
  */
 export function letHopEnd(ball: Ball, speed: number): void {
   ball.pressLimit = Math.max(ball.pressLimit, Math.min(1.02 * speed, MOST_HOP_SPEED))
+}
+
+/**
+ * Speed along the surface that a ball needs now, so that it slides by nothing in the middle of the piece until the next motor tick. Seen from the
+ * turning part, the straight way of the ball bends along the surface, too. Without this, a ball that rolls on it lags behind by half a tick.
+ */
+export const slip = { x: 0, y: 0, z: 0 }
+
+/** From the middle of the tick, whose speed the part has, to the middle of the rest of the tick, the motor still adds this much. */
+const stillToCome = (world: SolverWorld, mover: Mover): number =>
+  mover.acceleration * ((world.now + world.nextMotorTick) * 0.5 - mover.speedTime)
+
+/** Sets `slip` for a touch now. radius: of the ball. Call it with the speeds from before the hit, after outgoingSpeed(). */
+export function slipFromTurn(world: SolverWorld, mover: Mover, ball: Ball, radius: number): void {
+  slipToMiddle(mover, ball, radius, (world.nextMotorTick - world.now) * 0.5)
+  const { nx, ny, nz } = surface
+  const across = dot(lever.x, lever.y, lever.z, surface.nx, surface.ny, surface.nz)
+  const more = stillToCome(world, mover)
+  slip.x += more * (lever.x - across * nx)
+  slip.y += more * (lever.y - across * ny)
+  slip.z += more * (lever.z - across * nz)
+}
+
+/** Sets `slip` for a middle that comes after `half` seconds. */
+export function slipToMiddle(mover: Mover, ball: Ball, radius: number, half: number): void {
+  slip.x = slip.y = slip.z = 0
+  if (mover.pushOn === 0 || mover.speed === 0 || mover.waiting) return
+  const { nx, ny, nz } = surface
+  const { zx, zy, zz } = mover
+  const w = mover.speed
+  const dx = ball.x - mover.ox
+  const dy = ball.y - mover.oy
+  const dz = ball.z - mover.oz
+  const along = dx * zx + dy * zy + dz * zz
+  const vx = ball.vx - mover.middleVx - w * (zy * dz - zz * dy)
+  const vy = ball.vy - mover.middleVy - w * (zz * dx - zx * dz)
+  const vz = ball.vz - w * (zx * dy - zy * dx)
+  // Its spin keeps its direction, and the part turns away from it: the spin across the axis of the part.
+  const sx = radius * w * (ball.wy * zz - ball.wz * zy)
+  const sy = radius * w * (ball.wz * zx - ball.wx * zz)
+  const sz = radius * w * (ball.wx * zy - ball.wy * zx)
+  // Coriolis and centrifugal acceleration, and that of the touching point by the spin.
+  const ax = -2 * w * (zy * vz - zz * vy) + w * w * (dx - along * zx) - (sy * nz - sz * ny)
+  const ay = -2 * w * (zz * vx - zx * vz) + w * w * (dy - along * zy) - (sz * nx - sx * nz)
+  const az = -2 * w * (zx * vy - zy * vx) + w * w * (dz - along * zz) - (sx * ny - sy * nx)
+  const across = dot(ax, ay, az, nx, ny, nz)
+  slip.x = -half * (ax - across * nx)
+  slip.y = -half * (ay - across * ny)
+  slip.z = -half * (az - across * nz)
 }
 
 /** Speed of the middle of the ball, seen from the turning part. Set by bendingFromTurn(). */
