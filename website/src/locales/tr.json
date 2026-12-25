@@ -23,7 +23,8 @@
     "github": "GitHub üzerinde Pinertia",
     "languages": "Dil",
     "auto": "Otomatik: {language}",
-    "theme": "Açık ve koyu görünüm arasında geçiş yap"
+    "theme": "Açık ve koyu görünüm arasında geçiş yap",
+    "more": "Daha fazla"
   },
   "hero": {
     "line": "Pinball ve diğer hızlı top oyunları için <span>açık kaynaklı 3B ve 2B fizik motoru</span>",

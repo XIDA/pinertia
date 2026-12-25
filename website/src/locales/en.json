@@ -23,7 +23,8 @@
     "github": "Pinertia on GitHub",
     "languages": "Language",
     "auto": "Auto: {language}",
-    "theme": "Change between light and dark"
+    "theme": "Change between light and dark",
+    "more": "More"
   },
   "hero": {
     "line": "Open-source 3D and 2D physics engine <span>for pinball and other fast-paced ball games</span>",

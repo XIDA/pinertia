@@ -45,7 +45,7 @@ export interface HeroLayout {
 /** The first screen of the page, in pixels. */
 export interface HeroScreen {
   readonly width: number
-  /** The height of the window, but at least what the page needs. A menu with several lines comes on top. */
+  /** The height of the window, but at least what the page needs. With large letters, the bar is higher, and that comes on top. */
   readonly height: number
   readonly isWide: boolean
   /** The height of the menu. */
@@ -82,7 +82,7 @@ export const pixelsOf = ({ width, height, isWide }: Pick<HeroScreen, 'width' | '
 
 /** The height of a menu with one line, in pixels. */
 const MENU = 56
-/** What a menu with several lines needs more. The whole table moves down by so much. */
+/** What a bar with large letters needs more. The whole table moves down by so much. */
 export const extraOf = (menu: number): number => Math.max(0, menu - MENU)
 
 /** The table for a first screen of this size. */

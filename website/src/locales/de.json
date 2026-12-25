@@ -23,7 +23,8 @@
     "github": "Pinertia auf GitHub",
     "languages": "Sprache",
     "auto": "Automatisch: {language}",
-    "theme": "Zwischen Hell und Dunkel wechseln"
+    "theme": "Zwischen Hell und Dunkel wechseln",
+    "more": "Mehr"
   },
   "hero": {
     "line": "Open-Source-Physik-Engine in 3D und 2D <span>für Flipper und andere schnelle Kugelspiele</span>",

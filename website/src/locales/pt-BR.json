@@ -23,7 +23,8 @@
     "github": "Pinertia no GitHub",
     "languages": "Idioma",
     "auto": "Automático: {language}",
-    "theme": "Alternar entre claro e escuro"
+    "theme": "Alternar entre claro e escuro",
+    "more": "Mais"
   },
   "hero": {
     "line": "Motor de física 3D e 2D de código aberto <span>para pinball e outros jogos rápidos com bolas</span>",

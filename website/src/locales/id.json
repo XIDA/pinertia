@@ -23,7 +23,8 @@
     "github": "Pinertia di GitHub",
     "languages": "Bahasa",
     "auto": "Otomatis: {language}",
-    "theme": "Ganti antara terang dan gelap"
+    "theme": "Ganti antara terang dan gelap",
+    "more": "Lainnya"
   },
   "hero": {
     "line": "Mesin fisika 3D dan 2D sumber terbuka <span>untuk pinball dan game lain dengan bola cepat</span>",

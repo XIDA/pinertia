@@ -23,7 +23,8 @@
     "github": "GitHub 上的 Pinertia",
     "languages": "语言",
     "auto": "自动：{language}",
-    "theme": "切换浅色和深色"
+    "theme": "切换浅色和深色",
+    "more": "更多"
   },
   "hero": {
     "line": "面向弹球及其他快节奏球类游戏的<span>开源 3D 和 2D 物理引擎</span>",

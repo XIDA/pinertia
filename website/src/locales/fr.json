@@ -23,7 +23,8 @@
     "github": "Pinertia sur GitHub",
     "languages": "Langue",
     "auto": "Automatique : {language}",
-    "theme": "Basculer entre clair et sombre"
+    "theme": "Basculer entre clair et sombre",
+    "more": "Plus"
   },
   "hero": {
     "line": "Moteur physique 3D et 2D open source <span>pour le flipper et d’autres jeux de balle rapides</span>",

@@ -23,7 +23,8 @@
     "github": "GitHubのPinertia",
     "languages": "言語",
     "auto": "自動：{language}",
-    "theme": "ライトとダークを切り替える"
+    "theme": "ライトとダークを切り替える",
+    "more": "その他"
   },
   "hero": {
     "line": "ピンボールなど、ボールの速いゲームのための<span>オープンソース3D・2D物理エンジン</span>",

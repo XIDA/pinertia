@@ -23,7 +23,8 @@
     "github": "GitHub의 Pinertia",
     "languages": "언어",
     "auto": "자동: {language}",
-    "theme": "밝은 화면과 어두운 화면 전환"
+    "theme": "밝은 화면과 어두운 화면 전환",
+    "more": "더 보기"
   },
   "hero": {
     "line": "핀볼 등 공이 빠른 게임을 위한 <span>오픈 소스 3D·2D 물리 엔진</span>",

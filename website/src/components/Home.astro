@@ -7,7 +7,9 @@ import icon from '../../public/favicon.svg?raw'
 import agentText from '../../../llms.txt?raw'
 import facts from '../made/facts.json'
 import Command from './Command.astro'
+import letters from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url'
 import FirstVisit from './FirstVisit.astro'
+import FitBar from './FitBar.astro'
 import Languages from './Languages.astro'
 import Legal from './Legal.astro'
 import Slider from './Slider.astro'
@@ -131,6 +133,7 @@ const frame = exact(FRAME, 1)
     <meta name="description" content={t('page.description')} />
     <link rel="canonical" href={address} />
     {ALTERNATES.map(({ lang, url }) => <link rel="alternate" hreflang={lang} href={url} />)}
+    <link rel="preload" as="font" type="font/woff2" href={letters} crossorigin />
     <link rel="icon" href={`${BASE}/favicon.svg`} type="image/svg+xml" />
     <link rel="apple-touch-icon" href={`${BASE}/brand/icon-180.png`} />
     <meta property="og:title" content={`Pinertia | ${t('hero.slogan')}`} />
@@ -156,7 +159,7 @@ const frame = exact(FRAME, 1)
     <canvas id="stage" aria-hidden="true"></canvas>
     <nav class="bar" id="bar" aria-label={t('bar.main')}>
       <a class="icon own-mark" href="#hero" aria-label={t('bar.home')} title={t('bar.top')} set:html={mark} />
-      <div class="parts">{parts.map((id) => <a href={`#${id}`}>{t(`bar.${id}`)}</a>)}<span class="mark" aria-hidden="true"></span></div>
+      <div class="parts">{parts.map((id) => <a href={`#${id}`} data-name={t(`bar.${id}`)}>{t(`bar.${id}`)}</a>)}<span class="mark" aria-hidden="true"></span></div>
       <div class="sites">
         <a {...to(`${BASE}/start/`)}>{t('bar.docs')}</a>
         <a {...to(`${BASE}/api/`)}>API</a>
@@ -168,7 +171,12 @@ const frame = exact(FRAME, 1)
       <Theme label={t('bar.theme')} />
       <span class="cut needs-stage"></span>
       <button type="button" class="icon needs-stage" id="pause" aria-label={t('table.pause')} title={t('table.pause')}><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8.5 6V18M15.5 6V18" /><path class="play" d="M8 5.5V18.5L18.5 12Z" /></svg></button>
+      <details class="drop" id="more" hidden>
+        <summary class="icon" aria-label={t('bar.more')} title={t('bar.more')}><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.6" d="M5 12H5.01M12 12H12.01M19 12H19.01" /></svg></summary>
+        <ul></ul>
+      </details>
     </nav>
+    <FitBar />
     <header class="hero" id="hero">
       <h1 aria-label="Pinertia" set:html={drawn} />
       <p class="line" set:html={rich(words, 'hero.line')} />
