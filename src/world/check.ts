@@ -63,23 +63,16 @@ const FIELDS: Readonly<Record<string, string>> = {
   createWorld: 'maxBalls? gravity? is2D?',
   load: 'solidsMayDiffer?',
   pose: 'at angle velocity?',
-}
-/** Where a 2D world has other fields. */
-const IN_2D: Readonly<Record<string, string>> = {
-  solid: 'id shapes bounce grip motion? brake? sensor? tag? kick? decide? layer?',
-  sensor: 'id shapes sensor motion? tag? layer?',
-  wall: 'is path thick thickEnd?',
-  arc: 'is at radius start sweep thick',
-  block: 'is corners round',
-  turn: 'is at',
-  pushed: 'is at mass brake? within',
-  hinge: 'is at stops? tipSpeed? tipMass? tipBrake?',
-  change: `${FIELDS['change']} layer?`,
-  place: `${FIELDS['place']} layer?`,
-  ball: `${FIELDS['ball']} layer?`,
   asking: 'layer? ball?',
   growing: 'layer? from?',
 }
+/** What only a world with heights has. A sensor of a 2D world has no brake, because nothing rolls on it. */
+const HEIGHTS = /^(top|bottom|axis|hang|spinBrake)\b/
+const fieldsIn2D = (kind: string): string[] => [
+  ...namesOf(kind).filter((name) => !HEIGHTS.test(name) && `${kind} ${name}` !== 'sensor brake?'),
+  ...(['solid', 'sensor', 'ball', 'place', 'change'].includes(kind) ? ['layer?'] : []),
+]
+const namesOf = (kind: string): string[] => FIELDS[kind]!.split(' ')
 const FOR_2D = 'open a 2D world with `createWorld({ is2D: true })`'
 
 const A_BALL = 'give { at: [x, y, z], velocity: [vx, vy, vz], spin: [sx, sy, sz] } of the ball'
@@ -122,31 +115,22 @@ export function checkObject(who: string, what: string, given: unknown): void {
 
 /** What it says whenever a game sets `is2D` of a running world. */
 export const keepsItsKind = (): never =>
-  no(
-    'bad-input',
-    'world',
-    '`is2D` cannot be set, because a world never changes its kind',
-    `${FOR_2D}, and one with heights with \`createWorld()\``,
-  )
-
-const namesOf = (names: string): string[] => names.split(' ').map((name) => name.replace('?', ''))
+  no('bad-input', 'world', '`is2D` cannot be set, because a world never changes its kind', FOR_2D)
 
 /** How to repair a field that this kind does not have. */
 function ifUnknown(kind: string, name: string, known: readonly string[], is2D: boolean): string {
-  const other = RENAMED[`${kind} ${name}`]
-  if (!is2D) return name === 'layer' ? `only a 2D world has layers: ${FOR_2D}` : (other ?? `use only ${known.join(', ')}`)
-  if (other) return other === A_BALL ? A_BALL_2D : other
-  const isHeight = namesOf(FIELDS[kind] ?? '').includes(name)
-  return isHeight
-    ? 'leave it out: a 2D world has no heights, and `layer` says what lies above something else'
-    : `use only ${known.join(', ')}`
+  if (name === 'layer')
+    return is2D ? 'write it beside `shapes`: it belongs to the whole solid' : `only a 2D world has layers: ${FOR_2D}`
+  if (is2D && HEIGHTS.test(name))
+    return 'leave it out: a 2D world has no heights, and `layer` says what lies above something else'
+  const other = RENAMED[`${kind} ${name}`] ?? `use only ${known.join(', ')}`
+  return is2D && other === A_BALL ? A_BALL_2D : other
 }
 
 export function checkFields(who: string, kind: string, given: object, is2D = false): void {
   checkObject(who, `"${kind}"`, given)
-  const fields = (is2D && IN_2D[kind]) || FIELDS[kind]!
-  const names = fields.split(' ')
-  const known = namesOf(fields)
+  const names = is2D ? fieldsIn2D(kind) : namesOf(kind)
+  const known = names.map((name) => name.replace('?', ''))
   for (const [name, value] of Object.entries(given)) {
     if (value === undefined) continue
     const holds = is2D && name === 'spin' ? 'a number' : (HOLDS[name] ?? 'a number')
@@ -631,12 +615,7 @@ function checkPushed({ id, shapes, motion, sensor }: Solid | Sensor): void {
   if (sensor) no('bad-input', id, 'a sensor cannot be pushed', "use 'turn' or 'slide'")
   const [block] = shapes
   if (shapes.length !== 1 || block?.is !== 'block')
-    return no(
-      'bad-input',
-      id,
-      'a pushed solid needs exactly one shape, a block',
-      "draw its outer edge with { is: 'block', corners, round, bottom, top }",
-    )
+    return no('bad-input', id, 'a pushed solid needs exactly one shape, a block', 'draw its outer edge as a `block`')
   checkWithin(id, block, motion.within, [0, 0])
 }
 

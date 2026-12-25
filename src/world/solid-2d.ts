@@ -1,5 +1,5 @@
 // Gives a solid of a 2D world its heights: a layer is a height, and its walls are so high that nothing ends in between. What needs a height itself is refused.
-import type { Layer, Layers, Motion2D, Sensor2D, Shape2D, Solid2D } from '../base/api-2d.ts'
+import type { Layer, Motion2D, Sensor2D, Shape2D, Solid2D } from '../base/api-2d.ts'
 import type { Motion, Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 import { no } from '../base/errors.ts'
@@ -21,11 +21,10 @@ type Heights = readonly [bottom: Mm, top: Mm]
 function heightsOf(who: string, layer: Solid2D['layer']): Heights[] {
   if (layer === undefined) return [[heightOf(-MOST_LAYERS) - REACH, heightOf(MOST_LAYERS) + REACH]]
   const layers = Array.isArray(layer) ? [...(layer as readonly Layer[])] : [layer as Layer]
-  if (layers.length === 0) no('bad-input', who, 'its list of layers is empty', 'name one, or leave out `layer` for all of them')
   layers.forEach((one) => checkLayer(who, one))
+  if (layers.length === 0 || new Set(layers).size < layers.length)
+    no('bad-input', who, `its layers are [${layers}]`, 'name one or more, each once, or leave out `layer` for all of them')
   layers.sort((a, b) => a - b)
-  const twice = layers.find((one, i) => one === layers[i + 1])
-  if (twice !== undefined) no('bad-input', who, `its list has the layer ${twice} twice`, 'name each layer once')
   const [starts, ends] = [-1, 1].map((side) => layers.filter((one) => !layers.includes(one + side)))
   return starts!.map((start, i) => [heightOf(start) - REACH, heightOf(ends![i]!) + REACH])
 }
@@ -53,8 +52,6 @@ export function withHeights(given: Solid2D | Sensor2D): Solid | Sensor {
 function checkShape(who: string, shape: Shape2D): void {
   checkObject(who, 'one of its shapes', shape)
   const kind = shape.is
-  if ((shape as Layers).layer !== undefined)
-    no('bad-input', who, 'one of its shapes has a `layer`', 'write it beside `shapes`: it belongs to the whole solid')
   if (!['wall', 'arc', 'block'].includes(kind))
     no(
       'bad-input',
@@ -71,14 +68,16 @@ function noBrake(who: string): never {
 
 function motionOf(who: string, motion: Motion2D): Motion {
   checkMotionKind(who, motion)
-  checkFields(who, motion.is, motion, true)
+  // A 2D world knows the only brake that a pushed solid can have.
+  const { brake = 0 } = motion as { brake?: number }
+  const all = motion.is === 'pushed' ? { ...motion, brake } : motion
+  checkFields(who, motion.is, all, true)
   if (motion.is === 'slide') {
     checkPair(who, 'its direction', motion.along)
     return { ...motion, along: up(motion.along) }
   }
   checkPair(who, '`at` of its motion', motion.at)
   const at = up(motion.at)
-  if (motion.is !== 'pushed') return { ...motion, at }
-  if (motion.brake) noBrake(who)
-  return { ...motion, at, brake: 0 }
+  if (brake && motion.is === 'pushed') noBrake(who)
+  return { ...all, at } as Motion
 }

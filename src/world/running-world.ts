@@ -459,30 +459,21 @@ export class RunningWorld implements World {
     this.pushed.push(placed, by)
   }
 
-  /** `z`: the ball goes to this height first, see RunningWorld2D. */
+  /** `z`: the height of another layer, to which the ball goes together with all other changes, see RunningWorld2D. */
   change(ball: number, to: BallSize & OwnValues, z?: Mm): boolean {
     this.mayChange('change')
     checkChange(`Ball ${ball}`, to)
     const now = this.ballList.get(ball)
-    if (z !== undefined && z !== now.z) return this.rise(ball, now, to, z)
-    if (to.radius !== undefined || to.mass !== undefined) {
-      const { radius = now.radius, mass = now.mass } = to
-      const at = this.placeFor(ball, now, radius, [now.x, now.y, now.z])
-      if (!at || (radius > now.radius && this.ballList.inPlace(at, radius, NEAR, ball))) return false
-      this.ballList.resize(ball, radius, mass, at)
-    }
-    this.ballList.setOwn(ball, to)
-    return true
-  }
-
-  /** To another layer, together with all other changes: there, it is as large as it will be, and goes through whom it will ignore. */
-  private rise(ball: number, now: Ball, to: BallSize & OwnValues, z: Mm): boolean {
     const { radius = now.radius, mass = now.mass, tag = now.tag, ignores = now.ignores } = to
-    const from: XYZ = [now.x, now.y, z]
-    if (this.room(from, Math.min(radius, now.radius), ball) < -NEAR) return false
+    const rises = z !== undefined && z !== now.z
+    const from: XYZ = [now.x, now.y, rises ? z : now.z]
+    if (rises && this.room(from, Math.min(radius, now.radius), ball) < -NEAR) return false
     const at = this.placeFor(ball, now, radius, from)
-    if (!at || this.ballList.inPlace(at, radius, NEAR, { tag, ignores })) return false
-    this.ballList.rise(ball, z)
+    if (!at) return false
+    // On another layer it goes through whom it will ignore, and here through whom it ignores now.
+    const isNear = rises || radius > now.radius
+    if (isNear && this.ballList.inPlace(at, radius, NEAR, rises ? { tag, ignores } : ball)) return false
+    if (rises) this.ballList.rise(ball, z)
     if (to.radius !== undefined || to.mass !== undefined) this.ballList.resize(ball, radius, mass, at)
     this.ballList.setOwn(ball, to)
     return true

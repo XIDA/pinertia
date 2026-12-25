@@ -80,16 +80,14 @@ function toldIn2D(one: Told): Told2D {
 }
 
 /** The events of the last step, made when the game asks, and only once. */
-class Events {
-  private from: readonly Told[] = []
-  private list: readonly Told2D[] = []
-
-  of(now: readonly Told[]): readonly Told2D[] {
+function events(): (now: readonly Told[]) => readonly Told2D[] {
+  let from: readonly Told[] = []
+  let list: readonly Told2D[] = []
+  return (now) => {
     // Most steps have none.
-    if (now.length === 0) return now as never
-    if (now !== this.from) this.list = now.map(toldIn2D)
-    this.from = now
-    return this.list
+    if (now !== from) list = now.length === 0 ? (now as readonly never[]) : now.map(toldIn2D)
+    from = now
+    return list
   }
 }
 
@@ -105,7 +103,7 @@ export class RunningWorld2D implements World2D {
   private list: readonly Ball2D[] = []
   private ownForce: World2D['force'] = null
   private seenGravity: World2D['gravity'] = frozen([0, 0])
-  private readonly events = { hits: new Events(), crossings: new Events(), pushedHits: new Events(), ballHits: new Events() }
+  private readonly events = { hits: events(), crossings: events(), pushedHits: events(), ballHits: events() }
 
   constructor({ gravity = [0, 0], is2D: _, ...options }: WorldOptions2D) {
     this.world = new RunningWorld(options, false)
@@ -186,16 +184,16 @@ export class RunningWorld2D implements World2D {
     return (this.shown ??= Object.freeze(Array.from(this.world['solidList'].all, ({ solid }) => this.given.get(solid.id)!)))
   }
   get hits(): readonly Hit2D[] {
-    return this.events.hits.of(this.world.hits)
+    return this.events.hits(this.world.hits)
   }
   get crossings(): readonly Crossing2D[] {
-    return this.events.crossings.of(this.world.crossings)
+    return this.events.crossings(this.world.crossings)
   }
   get pushedHits(): readonly PushedHit2D[] {
-    return this.events.pushedHits.of(this.world.pushedHits)
+    return this.events.pushedHits(this.world.pushedHits)
   }
   get ballHits(): readonly BallHit2D[] {
-    return this.events.ballHits.of(this.world.ballHits)
+    return this.events.ballHits(this.world.ballHits)
   }
   get freed(): World2D['freed'] {
     return this.world.freed
@@ -284,24 +282,26 @@ export class RunningWorld2D implements World2D {
   /** Everything that says something of a ball, with all its numbers. `layer`: that of a ball that names none. */
   private ballIn3D(who: string, kind: 'ball' | 'place' | 'change', given: Partial<NewBall2D>, layer: number): Partial<NewBall> {
     checkObject(who, kind === 'change' ? 'its change' : 'it', given)
-    const { gravity, ignores, layer: own = layer, ...others } = given
+    const { gravity, ignores, ...others } = given
+    // What may be null or empty is for the check of the engine.
     checkFields(who, kind, others, true)
+    const { at, velocity, spin, layer: own = layer, ...rest } = others
     checkLayer(who, own)
-    const { at, velocity, spin, ...rest } = others
     if (at !== undefined) checkPair(who, 'at', at)
     if (velocity !== undefined) checkPair(who, 'velocity', velocity)
     if (spin !== undefined && !isNormal(spin))
       no('bad-input', who, `its spin is ${shown(spin)}`, 'give one number, in degrees per second')
     if (gravity !== undefined && gravity !== null) checkPair(who, 'its gravity', gravity)
     if (rest.radius !== undefined) checkRadius(who, rest.radius)
+    // A field that is undefined counts as missing.
     return {
       ...rest,
-      ...(at && { at: up(at, heightOf(own)) }),
-      ...(velocity && { velocity: up(velocity) }),
-      ...(spin !== undefined && { spin: [0, 0, spin] }),
-      ...(gravity !== undefined && { gravity: gravity && up(gravity) }),
-      ...(ignores !== undefined && { ignores }),
-    }
+      at: at && up(at, heightOf(own)),
+      velocity: velocity && up(velocity),
+      spin: spin === undefined ? spin : [0, 0, spin],
+      gravity: gravity && up(gravity),
+      ignores,
+    } as Partial<NewBall>
   }
 
   isFree(at: XY, radius: Mm, ball?: number | Asking): boolean {

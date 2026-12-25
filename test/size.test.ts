@@ -9,9 +9,11 @@ import { loadedBy } from './files.ts'
  * for piles of balls that cost nothing in a game with one to six, whose own short ways are worth about 500 bytes, and for wide sensors. Another 900 are
  * for near-movers.ts: with it, 100 balls between 30 flippers need a third of the time.
  * Another 1,300 are for a filled `block` with dents, which no ball and no pushed solid gets into: without it, a game builds such a body from walls, and a ball
- * that starts inside is caught there.
+ * that starts inside is caught there. Another 4,900 are for the 2D world, and a bundler that shortens the names makes 3,150
+ * of them: calls that take and give two numbers, errors that never speak of a height, and layers. Without it, each game with a view from above or from the
+ * side writes heights that mean nothing.
  */
-const MOST_BYTES = 98_300
+const MOST_BYTES = 103_200
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
@@ -25,8 +27,8 @@ test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   )
 })
 
-/** Of `pinertia/play` alone, beside the main entry. */
-const MOST_OF_PLAY = 1_700
+/** Of `pinertia/play` alone, beside the main entry. The last 100 are for a 2D world, whose balls turn by one angle. */
+const MOST_OF_PLAY = 1_800
 
 test(`the entry for a game that draws adds less than ${MOST_OF_PLAY} bytes`, () => {
   const main = loadedBy('dist/index.js')

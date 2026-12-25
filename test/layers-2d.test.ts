@@ -305,9 +305,9 @@ test('`decide` may be a method of a class, and is asked as such, also when the s
 test('a wrong `layer` has its own error', () => {
   const says = (more: object, what: RegExp): void =>
     assert.throws(() => open([post('it', 0, more as More)]), { code: 'bad-input', message: what }, JSON.stringify(more))
-  says({ layer: [] }, /list of layers is empty/)
-  says({ layer: [1, 1] }, /has the layer 1 twice/)
-  says({ layer: [0, -0] }, /twice/)
+  says({ layer: [] }, /its layers are \[\]/)
+  says({ layer: [1, 1] }, /its layers are \[1,1\]/)
+  says({ layer: [0, -0] }, /its layers are/)
   for (const layer of [100, -100, 0.5, NaN, null, true, '1', {}, [0, 100], [undefined], [[1]]]) says({ layer }, /layer/)
   const inside = { ...wall([[0, 0]]), layer: 1 } as unknown as Shape2D // prettier-ignore
   assert.throws(() => open([solid('it', inside)]), /belongs to the whole solid/)
