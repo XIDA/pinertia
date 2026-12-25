@@ -462,3 +462,29 @@ test('an answer that is missing stops the step, and is no bounce', () => {
   physics.add(state([50, 90, 20], [0, -3, 0]))
   assert.throws(() => run(physics, 30), /it: decide answered undefined/)
 })
+
+test('an error about a radius that is too large names the limit', () => {
+  const physics = open([], STILL, 3)
+  const id = physics.add(state(STILL))
+  const calls: Record<string, () => unknown> = {
+    add: () => physics.add({ at: [100, 0, 0], radius: 2e9 }),
+    change: () => physics.change(id, { radius: 2e9 }),
+    isFree: () => physics.isFree([0, 0, 0], 2e9),
+    room: () => physics.room([0, 0, 0], 2e9),
+    ahead: () => physics.ahead([0, 0, 0], [1, 0, 0], 2e9),
+    fit: () => physics.fit([0, 0, 0], 2e9),
+  }
+  for (const [name, call] of Object.entries(calls))
+    assert.throws(call, /the radius is 2000000000[^]*Fix: use .*up to 1e9 mm/, name)
+})
+
+test('an error names all fields that are missing, and no other one', () => {
+  const physics = open()
+  const shapes = [post(0, 0)]
+  const cases: [unknown, RegExp][] = [
+    [{ id: 'post', shapes }, /"solid" needs bounce, grip\.\nFix: add bounce, grip\./],
+    [{ id: 'post', shapes, bounce: 0 }, /"solid" needs grip\.\nFix: add grip\./],
+    [solid('post', { is: 'arc', at: [0, 0], top: 9 } as never), /"arc" needs radius, start, sweep, thick\./],
+  ]
+  for (const [given, message] of cases) assert.throws(() => physics.put(given as never), message)
+})

@@ -130,9 +130,10 @@ export function checkFields(who: string, kind: string, given: object): void {
     }
     if (holds && kindOf(value) !== holds) no('bad-input', who, `"${name}" of "${kind}" is ${kindOf(value)}`, `give ${holds}`)
   }
+  let missing = ''
   for (const name of NAMES[kind]!)
-    if (!name.endsWith('?') && (given as Record<string, unknown>)[name] === undefined)
-      no('bad-input', who, `"${kind}" needs "${name}"`, `add ${name}`)
+    if (!name.endsWith('?') && (given as Record<string, unknown>)[name] === undefined) missing += `, ${name}`
+  if (missing) no('bad-input', who, `"${kind}" needs ${missing.slice(2)}`, `add ${missing.slice(2)}`)
 }
 
 function isFinite(value: unknown): boolean {
@@ -167,14 +168,15 @@ export function checkSwitch(who: string, what: string, on: boolean): void {
 /** A question about a place: 0 asks for a point. */
 export function checkQuestion(who: string, at: XYZ, radius: Mm): void {
   checkVector(who, 'the place', at)
-  if (!isBetween(radius, 0, FARTHEST)) no('bad-input', who, `the radius is ${shown(radius)}`, 'use a number from 0 on')
+  if (!isBetween(radius, 0, FARTHEST)) no('bad-input', who, `the radius is ${shown(radius)}`, 'use 0 or more, up to 1e9 mm')
 }
 
 /** In mm. Rounding would eat the size of a ball long before the numbers end. */
 export const FARTHEST: Mm = 1e9
 
 export function checkRadius(who: string, radius: Mm): void {
-  if (!isBetween(radius, Number.MIN_VALUE, FARTHEST)) no('bad-input', who, `the radius is ${shown(radius)}`, 'use more than 0')
+  if (!isBetween(radius, Number.MIN_VALUE, FARTHEST))
+    no('bad-input', who, `the radius is ${shown(radius)}`, 'use more than 0, up to 1e9 mm')
 }
 
 /** What two balls do when they hit each other. */
