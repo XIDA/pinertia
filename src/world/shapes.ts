@@ -39,6 +39,7 @@ export function partsOf(solid: Solid, axes: Axes): Part[] {
     part.brake = solid.brake ?? 0
     part.spinBrake = solid.spinBrake ?? 0
     part.asksGame = true
+    part.answersRests = solid.decide !== undefined || solid.kick !== undefined
     // A triangle that stands upright is a side wall of a road. It would slow a ball that rolls along it.
     if (sizes.spinBrake === 0 || (kind === 'triangle' && x[0] * y[1] - x[1] * y[0] === 0)) part.spinBrake = 0
     parts.push(part)

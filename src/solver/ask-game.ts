@@ -159,7 +159,7 @@ function distanceAfter(world: SolverWorld, part: Part, x: number, y: number, z: 
   if (part.mover < 0) return distanceNow(world, part, x, y, z)
   const mover = world.movers[part.mover]!
   const { position, ox, oy } = mover
-  if (!mover.waiting) moveOn(mover, time)
+  if (!mover.waiting) moveOn(mover, world.now, world.now + time)
   const d = distanceNow(world, part, x, y, z)
   mover.position = position
   mover.ox = ox

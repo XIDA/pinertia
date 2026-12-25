@@ -3,7 +3,7 @@
 import { STEP } from '../base/limits.ts'
 import { askGame, askMeeting, NORMAL_BOUNCE, PASS, stops } from './ask-game.ts'
 import { brakeUnder } from './brake.ts'
-import { REMEMBER, TOUCH } from './constants.ts'
+import { FAR, REMEMBER, TOUCH } from './constants.ts'
 import { isThere } from './contacts.ts'
 import { goesOnFrom, letHopEnd, onCurve, outgoingSpeed, slip, slipFromTurn } from './curve.ts'
 import { pressedTogether, pullBetween, tellBallHit } from './hit-balls.ts'
@@ -25,7 +25,8 @@ const TOUCHES_NOW = 1e-7
 export function prepareContact(world: SolverWorld, contact: Contact, atStepStart: boolean): boolean {
   const ball = world.balls[contact.ball]!
   const isCarried = contact.part >= 0 && contact.part === ball.carrierPart && !ball.leftCarrier
-  const reach = isCarried ? LIES_ON : atStepStart ? REMEMBER : TOUCHES_NOW
+  // One that is new at the start of a step is an overlap, or foreseeTouches() has found it.
+  const reach = isCarried ? LIES_ON : !atStepStart ? TOUCHES_NOW : contact.isOld ? REMEMBER : FAR
   if (contact.part >= 0) {
     standAt(world, ball, world.parts[contact.part]!, contact.corner)
     const isLive = preparePart(world, contact, ball, reach, atStepStart)

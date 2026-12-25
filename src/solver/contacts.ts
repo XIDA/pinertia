@@ -19,6 +19,8 @@ const ROUNDING = 1e-6
 const VISIBLE_OVERLAP = 1e-4
 /** The most that one step pushes a ball out. Faster would look like a shot. */
 const MOST_PUSH_OUT = 1e-3
+/** A ball that is farther away than this cannot stop it. */
+const FAR_ENOUGH = 2 * MOST_PUSH_OUT
 
 /** Finds the contact of a ball with a part or with another ball, or adds it. The one that is not used is -1. */
 export function rememberContact(world: SolverWorld, ball: number, part: number, other: number, corner = -1): Contact {
@@ -170,11 +172,13 @@ function pushOut(world: SolverWorld, contact: Contact): number {
     if (free >= 0 && free < flight.most) flight.most = free
   }
   way = flight.most
-  for (let j = 0; j < world.balls.length; j++) {
+  for (const j of world.there) {
     const other = world.balls[j]!
+    const reach = ball.radius + other.radius
+    // Only for speed: most balls of a pile are too far away.
+    if (Math.abs(ball.x - other.x) > reach + FAR_ENOUGH || Math.abs(ball.y - other.y) > reach + FAR_ENOUGH) continue
     if (j === contact.ball || !isThere(other) || goesThrough(ball, j)) continue
     if (other.outline && passes(ball, other)) continue
-    const reach = ball.radius + other.radius
     const free = other.outline
       ? timeOfPair(ball, other, nx, ny, nz, ROUNDING, way)
       : timeToMeet(ball.x - other.x, ball.y - other.y, ball.z - other.z, nx, ny, nz, reach, ROUNDING)

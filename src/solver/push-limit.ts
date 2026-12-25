@@ -30,7 +30,7 @@ export function isPushedByGame(world: SolverWorld, contact: Contact): boolean {
 
 /** Remembers what takeBack() needs, for all balls of this solve. */
 export function rememberSpeeds(world: SolverWorld): void {
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     if (!contact.live) continue
     remember(world, contact.ball)
     if (contact.other >= 0) remember(world, contact.other)
@@ -57,7 +57,7 @@ export function takeBack(world: SolverWorld): void {
     mover.holdImpulse = mover.holdBefore
     mover.solveTurn = 0
   }
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     contact.push = contact.rubX = contact.rubY = contact.rubZ = 0
     contact.turnX = contact.turnY = contact.turnZ = 0
   }
@@ -66,7 +66,7 @@ export function takeBack(world: SolverWorld): void {
 /** Stops each part that gave its balls too much work, or one of them too much speed. Returns false if none did. */
 export function stopTooHard(world: SolverWorld): boolean {
   for (const mover of world.movers) mover.work = 0
-  for (const contact of world.contacts) if (contact.live && isPushedByGame(world, contact)) addWork(world, contact)
+  for (const contact of world.group) if (contact.live && isPushedByGame(world, contact)) addWork(world, contact)
   const isTooFast = isAnyTooFast(world)
   const rubbed = workOfRubbing(world)
   let didStop = false
@@ -100,7 +100,7 @@ function addWork(world: SolverWorld, contact: Contact): void {
  */
 function workOfRubbing(world: SolverWorld): number {
   let sum = 0
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     if (!contact.live || contact.part < 0 || contact.nest > 0) continue
     const { rubX, rubY, rubZ } = contact
     speedAtTouch(world, contact)
@@ -160,13 +160,13 @@ function isAnyTooFast(world: SolverWorld): boolean {
 function speedAlongPart(world: SolverWorld, ball: number): number {
   let most = 0
   const { vx, vy, vz } = world.balls[ball]!.start
-  for (const { ball: id, part, live, other, nx, ny, nz, leverX, leverY, leverZ } of world.contacts) {
+  for (const { ball: id, part, live, other, nx, ny, nz, leverX, leverY, leverZ } of world.group) {
     if (id !== ball && other !== ball) continue
     if (!live) continue
     if (other >= 0) return 0
     const { mover: moverId } = world.parts[part]!
     if (moverId < 0 || !world.movers[moverId]!.drivenByCode) continue
-    if (world.contacts.some((one) => one.live && one.ball === ball && dot(one.nx, one.ny, one.nz, nx, ny, nz) < -0.01)) return 0
+    if (world.group.some((one) => one.live && one.ball === ball && dot(one.nx, one.ny, one.nz, nx, ny, nz) < -0.01)) return 0
     const { speed, middleVx, middleVy } = world.movers[moverId]!
     const push = dot(nx, ny, nz, speed * leverX + middleVx, speed * leverY + middleVy, speed * leverZ)
     const across = dot(vx, vy, vz, nx, ny, nz)
@@ -180,7 +180,7 @@ function stop(world: SolverWorld, id: number): void {
   const mover = world.movers[id]!
   mover.slowed = 0
   blockMover(world, mover)
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     if (contact.live && contact.part >= 0 && world.parts[contact.part]!.mover === id && contact.push > 0)
       world.balls[contact.ball]!.squeezedBy = id
   }

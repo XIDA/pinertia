@@ -65,6 +65,8 @@ export class Part extends Frame {
   grounds: readonly Ground[] = NO_GROUNDS
   /** True: SolverWorld.onHit decides at the moment of the hit, see ask-game.ts. */
   asksGame = false
+  /** The game wants to know of each touch, however slow, at its own moment. */
+  answersRests = false
   /** Parts with the same number belong together: a ball that may pass one of them may pass all. */
   owner = -1
 
@@ -138,6 +140,8 @@ export class Mover extends Frame {
   position = 0
   low = 0
   high = 0
+  /** As in Ball. */
+  readonly line = { position: 0, x: 0, y: 0, speed: 0, vx: 0, vy: 0, since: 0 }
   inverseInertia = 0
   pushOn = 0
   pushOff = 0
@@ -248,6 +252,11 @@ export class Ball {
   /** The part of it that is still to do: only the carried parts, only the other balls. */
   searchCarried = true
   searchMeetings = true
+  /** Where and when its straight way of now began, and its speed since then. See goOn() in step.ts. */
+  readonly line = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, since: 0 }
+  /** In this step, it belongs to a pile, see groups.ts. */
+  inPile = false
+
   /** Next contact with a fixed part and with a carried part. Hit -1: the search gave up early, move there and look again. */
   partTime = 0
   partHit = -1
@@ -421,6 +430,8 @@ export class SolverWorld {
   readonly there: number[] = []
   contacts: Contact[] = []
   spareContacts: Contact[] = []
+  /** Those that the joint solve of now is about, see groups.ts. */
+  group: Contact[] = []
   onHit: OnHit = () => -1
   onMeet: OnMeet = () => -1
   onBallHit: OnBallHit = () => {}
