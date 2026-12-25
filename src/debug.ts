@@ -403,9 +403,10 @@ class Picture {
     const { play, flat } = this
     const body = this.engine['solver'].balls[place]!
     const at = this.placeOf(place)
-    at[0] = body.x * MM
-    at[1] = body.y * MM
-    at[2] = flat ? 0 : body.z * MM
+    // Divided and not times 1000, because smooth() compares the last digits with those of `Play`.
+    at[0] = body.x / M
+    at[1] = body.y / M
+    at[2] = flat ? 0 : body.z / M
     const { turned, angle, sx, sy, sz } = (play && smooth(play, id, at)) ?? RESTING
     const time = play ? STEP * play['due'] : 0
     if (flat) at[2] = body.z * MM

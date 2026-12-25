@@ -161,6 +161,28 @@ test('everything stands where `Play` draws it', () => {
   near(end(touch!), [middle[0], middle[1], middle[2] - R + 10], 0.01)
 })
 
+test('in each picture, lines stand where Play draws, also between two steps', () => {
+  const crate = { shapes: [{ is: 'block', corners: box(130, 80, 170, 120), round: 1 }], bounce: 0.5, grip: 0.3 } as const
+  const tall = open([floor(), pushed('crate', [150, 100], box(-20, -20, 20, 20), { brake: 0.01 })], SLOPE)
+  tall.add(state([0, 0, R], [2, 3, 0]))
+  const flat = createWorld({ gravity: [0, -9.81] })
+  flat.put({ id: 'crate', ...crate, motion: { is: 'pushed', at: [150, 100], mass: 2, within: box(-1000, -1000, 1000, 1000) } })
+  flat.add({ at: [0, 0], velocity: [2, 5] })
+  for (const world of [tall, flat]) {
+    world.push('crate', world.is2D ? ([0.7, 1.3] as never) : ([0.7, 1.3, 0] as never))
+    const play = new Play(world as World)
+    const first = play.pose('crate').at
+    const [corner] = only(play, 'moving') as [DebugItem]
+    const was = [...corner.points.slice(0, 2)]
+    for (let picture = 0; picture < 60; picture++) {
+      play.go(0.00731)
+      near(start(only(play, 'speed')[0]!), play.ball(1)!.at)
+      const { at } = play.pose('crate')
+      near([...corner.points.slice(0, 2)], [was[0]! + at[0] - first[0], was[1]! + at[1] - first[1]])
+    }
+  }
+})
+
 test('the first 24 lines of a ball are its circle from above, and the others turn with it', () => {
   const world = open([], STILL)
   const id = world.add(state([10, 20, 30], STILL, [0, 0, 720]))
