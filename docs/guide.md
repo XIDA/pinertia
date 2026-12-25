@@ -568,9 +568,10 @@ const table = [
   {
     id: 'sides',
     shapes: [
-      wall([[-250, -60], [-250, 700]], 10),
-      wall([[294, -60], [294, 700]], 10),
-      { is: 'arc', at: [22, 700], radius: 272, start: 0, sweep: 180, thick: 10, top: 40 },
+      // As high as the glass of a real table: a fast ball flies off the ramp and higher than 40 mm.
+      wall([[-250, -60], [-250, 700]], 10, 150),
+      wall([[294, -60], [294, 700]], 10, 150),
+      { is: 'arc', at: [22, 700], radius: 272, start: 0, sweep: 180, thick: 10, top: 150 },
       wall([[250, -60], [250, 640]], 10), // the plunger is on the right of it
       wall([[-250, 580], [-215, 510], [-250, 440]]), // these two keep balls away from the outlanes
       wall([[250, 360], [222, 300], [250, 240]]),
