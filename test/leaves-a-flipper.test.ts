@@ -74,7 +74,7 @@ test('a ball that slides off while the flipper comes to its stop gets its last p
   for (let game = 0; game < 1500; game++) {
     const d = dice(game)
     const stop = -25 + d.between(0.2, 1)
-    const world = open([flipper('bat', 0, 0, 1, { stops: [-25, stop], tipSpeed: { up: 5 }, tipWeight: 0.3 })])
+    const world = open([flipper('bat', 0, 0, 1, { stops: [-25, stop], tipSpeed: { up: 5 }, tipMass: 0.3 })])
     // Beside the round tip.
     const x = d.between(60, 63.5)
     const id = world.add({ at: [x, 31.91 - 0.4663 * x, R], velocity: [-6.8, -4.8, 0], bounce: 0, grip: 0 })
