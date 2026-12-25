@@ -301,7 +301,7 @@ const restsHigh = ({ position, high, speed }: Mover): boolean => position >= hig
 const restsLow = ({ position, low, speed }: Mover): boolean => position <= low && speed <= 0
 
 function curveSpeedFrom(world: SolverWorld, ball: Ball, partId: number, carried: boolean): number {
-  if (carried) return ball.carrierPart === partId ? ball.carrierSpeed : 0
+  if (carried) return ball.carrierPart === partId ? Math.max(0, ball.carrierSpeed) : 0
   return goesOnFrom(world, ball.curvePart, partId) ? ball.curveSpeed : 0
 }
 

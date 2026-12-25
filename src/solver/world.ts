@@ -263,7 +263,11 @@ export class Ball {
   curvePart = -1
   curveSpeed = 0
   curveCorner = -1
-  /** The carried part that the ball touched last, and the outgoing speed that its turning needed. */
+  /**
+   * The carried part that the ball touched last, and the outgoing speed that its turning needed. Above 0, the ball hops off and comes back just as
+   * fast. Below 0, it only closes a gap, and the shorter the tick, the faster. That is no hop: counted as one, a ball that flies away from a falling
+   * flipper would seem to hit it, bounce, and get energy from nothing.
+   */
   carrierPart = -1
   carrierSpeed = 0
   carrierCorner = -1

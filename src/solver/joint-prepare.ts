@@ -79,7 +79,7 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
     const correction = correctionNow(world, pull, 0)
     const isCarried = part.mover >= 0 && ball.carrierPart === contact.part
     const looseness = part.mover >= 0 ? loosenessAt(world.movers[part.mover]!, contact.leverNormal, isCarried) : 0
-    const speed = -(vn + correction) - (isCarried ? ball.carrierSpeed : 0)
+    const speed = -(vn + correction) - (isCarried ? Math.max(0, ball.carrierSpeed) : 0)
     const pulled = part.mover >= 0 ? pulledAt(world.movers[part.mover]!, contact.leverNormal) : 0
     const restSpeed = restSpeedAt(world, ball, pull) + pressedAt(world, contact.ball, ball, contact.part) + pulled
     const reported = speedToReport(world, speed, isCarried, looseness, restSpeed)

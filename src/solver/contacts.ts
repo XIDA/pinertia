@@ -98,7 +98,7 @@ function goesIntoIt(world: SolverWorld, ballId: number): boolean {
         vx = seenSpeed.x
         vy = seenSpeed.y
         vz = seenSpeed.z
-        if (ball.carrierPart === contact.part) hop = ball.carrierSpeed
+        if (ball.carrierPart === contact.part) hop = Math.max(0, ball.carrierSpeed)
       } else if (ball.curvePart === contact.part) hop = ball.curveSpeed
     }
     return -dot(vx, vy, vz, surface.nx, surface.ny, surface.nz) > world.noBounceSpeed + hop
