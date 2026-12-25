@@ -489,8 +489,12 @@ export class RunningWorld implements World {
     this.pushed.push(placed, by)
   }
 
+  change(ball: number, to: BallSize & OwnValues): boolean {
+    return this.changeAt(ball, to)
+  }
+
   /** `z`: the height of another layer, to which the ball goes together with all other changes, see RunningWorld2D. */
-  change(ball: number, to: BallSize & OwnValues, z?: Mm): boolean {
+  private changeAt(ball: number, to: BallSize & OwnValues, z?: Mm): boolean {
     this.mayChange('change')
     checkChange(`Ball ${ball}`, to)
     const now = this.ballList.get(ball)
@@ -691,6 +695,8 @@ export class RunningWorld implements World {
         'load it with the version that saved it',
       )
     }
+    if (saved.is2D !== undefined && saved.is2D !== true)
+      no('wrong-save', who, `its \`is2D\` is ${shown(saved.is2D)}`, 'load it as `save` gave it')
     if (!saved.is2D !== !this.is2D) {
       const [own, other] = this.is2D ? ['2D', '3D'] : ['3D', '2D']
       no('wrong-save', who, `it is from a ${other} world, and this one is ${own}`, 'load it into a world of its own kind')

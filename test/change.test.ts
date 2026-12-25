@@ -311,3 +311,10 @@ test('another mass or material does not lift a ball off the bend that it rolls a
       assert.ok(near(speedAfter(speed, to, 60), speed, 0.2), JSON.stringify(to))
   }
 })
+
+test('a third value changes nothing: only a 2D world has layers', () => {
+  const physics = open([])
+  const id = physics.add(state([0, 0, R]))
+  ;(physics.change as (...all: unknown[]) => boolean)(id, {}, 52)
+  assert.equal(byId(physics, id).z, R)
+})

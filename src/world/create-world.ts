@@ -23,7 +23,7 @@ export function createWorld(options: WorldOptions | WorldOptions2D = {}): World 
   checkObject('A world', '"createWorld"', options)
   // What disagrees is told by the world that it opens.
   const is2D = ({ is2D, gravity }: WorldOptions | WorldOptions2D): boolean =>
-    is2D ?? (Array.isArray(gravity) && gravity.length === 2)
+    is2D === undefined ? Array.isArray(gravity) && gravity.length === 2 : is2D
   return Object.preventExtensions(
     is2D(options) === true ? new RunningWorld2D(options as WorldOptions2D) : new RunningWorld(options as WorldOptions),
   )

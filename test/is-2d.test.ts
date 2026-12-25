@@ -39,6 +39,7 @@ test('options that do not agree are told', () => {
     [{ is2D: 1 }, /"is2D" of "createWorld" is a number/],
     [{ is2D: 'true' }, /"is2D" of "createWorld" is the text/],
     [{ is2D: null }, /is2D/],
+    [{ is2D: null, gravity: [0, 0] }, /is2D/],
     [{ is2D: 1, gravity: [0, 1] }, /"is2D" of "createWorld" is a number/],
     [{ is2d: true }, /"createWorld" has no field "is2d".*is2D/s],
     [{ is2D: true, layers: 3 }, /"createWorld" has no field "layers"/],

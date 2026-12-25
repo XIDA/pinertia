@@ -302,6 +302,31 @@ test('`decide` may be a method of a class, and is asked as such, also when the s
   }
 })
 
+test('a field that comes from a class is refused in 2D, too, because a copy would lose it without a word', () => {
+  const world = open([post('it', 0)])
+  const id = world.add({ at: [90, 0] })
+  /** An object of a class that gives this by `get`, with all others as own fields. */
+  const byClass = <T extends object>(own: T, name: string, value: unknown): T =>
+    Object.assign(Object.create(Object.defineProperty({}, name, { get: () => value })) as T, own)
+  const wrong: Record<string, () => unknown> = {
+    'the speed of a new ball': () => world.add(byClass({ at: [0, 90] as XY }, 'velocity', [1, 0])),
+    'the layer of a new ball': () => world.add(byClass({ at: [0, 90] as XY }, 'layer', 1)),
+    'the gravity of a new ball': () => world.add(byClass({ at: [0, 90] as XY }, 'gravity', [0, 0])),
+    'the layer of a ball': () => world.change(id, byClass({ mass: 2 }, 'layer', 1)),
+    'the tags that a ball ignores': () => world.change(id, byClass({ mass: 2 }, 'ignores', ['x'])),
+    'the spin of a ball': () => world.place(id, byClass({ at: [0, 90] as XY }, 'spin', 9)),
+    'the layer of a solid': () => world.put(byClass(post('new', 300), 'layer', 1)),
+    'the kick of a solid': () => world.put(byClass(post('new', 300), 'kick', 1)),
+    'the end of a wall': () => world.put(solid('new', byClass(wall([[300, 0]]), 'thickEnd', 3))),
+    'the stops of a hinge': () =>
+      world.put(post('new', 300, { motion: byClass({ is: 'hinge', at: [300, 0] }, 'stops', [0, 9]) })),
+    'the layer of a question': () => world.room([0, 200], 5, byClass({}, 'layer', 1)),
+  }
+  const before = world.save()
+  for (const [name, call] of Object.entries(wrong)) assert.throws(call, /comes from its class[^]*Fix: give a plain object/, name)
+  assert.deepEqual(world.save(), before)
+})
+
 test('in `decide`, a game may keep something in its solid and its ball, in both kinds of world', () => {
   for (const world of [createWorld(), createWorld({ is2D: true })]) {
     const v = (x: number, y: number): never => (world.is2D ? [x, y] : [x, y, 0]) as never
@@ -413,6 +438,8 @@ test('a save goes on with the same digits, and only into a world of its own kind
   assert.throws(() => open().load(three.save()), { code: 'wrong-save', message: /from a 3D world, and this one is 2D/ })
   for (const format of ['3', 2, null]) assert.throws(() => world.load({ ...saved, format: format as never }), { code: 'wrong-save' }) // prettier-ignore
   assert.throws(() => world.load({ ...saved, format: '3' as never }), /its format is the text "3", and this is format 3/)
+  for (const is2D of ['false', 'true', 1, 0, null, false])
+    for (const [one, save] of [[world, saved], [three, three.save()]] as const) assert.throws(() => one.load({ ...save, is2D: is2D as never }), { code: 'wrong-save', message: /its `is2D` is / }) // prettier-ignore
 })
 
 test('a save with a height that is no layer, or with a motion out of the plane, is refused, also into a changed table', () => {

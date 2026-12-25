@@ -35,7 +35,7 @@ import type {
 import type { Mm, Seconds, Speed, XY, XYZ } from '../base/units.ts'
 import { no } from '../base/errors.ts'
 import { isNormal } from '../base/math.ts'
-import { checkFields, checkLayer, checkObject, checkPair, keepsItsKind, shown } from './check.ts'
+import { checkFields, checkLayer, checkObject, checkOwned, checkPair, keepsItsKind, shown } from './check.ts'
 import { copyOfSolid } from './copy.ts'
 import { RunningWorld } from './running-world.ts'
 import { heightOf, layerAt, up, withHeights } from './solid-2d.ts'
@@ -257,7 +257,7 @@ export class RunningWorld2D implements World2D {
   }
   change(ball: number, to: BallSize & OwnValues2D & { readonly layer?: Layer }): boolean {
     const change = this.ballIn3D(`Ball ${ball}`, 'change', to, 0)
-    return this.world.change(ball, change, to.layer === undefined ? undefined : heightOf(to.layer))
+    return this.world['changeAt'](ball, change, to.layer === undefined ? undefined : heightOf(to.layer))
   }
   hold(ball: number, on: boolean): boolean {
     return this.world.hold(ball, on)
@@ -269,6 +269,7 @@ export class RunningWorld2D implements World2D {
   /** Everything that says something of a ball, with all its numbers. `layer`: that of a ball that names none. */
   private ballIn3D(who: string, kind: 'ball' | 'place' | 'change', given: Partial<NewBall2D>, layer: number): Partial<NewBall> {
     checkObject(who, kind === 'change' ? 'its change' : 'it', given)
+    checkOwned(who, kind, given, true)
     const { gravity, ignores, ...others } = given
     // What may be null or empty is for the check of the engine.
     checkFields(who, kind, others, true)

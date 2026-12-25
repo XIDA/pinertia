@@ -291,7 +291,7 @@ export function playTwins(seed: number, steps: number, other: number, met: Map<s
         // Whether there is room, only the 2D world knows in a filled solid.
         if (flat.isFree([x, y], some.radius - 0.02, { layer: to })) {
           const byHand = hand as RunningWorld
-          if (twins.both('layer', () => flat.change(id, { layer: to }), () => byHand.change(id, {}, heightOf(to)))) meets('other layer') // prettier-ignore
+          if (twins.both('layer', () => flat.change(id, { layer: to }), () => byHand['changeAt'](id, {}, heightOf(to)))) meets('other layer') // prettier-ignore
         }
       } else if (act < 0.14) {
         const at: XY = [d.between(-200, 200), d.between(-200, 200)]

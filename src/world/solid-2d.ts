@@ -3,7 +3,16 @@ import type { Layer, Motion2D, Sensor2D, Shape2D, Solid2D } from '../base/api-2d
 import type { Motion, Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 import { no } from '../base/errors.ts'
-import { checkBasics, checkFields, checkLayer, checkMotionKind, checkObject, checkPair, MOST_LAYERS } from './check.ts'
+import {
+  checkBasics,
+  checkFields,
+  checkLayer,
+  checkMotionKind,
+  checkObject,
+  checkOwned,
+  checkPair,
+  MOST_LAYERS,
+} from './check.ts'
 
 /** From one layer to the next. Chosen: more than twice `REACH`, and each height comes back from meters with the same bits. */
 const APART: Mm = 1e10
@@ -33,6 +42,7 @@ function heightsOfLayers(who: string, layer: Solid2D['layer']): Heights[] {
 /** The same solid with heights. An error tells what a 2D world does not have, or what has a wrong count of numbers. All else is for `checkSolid`. */
 export function withHeights(given: Solid2D | Sensor2D): Solid | Sensor {
   const who = checkBasics(given)
+  checkOwned(who, given.sensor ? 'sensor' : 'solid', given, true)
   const { layer, ...solid } = given
   const { shapes, motion } = solid
   const heights = heightsOfLayers(who, layer)
@@ -69,6 +79,7 @@ function noBrake(who: string): never {
 
 function motionOf(who: string, motion: Motion2D): Motion {
   checkMotionKind(who, motion)
+  checkOwned(who, motion.is, motion, true)
   // A 2D world knows the only brake that a pushed solid can have.
   const { brake = 0 } = motion as { brake?: number }
   const all = motion.is === 'pushed' ? { ...motion, brake } : motion
