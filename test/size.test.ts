@@ -38,10 +38,10 @@ test(`the entry for a game that draws adds less than ${MOST_OF_PLAY} bytes`, () 
 })
 
 /**
- * Of `pinertia/debug` alone, beside the main entry. A bundler that shortens the names makes 4,400 of them. About 500 are for leaving almost no garbage, 500 for hits
- * that no picture would show, 500 for contacts, 200 of them for those that the engine has not in its list yet, 250 for axes with their stops, 200 for balls that turn, and 150 for the sentence about files of two versions.
+ * Of `pinertia/debug` alone, beside the main entry. A bundler that shortens the names makes 4,500 of them. About 500 are for leaving almost no garbage, 500 for hits
+ * that no picture would show, 550 for contacts, 250 of them for those that the engine has not in its list yet, 250 for axes with their stops, 200 for balls that turn, and 150 for the sentence about files of two versions.
  */
-const MOST_OF_DEBUG = 5_800
+const MOST_OF_DEBUG = 5_900
 
 test(`the entry that shows what the engine knows adds less than ${MOST_OF_DEBUG} bytes, and nothing of \`Play\``, () => {
   const main = loadedBy('dist/index.js')

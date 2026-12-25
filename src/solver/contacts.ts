@@ -232,7 +232,7 @@ export function gapToBall(ball: Ball, other: Ball): number {
   return d - ball.radius - other.radius
 }
 
-const isFar = ({ x, y, z }: Ball, { minX, maxX, minY, maxY, minZ, maxZ }: Part, reach: number): boolean =>
+export const isFar = ({ x, y, z }: Ball, { minX, maxX, minY, maxY, minZ, maxZ }: Part, reach: number): boolean =>
   minX > x + reach || maxX < x - reach || minY > y + reach || maxY < y - reach || minZ > z + reach || maxZ < z - reach
 
 /** A ball that was put on top of something: remember every overlap, so that it gets pushed out slowly and not shot away. */

@@ -13,10 +13,10 @@ import { RADIANS } from './base/math.ts'
 import { version } from './base/version.ts'
 import { REMEMBER } from './solver/constants.ts'
 import { stops } from './solver/ask-game.ts'
-import { gapToBall } from './solver/contacts.ts'
+import { gapToBall, isFar } from './solver/contacts.ts'
 import { gapThere, meeting, standAt, standBack } from './solver/shape-touch.ts'
 import { surface } from './solver/shapes.ts'
-import { Contact, Frame, type Part } from './solver/world.ts'
+import { Contact, Frame, type Part, type SolverWorld } from './solver/world.ts'
 import { partsOf, WORLD_AXES } from './world/shapes.ts'
 import { layerAt } from './world/solid-2d.ts'
 
@@ -465,20 +465,24 @@ class Picture {
     // A ball that rolls from one triangle to the next has no contact in the list until the next step, and one on two solids at the same height only
     // that with the first one.
     for (let place = 0; place < balls.length; place++) {
-      const { active, outline, near } = balls[place]!
-      if (!active || outline) continue
+      const { active, touched, outline, near, nearMovers } = balls[place]!
+      // One that has touched nothing in the step only comes near.
+      if (!active || !touched || outline) continue
       this.unlisted(place, near)
-      for (let i = 0; i < movers.length; i++) this.unlisted(place, movers[i]!.parts)
+      for (let i = 0; i < nearMovers.length; i++) this.unlisted(place, movers[nearMovers[i]!]!.parts)
     }
   }
 
   private unlisted(place: number, parts: readonly number[]): void {
     const solver = this.engine['solver']
     const body = solver.balls[place]!
+    const reach = body.radius + REMEMBER
     for (let i = 0; i < parts.length; i++) {
       const part = solver.parts[parts[i]!]
-      if (!part || !stops(body, part) || gapThere(solver, part, body) > REMEMBER || !surface.onPart) continue
-      if (solver.contacts.some((one) => one.ball === place && one.part === parts[i])) continue
+      // The box of a part that moves is in its own axes.
+      if (!part || (part.mover < 0 && isFar(body, part, reach)) || !stops(body, part)) continue
+      if (isListed(solver, place, part.owner)) continue
+      if (gapThere(solver, part, body) > REMEMBER || !surface.onPart) continue
       found.ball = place
       found.part = parts[i]!
       this.contact(found)
@@ -515,6 +519,13 @@ class Picture {
     this.arrow('contact', ball && !names[place] ? -NORMAL : NORMAL, owner?.solid.id, ball?.id)
   }
 }
+// Not `some`: what a function captures leaves garbage in each round, even if nothing calls it.
+function isListed({ contacts, parts }: SolverWorld, ball: number, owner: number): boolean {
+  for (let i = 0; i < contacts.length; i++)
+    if (contacts[i]!.ball === ball && parts[contacts[i]!.part]?.owner === owner) return true
+  return false
+}
+
 /** For a contact that is not in the list of the engine. */
 const found = new Contact()
 found.other = found.corner = -1

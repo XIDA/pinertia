@@ -55,6 +55,7 @@ export function played(
     },
     freed: [],
     gravity: [0, 0, -9.81],
+    drag: 0,
     moved: () => now.q ?? 0,
     change: () => ((now = steps[next++]!), true),
   } as unknown as World
