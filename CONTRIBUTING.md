@@ -16,6 +16,8 @@ What you send us for inclusion comes under the [MIT License](LICENSE), and you c
 
 `npm run dev` builds after each change, for a project that has this folder as a link. Stop it before `npm run build` or `npm test`, because both delete `dist`.
 
+`npm run bench:hard` plays the hardest scenes, such as 400 balls in one pile, in about a minute and a half. It prints the counted work of a step beside its time. Before and after a change for more speed, compare the counts first: they are the same in each run, and a time is not.
+
 If you want to add something larger, please open an issue first.
 
 **Version 1.0.0 comes when all of this is true:**
