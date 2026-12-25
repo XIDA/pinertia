@@ -139,6 +139,8 @@ export function checkFields(who: string, kind: string, given: object, is2D = fal
     if (!known.includes(name)) no('bad-input', who, `"${kind}" has no field "${name}"`, ifUnknown(kind, name, known, is2D))
     if (typeof value === 'string' && holds !== 'a text')
       no('bad-input', who, `"${name}" of "${kind}" is the text "${value}"`, `give ${holds || 'a number'} without quotes`)
+    if (Array.isArray(value) && value.length === 0)
+      no('bad-input', who, `"${name}" of "${kind}" is an empty list`, 'give at least one')
     if (!isFinite(value)) {
       const wrong = [value].flat(9).find((x) => typeof x === 'number' && !isNormal(x))
       const which = wrong === undefined ? '' : `: a number of ${name} is ${wrong}`
@@ -227,8 +229,8 @@ export function checkBasics(solid: { readonly id: string; readonly shapes: reado
   return who
 }
 
-/** `hasHeights`: a ball can come from above, see `checkBlocks`. */
-export function checkSolid(solid: Solid | Sensor, hasHeights = true): void {
+/** `is2D`: no ball can come from above, see `checkBlocks`. */
+export function checkSolid(solid: Solid | Sensor, is2D = false): void {
   const who = checkBasics(solid)
   checkFields(who, solid.sensor ? 'sensor' : 'solid', solid)
   if (!solid.sensor) {
@@ -250,7 +252,7 @@ export function checkSolid(solid: Solid | Sensor, hasHeights = true): void {
       )
   }
   const isPushed = solid.motion?.is === 'pushed'
-  if (!isPushed && solid.shapes.some((shape) => shape?.is === 'block')) checkBlocks(solid, hasHeights)
+  if (!isPushed && solid.shapes.some((shape) => shape?.is === 'block')) checkBlocks(solid, is2D)
   const ifDent = isPushed ? IF_DENT : solid.sensor ? 'build it from several blocks' : null
   for (const shape of solid.shapes) checkShape(who, shape, ifDent)
   if (solid.sensor) checkSensor(solid)
@@ -597,10 +599,9 @@ function checkCorners(who: string, { corners, round: r }: Block, ifDent: string 
   if (corners.length > 2) checkOutline(who, 'corners', 'the block', corners, ifDent)
 }
 
-/** A block of a solid that no ball pushes has only its sides, and no lid. So where there are heights, a ball could fall into it from above. */
-function checkBlocks({ id, motion, sensor }: Solid | Sensor, hasHeights: boolean): void {
-  if (hasHeights && !sensor)
-    no('bad-input', id, "a block is only for the motion 'pushed'", "build other solids from the shape 'wall'")
+/** A block of a solid that no ball pushes has only its sides, and no lid. So in 3D, a ball could fall into it from above. */
+function checkBlocks({ id, motion, sensor }: Solid | Sensor, is2D: boolean): void {
+  if (!is2D && !sensor) no('bad-input', id, "a block is only for the motion 'pushed'", "build other solids from the shape 'wall'")
   if (motion && motion.is !== 'slide')
     no(
       'bad-input',

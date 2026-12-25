@@ -114,7 +114,6 @@ export class RunningWorld implements World {
   private ownForce: World['force'] = null
   private seenGravity: XYZ = Object.freeze([0, 0, 0] as const)
   private readonly solver = new SolverWorld()
-  private readonly hasHeights: boolean
   private readonly show: ((ball: Ball) => Shown) | undefined
   private readonly solidList: Solids
   private readonly ballList: Balls
@@ -142,10 +141,9 @@ export class RunningWorld implements World {
   /** Time in this step before the piece that the solver runs now. */
   private before: Seconds = 0
 
-  /** `show`: for a world without heights, what its game sees of a ball. With heights, a ball may come from above, so what is filled needs a lid, and only a solid that balls push has one. */
+  /** `show`: only for the inside of a 2D world, what its game sees of a ball. */
   constructor(options: WorldOptions, show?: (ball: Ball) => Shown) {
     this.show = show
-    this.hasHeights = !show
     checkObject('A world', '"createWorld"', options)
     const { maxBalls = Infinity, gravity, ...others } = options
     checkFields('A world', 'createWorld', others)
@@ -169,8 +167,9 @@ export class RunningWorld implements World {
     if (gravity !== undefined) this.gravity = gravity
   }
 
+  /** For a game, this is a 3D world. Only inside of a `RunningWorld2D`, it is true. */
   get is2D(): false {
-    return false
+    return !!this.show as false
   }
   set is2D(_: false) {
     keepsItsKind()
@@ -241,7 +240,7 @@ export class RunningWorld implements World {
 
   put(given: Solid | Sensor): void {
     this.mayChange('put')
-    checkSolid(given, this.hasHeights)
+    checkSolid(given, this.is2D)
     const solid = withExactDirection(copyOfSolid(given))
     const others = [...this.solidList.all].map((placed) => placed.solid).filter(({ id }) => id !== solid.id)
     checkGrounds(solid, others)
@@ -488,7 +487,7 @@ export class RunningWorld implements World {
     if (this.ballList.passedBy(ball).length > 0) return null
     const [x, y, z] = this.roomToGrow(at, now.radius, radius, () => false) ?? []
     // What is as high as its walls grows only to the side.
-    return x === undefined ? null : [x, y!, this.hasHeights ? z! : at[2]]
+    return x === undefined ? null : [x, y!, this.is2D ? at[2] : z!]
   }
 
   /** `at` itself if it is free, or the nearest free place for a ball that grows there. Balls do not count. */
@@ -540,7 +539,7 @@ export class RunningWorld implements World {
       const [low, high] = heightsOf(shape as Wall)
       return low < z && z < high
     }
-    return !this.hasHeights && !solid.shapes.some(isAt)
+    return this.is2D && !solid.shapes.some(isAt)
   }
 
   ahead(from: XYZ, by: XYZ, radius: Mm, ball?: number): Ahead | null {
@@ -548,7 +547,7 @@ export class RunningWorld implements World {
     checkVector(who, 'the start', from)
     checkVector(who, 'the way', by)
     // Of a layer, the height is no way that somebody goes.
-    if (![from, by].flatMap((one) => (this.hasHeights ? one : one.slice(0, 2))).every((x) => Math.abs(x) <= FARTHEST))
+    if (![from, by].flatMap((one) => (this.is2D ? one.slice(0, 2) : one)).every((x) => Math.abs(x) <= FARTHEST))
       no('bad-input', who, 'it is farther than 1,000 km', 'lengths are in mm')
     checkRadius(who, radius)
     const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
@@ -630,7 +629,7 @@ export class RunningWorld implements World {
   save(): SavedWorld {
     this.mayChange('save')
     this.isWhole()
-    return { behavior, format: FORMAT, ...(!this.hasHeights && { is2D: true }), data: this.now() }
+    return { behavior, format: FORMAT, ...(this.is2D ? { is2D: true } : {}), data: this.now() }
   }
 
   private now(): Saved {
@@ -662,8 +661,8 @@ export class RunningWorld implements World {
         'load it with the version that saved it',
       )
     }
-    if (!saved.is2D !== this.hasHeights) {
-      const [own, other] = this.hasHeights ? ['3D', '2D'] : ['2D', '3D']
+    if (!saved.is2D !== !this.is2D) {
+      const [own, other] = this.is2D ? ['2D', '3D'] : ['3D', '2D']
       no('wrong-save', who, `it is from a ${other} world, and this one is ${own}`, 'load it into a world of its own kind')
     }
     if (saved.format !== FORMAT)
@@ -675,7 +674,7 @@ export class RunningWorld implements World {
       )
     const data = (saved.data ?? {}) as Saved
     checkSaved(data)
-    if (!this.hasHeights) checkLayers(data)
+    if (this.is2D) checkLayers(data)
     this.ballList.checkCount(who, data.balls.names, 0)
     const changed = this.solidList.changed(data.solids)
     if (changed.size > 0) {
@@ -970,7 +969,7 @@ export class RunningWorld implements World {
 
   /** A place in an error. */
   private told(at: XYZ): string {
-    return at.slice(0, this.hasHeights ? 3 : 2).join(', ')
+    return at.slice(0, this.is2D ? 2 : 3).join(', ')
   }
 }
 
