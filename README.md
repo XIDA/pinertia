@@ -247,6 +247,10 @@ The [guide](docs/guide.md) goes through everything with short pieces of code, an
 
 **[PinHall](https://games.xida.net/pinhall/)**: One hall, every kind of pinball table. Each table is a different 3D pinball game with its own world, goal, and rules. Play anywhere, right in your browser.
 
+## Before PinHall
+
+**[XIDA Pinball Classic](https://pinball.xida.de/)** is an older 2D pinball game for the browser, with a winter table. Development has ended, and XIDA is building its successor, PinHall, with Pinertia.
+
 ## When to use it
 
 | Use Pinertia when | Use another engine when |
