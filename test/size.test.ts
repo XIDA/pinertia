@@ -5,10 +5,10 @@ import { gzipSync } from 'node:zlib'
 import { loadedBy } from './files.ts'
 
 /**
- * Bytes after gzip, of all files together, as they are published. A bundler that shortens the names makes it about a quarter smaller. The last 1,000 are
- * for piles of balls that cost nothing in a game with one to six: their own short ways are worth about 500 bytes.
+ * Bytes after gzip, of all files together, as they are published. A bundler that shortens the names makes it about a quarter smaller. The last 1,500 are
+ * for piles of balls that cost nothing in a game with one to six, whose own short ways are worth about 500 bytes, and for wide sensors.
  */
-const MOST_BYTES = 96_000
+const MOST_BYTES = 96_500
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
