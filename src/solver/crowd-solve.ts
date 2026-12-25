@@ -23,6 +23,10 @@ const ROUNDS = 100
 /** The rounds stop when no change moves a ball further than this until the next small step, in m. Chosen: the overlap that stays. */
 const GOOD_ENOUGH = 1e-6
 const SLOP = 1e-6
+/** Only what is deeper than this in m is moved apart, to SLOP. Chosen: so most balls keep their straight way, and nothing must be searched again. */
+const TOO_DEEP = 5e-6
+/** So little speed is no reason to begin a push, in m/s. */
+const NO_REASON = 1e-4
 /** So often everything is moved apart. Measured: with 10, the overlaps at the end of a fall are gone. */
 const ROUNDS_APART = 10
 /** At most so far at once, in m, or a ball could jump past another one. Chosen. */
@@ -36,7 +40,7 @@ const JAM = 2e-5
 export function solveCrowd(world: SolverWorld, lists: Lists, time: number, isFirst: boolean): void {
   world.jointSolves++
   readBalls(world, lists)
-  moveApart(world, lists)
+  moveApart(world, lists, isFirst)
   hitInTurn(world, lists, time)
   const contacts = prepare(world, lists, time)
   const { slow, balls, before, members } = lists
@@ -70,7 +74,7 @@ export function solveCrowd(world: SolverWorld, lists: Lists, time: number, isFir
   for (let slot = 0; slot < members.length; slot++) {
     writeBall(world, lists, slot)
     const ball = world.balls[members[slot]!]!
-    ball.search = true
+    if (isFirst) ball.search = true
     // The rounds leave a little speed into a wall, and that is no hit.
     ball.pressLimit = Math.max(ball.pressLimit, GOOD_ENOUGH)
   }
@@ -121,10 +125,22 @@ function readBall(world: SolverWorld, { members, balls }: Lists, slot: number): 
   balls[at + 5] = wz * radius
 }
 
+/** Only if the solve has changed it: else, what the search has found for this ball stays right. */
 function writeBall(world: SolverWorld, { members, balls }: Lists, slot: number): void {
   const ball = world.balls[members[slot]!]!
   if (ball.held) return
   const at = OF_BALL * slot
+  const { vx, vy, vz, wx, wy, wz, radius } = ball
+  if (
+    vx === balls[at] &&
+    vy === balls[at + 1] &&
+    vz === balls[at + 2] &&
+    wx * radius === balls[at + 3] &&
+    wy * radius === balls[at + 4] &&
+    wz * radius === balls[at + 5]
+  )
+    return
+  ball.search = true
   ball.vx = balls[at]!
   ball.vy = balls[at + 1]!
   ball.vz = balls[at + 2]!
@@ -166,7 +182,13 @@ function energyOf({ balls, members }: Lists): number {
 // Before the rounds
 
 /** Moves balls out of each other, and at last out of walls. Speed for it would be energy from nothing. */
-function moveApart(world: SolverWorld, { places, one, two, balls, pairs, members, walls, slots }: Lists): void {
+function moveApart(
+  world: SolverWorld,
+  { places, one, two, balls, pairs, members, walls, slots, changedAt }: Lists,
+  isFirst: boolean,
+): void {
+  // Later in a step, only what this has moved can be too deep in a wall.
+  if (isFirst) changedAt.fill(1, 0, members.length)
   let hasMoved = false
   for (let i = 0; i < ROUNDS_APART; i++) {
     let deepest = 0
@@ -177,8 +199,9 @@ function moveApart(world: SolverWorld, { places, one, two, balls, pairs, members
       const y = places[a + 1]! - places[b + 1]!
       const z = places[a + 2]! - places[b + 2]!
       const least = places[a + 3]! + places[b + 3]! - SLOP
+      const near = least - TOO_DEEP
       const far = x * x + y * y + z * z
-      if (far >= least * least) continue
+      if (far >= near * near) continue
       const d = Math.sqrt(far)
       const easyA = balls[2 * a + 6]!
       const easyB = balls[2 * b + 6]!
@@ -192,16 +215,19 @@ function moveApart(world: SolverWorld, { places, one, two, balls, pairs, members
       places[b] = places[b]! - share * easyB * x
       places[b + 1] = places[b + 1]! - share * easyB * y
       places[b + 2] = places[b + 2]! - share * easyB * z
+      changedAt[one[n]!] = changedAt[two[n]!] = 1
     }
     if (deepest > 0) hasMoved = true
     else if (i > 0) break
     for (const { ball: id, part: partId } of walls) {
-      const at = 4 * slots[id]!
+      const slot = slots[id]!
+      if (changedAt[slot] === 0) continue
+      const at = 4 * slot
       const ball = world.balls[id]!
       const part = world.parts[partId]!
       if (balls[2 * at + 6] === 0 || !stops(ball, part)) continue
       const gap = gapNow(world, part, places[at]!, places[at + 1]!, places[at + 2]!, ball.radius)
-      if (gap >= -SLOP || !surface.onPart) continue
+      if (gap >= -TOO_DEEP || !surface.onPart) continue
       const way = Math.min(MOST_APART, -gap - SLOP / 2)
       hasMoved = true
       places[at] = places[at]! + way * surface.nx
@@ -217,6 +243,7 @@ function moveApart(world: SolverWorld, { places, one, two, balls, pairs, members
     ball.x = places[at]!
     ball.y = places[at + 1]!
     ball.z = places[at + 2]!
+    ball.search = true
     // Its straight way begins again.
     ball.line.vx = NaN
   }
@@ -246,6 +273,7 @@ function hitInTurn(world: SolverWorld, lists: Lists, time: number): void {
       writeBall(world, lists, a)
       writeBall(world, lists, b)
       hitBalls(world, members[a]!, members[b]!)
+      world.balls[members[a]!]!.search = world.balls[members[b]!]!.search = true
       readBall(world, lists, a)
       readBall(world, lists, b)
       settledAt[n] = 1
@@ -357,6 +385,7 @@ function runRounds(world: SolverWorld, lists: Lists, contacts: number, time: num
       writeBall(world, lists, slot)
       round.change = 0
       improve(world, contact)
+      world.balls[contact.ball]!.search = true
       readBall(world, lists, slot)
       state.change = Math.max(state.change, round.change)
       if (round.change > enough) changedAt[slot] = ++state.visits
@@ -375,6 +404,8 @@ function runRounds(world: SolverWorld, lists: Lists, contacts: number, time: num
 function visit(lists: Lists, from: number, to: number, enough: number): void {
   const { one, two, contacts: rows, balls, changedAt, settledAt } = lists
   let { change, visits } = state
+  // What goes into a wall would be an event.
+  const reason = from === 0 ? NO_REASON : 0
   for (let n = from, at = from * OF_CONTACT; n < to; n++, at += OF_CONTACT) {
     const slotA = one[n]!
     const slotB = two[n]!
@@ -392,7 +423,7 @@ function visit(lists: Lists, from: number, to: number, enough: number): void {
     const vn = rx * nx + ry * ny + rz * nz
     visits++
     let push = oldPush + (rows[at + 3]! - vn) * rows[at + 4]!
-    if (!(push > 0)) {
+    if (!(push > (oldPush === 0 ? reason * rows[at + 4]! : 0))) {
       if (oldPush === 0) {
         settledAt[n] = visits
         continue
@@ -608,7 +639,9 @@ function finish(world: SolverWorld, lists: Lists, contacts: number, time: number
 
 function brakeOn(world: SolverWorld, { ball, part: id, nx, ny, nz, brake }: Contact, push: number): void {
   const part = world.parts[id]!
-  if (part.spinBrake > 0 || part.grounds.length > 0) brakeSpin(world.balls[ball]!, part, nx, ny, nz, push, brake)
+  if (part.spinBrake <= 0 && part.grounds.length === 0) return
+  world.balls[ball]!.search = true
+  brakeSpin(world.balls[ball]!, part, nx, ny, nz, push, brake)
 }
 
 function keep(

@@ -163,8 +163,10 @@ export class Crowds {
     for (const id of world.there) if (!world.balls[id]!.inCrowd) this.outside.push(id)
   }
 
+  /** Later in a step, only what the last solve has found counts. One that comes later hits it, and then all are solved again. */
   private touchesMotor({ parts, movers }: SolverWorld): boolean {
-    return this.lists.walls.some(({ part }) => parts[part]!.mover >= 0 && !movers[parts[part]!.mover]!.drivenByCode)
+    const { walls, slow } = this.lists
+    return (this.isFirst ? walls : slow).some(({ part }) => parts[part]!.mover >= 0 && !movers[parts[part]!.mover]!.drivenByCode)
   }
 
   /** Which balls touch or will meet, also over others, and what are they like? */
