@@ -8,7 +8,7 @@ import { isThere } from './contacts.ts'
 import { goesOnFrom, letHopEnd, outgoingSpeed } from './curve.ts'
 import { pressedTogether, pullBetween, tellBallHit } from './hit-balls.ts'
 import { easeOf, letThrough } from './hit-shape.ts'
-import { correctionNow, loosenessAt, pulledAt, restSpeedAt, restSpeedOf, speedToReport } from './impact.ts'
+import { correctionNow, loosenessAt, pressedAt, pulledAt, restSpeedAt, restSpeedOf, speedToReport } from './impact.ts'
 import { dot, lengthOf } from './math.ts'
 import { lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { findNest, nest } from './nest.ts'
@@ -75,11 +75,12 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
     // A ball that lies in a corner makes no impact, but the game may want to let it fall or to throw it.
     const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
     const correction = correctionNow(world, pull, 0)
-    const looseness = part.mover >= 0 ? loosenessAt(world.movers[part.mover]!, contact.leverNormal) : 0
     const isCarried = part.mover >= 0 && ball.carrierPart === contact.part
+    const looseness = part.mover >= 0 ? loosenessAt(world.movers[part.mover]!, contact.leverNormal, isCarried) : 0
     const speed = -(vn + correction) - (isCarried ? ball.carrierSpeed : 0)
     const pulled = part.mover >= 0 ? pulledAt(world.movers[part.mover]!, contact.leverNormal) : 0
-    const reported = speedToReport(world, speed, isCarried, looseness, restSpeedAt(world, ball, pull) + pulled)
+    const restSpeed = restSpeedAt(world, ball, pull) + pressedAt(world, contact.ball, ball, contact.part) + pulled
+    const reported = speedToReport(world, speed, isCarried, looseness, restSpeed)
     answer = askGame(world, contact.ball, contact.part, reported)
     if (answer === PASS) return false
     answer = Math.max(0, answer - correction)
@@ -130,7 +131,7 @@ function startsWithHit(world: SolverWorld, { part: id, leverNormal }: Contact, b
   const { nx, ny, nz } = surface
   const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
   const speed = -(vn + correctionNow(world, pull, 0)) - (ball.carrierPart === id ? ball.carrierSpeed : 0)
-  return speed > restSpeedAt(world, ball, pull) + loosenessAt(mover, leverNormal)
+  return speed > restSpeedAt(world, ball, pull) + loosenessAt(mover, leverNormal, ball.carrierPart === id)
 }
 
 function prepareBalls(world: SolverWorld, contact: Contact, ball: Ball, reach: number): boolean {

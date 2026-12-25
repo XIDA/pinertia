@@ -345,6 +345,8 @@ export class Contact {
   wantedSpeed = 0
   oldCurveSpeed = 0
   impulseForSpeed = 0
+  /** It was there at the end of the last step, so also after loading. */
+  isOld = true
   push = 0
   rubX = 0
   rubY = 0

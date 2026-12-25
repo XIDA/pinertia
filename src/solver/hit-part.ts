@@ -4,7 +4,7 @@ import { brakeRolling, brakeSpin, brakeUnder } from './brake.ts'
 import { FAR } from './constants.ts'
 import { goesOnFrom, keepEnergy, letHopEnd, outgoingSpeed } from './curve.ts'
 import { askGame, NORMAL_BOUNCE, PASS } from './ask-game.ts'
-import { bouncedSpeed, correctionNow, impact, loosenessAt, pulledAt, restSpeedAt, speedToReport } from './impact.ts'
+import { bouncedSpeed, correctionNow, impact, loosenessAt, pressedAt, pulledAt, restSpeedAt, speedToReport } from './impact.ts'
 import { angle, dot, sinCos } from './math.ts'
 import { heldOf, lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { findNest, nest } from './nest.ts'
@@ -54,8 +54,9 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
   // In the middle of a tick, the solver holds the true speed of a part. This much of it is still missing now.
   const missing = mover ? mover.acceleration * (world.now - mover.speedTime) : 0
   const correction = correctionNow(world, pull, -leverNormal * missing)
-  const looseness = mover ? loosenessAt(mover, leverNormal) : 0
-  const restSpeed = restSpeedAt(world, ball, pull) + (mover ? pulledAt(mover, leverNormal) : 0)
+  const looseness = mover ? loosenessAt(mover, leverNormal, ball.carrierPart === partId && !ball.leftCarrier) : 0
+  const restSpeed =
+    restSpeedAt(world, ball, pull) + pressedAt(world, ballId, ball, partId) + (mover ? pulledAt(mover, leverNormal) : 0)
   const reported = speedToReport(world, -(incoming + correction), ball.carrierPart === partId, looseness, restSpeed)
   const answer = part.asksGame && vn < 0 ? askGame(world, ballId, partId, reported) : NORMAL_BOUNCE
   if (answer === PASS) return

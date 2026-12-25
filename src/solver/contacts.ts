@@ -30,7 +30,7 @@ export function rememberContact(world: SolverWorld, ball: number, part: number, 
   contact.part = part
   contact.other = other
   contact.corner = corner
-  contact.live = false
+  contact.live = contact.isOld = false
   contact.push = contact.rubX = contact.rubY = contact.rubZ = 0
   contact.turnX = contact.turnY = contact.turnZ = 0
   clearLastPush(contact)
@@ -95,8 +95,10 @@ export function settleContacts(world: SolverWorld): void {
   let kept = 0
   for (let i = 0; i < contacts.length; i++) {
     const contact = contacts[i]!
-    if (pushOut(world, contact) < REMEMBER) contacts[kept++] = contact
-    else world.spareContacts.push(contact)
+    if (pushOut(world, contact) < REMEMBER) {
+      contact.isOld = true
+      contacts[kept++] = contact
+    } else world.spareContacts.push(contact)
   }
   contacts.length = kept
 }
