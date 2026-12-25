@@ -307,6 +307,16 @@ test('`ahead` from inside of a shape still sees the others of its solid, and the
   assert.equal(world.ahead([15, 60, 0], [20, 0, 0], 5), null)
 })
 
+test('`ahead` finds what comes after the way out of a block, however long its way is', () => {
+  // Between the arms, a ball of 4 mm is free for 2 mm.
+  const world = filled([solid('it', block([[0, 0], [200, 0], [200, 100], [106, 100], [106, 30], [94, 30], [94, 100], [0, 100]]))]) // prettier-ignore
+  for (const way of [100, 1000, 1e4, 1e5, 1e6, 1e9])
+    for (const x of [5, 50, 83.3]) {
+      const seen = world.ahead([x, 70, 0], [way, 0, 0], 4)
+      assert.ok(seen && near(seen.at[0], 101, 1e-6), `from ${x}, ${way} mm: ${seen?.at[0]}`)
+    }
+})
+
 test('a sensor may be a block without a dent, and knows its whole area', () => {
   for (const make of [filled, open]) {
     const world = make([sensor('it', block(box(-100, -100, 100, 100)))])

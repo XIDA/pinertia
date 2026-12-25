@@ -82,7 +82,10 @@ export function lookAhead(
   }
 }
 
-/** The way out of a filled solid is searched in steps of at least this share of the whole way. */
+/**
+ * The way out of a filled solid is searched in steps of at least this share of the whole way, and of 1 m if that is longer, or a long way would step
+ * over a narrow dent. Chosen: 0.1 mm for all ways from 1 m on. A ball that glides along a side needs so many steps until its end.
+ */
 const LEAST_SHARE = 1e-4
 
 /** So far does a ball go that starts inside of this filled area, until it has left it. The way out of a body is no hit, but what comes after it is, also another arm of the same body. */
@@ -90,10 +93,11 @@ function wayOut(world: SolverWorld, side: Part, { corners }: Area, ball: Ball, m
   const gap = distanceTo([{ is: 'block', corners, round: side.radius, bottom: -Infinity, top: Infinity }])
   const { xx, xy, position } = world.movers[side.mover] ?? { xx: 0, xy: 0, position: 0 }
   const at = (gone: number): number => gap([ball.x + ball.vx * gone - xx * position, ball.y + ball.vy * gone - xy * position, 0])
+  const least = Math.min(most, 1) * LEAST_SHARE
   let gone = 0
   if (at(0) >= 0) return 0
   // It cannot leave before it has gone as far as it is in.
-  while (gone < most && at(gone) < ball.radius) gone += Math.max(ball.radius - at(gone), most * LEAST_SHARE)
+  while (gone < most && at(gone) < ball.radius) gone += Math.max(ball.radius - at(gone), least)
   return Math.min(gone, most)
 }
 
