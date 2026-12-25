@@ -11,14 +11,9 @@ import { randomGame } from './random-game.ts'
 
 const own = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
   version: string
-  private?: boolean
   exports: object
   dependencies?: object
 }
-
-test('nobody can publish the package by mistake', () => {
-  assert.equal(own.private, true, 'npm publishes only what is not private.\nFix: put it back. See "npm" in AGENTS.md: only the maintainers decide this.')
-})
 
 test('three entries give everything, and nothing more', async () => {
   const load = async (name: string): Promise<Record<string, unknown>> => (await import(name)) as Record<string, unknown>

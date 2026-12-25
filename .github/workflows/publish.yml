@@ -1,7 +1,6 @@
 name: Publish to npm
 
-# It cannot publish yet: npm refuses a package that is private in package.json, and no npm account trusts this workflow. See "npm" in AGENTS.md.
-# Runs for a version tag. Later, npm trusts it by trusted publishing, so no token is stored anywhere.
+# Runs for a version tag. npm must trust this workflow as a "trusted publisher" of the package, so no token is stored anywhere.
 # Safe to run again: a version that is on npm is not published twice.
 on:
   push:
