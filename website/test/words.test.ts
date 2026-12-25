@@ -49,6 +49,17 @@ test('the versions that the documents name are those of the package files', () =
   }
 })
 
+test('the values in the list of features are those of the stations', () => {
+  const [, code] = /<code>\{`(world\.put\(\{[^]*?\n\}\))/.exec(read('website/src/pages/index.astro'))!
+  assert.ok(page.includes(`'a flipper in ${code!.split('\n').length} lines'`))
+  assert.ok(page.includes(`\`${THICK} mm at \${SPEEDS.most} m/s\``))
+})
+
+test('without a script, the station with the balls says what the README says', () => {
+  const said = /id="balls-result"[^>]*>([^<]+)</.exec(page)![1]!
+  assert.ok(read('README.md').includes(said), said)
+})
+
 test('the code on the page makes the flipper and the shot of the first station', () => {
   const [, source] = /<code>\{`(.*?)`\}<\/code>/.exec(page)!
   const code = source!

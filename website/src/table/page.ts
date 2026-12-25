@@ -148,7 +148,7 @@ export function onSides(table: HTMLElement, press: NonNullable<Station['press']>
     const { left, width } = table.getBoundingClientRect()
     return clientX < left + width / 2 ? 'left' : 'right'
   }
-  const isOther = ({ target }: Event): boolean => (target as Element).closest('a, button') !== null
+  const isOther = ({ target }: Event): boolean => (target as Element).closest('a, button, .command') !== null
   const held = new Map<number, Side>()
   let isTap = true
   const letGo = (event: Event, pointer = (event as PointerEvent).pointerId): void => {
@@ -188,6 +188,8 @@ export function onHold(button: HTMLElement, act: (on: boolean, event: Event) => 
   button.addEventListener('pointerdown', (event) => event.button === 0 && press(event.pointerId, event))
   for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) button.addEventListener(type, (event) => letGo(event.pointerId, event))
   button.addEventListener('blur', (event) => letGo(hand, event))
+  // Another window hears how it goes up.
+  addEventListener('blur', (event) => letGo(hand, event))
   button.addEventListener('keydown', (event) => {
     if ((event.key !== ' ' && event.key !== 'Enter') || event.repeat) return
     event.preventDefault()

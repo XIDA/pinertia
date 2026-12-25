@@ -4,7 +4,7 @@ import { codeStation } from './code-station.ts'
 import { crowdStation } from './crowd-station.ts'
 import { firstScreen } from './first-screen.ts'
 import { onKeys } from './keys.ts'
-import { sayCost } from './live.ts'
+import { sayTimes } from './live.ts'
 import { loopStation } from './loop-station.ts'
 import { LoopTable } from './loop.ts'
 import { Lead } from './lead.ts'
@@ -110,7 +110,7 @@ function start(): void {
       const target = event.target as Element
       if (event.type === 'keydown') return [' ', 'Enter'].includes((event as KeyboardEvent).key) && target.closest('button') !== null
       if (event.type === 'pointerdown' && (event as PointerEvent).pointerType !== 'mouse') return false
-      return part.element === area ? !target.closest('a') : target.closest('.table, button, input') !== null
+      return part.element === area ? !target.closest('a, button, .command') : target.closest('.table, button, input') !== null
     }
     for (const type of ['pointerdown', 'click', 'input', 'keydown'])
       area.addEventListener(type, (event) => {
@@ -122,18 +122,17 @@ function start(): void {
   root.dataset['stage'] = 'on'
 
   /* The other tables */
+  const tape = new Tape()
   const builders: Readonly<Record<string, (ready: (station: Station) => void) => void>> = {
     shot: (ready) => ready(shotStation(page)),
     wall: (ready) => ready(wallStation(page)),
-    // Its first game takes a moment, so it is played in pieces.
-    tape: (ready) => {
-      const tape = new Tape()
+    // Its first game takes a moment, so it is played in pieces. The list of features may have done it already.
+    tape: (ready) =>
       clock.work((isLate) => {
         if (!tape.play(isLate)) return false
         ready(tapeStation(page, tape))
         return true
-      })
-    },
+      }),
     // The table in one piece, and its first ball in another one.
     loop: (ready) => {
       let table: LoopTable | undefined
@@ -165,7 +164,7 @@ function start(): void {
   )
   for (const id of Object.keys(builders)) near.observe(find(id))
 
-  sayCost(clock)
+  sayTimes(clock, tape)
   onKeys(lead, stations[0]!, () => clock.isOff)
 
   /* The page has another size, or its text needs other room. */

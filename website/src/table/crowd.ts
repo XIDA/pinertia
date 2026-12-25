@@ -56,6 +56,11 @@ export class Crowd {
     for (let i = 0; i < TEN; i++) this.waiting.push(at)
   }
 
+  /** Who has no place yet does not come any more. */
+  forget(): void {
+    this.waiting.length = 0
+  }
+
   /** So many are there. */
   get balls(): number {
     return this.world.balls.length
@@ -81,78 +86,131 @@ export class Crowd {
 }
 
 /** The engine works so many steps for one frame of a screen that shows 60 in a second. All costs are for so many, whatever the screen of the visitor does. */
-const STEPS = STEPS_PER_SECOND / 60
+export const STEPS = STEPS_PER_SECOND / 60
 /** So long is such a frame, in ms. */
 export const FRAME = 1000 / 60
 /** The try ends when the engine takes more than this share of a frame, */
-export const MOST = 0.5
-/** or when so many frames one after the other take more than this share. Both are chosen. */
+const MOST = 0.5
+/** or more than this share so many times one after the other. Both are chosen. */
 const [LATE, SO_MANY] = [0.72, 3]
+/** After so many steps, there is a number for the page, and after so many, one that can end a try: a fifth and a half of a second. Both are chosen. */
+const [SOON, SURE] = [48, 120]
 
 /** What the steps of the last second have cost, in ms for each frame. */
 export class Cost {
-  /** The time of each frame, or of as many frames as it needs for four steps. */
-  private readonly times: { readonly ms: number; readonly steps: number }[] = []
-  private ms = 0
-  private steps = 0
+  /** The time of each step in ms, the newest one last. */
+  private readonly times: number[] = []
+  /** So many of them belong to the balls that are there now. */
+  private fresh = 0
 
-  /** So many steps have taken so long. */
-  add(ms: number, steps: number): void {
-    this.ms += ms
-    this.steps += steps
-    if (this.steps < STEPS) return
-    this.times.push({ ms: this.ms, steps: this.steps })
-    this.ms = this.steps = 0
-    while (this.known - this.times[0]!.steps >= STEPS_PER_SECOND) this.times.shift()
+  /** A step has taken so long. */
+  add(ms: number): void {
+    this.times.push(ms)
+    if (this.times.length > STEPS_PER_SECOND) this.times.shift()
+    this.fresh = Math.min(this.fresh + 1, this.times.length)
   }
 
-  /** So many steps are measured. */
-  private get known(): number {
-    return this.times.reduce((sum, { steps }) => sum + steps, 0)
+  /** Other balls are there now, so what is known says nothing about them. It can still end the try, because more balls cost more. */
+  change(): void {
+    this.fresh = 0
   }
 
-  /** The mean. None before half a second is measured. */
+  /** The mean of the balls that are there now. None before there is enough to say. */
   get mean(): number | undefined {
-    const steps = this.known
-    return steps < STEPS_PER_SECOND / 2 ? undefined : (this.times.reduce((sum, { ms }) => sum + ms, 0) / steps) * STEPS
+    return this.fresh < SOON ? undefined : this.meanOf(this.fresh)
   }
 
+  /** The mean of the last second, whatever has changed in it. */
+  get whole(): number {
+    return this.meanOf(this.times.length)
+  }
+
+  private meanOf(steps: number): number {
+    return steps === 0 ? 0 : (this.times.slice(-steps).reduce((sum, ms) => sum + ms, 0) / steps) * STEPS
+  }
+
+  /** The most that the steps of one frame have taken, one after the other. */
   get slowest(): number {
-    return Math.max(0, ...this.times.map(({ ms, steps }) => (ms / steps) * STEPS))
+    let most = 0
+    let sum = 0
+    this.times.forEach((ms, i) => {
+      sum += ms - (this.times[i - STEPS] ?? 0)
+      if (i >= STEPS - 1) most = Math.max(most, sum)
+    })
+    return most
   }
 
-  /** It takes too much of a frame. */
-  get isTooMuch(): boolean {
-    const last = this.times.slice(-SO_MANY)
-    return (this.mean ?? 0) > MOST * FRAME || (last.length === SO_MANY && last.every(({ ms, steps }) => (ms / steps) * STEPS > LATE * FRAME))
+  /** Why it takes too much: a mean of more than half of a frame, or almost all of several frames in a row. */
+  get tooMuch(): 'half' | 'late' | undefined {
+    const { times } = this
+    if (times.length >= SURE && this.whole > MOST * FRAME) return 'half'
+    if (times.length < SO_MANY * STEPS) return undefined
+    for (let i = 1; i <= SO_MANY; i++) {
+      const frame = times.slice(times.length - i * STEPS, times.length - (i - 1) * STEPS).reduce((sum, ms) => sum + ms, 0)
+      if (frame <= LATE * FRAME) return undefined
+    }
+    return 'late'
   }
 }
 
-/** A clock of a browser can be too coarse for less than this, in ms. */
-const LEAST = 0.1
-export const costWords = (ms: number): string => (ms < LEAST ? `less than ${LEAST} ms` : `${ms.toFixed(1)} ms`)
+let tick: number | undefined
+/** The clock of the browser goes on in steps of so many ms: 0.1 in some, 1 in others, and much more in one that hides who its visitor is. */
+export function tickOf(now = (): number => performance.now()): number {
+  let least = Infinity
+  // More calls than one ms has room for.
+  const next = (from: number): number => {
+    for (let i = 0; i < 100_000; i++) {
+      const to = now()
+      if (to > from) return to
+    }
+    return Infinity
+  }
+  for (let i = 0, from = next(now()); i < 3 && from < Infinity; i++) {
+    const to = next(from)
+    least = Math.min(least, to - from)
+    from = to
+  }
+  return Math.round(least * 1000) / 1000
+}
+export const ownTick = (): number => (tick ??= tickOf())
 
-/** What the page says while the balls move. */
-export function crowdWords(balls: number, mean: number | undefined): string {
-  if (mean === undefined) return `${balls} balls. The page measures their time.`
-  return `${balls} balls take ${costWords(mean)} of a frame of ${FRAME.toFixed(1)} ms. ${Math.floor((1 - Math.max(mean, LEAST) / FRAME) * 100)}% is left for the drawing and your game.`
+/** A time that is wrong by at most `error`, both in ms. It never says more than is known. */
+export function costWords(ms: number, error: number): string {
+  const [least, digits] = error <= 0.1 ? [0.1, 1] : [Math.ceil(error), 0]
+  return ms < least ? `less than ${least} ms` : `${(digits ? ms : Math.ceil(ms)).toFixed(digits)} ms`
+}
+/** A clock with larger steps than this, in ms, cannot say anything about so small times. Chosen. */
+const COARSE = 2
+
+/** What the page says while the balls move. `error` is the step of the clock. */
+export function crowdWords(balls: number, mean: number | undefined, error: number): string {
+  if (error > COARSE) return `${balls} balls. The clock of this browser is too coarse to measure them.`
+  if (mean === undefined) return `${balls} balls. The page measures their time while they move.`
+  const left = Math.floor((1 - Math.max(mean, error <= 0.1 ? 0.1 : Math.ceil(error)) / FRAME) * 100)
+  return `${balls} balls take ${costWords(mean, error)} of a frame of ${FRAME.toFixed(1)} ms. ${left}% is left for the drawing and your game.`
 }
 
-/** And when the try ends. */
-export const endWords = (balls: number, isPile: boolean): string =>
-  `${balls} balls${isPile ? ' in a pile' : ''} take more than half of a frame on this device. So the try ends here, and the page stays smooth.`
+/** And when the try ends. `slow`: the picture does not come in time any more, whatever the steps cost. */
+export function endWords(reason: 'half' | 'late' | 'slow', balls: number, isPile: boolean): string {
+  const all = `${balls} balls${isPile ? ' in a pile' : ''}`
+  if (reason === 'slow') return `With ${all}, this device draws fewer than 20 frames in a second. So the try ends here.`
+  const why = reason === 'half' ? `${all} take more than half of a frame on this device.` : `With ${all}, the engine takes almost all of several frames in a row on this device.`
+  return `${why} So the try ends here, and the page stays smooth.`
+}
 
 /** What ten balls cost here: one second of play as fast as it goes, after another one, so that the browser knows the code already. Works in pieces until `isLate`, and answers when it is done. */
-export function costOfTen(): (isLate: () => boolean) => number | undefined {
+export function costOfTen(): (isLate: () => boolean) => { readonly ms: number; readonly error: number } | undefined {
   const crowd = new Crowd()
+  const [all, piece] = [2 * STEPS_PER_SECOND, STEPS_PER_SECOND / 4]
   let [steps, spent] = [0, 0]
   return (isLate) => {
     do {
       const start = performance.now()
-      for (let i = 0; i < STEPS_PER_SECOND / 10; i++) crowd.world.step()
+      for (let i = 0; i < piece; i++) crowd.world.step()
       if (steps >= STEPS_PER_SECOND) spent += performance.now() - start
-      steps += STEPS_PER_SECOND / 10
-    } while (steps < 2 * STEPS_PER_SECOND && !isLate())
-    return steps < 2 * STEPS_PER_SECOND ? undefined : spent / 60
+      steps += piece
+    } while (steps < all && !isLate())
+    // Each of the four pieces can be wrong by one step of the clock.
+    return steps < all ? undefined : { ms: spent / 60, error: (4 * ownTick()) / 60 }
   }
 }

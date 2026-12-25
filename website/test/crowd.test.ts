@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { STEPS_PER_SECOND } from 'pinertia'
 import { Watch } from 'pinertia/testing'
-import { Cost, costOfTen, Crowd, CROWD_TABLE, crowdWords, FRAME, TEN } from '../src/table/crowd.ts'
+import { Cost, costOfTen, costWords, Crowd, CROWD_TABLE, crowdWords, FRAME, TEN, tickOf } from '../src/table/crowd.ts'
 
 const play = (crowd: Crowd, seconds: number): void => {
   for (let i = 0; i < seconds * STEPS_PER_SECOND; i++) {
@@ -58,48 +58,64 @@ test('each try begins in the same way', () => {
   assert.deepEqual(one.world.save(), other.world.save())
 })
 
-test('the cost is for one frame of 60 in a second, on every screen', () => {
-  // 1 ms for each step, on screens with 240, 60, and 30 frames in a second.
-  for (const steps of [1, 4, 8]) {
-    const cost = new Cost()
-    for (let i = 0; i < STEPS_PER_SECOND / 2 - 8; i += steps) cost.add(steps, steps)
-    assert.equal(cost.mean, undefined, 'it is too early for a number')
-    for (let i = 0; i < 16; i += steps) cost.add(steps, steps)
-    assert.deepEqual([cost.mean, cost.slowest], [4, 4])
-  }
+/** Steps that have taken so many ms. */
+const costOf = (...times: readonly number[]): Cost => {
   const cost = new Cost()
-  for (let i = 0; i < 60; i++) cost.add(i === 5 ? 7 : 1, 4)
-  assert.deepEqual([cost.mean!.toFixed(2), cost.slowest], ['1.10', 7])
-  // What is older than a second does not count any more.
-  for (let i = 0; i < 6; i++) cost.add(1, 4)
-  assert.deepEqual([cost.mean, cost.slowest], [1, 1])
+  for (const ms of times) cost.add(ms)
+  return cost
+}
+const steps = (count: number, ms: number): number[] => Array<number>(count).fill(ms)
+
+test('the cost is for the four steps of a frame of 60 in a second, and one slow step is seen on every screen', () => {
+  assert.equal(costOf(...steps(47, 1)).mean, undefined, 'it is too early for a number')
+  assert.equal(costOf(...steps(48, 1)).mean, 4)
+  // A screen works 8 steps for a frame, or 1 or 2. That changes nothing here.
+  for (const at of [100, 101, 102, 103]) assert.equal(costOf(...steps(at, 0.25), 14, ...steps(50, 0.25)).slowest, 14.75)
+  const later = costOf(14, ...steps(240, 0.25))
+  assert.deepEqual([later.mean, later.slowest], [1, 1], 'what is older than a second does not count any more')
 })
 
-test('a try ends when the engine takes half of each frame, or almost all of three in a row', () => {
-  const after = (...times: number[]): boolean => {
-    const cost = new Cost()
-    for (const ms of times) cost.add(ms, 4)
-    return cost.isTooMuch
+test('the time of ten balls is not said of forty', () => {
+  const cost = costOf(...steps(200, 0.1))
+  cost.change()
+  assert.equal(cost.mean, undefined)
+  for (let i = 0; i < 48; i++) cost.add(0.4)
+  assert.ok(Math.abs(cost.mean! - 1.6) < 1e-9)
+  assert.ok(cost.whole < 1)
+})
+
+test('a try ends when the engine takes half of each frame, or almost all of three in a row, and it says which one it was', () => {
+  const calm = steps(200, 0.25)
+  assert.equal(costOf(...calm, ...steps(8, 3.25)).tooMuch, undefined, 'two slow frames happen')
+  assert.equal(costOf(...calm, ...steps(12, 3.25)).tooMuch, 'late')
+  assert.equal(costOf(...steps(240, FRAME / 8 - 0.02)).tooMuch, undefined)
+  assert.equal(costOf(...steps(240, FRAME / 8 + 0.02)).tooMuch, 'half')
+})
+
+test('what the page says is never more than it knows', () => {
+  assert.match(crowdWords(10, undefined, 0.1), /^10 balls. The page measures/)
+  assert.match(crowdWords(10, 0, 0.1), /less than 0\.1 ms .* 99% is left/)
+  assert.match(crowdWords(50, 1, 0.1), /^50 balls take 1\.0 ms of a frame of 16\.7 ms\. 94% is left/)
+  assert.match(crowdWords(200, FRAME / 2, 0.1), /take 8\.3 ms .* 50% is left/)
+  // The clock of some browsers goes on in whole ms.
+  assert.match(crowdWords(10, 0.2, 1), /take less than 1 ms .* 94% is left/)
+  assert.equal(costWords(2.2, 1), '3 ms')
+  assert.match(crowdWords(10, 0, 100), /too coarse/)
+})
+
+test('the step of a clock is found', () => {
+  for (const step of [0.1, 1]) {
+    let time = 0
+    assert.equal(tickOf(() => Math.floor((time += 0.013) / step) * step), step)
   }
-  const calm = Array<number>(60).fill(1)
-  assert.equal(after(...calm, 15, 15), false, 'two slow frames happen')
-  assert.equal(after(...calm, 15, 15, 15), true)
-  assert.equal(after(...Array<number>(60).fill(FRAME / 2 - 0.1)), false)
-  assert.equal(after(...Array<number>(60).fill(FRAME / 2 + 0.1)), true)
-})
-
-test('what the page says is never too good', () => {
-  assert.match(crowdWords(10, undefined), /^10 balls\. /)
-  assert.match(crowdWords(10, 0), /less than 0\.1 ms .* 99% is left/)
-  assert.match(crowdWords(50, 1), /^50 balls take 1\.0 ms of a frame of 16\.7 ms\. 94% is left/)
-  assert.match(crowdWords(200, FRAME / 2), /take 8\.3 ms .* 50% is left/)
+  assert.equal(tickOf(() => 5), Infinity, 'one that stands still does not stop the page')
 })
 
 test('the ten balls of the list are measured in pieces', () => {
   const cost = costOfTen()
   let pieces = 1
-  let ms: number | undefined
-  while ((ms = cost(() => true)) === undefined) pieces++
-  assert.equal(pieces, 20)
-  assert.ok(ms > 0 && ms < FRAME, `${ms}`)
+  let known: ReturnType<typeof cost>
+  while (!(known = cost(() => true))) pieces++
+  assert.equal(pieces, 8)
+  assert.ok(known.ms > 0 && known.ms < FRAME && known.error < 0.1, JSON.stringify(known))
 })

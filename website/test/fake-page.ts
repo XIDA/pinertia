@@ -86,6 +86,7 @@ Object.assign(globalThis, {
     observe(target: object): void {
       this.tell([{ target, isIntersecting: true }])
     }
+    disconnect(): void {}
   },
 })
 

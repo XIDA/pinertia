@@ -1,4 +1,4 @@
-// The picture of the table that fills with balls, and the measurement of its steps. All balls together are three calls to the graphics card.
+// The picture of the table that fills with balls, and the measurement of its steps. All balls together are drawn in three pieces.
 import { STEPS_PER_SECOND, type XY } from 'pinertia'
 import { Play } from 'pinertia/play'
 import { DynamicDrawUsage, Group, InstancedMesh, Matrix4, Quaternion, SphereGeometry, Vector3 } from 'three'
@@ -7,10 +7,10 @@ import { Cost, Crowd, CROWD_TABLE, FRAME } from './crowd.ts'
 import { meshOf } from './mesh.ts'
 import type { Stage } from './stage.ts'
 
-/** After a frame that came late, at most so many steps are made up for. Else each late frame would make the next one later. Then the game is slower than real. */
-const MADE_UP = 8
+/** After a frame that came late, at most so many steps are made up for, as many as a screen with 20 frames in a second needs. Else each late frame would make the next one later. Then the game is slower than real. */
+const MADE_UP = 12
 const STEP = 1 / STEPS_PER_SECOND
-/** A single frame works at most so long, in ms. The rest of its steps is left out. */
+/** A frame starts no step that would most likely end after so many ms. Its other steps are left out. */
 const LONGEST = 0.72 * FRAME
 /** If the frames come only after so many seconds, for so many of them, the picture is too slow. Chosen: 20 frames in a second. */
 const [SLOW, SLOW_FRAMES] = [0.05, 20]
@@ -33,6 +33,10 @@ export class CrowdView implements Part {
   private balls: InstancedMesh[] = []
   private readonly stage: Stage
   private slow = 0
+  /** The browser is slow with code that it does not know yet. So the first second of all says nothing. */
+  private cold = STEPS_PER_SECOND
+  /** So many balls were there in the last frame. */
+  private known = 0
 
   constructor(stage: Stage, element: HTMLElement) {
     this.stage = stage
@@ -88,6 +92,12 @@ export class CrowdView implements Part {
     this.crowd.add(at)
   }
 
+  /** The lower wall kicks the balls up, or lets them pile up. Both cost different times, so the measurement begins again. */
+  kick(on: boolean): void {
+    this.crowd.isKicking = on
+    this.cost = new Cost()
+  }
+
   get isAwake(): boolean {
     return this.left > 0
   }
@@ -100,17 +110,22 @@ export class CrowdView implements Part {
   go(seconds: number): void {
     this.left -= seconds
     this.slow = seconds > SLOW ? this.slow + 1 : 0
-    this.crowd.feed()
-    let steps = 0
+    const { crowd, cost } = this
+    crowd.feed()
+    if (crowd.balls !== this.known) cost.change()
+    this.known = crowd.balls
+    const start = performance.now()
+    let [before, longest] = [start, 0]
     const each = (step: () => void): void => {
       step()
-      steps++
+      const now = performance.now()
+      if (this.cold > 0) this.cold--
+      else cost.add(now - before)
+      longest = Math.max(longest, now - before)
+      before = now
     }
-    let due = Math.min(seconds, MADE_UP * STEP)
-    const start = performance.now()
     // Step by step, so that one can stop in between.
-    for (; due > 0 && performance.now() - start < LONGEST; due -= STEP) this.play.go(Math.min(due, STEP), each)
-    this.cost.add(performance.now() - start, steps)
+    for (let due = Math.min(seconds, MADE_UP * STEP); due > 0 && before - start + longest < LONGEST; due -= STEP) this.play.go(Math.min(due, STEP), each)
     this.onFrame?.(seconds)
   }
 
