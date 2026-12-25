@@ -26,16 +26,19 @@ export function layoutAt(width: number, height: number, large = 1, menu = 56 * l
   return heroLayout({ width, height: Math.max(height, least), isWide, menu, text: (width < 370 ? 250 : 205) * large, ...(goal !== undefined && { goal }) })
 }
 
-/** One finger for both flippers. It presses when a ball comes near, but it misses some balls. */
+/** One finger for both flippers. It presses when a ball comes near, but it misses some balls. As on the page, each press says that somebody plays: after a ball that nobody has touched, the table counts no win until then. */
 function finger(hero: Hero, chance: () => number): () => void {
   const { layout } = hero
   let isAwake = true
+  let isDown = false
   hero.begin()
   return () => {
     const ball = hero.world.balls[0]
     if (!ball || ball.y > layout.pivot[1] + 60) isAwake = chance() > 0.3
     const isNear = ball && isAwake && hero.phase === 'play' && ball.y < layout.pivot[1] + 25 && ball.y > layout.pivot[1] - 40 && ball.vy < 0
     for (const side of ['left', 'right'] as const) hero.press(side, Boolean(isNear && (side === 'left' ? ball.x < 8 : ball.x > -8)))
+    if (isNear && !isDown) hero.begin()
+    isDown = Boolean(isNear)
   }
 }
 

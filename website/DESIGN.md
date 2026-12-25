@@ -233,6 +233,8 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 | The way back from another page ended at the top | What moves with the window must not hold its place |
 | Three examples did not start on the finished site | Check what was built, not only what was written |
 | With a changed engine, the ball of the recorded game met no bumper, and no test failed | A game that the page shows needs a test for how much happens in it, not only for its bits |
+| In one size of window, a ball played for ever between a bumper and the round corner above it. The test met it only when another engine gave it other games | Where a ball could stay, a test puts one there and sends it in every direction. Luck finds it too late |
+| A test said that nobody can win, but its player had stopped to count as one | A player in a test does all that a press on the page does |
 | Nobody noticed a win | What the visitor has reached must stay to be seen |
 | The speed of the ball at the wall was a slider that seemed to do nothing, because each flight was stretched to the same time | One scale of time for all values, and the page names it |
 | 1,000 shots changed only a sentence | Whatever a button starts must be seen on the table |

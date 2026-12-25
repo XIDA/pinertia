@@ -42,17 +42,17 @@ test('a try is counted with its exact time, and the same shot plays again', () =
   const start = now
   assert.equal(said('shot-go'), 'Flip!')
   wait(1020)
-  // The slider would show 1,036.3 ms, and that is a miss.
-  const press = 1.03634
+  // The slider would show 1,036.7 ms, and that is a miss.
+  const press = 1.03674
   fire(byId('shot-go'), 'pointerdown', { at: start + press * 1000 })
   fire(byId('shot-go'), 'pointerup')
-  assert.match(said('shot-result'), /^You pressed after 1,036\.3\u00a0ms\. That hits the target\./)
+  assert.match(said('shot-result'), /^You pressed after 1,036\.7\u00a0ms\. That hits the target\./)
   assert.ok(isHit(station))
   wait(6000)
   assert.ok(!station.part.isAwake)
   station.next()
   assert.ok(isHit(station), 'it is the same shot, and not the one of the slider')
-  assert.match(said('shot-result'), /1,036\.3\u00a0ms\. That hits/)
+  assert.match(said('shot-result'), /1,036\.7\u00a0ms\. That hits/)
 })
 
 test('a try far outside of the slider is told, and then the show goes on', () => {

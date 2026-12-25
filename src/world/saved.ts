@@ -71,7 +71,7 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
   }
   for (const body of own.pushed) {
     const was = pushed.find(({ id }) => id === body.id)
-    const now = ballIn(own.engine.balls[body.place]!)
+    const now = Object.assign(ballIn(own.engine.balls[body.place]!), { justPlaced: true })
     let place = was?.place ?? -1
     if (was) {
       const { active, x, y, vx, vy } = ballIn(saved.engine.balls[was.place]!)

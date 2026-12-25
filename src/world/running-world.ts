@@ -62,7 +62,7 @@ import { SHORTEST_PIECE } from '../solver/constants.ts'
 import { loadGame, saveGame } from '../solver/save.ts'
 import { meeting } from '../solver/shape-touch.ts'
 import { step } from '../solver/step.ts'
-import { SolverWorld, type Mover } from '../solver/world.ts'
+import { SolverWorld, type Mover, type Part } from '../solver/world.ts'
 import { dot, lengthOf, plus, times } from '../base/vectors.ts'
 
 const M = 0.001
@@ -96,6 +96,9 @@ function oncePerSide(hits: Hit[]): Hit[] {
   }
   return kept
 }
+
+/** In most steps there is nothing to sort, and to ask for it takes longer than to look. */
+const sorted = <T>(list: T[], order: (a: T, b: T) => number): T[] => (list.length < 2 ? list : list.sort(order))
 
 export class RunningWorld implements World {
   hits: readonly Hit[] = []
@@ -236,22 +239,24 @@ export class RunningWorld implements World {
         `ball ${inside.id} is in its place`,
         'take the ball away first, or put the solid there from the start and use `switch`, which returns false while a ball is there',
       )
-    if (this.pushed.hasAny || solid.motion?.is === 'pushed') this.checkInWay(solid)
+    const parts = this.pushed.hasAny || solid.motion?.is === 'pushed' ? this.checkInWay(solid) : undefined
     if (this.solidList.has(solid.id)) this.remove(solid.id)
-    this.enter(placed)
+    this.enter(placed, parts)
   }
 
-  /** Puts it there for a moment under another name, because only the solver knows how far two solids are apart. */
-  private checkInWay(solid: Solid | Sensor): void {
+  /** Puts it there for a moment under another name, because only the solver knows how far two solids are apart. Returns its parts, which take time to build. */
+  private checkInWay(solid: Solid | Sensor): Part[] {
     const trial = new PlacedSolid({ ...solid, id: '' })
     this.enter(trial)
     const inWay = this.pushed.inWay(trial, solid.id)
+    const parts = trial.partIds.map((id) => this.solver.parts[id]!)
     this.remove('')
     if (inWay) no('place-taken', solid.id, `it starts inside of ${inWay.solid.id}`, 'move one of the two, or switch one off')
+    return parts
   }
 
-  private enter(placed: PlacedSolid): void {
-    this.solidList.add(placed)
+  private enter(placed: PlacedSolid, parts?: Part[]): void {
+    this.solidList.add(placed, parts)
     this.pushed.add(placed)
   }
 
@@ -571,12 +576,13 @@ export class RunningWorld implements World {
     if (jammed.length > 0) this.silence(jammed)
     this.freed = this.lettingGo.look(this.waited)
     this.strained = this.newStrained
-    this.hits = this.newHits.sort(byTime)
-    this.crossings = this.newCrossings.sort(byTime)
+    this.hits = sorted(this.newHits, byTime)
+    this.crossings = sorted(this.newCrossings, byTime)
     this.ballHits = this.metBalls.finish(jammedPairs)
-    this.pushedHits = this.pushed
-      .hits()
-      .sort((a, b) => a.after - b.after || compare(a.solid, b.solid) || compare(a.other, b.other))
+    this.pushedHits = sorted(
+      this.pushed.hits(),
+      (a, b) => a.after - b.after || compare(a.solid, b.solid) || compare(a.other, b.other),
+    )
     this.ballList.look()
     this.checkNumbers()
     this.pushed.finish()

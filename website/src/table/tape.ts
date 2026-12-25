@@ -9,7 +9,7 @@ export const LENGTH = 10 * STEPS_PER_SECOND
 const EVERY = 12
 const RADIUS = 13.5
 /** Each ball is shot up the lane and over the ramp. The speed was chosen by trying: with it, a lot happens in the game. */
-const LAUNCH = { at: [-172, 90, RADIUS], velocity: [0, 2.222, 0] } as const
+const LAUNCH = { at: [-172, 90, RADIUS], velocity: [0, 2.218, 0] } as const
 /** Middle of the field, between the lane and the right wall. */
 const MIDDLE = 27
 

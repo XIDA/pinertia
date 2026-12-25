@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { World, Solid, XYZ } from '../src/index.ts'
-import { dice, floor, open, R, SLOPE, solid, state, STEP, wall } from './support.ts'
+import { dice, flipper, floor, open, R, run, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
 
 const TRIES = process.env['LONG'] ? 1500 : 60
 type Dice = ReturnType<typeof dice>
@@ -134,4 +134,23 @@ test('a ball in a gap of exactly one ball between raised tips never needs too ma
       if (y > -400) assert.ok(physics.room([x, y, z], R) > -0.0101, `case ${i}, step ${step}: the ball is in a flipper`)
     }
   }
+})
+
+test('a flipper shoots three balls that lie on it in the same way, whenever in a step the button is pressed', () => {
+  const [cos, sin] = [Math.cos((-25 * Math.PI) / 180), Math.sin((-25 * Math.PI) / 180)]
+  /** Without gravity, nothing else depends on the time. */
+  const shoot = (press: number): number[] => {
+    const world = open([flipper('bat', 0, 0, 1, { tipSpeed: { up: 9 }, tipMass: 0.2 })], STILL, 3)
+    const balls = [15, 44, 73].map((along) => {
+      const across = 9 + R + 0.001
+      return world.add(state([along * cos - across * sin, along * sin + across * cos, R]))
+    })
+    world.power('bat', true, press)
+    run(world, 24)
+    return balls.flatMap((id) => world.balls.filter((ball) => ball.id === id).flatMap(({ vx, vy }) => [vx, vy]))
+  }
+  const shots = Array.from({ length: 24 }, (_, i) => shoot((i / 24) * STEP))
+  const middle = shots[0]!.map((_, k) => shots.reduce((sum, shot) => sum + shot[k]!, 0) / shots.length)
+  const off = shots.map((shot) => Math.hypot(...shot.map((x, k) => x - middle[k]!)) / Math.hypot(...middle))
+  assert.ok(Math.max(...off) < 0.01, `a shot is ${(Math.max(...off) * 100).toFixed(2)}% off`)
 })

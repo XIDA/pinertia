@@ -1,7 +1,7 @@
 // What the stations of the homepage say is true: they are played here without a picture.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+import { createWorld, STEPS_PER_SECOND, type XYZ } from 'pinertia'
 import { Play } from 'pinertia/play'
 import { gapTo, Watch } from 'pinertia/testing'
 import { Holds } from '../src/table/holds.ts'
@@ -146,33 +146,48 @@ test('another press changes the game from there on, and the new one is known, to
   assert.equal(tape.same - same, tape.again - again)
 })
 
+/** Nearer than this, a ball touches a solid for the engine, in mm. A ball that a flipper carries lies some thousandths of a mm above it. */
+const TOUCHES = 0.5
+
 test('what the page says of a shot is what the ball does', () => {
   const table = new ShotTable()
   const gapOf = gapTo(table.world.solids.find(({ id }) => id === 'flipper')!)
+  /** The middle of the ball after each step, without any press. */
+  const alone: XYZ[] = []
+  const still = new ShotTable()
+  still.reset()
+  for (let step = 1; step < 4 * STEPS_PER_SECOND; step++) {
+    still.world.step()
+    const { x, y, z } = still.world.balls[0]!
+    alone[step] = [x, y, z]
+  }
   for (let ms = 700; ms <= 1300; ms += 1.7) {
     const press = ms / 1000
     const { arrives, isMet } = table.shot(press)
     const seen = new ShotTable()
     seen.reset()
     seen.world.power('flipper', true, press)
-    let [really, met]: [number | null, boolean] = [null, false]
+    let [really, met, isMoved]: [number | null, boolean, boolean] = [null, false, false]
     // Longer than any shot is shown.
     for (let step = 1; step < 4 * STEPS_PER_SECOND && really === null; step++) {
       seen.world.step()
       const { x, y, z, radius } = seen.world.balls[0]!
-      if (step / STEPS_PER_SECOND >= press) met ||= seen.world.hits.some(({ solid }) => solid === 'flipper') || gapOf([x, y, z], seen.world.moved('flipper')) - radius < 0.001
+      if (step / STEPS_PER_SECOND >= press) met ||= seen.world.hits.some(({ solid }) => solid === 'flipper') || gapOf([x, y, z], seen.world.moved('flipper')) - radius < TOUCHES
+      isMoved ||= Math.hypot(x - alone[step]![0], y - alone[step]![1], z - alone[step]![2]) > 1e-6
       really = seen.world.hits.find(({ solid }) => solid === 'back')?.place[0] ?? null
       if (isOver(seen.world.balls[0]!.y, step / STEPS_PER_SECOND, press)) break
     }
     assert.equal(arrives === null, really === null, `${ms} ms`)
     assert.equal(isMet, met, `${ms} ms`)
+    assert.ok(isMet || !isMoved, `${ms} ms: the press has moved a ball that is said to be gone`)
   }
   const wordsAt = (press: number): string => read(shotWords(table.shot(press), table.shot(press + 0.001), table.shot(atNextFrame(press))))
   assert.match(wordsAt(1.036), /would arrive/)
   assert.match(wordsAt(1.085), /would not reach the back wall at all/)
   for (const press of [1.09, 1.1, 1.12]) assert.match(wordsAt(press), /is late: .* does not reach/)
   assert.match(wordsAt(1.3), /too late/)
-  assert.match(wordsAt(0.9821), /less than 0\.1\u00a0mm farther to the/)
+  // The next frame comes 0.03 ms after this press.
+  assert.match(wordsAt(1.0333), /next frame .* less than 0\.1\u00a0mm farther to the/)
   for (const press of [0.3, 0.7, 0.87]) assert.match(wordsAt(press), /too early/)
 })
 

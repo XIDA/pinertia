@@ -767,7 +767,7 @@ next.load(world.save(), { solidsMayDiffer: true })
 next.gravity = slope(7) // the save brings its own, so a new one comes after `load`
 ```
 
-A changed solid with the same id and the same kind of motion goes on as it was: where it stands, how fast, its coil, and the presses that wait. Its shapes, pivot, stops, and bounce are the new ones. The game goes on from there, but not always with the same bits, also if only the `tag` has changed. All other new solids start as after `put`. A ball that is now a little inside of a solid comes out of it in the next steps. If the middle of a ball is inside, nobody knows on which side it belongs: `load` throws `place-taken`, and `next` stays as it was. The same goes for a `pushed` solid that is inside of another solid now, or outside of its new `within`. Then go on with the old world.
+A changed solid with the same id and the same kind of motion goes on as it was: where it stands, how fast, its coil, and the presses that wait. Its shapes, pivot, stops, and bounce are the new ones. The game goes on from there, but not always with the same bits, also if only the `tag` has changed. All other solids start as they are in `next`: as after `put`, or switched and moved as you did it there. A ball that is now a little inside of a solid comes out of it in the next steps. If the middle of a ball is inside, nobody knows on which side it belongs: `load` throws `place-taken`, and `next` stays as it was. The same goes for a `pushed` solid that is inside of another solid now, or outside of its new `within`. Then go on with the old world.
 
 `load` does not know the way from the old to the new place. A wall that jumps over a ball leaves it on the other side, and a floor that rises above the middle of a ball lets it fall. So this is for tools, not a way to bring the save of a player into a new version of your game. Gravity, `ballBounce`, and `ballGrip` always come from the save.
 
@@ -849,17 +849,17 @@ A world needs no end. Forget it, and JavaScript takes its memory back.
 
 What this version cannot do exactly. The first ones can be met in a normal game:
 
-- **A press that comes 0.1 ms later** should move the shot of a flipper by about 0.4 mm, half a meter up the table. It moves it by -1.5 to +2 mm, because the coil works in small ticks.
-- **What moves goes through a `pushed` solid**, except a `wall` or an `arc` that keeps its height, see [Moving solids](#moving-solids). `Watch` tells it if one is inside of the other at the end of a step, so it can miss a very fast one.
+- **A press that comes 0.1 ms later** should move the shot of a flipper by about 0.4 mm, half a meter up the table. It moves it by -1.5 to +2.2 mm, because the coil works in small ticks.
+- **What moves goes through a `pushed` solid**, except a `wall` or an `arc` that keeps its height, see [Moving solids](#moving-solids). `Watch` tells it, also if a fast one goes through between two steps.
 - **A road bends exactly round only up and down.** To a side, it turns at the points of its `path`. A `pushed` solid cannot be where one bends up or down.
 - **The same solids in another order**, or the whole table turned by 90 degrees, play another game after a while: hits at the same moment then come in another order, and a round post is 0.001 mm longer in x than in y.
 - **A ball with a `force`** moves with the speed at the end of the step, so after a second with 1 m/s² it is 2 mm too far. With gravity, its place is exact.
 - **A ball that touches something** shows its speed without the last half step of gravity: up to 0.0023 m/s on a slope of 6.5 degrees. Its place is exact. If you take away what it lies on, it falls faster by as much.
+- **Many balls that come to rest in a pile** cost much time. 40 of them that fall into a box take about 2 ms of a frame (four steps) on a PC, and the slowest 1 of 100 frames 10 to 17 ms.
 
 And these need a scene that is made for them:
 
 - A ball with more than 200 contacts in one step waits for the rest of the step, and `world.strained` names it. Of six balls that lie around a gate with a `tipMass` below 0.1, one does so in up to 3 of 1000 steps.
-- A flipper that is far lighter than the ball can give it energy from nothing while its coil is off: up to twice what it had with a `tipMass` of 0.001, and a fifth more for a ball with a mass of 50 on a flipper of 25 mm with the normal 0.2. With a normal ball and a `tipMass` of 0.02 or more, it is below 1%.
 - Eight balls that a `force` of 60 m/s² or more presses to one post tremble and do not come to rest.
 - A ball without any friction that swings up and down between two high walls with an arc under them loses a third of its height in a minute.
 - Loose solids that something pressed together can creep on for some seconds, by up to 0.02 mm.

@@ -63,25 +63,34 @@ test('balls that push a resting flipper away exactly at the start of a step have
   assert.ok(asleep < 1e-6, `the motor sleeps for ${(asleep * 1000).toFixed(3)} ms while the bat turns`)
 })
 
-/** The speeds of all hits of the target in the third second, while the player holds the button. */
-function hitsWhilePinned(up: number): number[] {
-  const target = solid('target', wall([[-60, 44.51376820914447], [200, 44.51376820914447]])) // prettier-ignore
-  const bat = flipper('bat', 0, 0, 1, { stops: [0, 45], tipSpeed: { up, down: up / 3 }, tipMass: 0.2 })
-  const physics: World = open([floor(), bat, target], SLOPE)
-  physics.add(state([39.191679797368124, 9 + R + 0.1, R]))
+/** The speeds of all hits of the bat and the wall in the second second, while the player holds the button. So many balls lie side by side, the first one at `x`. */
+function hitsWhilePinned(up: number, tipMass: number, x: number, count = 1): number[] {
+  const y = 18 + 2 * R + 0.6
+  const bat = flipper('bat', 0, 0, 1, { stops: [0, 45], tipSpeed: { up, down: up / 3 }, tipMass })
+  const physics: World = open([floor(), bat, solid('target', wall([[-60, y], [200, y]]))], SLOPE, count) // prettier-ignore
+  for (let i = 0; i < count; i++) physics.add(state([x + i * (2 * R + 0.1), 9 + R + 0.1, R]))
   physics.power('bat', true)
   const hits: number[] = []
-  for (let i = 0; i < 720; i++) {
+  let isMet = false
+  for (let i = 0; i < 480; i++) {
     physics.step()
-    if (i >= 480) hits.push(...physics.hits.filter((hit) => hit.solid === 'target').map((hit) => hit.speed))
+    if (i < 240) isMet ||= physics.hits.some((hit) => hit.solid === 'target')
+    else hits.push(...physics.hits.filter((hit) => hit.solid !== 'floor').map((hit) => hit.speed))
   }
+  assert.ok(isMet, 'the game hears the first touch')
   return hits
 }
-test('a flipper of 9.5 m/s that pins a ball to a target is silent', () => {
-  assert.deepEqual(hitsWhilePinned(9.5), [])
+test('a flipper that pins a ball to a wall is silent, light or heavy, and wherever the ball is', () => {
+  for (const up of [6, 9, 12])
+    for (const weight of [0.05, 0.2, 1, 5])
+      for (const x of [15, 50, 60, 69])
+        assert.deepEqual(hitsWhilePinned(up, weight, x), [], `${up} m/s, weight ${weight}, x ${x}`)
 })
-/** A known limit: the strongest flipper lets a pinned ball hum. A game hears it only just above REST_SPEED. */
-test('a flipper of 12 m/s that pins a ball to a target makes no hit above 0.1 m/s', () => {
-  const fastest = Math.max(0, ...hitsWhilePinned(12))
-  assert.ok(fastest < 0.1, `${fastest} m/s`)
+test('a flipper that pins three balls to a wall does not hum', () => {
+  // The one in the middle has a little room and rolls out, so it may tap the bat now and then. A hum is a hit in every step or in every few.
+  for (const up of [9, 10.5, 12])
+    for (const weight of [0.05, 0.2, 1]) {
+      const { length } = hitsWhilePinned(up, weight, 15, 3)
+      assert.ok(length <= 2, `${up} m/s, weight ${weight}: ${length} hits`)
+    }
 })

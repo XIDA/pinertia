@@ -48,7 +48,7 @@ export function reference(shape: Shape): (point: XYZ) => number {
   if (shape.is === 'block') {
     const { corners, round: r, bottom = 0, top } = shape
     return ([x, y, z]) => {
-      const sides = corners.map((a, i) => thickLine(x, y, a, corners[(i + 1) % corners.length]!, 0, 0))
+      const sides = corners.map(([u, v], i) => toLine([x, y, 0], [u, v, 0], [...corners[(i + 1) % corners.length]!, 0]))
       const flat = Math.min(...sides)
       return upright((isInside(corners, x, y) ? -flat : flat) - r, z, bottom, top)
     }
@@ -262,7 +262,8 @@ function toPieces(road: PieceRoad): (point: XYZ) => number {
 function toLine(point: XYZ, a: XYZ, b: XYZ): number {
   const way = add(b, a, -1)
   const from = add(point, a, -1)
-  return size(add(from, way, -Math.max(0, Math.min(1, inner(from, way) / inner(way, way)))))
+  // A round block has one corner, so its line has no length.
+  return size(add(from, way, -Math.max(0, Math.min(1, inner(from, way) / (inner(way, way) || 1)))))
 }
 
 /** A line beside the path, cut where two neighbors meet. */

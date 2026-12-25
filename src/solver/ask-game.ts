@@ -26,12 +26,13 @@ const NO_PARTS: readonly Part[] = []
  * or even step another world, and that writes into what all files of the solver share. So what belongs to this hit is put back.
  */
 export function askGame(world: SolverWorld, ballId: number, partId: number, speed: number): number {
-  const { nx, ny, nz } = surface
+  const { nx, ny, nz, bend } = surface
   const { x, y, z } = lever
   const answer = world.onHit(partId, ballId, Math.max(0, speed), nx, ny, nz, world.time + world.now)
   surface.nx = nx
   surface.ny = ny
   surface.nz = nz
+  surface.bend = bend
   lever.x = x
   lever.y = y
   lever.z = z

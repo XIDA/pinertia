@@ -4,15 +4,16 @@
 import { STEP } from '../base/limits.ts'
 import { brakeInSolve, brakeSpin, turnTo } from './brake.ts'
 import { clearLastPush } from './contacts.ts'
-import { keepEnergy } from './curve.ts'
 import { brakeOnTable, pushLength } from './forces.ts'
 import { dot, lengthOf } from './math.ts'
+import { along, keepSpeedOnCurve } from './hit-part.ts'
 import { frictionOf } from './hit-shape.ts'
 import { prepareContact } from './joint-prepare.ts'
 import { applyImpulse, impulse } from './joint-push.ts'
 import { LEAP_EVERY, leapAhead } from './leap.ts'
 import { isPushedByGame, rememberSpeeds, stopTooHard, takeBack } from './push-limit.ts'
-import { seenFromPoint, seenSpeed } from './moving.ts'
+import { lever, seenFromPoint, seenSpeed } from './moving.ts'
+import { surface } from './shapes.ts'
 import type { Ball, Contact, SolverWorld } from './world.ts'
 
 /** The rounds stop when no speed changes by more than this. */
@@ -39,6 +40,8 @@ export function solveTogether(world: SolverWorld, rounds: number, atStepStart: b
   }
   let live = 0
   let isCarried = false
+  let isOnCurve = false
+  for (const contact of contacts) world.balls[contact.ball]!.hops = false
   for (const contact of contacts) {
     contact.live = false
     contact.push = contact.rubX = contact.rubY = contact.rubZ = 0
@@ -49,19 +52,22 @@ export function solveTogether(world: SolverWorld, rounds: number, atStepStart: b
       clearLastPush(contact)
       continue
     }
+    contact.hop = 0
     contact.live = prepareContact(world, contact, atStepStart)
     if (!contact.live) continue
     ball.touched = true
     if (contact.other >= 0) world.balls[contact.other]!.touched = true
     live++
+    isOnCurve ||= ball.hops
     isCarried ||= isPushedByGame(world, contact)
   }
   if (live === 0) return
   world.jointSolves++
-  if (isCarried) rememberSpeeds(world)
+  findWhoPaysHops(world, isOnCurve)
+  if (isCarried || isOnCurve) rememberSpeeds(world)
   runRounds(world, rounds, atStepStart)
-  // Again without the part that pushed too hard: it stands still now. So this ends when no part is left.
-  while (isCarried && stopTooHard(world)) {
+  // Again without the hop of a ball that something stops, or the part that pushed too hard: it stands still now. So this ends when none is left.
+  while ((isOnCurve && endHops(world)) || (isCarried && stopTooHard(world))) {
     takeBack(world)
     runRounds(world, rounds, atStepStart)
   }
@@ -231,9 +237,9 @@ function improve(world: SolverWorld, contact: Contact): void {
   impulse.push = push - contact.push
   contact.push = push
 
-  let rubX = contact.rubX - (rx - vn * nx - (wy * nz - wz * ny)) / easiness
-  let rubY = contact.rubY - (ry - vn * ny - (wz * nx - wx * nz)) / easiness
-  let rubZ = contact.rubZ - (rz - vn * nz - (wx * ny - wy * nx)) / easiness
+  let rubX = contact.rubX - (rx - vn * nx - contact.slipX - (wy * nz - wz * ny)) / easiness
+  let rubY = contact.rubY - (ry - vn * ny - contact.slipY - (wz * nx - wx * nz)) / easiness
+  let rubZ = contact.rubZ - (rz - vn * nz - contact.slipZ - (wx * ny - wy * nx)) / easiness
   const rubbing = lengthOf(rubX, rubY, rubZ)
   const most = friction * push
   if (rubbing > most) {
@@ -310,26 +316,96 @@ function raisePressLimit(ball: Ball, limit: number): void {
   ball.pressLimit = Math.max(ball.pressLimit, limit)
 }
 
-const followsCurve = (ball: Ball, { part, corner }: Contact): boolean => ball.curvePart === part && ball.curveCorner === corner
-
 function speedAfterSolve(world: SolverWorld, contact: Contact): number {
-  const { nx, ny, nz } = contact
   const ball = world.balls[contact.ball]!
   ball.search = true
+  if (contact.other >= 0) world.balls[contact.other]!.search = true
   const vn = speedAlongNormal(world, contact)
-  if (contact.other >= 0) {
-    world.balls[contact.other]!.search = true
-    return vn
-  }
-  if (world.parts[contact.part]!.mover >= 0) return vn
-  if (contact.oldCurveSpeed > 0 || (contact.wantedSpeed > 0 && followsCurve(ball, contact))) {
-    const tx = ball.vx - vn * nx
-    const ty = ball.vy - vn * ny
-    const tz = ball.vz - vn * nz
-    const k = keepEnergy(tx * tx + ty * ty + tz * tz, contact.oldCurveSpeed, contact.wantedSpeed)
-    ball.vx += k * tx
-    ball.vy += k * ty
-    ball.vz += k * tz
-  }
+  if (contact.paysHops) payForHops(world, contact)
   return vn
+}
+
+const isOf = (id: number, { ball, other }: Contact): boolean => ball === id || other === id
+
+/**
+ * A ball that something stops does not follow the curve any more. Its hop would push it out of a wedge, or push away what stops it, and that energy
+ * comes from nowhere. Ends the hop of each ball that lost half of its speed along the curve, or could not pay with the other half. Half: chosen,
+ * far from a ball that goes on. Returns false if there was none.
+ */
+function endHops(world: SolverWorld): boolean {
+  let didEnd = false
+  for (const contact of world.contacts) {
+    const { live, hop, speedOnCurve, nx, ny, nz } = contact
+    if (!live || hop === 0) continue
+    const ball = world.balls[contact.ball]!
+    const x = ball.vx - ball.start.vx
+    const y = ball.vy - ball.start.vy
+    const z = ball.vz - ball.start.vz
+    const across = dot(x, y, z, nx, ny, nz)
+    const lost = dot(x, y, z, x, y, z) - across * across
+    let cost = 0
+    for (const one of world.contacts) if (one.live && isOf(contact.ball, one)) cost += costOfHop(one) * ball.inverseMass
+    if (Math.max(lost, cost) < (speedOnCurve * speedOnCurve) / 4) continue
+    didEnd = true
+    contact.wantedSpeed -= hop
+    contact.hop = 0
+    if (world.parts[contact.part]!.mover >= 0) ball.carrierSpeed = 0
+    else ball.curveSpeed = 0
+    for (const one of world.contacts) if (isOf(contact.ball, one)) one.paysHops = false
+  }
+  return didEnd
+}
+
+function findWhoPaysHops(world: SolverWorld, isOnCurve: boolean): void {
+  for (const contact of world.contacts) {
+    const { live, ball, other, oldCurveSpeed } = contact
+    contact.paysHops =
+      live && (oldCurveSpeed > 0 || (isOnCurve && (world.balls[ball]!.hops || (other >= 0 && world.balls[other]!.hops))))
+    if (contact.paysHops) contact.speedBefore = speedAlongNormal(world, contact)
+  }
+}
+
+/**
+ * Following a curve costs no speed, and gives none: the ball pays with its speed along the surface for what the hop gave, see curve.ts. All contacts
+ * of the ball count: in a wedge between a bend and a wall, the hop pushes the ball out of the wedge, and only the wall shows how hard.
+ */
+function payForHops(world: SolverWorld, contact: Contact): void {
+  const part = contact.part >= 0 ? world.parts[contact.part]! : null
+  // A part that the game moves gives and takes as much as it wants, so it counts only how the ball moves past it.
+  const mover = part && part.mover >= 0 && world.movers[part.mover]!.drivenByCode ? world.movers[part.mover]! : null
+  const first = world.balls[contact.ball]!
+  const ball = contact.other < 0 || first.hops ? first : world.balls[contact.other]!
+  const { nx, ny, nz } = contact
+  let { vx, vy, vz } = ball
+  if (mover) {
+    lever.x = contact.leverX
+    lever.y = contact.leverY
+    lever.z = contact.leverZ
+    seenFromPoint(mover, lever.x, lever.y, lever.z, vx, vy, vz)
+    vx = seenSpeed.x
+    vy = seenSpeed.y
+    vz = seenSpeed.z
+  }
+  const vn = dot(vx, vy, vz, nx, ny, nz)
+  surface.nx = nx
+  surface.ny = ny
+  surface.nz = nz
+  along.x = vx - vn * nx
+  along.y = vy - vn * ny
+  along.z = vz - vn * nz
+  keepSpeedOnCurve(ball, part, mover, -costOfHop(contact) * ball.inverseMass)
+}
+
+/**
+ * Twice the energy that the push of this contact gave for hops. A push gives its strength times the middle of the speeds before and after it. A real
+ * impact loses that, and so does the pull of gravity in this step. So for a ball with this contact alone, it is the difference of the squares of the
+ * new hop and the one that ends here, as in hitPart().
+ */
+function costOfHop({ push, wantedSpeed, speedBefore, oldCurveSpeed }: Contact): number {
+  if (speedBefore > 0) return push * (wantedSpeed + speedBefore)
+  const change = wantedSpeed - speedBefore
+  if (change <= 0) return 0
+  const cost = (push / change) * (wantedSpeed * wantedSpeed - oldCurveSpeed * oldCurveSpeed)
+  // Below 0, a gap is left, and the ball still comes nearer.
+  return wantedSpeed < 0 ? Math.min(0, cost) : cost
 }
