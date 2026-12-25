@@ -87,22 +87,13 @@ A game with 60 pictures in a second has 16.7 ms for each. On a desktop PC, 100 b
 
 ### Install
 
-Until there is an npm package, build the package yourself. That needs Git, npm, and Node 22.18 or newer. To use it, Node 20 is enough:
+Until there is an npm package, install it from GitHub, in the folder of your project:
 
 ```sh
-git clone https://github.com/XIDA/pinertia
-cd pinertia
-npm install
-npm pack
+npm install git+https://github.com/XIDA/pinertia.git#main
 ```
 
-`npm pack` writes the file `pinertia-0.2.0.tgz`. Now go to your project, and install the file there. If your project lies in a folder beside `pinertia`, this is:
-
-```sh
-npm install ../pinertia/pinertia-0.2.0.tgz
-```
-
-Installing straight from the GitHub address does not work: the built files are not in the repository.
+npm builds it on your computer. That needs Git and Node 22.18 or newer. To run it, Node 20 is enough. npm 12 takes a package from Git only if the line `allow-git=root` is in the `.npmrc` of your project.
 
 ### Run it in Node
 

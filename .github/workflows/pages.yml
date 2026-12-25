@@ -28,8 +28,8 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             website/package-lock.json
-      - name: The engine
-        run: npm ci && npm run build
+      - name: The engine, which this also builds
+        run: npm ci
       - run: npm ci
         working-directory: website
       - run: npm test

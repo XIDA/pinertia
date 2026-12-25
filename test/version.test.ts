@@ -17,10 +17,8 @@ test('the version is the same everywhere, and has a part in the changelog', () =
   const read = (name: string): string => readFileSync(join(ROOT, name), 'utf8')
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages: { '': { version: string } } }
   const own = JSON.parse(read('package.json')) as { version: string }
-  const inReadme = [...read('README.md').matchAll(/pinertia-(\d[\w.-]*)\.tgz/g)].map(([, number]) => number)
-  assert.ok(inReadme.length > 0)
-  for (const number of [own.version, lock.version, lock.packages[''].version, ...inReadme])
-    assert.equal(number, version, 'Fix: change it only with `npm version`, see CONTRIBUTING.md.')
+  for (const number of [own.version, lock.version, lock.packages[''].version])
+    assert.equal(number, version, 'Fix: change it only with `npm version`, see AGENTS.md.')
   assert.match(version, /^\d+\.\d+\.\d+$/)
   assert.ok(read('CHANGELOG.md').includes(`\n## ${version}\n`), `Fix: write "## ${version}" into CHANGELOG.md.`)
 })

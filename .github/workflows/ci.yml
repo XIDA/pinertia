@@ -27,7 +27,8 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-      - run: npm ci
+      # Without scripts, because the tests build it.
+      - run: npm ci --ignore-scripts
       - run: npm run types
       # With the size, the borders between the layers, and the code in the documents.
       - run: npm run test:all
@@ -45,7 +46,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      # Without scripts, because the packing builds it.
+      - run: npm ci --ignore-scripts
       - run: npm pack --pack-destination "$RUNNER_TEMP"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

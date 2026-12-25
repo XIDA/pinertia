@@ -1,7 +1,7 @@
 // The version of the package, and the version of what it does.
 
 /** The version of the package. `npm version` writes it. */
-export const version = '0.2.0'
+export const version = '0.8.0'
 
 /** Goes up only when the same calls give another result. A save fits only the same one. */
 export const behavior = 2

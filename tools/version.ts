@@ -1,12 +1,6 @@
-// Runs inside of `npm version`: npm has just written the new number into package.json and package-lock.json, and this writes it everywhere else.
+// Runs inside of `npm version`: npm has just written the new number into package.json and package-lock.json, and this writes it into the engine.
 import { readFileSync, writeFileSync } from 'node:fs'
 
+const FILE = 'src/base/version.ts'
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
-
-function write(file: string, old: RegExp, now: string): void {
-  const text = readFileSync(file, 'utf8')
-  if (!old.test(text)) throw new Error(`${file} has no version.\nFix: write it there as \`${now}\`.`)
-  writeFileSync(file, text.replace(old, now))
-}
-write('src/base/version.ts', /version = '[^']*'/, `version = '${version}'`)
-write('README.md', /pinertia-\d[\w.-]*\.tgz/g, `pinertia-${version}.tgz`)
+writeFileSync(FILE, readFileSync(FILE, 'utf8').replace(/version = '[^']*'/, `version = '${version}'`))
