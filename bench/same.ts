@@ -47,9 +47,29 @@ function knowsSpinners(): boolean {
 }
 const hasSpinners = knowsSpinners()
 
+/** Does the older version tell the direction of a hit between two balls? */
+function knowsAwayOfBalls(): boolean {
+  const world = old.createWorld()
+  world.add({ at: [0, 0, 0] })
+  world.add({ at: [30, 0, 0], velocity: [-5, 0, 0] })
+  world.step()
+  return 'away' in world.ballHits[0]!
+}
+const hasAway = knowsAwayOfBalls()
+
+/** What both versions tell of a hit between two balls. */
+function withoutAway(world: World): World {
+  let hits = world.ballHits
+  return Object.defineProperty(world, 'ballHits', {
+    get: () => hits,
+    set: (now: World['ballHits']) =>
+      (hits = now.map(({ ball, other, speed, after, place }) => ({ ball, other, speed, after, place }) as World['ballHits'][number])),
+  })
+}
+
 let whole = 0
 for (let i = 0; i < Number(games); i++) {
-  const worlds = [createWorld(), old.createWorld()]
+  const worlds = [createWorld(), old.createWorld()].map((world) => (hasAway ? world : withoutAway(world)))
   // An older version may not know roads that bend up, or spinners. Then the games have none.
   if (randomGame(Number(seeds) + i, worlds, (step) => compareSaves(worlds, step), 'lineOf' in old, hasSpinners)) whole++
 }

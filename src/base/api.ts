@@ -453,6 +453,8 @@ export interface BallHit {
   readonly after: Seconds
   /** Where it was. */
   readonly place: XYZ
+  /** Direction from `other` to `ball`, length 1. */
+  readonly away: XYZ
 }
 
 /** The first thing in the way of a ball, see `ahead`. Either `solid` or `ball` is null. */

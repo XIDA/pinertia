@@ -461,7 +461,7 @@ for (const { what, solid } of world.crossings) if (what === 'enter' && solid ===
 const met = [...world.hits, ...world.crossings].sort((a, b) => a.after - b.after) // at the same moment, hits come first
 ```
 
-`world.ballHits` has the hits between two balls, and `world.pushedHits` those of `pushed` solids with other solids.
+`world.ballHits` has the hits between two balls, where `away` points from `other` to `ball`, and `world.pushedHits` those of `pushed` solids with other solids.
 
 ## Rules of a solid
 

@@ -202,11 +202,9 @@ export interface OwnValues2D extends Omit<OwnValues, 'gravity'> {
 export interface NewBall2D extends BallState2D, BallSize, OwnValues2D {}
 
 /** Where something happened in a 2D world. */
-interface Place2D {
+interface PlaceAndWay2D {
   /** Where it was. */
   readonly place: XY
-}
-interface PlaceAndWay2D extends Place2D {
   /** Direction away from the other thing, length 1. For 'enter' and 'pass', where the ball comes from, and for 'leave', where it goes: [0, 0] if it lies still. */
   readonly away: XY
 }
@@ -218,7 +216,7 @@ export interface Crossing2D extends Omit<Crossing, 'place' | 'away'>, PlaceAndWa
 /** Two solids hit each other in the last step, see `PushedHit`. */
 export interface PushedHit2D extends Omit<PushedHit, 'place' | 'away'>, PlaceAndWay2D {}
 /** Two balls hit each other in the last step, see `BallHit`. */
-export interface BallHit2D extends Omit<BallHit, 'place'>, Place2D {}
+export interface BallHit2D extends Omit<BallHit, 'place' | 'away'>, PlaceAndWay2D {}
 
 /** The first thing in the way of a ball, see `Ahead`. Either `solid` or `ball` is null. */
 export interface Ahead2D extends Omit<Ahead, 'at' | 'place' | 'away'>, PlaceAndWay2D {

@@ -3,7 +3,7 @@ import type { BallHit } from '../base/api.ts'
 import type { Mm, Seconds, XYZ } from '../base/units.ts'
 import type { Balls } from './balls.ts'
 import { EmptyList } from '../base/empty-list.ts'
-import { lengthOf, plus } from '../base/vectors.ts'
+import { lengthOf, plus, times } from '../base/vectors.ts'
 
 export class BallHits {
   private readonly balls: Balls
@@ -24,8 +24,11 @@ export class BallHits {
   add(first: number, second: number, speed: number, at: Seconds, away: XYZ): void {
     const [a, b] = [this.balls.at(first), this.balls.at(second)]
     const place = plus([a.x, a.y, a.z], away, -a.radius)
-    const hit = { ball: Math.min(a.id, b.id), other: Math.max(a.id, b.id), speed, after: at, place }
-    const same = this.found.findIndex(({ ball, other }) => ball === hit.ball && other === hit.other)
+    // A new ball takes the place of one that is gone, so the second place can have the smaller id.
+    const isFirst = a.id < b.id
+    const [ball, other] = isFirst ? [a.id, b.id] : [b.id, a.id]
+    const hit: BallHit = { ball, other, speed, after: at, place, away: isFirst ? away : times(away, -1) }
+    const same = this.found.findIndex((old) => old.ball === ball && old.other === other)
     if (same < 0) this.found = [...this.found, hit]
     else if (speed > this.found[same]!.speed) this.found = this.found.map((old, i) => (i === same ? hit : old))
   }
