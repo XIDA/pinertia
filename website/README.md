@@ -64,7 +64,8 @@ One canvas lies above the whole page, and the page is the floor of the table. Th
 | `src/table/live.ts` | The three values in the list of features that come from this visit |
 | `src/table/copy.ts` | A press on a command copies it, or marks it if the browser does not allow that |
 | `src/table/lens.ts` | How far the camera stands, and how much the walls lean |
-| `src/table/bar.ts` | Marks the part of the page that one sees |
+| `src/components/FitBar.astro` | Decides what has room in the bar, before the first picture |
+| `src/table/bar.ts`, `closes.ts` | Marks the part of the page that one sees, and fills the menu with what has no room in the bar |
 | `src/components/Source.astro` | The code of a table, cut out of its file, or any other code that opens and closes |
 | `src/components/Command.astro` | A command. A press on it copies it |
 | `src/components/ThemeStart.astro`, `Theme.astro` | Light and dark, for the homepage and the documentation |

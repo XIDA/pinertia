@@ -69,20 +69,19 @@ export function takeBack(world: SolverWorld): void {
 
 /** Stops each part that gave its balls too much work, or one of them too much speed. Returns false if none did. */
 export function stopTooHard(world: SolverWorld): boolean {
-  for (const mover of world.movers) mover.work = 0
+  for (const mover of world.awake) mover.work = 0
   for (const contact of world.group) if (contact.live && isPushedByGame(world, contact)) addWork(world, contact)
   const isTooFast = isAnyTooFast(world)
   const rubbed = workOfRubbing(world)
   let didStop = false
-  for (let id = 0; id < world.movers.length; id++) {
-    const mover = world.movers[id]!
+  for (const mover of world.awake) {
     if (mover.work <= 0) continue
     const most = ENOUGH * mover.fastest * weightedSpeeds(world, mover.fastest)
     if (!isTooFast && mover.workBefore + mover.work - rubbed <= most) continue
     didStop = true
-    stop(world, id)
+    stop(world, mover.id)
   }
-  if (!didStop) for (const mover of world.movers) mover.workBefore += Math.max(0, mover.work - rubbed)
+  if (!didStop) for (const mover of world.awake) mover.workBefore += Math.max(0, mover.work - rubbed)
   return didStop
 }
 
@@ -138,7 +137,7 @@ function weightedSpeeds(world: SolverWorld, speed: number): number {
 function isAnyTooFast(world: SolverWorld): boolean {
   let given = 0
   let fastest = 0
-  for (const mover of world.movers) {
+  for (const mover of world.awake) {
     if (mover.work <= 0) continue
     given += mover.work
     fastest = Math.max(fastest, mover.fastest)
@@ -181,9 +180,8 @@ function speedAlongPart(world: SolverWorld, ball: number): number {
 
 /** It stands still for the rest of the step. Its balls are squeezed until it has its full speed again. */
 function stop(world: SolverWorld, id: number): void {
-  const mover = world.movers[id]!
-  mover.slowed = 0
-  blockMover(world, mover)
+  world.movers[id]!.slowed = 0
+  blockMover(world, id)
   for (const contact of world.group) {
     if (contact.live && contact.part >= 0 && world.parts[contact.part]!.mover === id && contact.push > 0)
       world.balls[contact.ball]!.squeezedBy = id

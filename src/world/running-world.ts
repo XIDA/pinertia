@@ -65,6 +65,7 @@ import { Meetings } from '../solver/meetings.ts'
 import { easeIn } from '../solver/push-limit.ts'
 import { listAgain } from '../solver/grid.ts'
 import { SHORTEST_PIECE } from '../solver/constants.ts'
+import { boxMover, ROOM, wakeMover } from '../solver/near-movers.ts'
 import { loadGame, saveGame } from '../solver/save.ts'
 import { meeting } from '../solver/shape-touch.ts'
 import { step } from '../solver/step.ts'
@@ -141,8 +142,6 @@ export class RunningWorld implements World {
   private places = new Map<string, Pose>()
   private presses: Press[] = []
   private readonly waited = new Set<string>()
-  /** `timesBlocked` of each mover when the step began. */
-  private readonly waits: number[] = []
   private newHits: Hit[] = []
   private newCrossings: Crossing[] = []
   /** Balls still have the `force` of the last step. */
@@ -292,14 +291,13 @@ export class RunningWorld implements World {
   /** Puts it there for a moment under another name, because only the solver knows how far two solids are apart. Returns its parts, which take time to build. */
   private checkInWay(solid: Solid | Sensor): Part[] {
     const trial = new PlacedSolid({ ...solid, id: '' })
-    const [before, balls] = [this.solidList.save(), [...this.solver.balls]]
+    const [forget, balls] = [this.solidList.remember(), [...this.solver.balls]]
     this.enter(trial)
     const inWay = this.pushed.inWay(trial, solid.id)
     const parts = trial.partIds.map((id) => this.solver.parts[id]!)
     this.remove('')
     if (!inWay) return parts
-    // Nothing may be left of it: the number of a part decides which of two hits comes first, and what was free gets the next ones.
-    this.solidList.arrange(before)
+    forget()
     Object.assign(this.solver, { balls, meetings: new Meetings(balls.length) })
     return no('place-taken', solid.id, `it starts inside of ${inWay.solid.id}`, 'move one of the two, or switch one off')
   }
@@ -411,7 +409,8 @@ export class RunningWorld implements World {
       return this.pushed.jump(placed, to.at)
     }
     const { mover, scale } = placed.movement!
-    Object.assign(mover, { ox: to.at[0] * M, oy: to.at[1] * M, position: to.angle * scale, roams: true })
+    Object.assign(mover, { ox: to.at[0] * M, oy: to.at[1] * M, position: to.angle * scale })
+    boxMover(this.solver, mover, ROOM)
     this.places.delete(id)
   }
 
@@ -626,8 +625,6 @@ export class RunningWorld implements World {
     this.newStrained = null
     // Most steps have nothing to do in most of the next lines. What does not run is not read from slow memory either: after the pause between two
     // frames, the code of the engine is in no cache. So what can be empty is looked at first.
-    const { movers } = this.solver
-    for (let i = 0; i < movers.length; i++) this.waits[i] = movers[i]!.timesBlocked
     this.pushed.start()
     this.metBalls.start()
     const wereJammed = this.ballList.jammed()
@@ -638,8 +635,8 @@ export class RunningWorld implements World {
     this.applyForce()
     this.runWithPresses()
     if (this.waited.size > 0) this.waited.clear()
-    for (const { solid, moverId } of this.solidList.moving)
-      if (movers[moverId]!.timesBlocked !== this.waits[moverId]) this.waited.add(solid.id)
+    for (const { timesBlocked, parts } of this.solver.awake)
+      if (timesBlocked > 0) this.waited.add(this.solidList.ofPart(parts[0]!).solid.id)
     if (this.pushed.hasAny) for (const { solid } of this.pushed.squeezed()) this.waited.add(solid.id)
     this.newHits = oncePerSide(this.newHits)
     if (jammed.length > 0) this.silence(jammed)
@@ -792,25 +789,44 @@ export class RunningWorld implements World {
   }
 
   private driveSolids(): void {
-    for (const { solid, movement, moverId } of this.solidList.moving) {
-      if (!movement || solid.motion?.is === 'hinge') continue
-      if (solid.motion?.is === 'carried') {
-        this.driveCarried(movement, this.places.get(solid.id))
-      } else {
-        const goal = this.goals.get(solid.id)
-        movement.mover.speed = goal === undefined ? 0 : (goal * movement.scale - movement.mover.position) / STEP
+    const { awake } = this.solver
+    let stillAwake = 0
+    for (const mover of awake) {
+      if (mover.drivenByCode) {
+        const { speed, middleVx, middleVy, timesBlocked, slowed } = mover
+        // One that moved or waited needs one more look, which clears what is left of that.
+        if (!(speed || middleVx || middleVy || timesBlocked || slowed < 1)) continue
+        mover.speed = mover.middleVx = mover.middleVy = 0
       }
-      easeIn(this.solver, moverId)
+      mover.timesBlocked = 0
+      awake[stillAwake++] = mover
     }
-    // To clear an empty one leaves garbage, too.
-    if (this.goals.size > 0) this.goals.clear()
-    if (this.places.size > 0) this.places.clear()
+    while (awake.length > stillAwake) awake.pop()
+    // A look into an empty map leaves garbage, too.
+    if (this.goals.size > 0) {
+      for (const [id, goal] of this.goals) {
+        const { mover, scale } = this.led(id)
+        mover.speed = (goal * scale - mover.position) / STEP
+      }
+      this.goals.clear()
+    }
+    if (this.places.size > 0) {
+      for (const [id, { at, angle }] of this.places) {
+        const { mover, scale } = this.led(id)
+        mover.speed = (angle * scale - mover.position) / STEP
+        mover.middleVx = (at[0] * M - mover.ox) / STEP
+        mover.middleVy = (at[1] * M - mover.oy) / STEP
+      }
+      this.places.clear()
+    }
+    for (const mover of awake) easeIn(this.solver, mover.id)
   }
 
-  private driveCarried({ mover, scale }: Movement, to: Pose | undefined): void {
-    mover.speed = to ? (to.angle * scale - mover.position) / STEP : 0
-    mover.middleVx = to ? (to.at[0] * M - mover.ox) / STEP : 0
-    mover.middleVy = to ? (to.at[1] * M - mover.oy) / STEP : 0
+  /** The movement of a solid that the game moves in this step. */
+  private led(id: string): Movement {
+    const { movement, moverId } = this.solidList.get(id)
+    wakeMover(this.solver, moverId)
+    return movement!
   }
 
   private applyForce(): void {
@@ -852,9 +868,7 @@ export class RunningWorld implements World {
 
   /** Everything that comes in is checked, so this is a fault of the engine. Without this, the ball would silently stand still. */
   private checkNumbers(): void {
-    const { movers } = this.solver
-    for (let i = 0; i < movers.length; i++) {
-      const mover = movers[i]!
+    for (const mover of this.solver.awake) {
       if (Number.isFinite(mover.position + mover.speed + mover.ox + mover.oy)) continue
       const broken = [...this.solidList.all].find(({ movement }) => movement?.mover === mover)!
       no('lost-number', broken.solid.id, 'its place or speed is not a number after this step', FIX_NUMBERS)

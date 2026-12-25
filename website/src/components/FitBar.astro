@@ -1,0 +1,57 @@
+---
+// Decides what has room in the bar. It stands directly after the bar and runs before the first picture, so nothing in the bar jumps. The menu itself is in src/table/bar.ts.
+// No method that is younger than Safari 15.4, because without this script nobody gets out of a narrow bar.
+---
+
+<script is:inline>
+  {
+    const root = document.documentElement
+    const bar = document.getElementById('bar')
+    const more = document.getElementById('more')
+    const theme = bar.querySelector('.theme')
+    const languages = bar.querySelector('.languages')
+    const parts = [...bar.querySelectorAll('.parts a')]
+    const [docs, api, examples, npm, github] = bar.querySelectorAll('.sites a')
+
+    // An address can lead to a part. The list of features is below the first screen, too, but the bar has no link to it.
+    const start = parts.find((one) => one.hash === location.hash)
+    if (start || location.hash === '#features') root.setAttribute('data-past', '')
+    start?.setAttribute('aria-current', 'true')
+
+    // What goes into the menu first, and what last. On the first screen, the documentation stays longest, and further down the parts around the one that one sees.
+    const order = () => {
+      if (!root.hasAttribute('data-past')) return [...[...parts].reverse(), npm, theme, languages, examples, github, api, docs]
+      const here = parts.findIndex((one) => one.hasAttribute('aria-current'))
+      const far = (one) => Math.abs(parts.indexOf(one) - here)
+      return [npm, examples, api, docs, github, theme, languages, ...[...parts].sort((a, b) => far(b) - far(a))]
+    }
+    // Without a script or with high contrast, some of it is not there at all.
+    const isThere = (one) => one.getClientRects().length > 0
+    const isTooLong = () => [...bar.children].filter(isThere).pop().getBoundingClientRect().right > bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight) + 0.5
+
+    // Smaller letters come first, and then the menu.
+    const fit = () => {
+      for (const one of bar.querySelectorAll('[data-over]')) one.removeAttribute('data-over')
+      more.hidden = true
+      bar.classList.remove('tight')
+      if (isTooLong()) bar.classList.add('tight')
+      if (isTooLong()) {
+        more.hidden = false
+        for (const one of order().filter(isThere)) {
+          one.setAttribute('data-over', '')
+          if (!isTooLong()) break
+        }
+      }
+      // An open menu gets its new lines, or goes away.
+      if (more.hidden) more.open = false
+      else if (more.open) more.dispatchEvent(new Event('toggle'))
+    }
+    bar.classList.add('fits')
+    fit()
+    // The window or the size of the letters is another one, a font has come, or pause comes and goes with the tables.
+    const observer = new ResizeObserver(fit)
+    for (const one of [bar, ...bar.children]) observer.observe(one)
+    // Another part is the one that one sees.
+    bar.addEventListener('part', fit)
+  }
+</script>

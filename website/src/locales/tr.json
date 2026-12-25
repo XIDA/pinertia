@@ -23,7 +23,8 @@
     "github": "GitHub üzerinde Pinertia",
     "languages": "Dil",
     "auto": "Otomatik: {language}",
-    "theme": "Açık ve koyu görünüm arasında geçiş yap"
+    "theme": "Açık ve koyu görünüm arasında geçiş yap",
+    "more": "Daha fazla"
   },
   "hero": {
     "line": "Pinball ve diğer hızlı top oyunları için <span>açık kaynaklı 3B ve 2B fizik motoru</span>",
@@ -160,7 +161,7 @@
   "get": {
     "title": "Kurulum",
     "text": "JavaScript ve TypeScript için, tarayıcıda ve Node içinde çalışır. Paketlenip gzip uygulandığında {size} kB, bağımlılık yok. Bu erken bir sürüm ve API hâlâ değişebilir: <a>değişiklik günlüğü</a> her değişikliği yazar.",
-    "newest": "Bu site en yeni durumu anlatır; bu durum npm sürümünden biraz ileride olabilir. En yenisi <a>GitHub üzerinden</a> alınır.",
+    "newest": "npm’de hâlâ daha eski bir sürüm var ve bu sitedeki kodların bir kısmı en yeni sürümü gerektirir. Bu sürüm <a>GitHub üzerinden</a> alınır.",
     "examples": "Örnekler"
   },
   "footer": {

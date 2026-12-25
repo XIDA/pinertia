@@ -54,19 +54,44 @@ code, .value { font-family: var(--values); }
 .bar a { color: var(--ink); text-decoration: none; padding: 0.7rem 0.6rem; }
 .bar a:hover { color: var(--press); text-decoration: underline; }
 .bar .icon { padding: 0; }
+.bar .theme { flex: none; }
 [data-past] .bar { box-shadow: 0 1px var(--line); }
 .parts, .sites { display: flex; flex-wrap: wrap; align-items: center; }
 .parts { margin-inline-end: auto; }
+/* The name of the part that one sees is bold. Each has room for that from the start, so the others stay where they are. */
+.parts a { text-align: center; }
 .parts a[aria-current] { font-weight: 700; anchor-name: --here; box-shadow: inset 0 -4px var(--coral); }
+.parts a::after { content: attr(data-name); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
 .mark { display: none; }
 /* The mark slides to the part that one sees. Where a browser cannot do that, it jumps. */
 @supports (anchor-name: --here) {
   .parts a[aria-current] { box-shadow: none; }
-  .parts:has([aria-current]) .mark { display: block; position: absolute; position-anchor: --here; left: anchor(left); right: anchor(right); bottom: 0; height: 4px; border-radius: 2px; background: var(--coral); }
+  .parts:has([aria-current]:not([data-over])) .mark { display: block; position: absolute; position-anchor: --here; left: anchor(left); right: anchor(right); bottom: 0; height: 4px; border-radius: 2px; background: var(--coral); }
   @media (prefers-reduced-motion: no-preference) { .mark { transition: left 0.25s, right 0.25s; } }
 }
 .icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 :is(.icon, .source, .show) svg:not([fill]) { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* With a script, it is always one line, and what has no room stands in the menu at its end. */
+.fits { flex-wrap: nowrap; justify-content: flex-start; }
+.fits :is(.parts, .sites) { flex: none; flex-wrap: nowrap; }
+.bar :is(.parts, .sites) a { white-space: nowrap; }
+[data-over]:not([open]), [data-over] > summary { display: none; }
+.bar:has(#more:not([hidden])) .cut { display: none; }
+/* The browser may paint before its script runs, and nobody should see the bar jump. */
+@media (scripting: enabled) { .bar:not(.fits) > * { visibility: hidden; } }
+/* Before anything goes into the menu, the letters and the room beside them get smaller. */
+.tight :is(.parts, .sites) { font-size: 0.9rem; }
+.tight :is(.parts, .sites) a:not(.icon) { padding-inline: 0.35rem; }
+.bar.tight :is(.icon, .theme) { width: 40px; }
+/* No part of the page has room there, so the other pages begin at the left. */
+.fits .parts:not(:has(a:not([data-over]))) { margin: 0; }
+.fits .parts:not(:has(a:not([data-over]))) + .sites { margin-inline-end: auto; }
+/* Without one, a narrow window shows only the other pages, and one can move them. */
+@media (max-width: 78rem) {
+  .bar:not(.fits) { flex-wrap: nowrap; }
+  .bar:not(.fits) .parts { display: none; }
+  .bar:not(.fits) .sites { flex-wrap: nowrap; margin-inline-end: auto; overflow-x: auto; }
+}
 .icon svg[fill] { width: 24px; height: 24px; }
 /* A line before what is of another kind: links to other places, and the button that stops the tables. */
 .cut { flex: none; width: 1px; height: 22px; margin-inline: 4px; background: var(--line); }
@@ -92,7 +117,7 @@ code, .value { font-family: var(--values); }
   position: relative;
   display: flex;
   flex-direction: column;
-  /* A menu with several lines comes on top. */
+  /* With large letters, the bar is higher, and that comes on top. */
   --extra: max(0px, var(--menu) - 56px);
   min-height: calc(var(--screen) + var(--extra));
   overflow: hidden;
@@ -150,7 +175,8 @@ code, .value { font-family: var(--values); }
 @media (max-aspect-ratio: 115/100) {
   .hero { --screen: max(100svh, 30rem); --mm: min(100vw / 400, var(--screen) / 620); --logo: min(472.5 * var(--mm), 100vw - 64 * var(--mm)); }
   .hero .line { top: calc(var(--menu) + 57 * var(--mm) + var(--logo) * 110 / 315); font-size: calc(19 * var(--mm)); }
-  .hero .line span { display: block; }
+  /* As wide as its words, because the script measures them. */
+  .hero .line span { display: block; width: fit-content; margin-inline: auto; }
   .hero .slogan { top: calc(var(--menu) + 89 * var(--mm) + var(--logo) * 110 / 315); font-size: calc(15 * var(--mm)); }
   .goal { font-size: max(11px, 10 * var(--mm)); }
   .goal.below { position: static; order: 1; transform: none; padding: 0 1.25rem 0.5rem; text-align: start; color: var(--ink); font-size: 1rem; font-weight: 700; }
@@ -173,8 +199,8 @@ kbd { display: inline-block; font: 700 1em/1 var(--values); padding: 0.2em 0.45e
 /* The key is down now. Only its color says so, because another size would move the words around it. */
 .keys .down kbd { background: var(--press); border-color: var(--press); color: var(--on-press); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skip { position: absolute; left: 1rem; top: -4rem; z-index: 20; background: var(--paper); padding: 0.7rem 1rem; }
-.skip:focus { top: 0.5rem; }
+.skip { position: absolute; left: 1rem; top: 0; transform: translateY(-100%); z-index: 20; background: var(--paper); padding: 0.7rem 1rem; }
+.skip:focus { top: 0.5rem; transform: none; }
 
 /* `data-stage` is `wait` while the tables are on their way, `on` when they stand, and `off` when they cannot. Without a script, it is not there. */
 .logo-ball { fill-opacity: 1; }
@@ -371,28 +397,9 @@ footer p + p { margin-top: 0.6em; }
   /* The ball flies on for a while below its table. */
   :is(#shot, #code) > .table { margin-block-end: 1.5rem; }
 }
-/* First the sites, and then, on the way down, the parts of this page. In one line, so that pause always stands at the end of it. In some languages, all of it together needs nearly this width. */
-@media (max-width: 72rem) {
-  :root:not([data-past]) .parts, [data-past] .sites { display: none; }
-  .sites { margin-inline-end: auto; }
-  .bar { flex-wrap: nowrap; }
-  .bar :is(.parts, .sites) { flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  .bar :is(.parts, .sites) a { white-space: nowrap; }
-  .bar .parts { flex: 1; }
-  /* Where the row goes on, its edge is soft. */
-  .bar :is(.parts, .sites) { --from: 0rem; --to: 0rem; mask-image: linear-gradient(to right, transparent, #000 var(--from), #000 calc(100% - var(--to)), transparent); }
-  .bar .before { --from: 1.5rem; }
-  .bar .after { --to: 1.5rem; }
-}
-@media (max-width: 37rem) {
+@media (max-width: 45rem) {
   .bar { padding: 0 0.25rem; }
-  .bar :is(.parts, .sites) { font-size: 0.9rem; }
-  .bar .parts { justify-content: space-between; }
-  .bar .parts a:not(.icon), .bar .sites a:not(.icon) { padding-inline: 0.35rem; }
-  .bar .icon { width: 40px; }
-  .bar .own-mark { width: 38px; }
-  [data-past] :is(.theme, .languages) { display: none; }
-  /* The logo is on the first screen, and npm needs its place. */
+  /* The logo is on the first screen. */
   :root:not([data-past]) .bar .own-mark, .bar .sites .cut { display: none; }
 }
 @media (max-width: 34rem) {
@@ -408,27 +415,10 @@ footer p + p { margin-top: 0.6em; }
   .button { padding: 0.95em min(1.05em, 5.5vw); }
   .code { padding: 1rem; font-size: 0.85rem; }
 }
-/* In some languages, the pages need the room of the last line, too. */
-@media (max-width: 26rem) {
-  .bar .cut { display: none; }
-  .bar .sites { font-size: 0.87rem; }
-  .bar .sites a:not(.icon) { padding-inline: 0.25rem; }
-}
-/* The smaller phones: the pages, npm, GitHub, and more parts of the page fit into the bar, and the names of both flippers into their buttons. */
+/* The smaller phones: the names of both flippers fit into their buttons. */
 @media (max-width: 23.5rem) {
-  .bar :is(.parts, .sites) { font-size: 0.8rem; }
-  .bar :is(.parts, .sites) a:not(.icon) { padding-inline: 0.15rem; }
-  .bar .icon { width: 36px; }
-  .bar .own-mark { width: 30px; }
   #tape .button { padding-inline: 0.5em; }
   :is(.tries > .result, #wall-result, #balls .words > .result):not(#code-result) { min-height: 4lh; }
-}
-/* The bar has eight things in 320 px, and the names of the pages are longer in some languages. */
-@media (max-width: 22rem) {
-  .bar { column-gap: 0.1rem; }
-  .bar .sites a:not(.icon) { padding-inline: 0.1rem; }
-  .bar .icon { width: 34px; }
-  .bar .own-mark { width: 28px; }
 }
 
 /* A link to another site. The words for readers of the screen are put in when the site is built. */
@@ -445,20 +435,22 @@ a[target='_blank']:not(:has(svg))::after { content: '\2197'; content: '\2197' / 
   :root:not(:lang(en)) .bar .sites a[hreflang='en']::after { position: absolute; top: 0.4rem; right: 0.3rem; }
 }
 
-/* Languages */
-.languages { position: relative; }
-.languages summary { list-style: none; }
-.languages summary::-webkit-details-marker { display: none; }
-.languages[open] summary { color: var(--press); }
-.languages ul { position: absolute; top: 100%; right: 0; margin: 0; padding: 0.4rem 0; list-style: none; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; max-height: calc(100svh - 56px); overflow-y: auto; }
-.bar .languages a { display: block; padding: 0.55rem 1.1rem; white-space: nowrap; }
-/* In a narrow window, the list belongs to the bar. Below its button, large letters would begin left of the window. */
-@media (max-width: 37rem) {
-  .languages { position: static; }
-  .bar .languages a { white-space: normal; }
-}
-.languages .auto { margin-block-end: 0.4rem; padding-block-end: 0.4rem; border-block-end: 1px solid var(--line); }
-.languages [aria-current], .languages-list [aria-current] { font-weight: 700; }
+/* The two menus of the bar: the languages, and what has no room. */
+.drop { flex: none; position: relative; }
+.drop summary { list-style: none; }
+.drop summary::-webkit-details-marker { display: none; }
+.drop[open] summary { color: var(--press); }
+.drop ul { position: absolute; top: 100%; right: 0; width: max-content; max-width: calc(100vw - 1rem); margin: 0; padding: 0.4rem 0; list-style: none; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; max-height: calc(100svh - 4.4rem); overflow-y: auto; }
+/* With large letters, a line may be longer than the window. */
+.bar .drop :is(li a, button) { display: block; width: 100%; padding: 0.55rem 1.1rem; white-space: normal; overflow-wrap: anywhere; }
+.drop button { border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.drop button:hover { color: var(--press); text-decoration: underline; }
+/* Its button has no room, or there is little of it. Then the list belongs to the bar. Below the button, large letters would begin left of the window. */
+.drop[data-over] { position: static; }
+@media (max-width: 37rem) { .drop { position: static; } }
+.drop .auto { margin-block-end: 0.4rem; padding-block-end: 0.4rem; border-block-end: 1px solid var(--line); }
+.drop .apart { margin-block-start: 0.4rem; padding-block-start: 0.4rem; border-block-start: 1px solid var(--line); }
+.drop [aria-current], .languages-list [aria-current] { font-weight: 700; }
 .languages-list { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin-top: 0.9em; padding: 0; list-style: none; }
 /* The font of the site has no letters of these languages, so each system gives its own. Latin letters and digits stay in the font of the site. */
 :lang(zh-Hans) { --own: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC'; }

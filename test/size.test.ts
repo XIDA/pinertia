@@ -12,9 +12,11 @@ import { loadedBy } from './files.ts'
  * is caught there. Another 500 keep a ball from getting speed at the corners of a wall or of a bowl, and 300 are for faults of a squeeze, of a refused `put`,
  * and of fields that got lost. Another 4,900 are for the 2D world, and a bundler that shortens the names makes 3,150 of them: calls that take and give two numbers,
  * errors that never speak of a height, and layers. Without it, each game with a view from above or from the side writes heights that mean nothing.
- * Another 250 let a ball that changes its layer go on along what is on both, where a bend would hear a hit. Another 300 are for `drag` and `events`: air as a `force` costs a step most of its time, and a game that sorts the lists by itself counts what comes after a hole.
+ * Another 250 let a ball that changes its layer go on along what is on both, where a bend would hear a hit. Another 300 are for `drag` and `events`: air as a
+ * `force` costs a step most of its time, and a game that sorts the lists by itself counts what comes after a hole. Another 300 are for solids that stand still: a
+ * step does not look at them, so one ball among 440 moving solids costs a third.
  */
-const MOST_BYTES = 104_900
+const MOST_BYTES = 105_300
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]

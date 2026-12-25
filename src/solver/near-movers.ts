@@ -1,39 +1,51 @@
 // Which movers can a ball meet at all? Each mover has a box, seen from above, that it does not leave in a step, and each ball lists the boxes that
 // its way can reach. So a ball looks at the flippers beside it, however many there are.
 
-import { FAR } from './constants.ts'
 import { empty } from './math.ts'
 import type { Ball, Mover, SolverWorld } from './world.ts'
 
 /** In meters: so far a mover can go before all balls list again. Chosen: something that slides or is carried gets a new box every few steps. */
-const ROOM = 0.03
+export const ROOM = 0.03
 
 /**
  * At the start of each step, after the game has set the speeds. Only the game moves the middle of a mover that turns, or one that slides, and nothing
  * makes them faster in a step.
  */
 export function boxMovers(world: SolverWorld): void {
-  for (const mover of world.movers) {
-    const { kind, roams, xx, xy, middleVx, middleVy } = mover
-    const turnsOnly = kind === 'turn' && !(roams || middleVx || middleVy)
-    // A sensor has nothing to hit, and an empty box. One that only turns keeps its box, until a load empties it.
-    if (mover.parts.length === 0 || (turnsOnly && mover.maxX > -FAR)) continue
-    const position = kind === 'slide' ? mover.position : 0
-    const speed = kind === 'slide' ? mover.speed : 0
-    const wayX = ((middleVx + xx * speed) * world.stepLength) / 2
-    const wayY = ((middleVy + xy * speed) * world.stepLength) / 2
-    const x = mover.ox + mover.midX + xx * position + wayX
-    const y = mover.oy + mover.midY + xy * position + wayY
-    const reachX = mover.halfX + Math.abs(wayX)
-    const reachY = mover.halfY + Math.abs(wayY)
-    if (x - reachX >= mover.minX && y - reachY >= mover.minY && x + reachX <= mover.maxX && y + reachY <= mover.maxY) continue
-    const room = turnsOnly ? 0 : ROOM
-    mover.minX = x - reachX - room
-    mover.minY = y - reachY - room
-    mover.maxX = x + reachX + room
-    mover.maxY = y + reachY + room
-    world.boxesOfMovers++
+  for (const mover of world.awake) {
+    // What a motor moves only turns.
+    if (mover.drivenByCode) boxMover(world, mover, ROOM)
   }
+}
+
+/** Gives it a new box, with so much `room` around it, if it can leave its old one in a step. */
+export function boxMover(world: SolverWorld, mover: Mover, room: number): void {
+  // A sensor has nothing to hit, and an empty box.
+  if (mover.parts.length === 0) return
+  const { kind, xx, xy, middleVx, middleVy } = mover
+  const position = kind === 'slide' ? mover.position : 0
+  const speed = kind === 'slide' ? mover.speed : 0
+  const wayX = ((middleVx + xx * speed) * world.stepLength) / 2
+  const wayY = ((middleVy + xy * speed) * world.stepLength) / 2
+  const x = mover.ox + mover.midX + xx * position + wayX
+  const y = mover.oy + mover.midY + xy * position + wayY
+  const reachX = mover.halfX + Math.abs(wayX)
+  const reachY = mover.halfY + Math.abs(wayY)
+  if (x - reachX >= mover.minX && y - reachY >= mover.minY && x + reachX <= mover.maxX && y + reachY <= mover.maxY) return
+  mover.minX = x - reachX - room
+  mover.minY = y - reachY - room
+  mover.maxX = x + reachX + room
+  mover.maxY = y + reachY + room
+  world.boxesOfMovers++
+}
+
+/** The steps look at this mover from now on. Only this puts one into `awake`. driveSolids() takes out what stands still again, and Solids.remove() what is gone. */
+export function wakeMover({ awake, movers }: SolverWorld, id: number): void {
+  let place = awake.length
+  while (place > 0 && awake[place - 1]!.id > id) place--
+  const mover = movers[id]!
+  mover.id = id
+  if (awake[place - 1] !== mover) awake.splice(place, 0, mover)
 }
 
 /** Can no part of this mover touch the ball within `most` seconds? Ask once for all of its parts, and before lookAtMover(). */

@@ -186,9 +186,16 @@ async function menuOf(here: Tag, languages: readonly string[], stored?: string |
   let kept = stored
   const link = (hreflang: string, textContent: string) => {
     const hears: ((event: object) => void)[] = []
+    // The only attribute that the menu asks for.
+    const current = new Map(hreflang === here ? [['aria-current', 'page']] : [])
     return {
       hreflang, textContent, href: '', hash: '', lang: '', hidden: true,
-      ariaCurrent: hreflang === here ? 'page' : null,
+      get ariaCurrent() {
+        return current.get('aria-current') ?? null
+      },
+      hasAttribute: (name: string) => current.has(name),
+      setAttribute: (name: string, value: string) => void current.set(name, value),
+      removeAttribute: (name: string) => void current.delete(name),
       addEventListener: (type: string, hear: (event: object) => void) => void (type === 'click' && hears.push(hear)),
       /** False if the browser does not follow it. */
       click: (): boolean => {
@@ -201,7 +208,7 @@ async function menuOf(here: Tag, languages: readonly string[], stored?: string |
   const links = LANGUAGES.map(({ tag, name }) => Object.assign(link(tag, name), { href: `${HOME}${partOf(tag)}` }))
   const [auto, name, line] = [link('', ''), { textContent: '', lang: '' }, { hidden: true }]
   Object.assign(auto, { querySelector: () => name, parentElement: line })
-  const menu = { open: true, contains: () => true, querySelector: () => auto, querySelectorAll: () => links }
+  const menu = { open: true, contains: () => true, querySelector: (what: string) => (what === 'summary' ? link('', '') : auto), querySelectorAll: () => links }
   Object.assign(globalThis, { addEventListener() {}, document: { querySelector: () => menu, querySelectorAll: (what: string) => (what.includes('.languages') ? links : []) } })
   const no = () => {
     throw new Error('This browser stores nothing.')

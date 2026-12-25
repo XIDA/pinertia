@@ -35,7 +35,7 @@ npm run types       # types
 npm test            # the fast tests, before each commit
 npm run test:all    # all tests, before a pull request
 npm run test:long   # all tests with many more scenes, after a change of the solver
-npm run bench:pair -- main # is a step faster than in that commit, and is that more than chance?
+npm run bench:pair -- main # is a step, or a call in the scenes `calls-...`, faster than in that commit, and is that more than chance?
 npm run bench:shots # does a ball go through a wall or a flipper? The documents may quote this table
 ```
 
@@ -71,6 +71,8 @@ npm run bench:shots # does a ball go through a wall or a flipper? The documents 
 ## Git
 
 - Conventional Commits: `type(scope): imperative summary`. One logical change for each commit, with the reason in the body if it is not obvious.
+- `main` is the only branch here. Work happens on a short local branch or in a fork, with one purpose, and joins `main` within a day or two.
+- Whoever merges or gives up a branch removes it and its worktree in the same step. Work that has to wait for something is kept as a patch, not as a branch.
 - Never commit a secret, and never force-push `main`.
 - Each merge into `main` that changes `src` raises the version: `npm version patch` for a repair or more speed, `npm version minor` for anything new, renamed, or with a new `behavior`. 1.0.0 comes when it is ready for production.
 

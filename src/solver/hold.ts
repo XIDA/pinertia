@@ -3,9 +3,10 @@
 
 import { mayPass } from './ask-game.ts'
 import { lengthOf } from './math.ts'
+import { wakeMover } from './near-movers.ts'
 import { gapToPart, meet } from './shape-touch.ts'
 import { passes } from './shape-room.ts'
-import type { Ball, Mover, SolverWorld } from './world.ts'
+import type { Ball, SolverWorld } from './world.ts'
 
 const TOUCHES = 1e-6
 
@@ -22,7 +23,7 @@ export function holdBall(world: SolverWorld, ballId: number): void {
     if (contact.part >= 0) {
       const part = world.parts[contact.part]!
       if (part.mover < 0 || mayPass(ball, part)) continue
-      if (gapToPart(world, part, ball, contact.corner) < TOUCHES) blockMover(world, world.movers[part.mover]!)
+      if (gapToPart(world, part, ball, contact.corner) < TOUCHES) blockMover(world, part.mover)
       continue
     }
     const otherId = contact.ball === ballId ? contact.other : contact.ball
@@ -37,7 +38,9 @@ export function holdBall(world: SolverWorld, ballId: number): void {
 }
 
 /** The part waits until the next step, because it may not push a held ball. */
-export function blockMover(world: SolverWorld, mover: Mover): void {
+export function blockMover(world: SolverWorld, id: number): void {
+  const mover = world.movers[id]!
+  wakeMover(world, id)
   mover.waiting = true
   mover.timesBlocked++
   world.moversChanged = true
@@ -70,7 +73,7 @@ export function giveUp(world: SolverWorld): void {
     ball.vz -= ball.az * timeLeft
     if (busiest < 0 || ball.stepContacts > world.balls[busiest]!.stepContacts) busiest = id
   }
-  for (const mover of world.movers) {
+  for (const mover of world.awake) {
     if (mover.drivenByCode) continue
     // The motor must not push for that time either.
     mover.speed += mover.acceleration * (world.now - mover.speedTime)

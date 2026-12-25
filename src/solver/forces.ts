@@ -106,7 +106,7 @@ const HELD_ABOVE = 0.5
  */
 export function pullMovers(world: SolverWorld): void {
   const time = pushLength(world)
-  for (const mover of world.movers) {
+  for (const mover of world.awake) {
     if (!mover.isFree) continue
     pull(world, mover, time)
     const pushed = (mover.speed + mover.pulled) / mover.inverseInertia

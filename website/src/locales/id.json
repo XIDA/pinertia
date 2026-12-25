@@ -23,7 +23,8 @@
     "github": "Pinertia di GitHub",
     "languages": "Bahasa",
     "auto": "Otomatis: {language}",
-    "theme": "Ganti antara terang dan gelap"
+    "theme": "Ganti antara terang dan gelap",
+    "more": "Lainnya"
   },
   "hero": {
     "line": "Mesin fisika 3D dan 2D sumber terbuka <span>untuk pinball dan game lain dengan bola cepat</span>",
@@ -160,7 +161,7 @@
   "get": {
     "title": "Pasang",
     "text": "Untuk JavaScript dan TypeScript, di browser dan di Node. {size} kB dalam bundel setelah gzip, tanpa dependensi. Ini versi awal, dan API-nya masih bisa berubah: <a>catatan perubahan</a> menyebut setiap perubahan.",
-    "newest": "Situs ini menjelaskan keadaan terbaru, yang bisa sedikit mendahului npm. Versi terbaru tersedia <a>dari GitHub</a>.",
+    "newest": "npm masih memiliki versi yang lebih lama, dan sebagian kode di situs ini memerlukan versi terbaru. Versi terbaru tersedia <a>dari GitHub</a>.",
     "examples": "Contoh"
   },
   "footer": {

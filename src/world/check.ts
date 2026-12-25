@@ -171,20 +171,18 @@ export function checkFields(who: string, kind: string, given: object, is2D = fal
     }
     if (holds && kindOf(value) !== holds) no('bad-input', who, `"${name}" of "${kind}" is ${kindOf(value)}`, `give ${holds}`)
   }
-  for (const name of names) {
+  for (const name of names)
     if (!name.endsWith('?') && (given as Record<string, unknown>)[name] === undefined)
       no('bad-input', who, `"${kind}" needs "${name}"`, name === 'top' ? `add top, or ${FOR_2D}` : `add ${name}`)
-  }
 }
 
 function isFinite(value: unknown): boolean {
   if (typeof value === 'number') return isNormal(value)
-  if (Array.isArray(value))
-    return (
-      value.length > 0 &&
-      Array.from(value).every((item) => item !== undefined && !['string', 'boolean'].includes(typeof item) && isFinite(item))
-    )
-  return value !== null
+  if (!Array.isArray(value)) return value !== null
+  // A loop that also sees the holes of a list, and makes no other list.
+  for (const item of value as unknown[])
+    if ((typeof item !== 'number' && typeof item !== 'object') || !isFinite(item)) return false
+  return value.length > 0
 }
 
 /** Only who gave two numbers may have meant a 2D world. */
