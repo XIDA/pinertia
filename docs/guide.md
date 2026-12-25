@@ -185,6 +185,8 @@ Two shapes may overlap, and it is the normal way to build a corner. A world has 
 
 `put` replaces a solid with the same `id`. So if a list has the same `id` twice, only the last of the two stands. If a ball is in the way, it is an error and nothing changes. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place. `world.isOn(id)` says which of the two it is.
 
+Do not `put` a solid in every frame to move it: that is what `aim` and `carry` are for. After a `put`, the engine prepares the whole table again. On [the whole table](#a-whole-table) with one ball, a step takes about 0.005 ms on a desktop PC, and a `put` of one bumper with the step after it 0.06 ms.
+
 `world.solids` has all solids as you put them, in the same order. A drawing can start from it, so your game needs no list of its own.
 
 ### Loops, half pipes, and round hills
@@ -270,7 +272,7 @@ The last point is where the next road starts: `const { at, angle, slope, width }
 | `carried` | Your game, with `carry`: anywhere, also while it turns | Things that hunt or patrol |
 | `pushed` | Balls, and solids that move level | A puck, a crate |
 
-**A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. Normally, it goes back half as fast (`tipSpeed.down`), and a ball at its far end feels it like a fifth of a ball (`tipWeight` 0.2). Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
+**A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. It starts at 0 and gets evenly faster, so if you know how long the swing takes, `tipSpeed = 2 * reach * angle / seconds`. The `reach` goes from the axis to the outer edge of the far end, in meters, and the `angle` is in radians: 76 mm and 50 degrees in 19 ms are 7 m/s. Normally, it goes back half as fast (`tipSpeed.down`), and a ball at its far end feels it like a fifth of a ball (`tipWeight` 0.2). Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
 
 The best shot of a ball that rolls along a flipper leaves it with about 0.4 times `tipSpeed`, and half of all shots stay below 0.3 times. Its length and its swing hardly count. So far does the best shot go up a table that leans by 6.5 degrees:
 
@@ -309,7 +311,7 @@ console.log(spins)
 - **A flap** is the same between two `stops`, such as `[0, 80]`: a ball pushes it open, and then it falls back to 0, where it hangs.
 - Neither goes with a coil: `tipSpeed` already says how fast a flipper arrives and falls back.
 
-**`turn` and `slide`** go where `aim` says, by the end of the next step. An `aim` counts for one step only, so call it before each step, and start from `world.moved(id)`: a solid that would squeeze a ball waits instead, and then `world.blocked(id)` is true. If it starts at once under a ball that lies on it, that is a hit, and its `bounce` counts: a plunger at 2 m/s with `bounce: 0.3` shoots the ball with 2.6 m/s. For a lift, raise its speed little by little, and the ball stays on it.
+**`turn` and `slide`** go where `aim` says, by the end of the next step. An `aim` counts for one step only, so call it before each step, with a new value each time, and start from `world.moved(id)`: a solid that would squeeze a ball waits instead, and then `world.blocked(id)` is true. If it starts at once under a ball that lies on it, that is a hit, and its `bounce` counts: a plunger at 2 m/s with `bounce: 0.3` shoots the ball with 2.6 m/s. For a lift, raise its speed little by little, and the ball stays on it. A value that changes only once per frame makes the solid jerk: with 4 steps in a frame, a door of 0.5 m/s stands for three of them and goes with 2 m/s in the fourth. So with `bounce: 0.5`, it throws a ball with 3 m/s in place of 0.75.
 
 ```js
 world.put({
@@ -477,6 +479,8 @@ world.put({
   decide: ({ away }) => (away[1] < 0 ? 'pass' : 'bounce'),
 })
 ```
+
+The number may be more than the ball brought, but give it an upper limit. Between two close walls, a ball hits many times in one step: with `({ speed }) => speed + 3` on both, one step made 304 m/s out of 1 m/s. With `Math.min(speed + 3, 10)`, it stays at 10. A limit that your game sets only after the step comes too late.
 
 `decide` may ask the world, but not change it: that is an error. Count points and switch things after the step, from `world.hits`, or from `world.crossings` for a ball that passed.
 

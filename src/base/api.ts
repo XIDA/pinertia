@@ -201,7 +201,11 @@ export type Motion =
       readonly axis?: XYZ
       /** Rest and end position, never the same. It begins at its rest. Without `stops`, it begins at 0 and turns round and round, as a spinner, and it has no coil. */
       readonly stops?: readonly [rest: Degrees, end: Degrees]
-      /** Speed of its far end when it reaches the stop without a ball, with the coil on (`up`) and off (`down`). Without `tipSpeed` there is no coil. */
+      /**
+       * Speed of its far end when it reaches the stop without a ball, with the coil on (`up`) and off (`down`). Without `tipSpeed` there is no coil.
+       * It starts at 0 and gets evenly faster. So for a swing that takes t seconds, it is 2 x reach x angle / t: the reach in meters, from the axis to the
+       * outer edge of the far end, and the angle in radians.
+       */
       readonly tipSpeed?: {
         /** Toward the end, with the coil on. More than 0, up to `limits.solidSpeed`. */
         readonly up: Speed
@@ -224,7 +228,7 @@ export type Motion =
       readonly hang?: number
     }
 
-/** What a solid answers at the moment of a hit: a normal bounce, let the ball through, or the speed with which the ball leaves, straight away from the surface. After 'pass', the ball is free of the whole solid until it has left all of its shapes. */
+/** What a solid answers at the moment of a hit: a normal bounce, let the ball through, or the speed with which the ball leaves, straight away from the surface. After 'pass', the ball is free of the whole solid until it has left all of its shapes. A speed may be more than the ball brought. Between two close walls, a ball hits many times in one step, so give such a speed an upper limit, as `Math.min(speed + 1, 8)` does. */
 export type Answer = 'bounce' | 'pass' | Speed
 
 /**
@@ -532,7 +536,8 @@ export interface World {
   /** Extra acceleration for one ball: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count. Nobody asks it for a ball that the game holds. */
   force: ((ball: Ball) => XYZ | null) | null
   /**
-   * Adds a solid or a sensor, or replaces the one with the same id. For a solid that comes and goes during the game, use `switch`.
+   * Adds a solid or a sensor, or replaces the one with the same id. For a solid that comes and goes during the game, use `switch`, and for one that moves, `aim` or `carry`:
+   * after a `put`, the engine prepares the whole table again, so it is not for every frame.
    * @throws `place-taken` if a ball or a 'pushed' solid is in its place, and `bad-input` if a field is wrong or missing. Then nothing changes.
    * @example
    * ```js
@@ -554,6 +559,7 @@ export interface World {
   isOn(id: string): boolean
   /**
    * For 'turn' and 'slide': be at q at the end of the next step. It waits instead if it would squeeze a ball, see `blocked`.
+   * Give a new q before each step. One that changes only once per frame makes the solid jump and stand in turns, and it throws the balls that it meets.
    * @throws `too-fast` if q is too far for one step. The message says how far it may go. And `wrong-motion` for any other motion.
    */
   aim(id: string, q: number): void
