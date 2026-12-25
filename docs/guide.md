@@ -1064,7 +1064,7 @@ Each entry of the list is one solid, ball, contact, or hit. `solid` and `ball` a
 | `ball` | A ball, and how it is turned. `held` in its place while the game holds it |
 | `strained` | In place of `ball` or `moving`, for 0.25 s: a ball that was squeezed or gave the engine trouble, or a solid that had to wait for something in its way |
 | `speed` | How a ball flies, 20 mm long for each m/s |
-| `contact` | Where a ball or something `pushed` touches something now, 10 mm long, toward the ball, or without one, toward its `solid` |
+| `contact` | Where a ball or something `pushed` touches something now, 10 mm long, toward the ball, or without one, toward its `solid`. A held ball has one only with what presses on it |
 | `hit` | A hit of the last 0.25 s, 20 mm long for each m/s. As `away` of its event, it goes from its place away from what was hit |
 
 - **Give it your `Play`**, and the lines stand where your picture does. If you give it the world, they stand where everything is after its last step.

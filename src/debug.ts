@@ -12,10 +12,11 @@ import { STEP, STEPS_PER_SECOND } from './base/limits.ts'
 import { RADIANS } from './base/math.ts'
 import { version } from './base/version.ts'
 import { REMEMBER } from './solver/constants.ts'
+import { stops } from './solver/ask-game.ts'
 import { gapToBall } from './solver/contacts.ts'
 import { gapThere, meeting, standAt, standBack } from './solver/shape-touch.ts'
 import { surface } from './solver/shapes.ts'
-import { Frame, type Contact, type Part } from './solver/world.ts'
+import { Contact, Frame, type Part } from './solver/world.ts'
 import { partsOf, WORLD_AXES } from './world/shapes.ts'
 import { layerAt } from './world/solid-2d.ts'
 
@@ -319,8 +320,7 @@ class Picture {
     for (let i = 0; i < solids.length; i++) if (solids[i]) this.solid(solids[i]!, notes)
     const names = engine['ballList']['names']
     for (let place = 0; place < names.length; place++) if (names[place]) this.ball(place, names[place]!, notes)
-    const { contacts } = engine['solver']
-    if (kinds.includes('contact')) for (let i = 0; i < contacts.length; i++) this.contact(contacts[i]!)
+    if (kinds.includes('contact')) this.contacts()
     for (let i = 0; i < notes.hits.length; i++) {
       const { hit, solid, ball } = notes.hits[i]!
       // Not of something that is gone, or that another one with the same id has replaced.
@@ -459,6 +459,32 @@ class Picture {
     this.arrow('speed', LONG, undefined, id)
   }
 
+  private contacts(): void {
+    const { balls, contacts, movers } = this.engine['solver']
+    for (let i = 0; i < contacts.length; i++) this.contact(contacts[i]!)
+    // A ball that rolls from one triangle to the next has no contact in the list until the next step, and one on two solids at the same height only
+    // that with the first one.
+    for (let place = 0; place < balls.length; place++) {
+      const { active, outline, near } = balls[place]!
+      if (!active || outline) continue
+      this.unlisted(place, near)
+      for (let i = 0; i < movers.length; i++) this.unlisted(place, movers[i]!.parts)
+    }
+  }
+
+  private unlisted(place: number, parts: readonly number[]): void {
+    const solver = this.engine['solver']
+    const body = solver.balls[place]!
+    for (let i = 0; i < parts.length; i++) {
+      const part = solver.parts[parts[i]!]
+      if (!part || !stops(body, part) || gapThere(solver, part, body) > REMEMBER || !surface.onPart) continue
+      if (solver.contacts.some((one) => one.ball === place && one.part === parts[i])) continue
+      found.ball = place
+      found.part = parts[i]!
+      this.contact(found)
+    }
+  }
+
   private contact({ ball: place, part, other, corner }: Contact): void {
     const { engine } = this
     const solver = engine['solver']
@@ -489,6 +515,9 @@ class Picture {
     this.arrow('contact', ball && !names[place] ? -NORMAL : NORMAL, owner?.solid.id, ball?.id)
   }
 }
+/** For a contact that is not in the list of the engine. */
+const found = new Contact()
+found.other = found.corner = -1
 const pictures = new WeakMap<object, Picture>()
 
 /**

@@ -442,6 +442,58 @@ test('a switched solid keeps its lines and changes its kind, and a ball on it to
   assert.equal(only(world, 'still')[0], floorLines)
 })
 
+test('a ball that rolls has a contact in each step, also from one triangle to the next, and with each solid that it lies on', () => {
+  // The floor has two triangles, and its diagonal is on the way. The mat starts at the height of the floor.
+  const mat = solid('mat', { is: 'floor', outline: [[100, -80], [200, -80], [200, 80], [100, 80]], z: 0 }) // prettier-ignore
+  const world = open([floor(), mat], [0, 0, -9.81])
+  const id = world.add(state([-150, 20, R], [1, 0, 0]))
+  steps(world, 5)
+  let onBoth = 0
+  for (let i = 0; i < 180; i++) {
+    world.step()
+    const { x } = world.ball(id)!
+    const touched = only(world, 'contact').map((item) => item.solid)
+    assert.ok(touched.includes('floor'), `no contact with the floor at x ${x}`)
+    if (x < 101 || x > 199) continue
+    onBoth++
+    assert.ok(touched.includes('mat'), `no contact with the mat at x ${x}`)
+  }
+  assert.ok(onBoth > 25, `only ${onBoth} steps on both`)
+})
+
+test('a held ball touches nothing by itself, but what rests on it does', () => {
+  const world = open([floor(), pushed('box', [300, 0], box(-20, -20, 20, 20))], SLOPE, 4)
+  const [low, high, under, over] = [state([0, 0, R]), state([0, 2 * R, R]), state([300, -25 - R, R]), state([300, 25 + R, R])].map((one) => world.add(one)) // prettier-ignore
+  world.hold(low!, true)
+  world.hold(under!, true)
+  steps(world, 200)
+  const touches = only(world, 'contact').map(({ solid: own, ball }) => `${own} ${ball}`)
+  // Without the held balls, the box and the other two would have gone down the slope.
+  assert.ok(Math.abs(world.ball(high!)!.y - 2 * R) < 0.1 && Math.abs(world.where('box').at[1]) < 0.1)
+  assert.deepEqual(touches.sort(), [`box ${under}`, `box ${over}`, `floor ${high}`, `floor ${over}`, `undefined ${high}`])
+  world.remove(high!)
+  world.remove(over!)
+  world.remove('box')
+  assert.deepEqual(only(world, 'contact'), [])
+})
+
+test('each hit is there once, whatever list of the world tells it', () => {
+  const world = open([floor(), pushed('box', [0, 100], box(-20, -20, 20, 20))], STILL, 4)
+  world.add(state([0, 0, 40], [0, 1, 0]))
+  world.add(state([100, 0, 20], [0, 0, -1]))
+  world.add(state([200, 0, 40], [1, 0, 0]))
+  world.add(state([260, 0, 40], [-1, 0, 0]))
+  debugLines(world)
+  let told = 0
+  for (let i = 0; i < 40; i++) {
+    world.step()
+    told += world.events.length
+    assert.equal(world.crossings.length, 0)
+    assert.equal(only(world, 'hit').length, told)
+  }
+  assert.ok(told >= 3, `only ${told} hits`)
+})
+
 test('another radius, another place, and a jump are there at once', () => {
   const arm = solid('arm', post(0, 0), { motion: { is: 'carried', at: [0, 0, 0] } })
   const world = open([arm], STILL)
