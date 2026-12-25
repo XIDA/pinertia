@@ -3,11 +3,23 @@ import type { XY } from 'pinertia'
 
 const SVG = 'http://www.w3.org/2000/svg'
 
-/** The points of a line for SVG, whose y points down. */
-export const pointsOf = (way: readonly XY[]): string => way.map(([x, y]) => `${x.toFixed(1)},${(-y).toFixed(1)}`).join(' ')
+/** In a tenth of a mm, and for SVG, whose y points down. */
+const tenths = ([x, y]: XY): XY => [Math.round(x * 10), Math.round(-y * 10)]
 
-/** The same for a path of several pieces. */
-export const pathOf = (pieces: readonly (readonly XY[])[]): string => pieces.filter((piece) => piece.length > 1).map((piece) => `M${pointsOf(piece)}`).join('')
+/** The points of a line for SVG. */
+export const pointsOf = (way: readonly XY[]): string => way.map((point) => tenths(point).map((one) => one / 10).join(',')).join(' ')
+
+/** The same for a path of several pieces. Each point is written as the way from the one before: these numbers are shorter, and the page loads less. */
+export function pathOf(pieces: readonly (readonly XY[])[]): string {
+  let last: XY = [0, 0]
+  const step = (point: XY): string => {
+    const [x, y] = tenths(point)
+    const from = last
+    last = [x, y]
+    return `${(x - from[0]) / 10},${(y - from[1]) / 10}`
+  }
+  return pieces.filter((piece) => piece.length > 1).map((piece) => `m${piece.map(step).join(' ')}`).join('')
+}
 
 /** The same line with fewer points: each one that is left out lies at most `by` mm beside it, which nobody sees. The point that lies farthest beside the straight line between two others stays, and then the same for both halves (Douglas and Peucker, 1973). 0.1 is chosen: the page writes no smaller numbers. */
 export function thinned(way: readonly XY[], by = 0.1): XY[] {

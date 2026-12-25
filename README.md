@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-**A ball in motion stays in play.** Open-source 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.
+**A ball in motion stays in play.** Open-source 3D and 2D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.
 
 Your game reads the buttons, draws the table, and plays the sounds. Pinertia moves the balls and says what they hit.
 
@@ -260,7 +260,7 @@ The [guide](docs/guide.md) goes through everything with short pieces of code, an
 | Each shot must be the same again | More than about 100 balls move at once |
 | A few balls are in play | Shapes come from a mesh or a height map |
 
-A flat table seen from above needs no 2D engine: its balls keep their height to the last bit. [Here is why, and what we tried](https://github.com/XIDA/pinertia/blob/main/docs/2d.md).
+A flat table seen from above needs no second engine: its balls keep their height to the last bit. [Here is why, and what we tried](https://github.com/XIDA/pinertia/blob/main/docs/2d.md).
 
 Balls are the only bodies that turn and fly freely. A solid can also be pushed around by balls, but then it only slides on its level and never turns.
 
@@ -273,6 +273,10 @@ A game with 60 frames in a second has 16.7 ms for each. On a desktop PC, 100 bal
 ## Privacy
 
 Pinertia collects nothing and sends nothing. It uses no network, no storage, no clock, and no random numbers, and [a test](https://github.com/XIDA/pinertia/blob/main/test/no-side-effects.test.ts) checks this in the source.
+
+## Made with Pinertia
+
+Your game runs on Pinertia? The [brand page](https://github.com/XIDA/pinertia/blob/main/docs/brand.md) has a badge for it, and the logo and the icon.
 
 ## Contributing
 

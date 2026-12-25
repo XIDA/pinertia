@@ -55,9 +55,7 @@ export function playAt(windows: readonly (readonly [number, number])[], large = 
       const play = finger(hero, chance)
       for (let step = 0; step < 12 * STEPS_PER_SECOND; step++) {
         play()
-        // The judge knows no letter that is down, so it looks only while all of them stand.
-        if (hero.down.size > 0) hero.step()
-        else hero.step(() => assert.equal(watch.step(), undefined, `step ${step}`))
+        hero.step(() => assert.equal(watch.step(), undefined, `step ${step}`))
       }
     })
 

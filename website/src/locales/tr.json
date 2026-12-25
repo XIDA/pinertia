@@ -1,8 +1,8 @@
 {
   "page": {
-    "title": "Pinertia: pinball ve diğer hızlı top oyunları için açık kaynaklı 3B fizik motoru",
-    "description": "Pinball ve diğer hızlı top oyunları için açık kaynaklı 3B fizik motoru. Hassas, hafif ve TypeScript ile yazıldı.",
-    "picture": "Bir pinball masasının üzerinde katı parçalar halinde Pinertia logosu; son i harfinin noktası mercan rengi bir top",
+    "title": "Pinertia: pinball ve diğer hızlı top oyunları için açık kaynaklı 3B ve 2B fizik motoru",
+    "description": "Pinball ve diğer hızlı top oyunları için açık kaynaklı 3B ve 2B fizik motoru. Hassas, hafif ve TypeScript ile yazıldı.",
+    "picture": "Bir pinball masasının üzerinde katı parçalar halinde Pinertia logosu; P harfinin içinde mercan rengi bir top",
     "skip": "Masayı atla",
     "newTab": "(yeni sekmede açılır)"
   },
@@ -19,12 +19,14 @@
     "get": "Kurulum",
     "docs": "Belgeler",
     "examples": "Örnekler",
+    "npm": "npm üzerinde Pinertia",
     "github": "GitHub üzerinde Pinertia",
     "languages": "Dil",
+    "auto": "Otomatik: {language}",
     "theme": "Açık ve koyu görünüm arasında geçiş yap"
   },
   "hero": {
-    "line": "Pinball ve diğer hızlı top oyunları için <span>açık kaynaklı 3B fizik motoru</span>",
+    "line": "Pinball ve diğer hızlı top oyunları için <span>açık kaynaklı 3B ve 2B fizik motoru</span>",
     "slogan": "Hareket eden top oyunda kalır.",
     "why": "Hassas, hafif ve TypeScript ile yazıldı. gzip sonrası {size} kB, bağımlılık yok. MIT Lisansı ile ücretsiz.",
     "whyShort": "{size} kB, bağımlılık yok, MIT Lisansı.",
@@ -44,7 +46,9 @@
     "copyTitle": "Komutu kopyala"
   },
   "features": {
-    "title": "Toplar için, yalnızca toplar için",
+    "header": "Özellikler",
+    "title": "Çelik bilyeler, misketler, lastik toplar ve dahası için",
+    "text": "Her topun kendi boyutu, ağırlığı, sekmesi ve tutunması vardır.",
     "press": "Basışın tam anı",
     "pressValue": "1 ms fark atışı {far} mm kaydırabilir",
     "wall": "İnce duvar hızlı topu durdurur",
@@ -64,7 +68,11 @@
     "tests": "Kendini test eden masalar",
     "testsValue": "Node içinde, ekransız",
     "errors": "Çözümü söyleyen hatalar",
-    "errorsValue": "“{repair}”"
+    "errorsValue": "“{repair}”",
+    "agents": "Yapay zekâ ajanları ve LLM’ler için hazır",
+    "agentsValue": "{size} kB düz metin olarak API",
+    "flat": "2B top oyunları",
+    "flatValue": "üstten ya da yandan görünüm"
   },
   "shot": {
     "title": "Bir milisaniye atışı değiştirir",
@@ -119,7 +127,7 @@
     "back": "10 topa dön",
     "mean": "Motor, son saniyenin ortalaması",
     "slowest": "Son saniyede art arda en yavaş {steps} adım",
-    "hint": "Başka bir cihaz başka bir sayı verir. Üst üste yığılmış çok sayıda topu hesaplamak hâlâ uzun sürüyor.",
+    "hint": "Başka bir cihaz başka bir sayı verir. Çok sayıda top üst üste yığılınca hesaplamak daha uzun sürer.",
     "table": "Üç bumper parçası ve çok sayıda küçük topu olan eğimli bir masa. Alt duvar topları yeniden yukarı fırlatabilir ya da yığılmalarına izin verebilir."
   },
   "code": {
@@ -161,12 +169,14 @@
     "agents": "Yapay zekâ ajanları için llms.txt",
     "imprint": "Künye",
     "privacy": "Gizlilik",
+    "brand": "Marka",
     "licenses": "Bu sitenin lisansları"
   },
   "table": {
     "pause": "Hareket eden her şeyi duraklat",
     "go": "Masalar oynasın",
     "goal": "Sekiz harfi de vurun.",
+    "demo": "Demo. Sıra sizde!",
     "won": "Sekizi de tamam!",
     "wonAgain": "Sekizi de tamam! ×{times}",
     "hit": "Vurulan: {hit}/8.",

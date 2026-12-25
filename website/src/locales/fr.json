@@ -1,8 +1,8 @@
 {
   "page": {
-    "title": "Pinertia : moteur physique 3D open source pour le flipper et d’autres jeux de balle rapides",
-    "description": "Moteur physique 3D open source pour le flipper et d’autres jeux de balle rapides. Précis, léger et écrit en TypeScript.",
-    "picture": "Le logo de Pinertia en relief sur une table de flipper, avec une bille corail comme point du dernier i",
+    "title": "Pinertia : moteur physique 3D et 2D open source pour le flipper et d’autres jeux de balle rapides",
+    "description": "Moteur physique 3D et 2D open source pour le flipper et d’autres jeux de balle rapides. Précis, léger et écrit en TypeScript.",
+    "picture": "Le logo de Pinertia en relief sur une table de flipper, avec une bille corail dans le P",
     "skip": "Passer la table",
     "newTab": "(s’ouvre dans un nouvel onglet)"
   },
@@ -19,12 +19,14 @@
     "get": "Installer",
     "docs": "Docs",
     "examples": "Exemples",
+    "npm": "Pinertia sur npm",
     "github": "Pinertia sur GitHub",
     "languages": "Langue",
+    "auto": "Automatique : {language}",
     "theme": "Basculer entre clair et sombre"
   },
   "hero": {
-    "line": "Moteur physique 3D open source pour le flipper <span>et d’autres jeux de balle rapides</span>",
+    "line": "Moteur physique 3D et 2D open source <span>pour le flipper et d’autres jeux de balle rapides</span>",
     "slogan": "Une bille en mouvement reste en jeu.",
     "why": "Précis, léger et écrit en TypeScript. {size} ko avec gzip, sans dépendance. Gratuit, sous licence MIT.",
     "whyShort": "{size} ko, sans dépendance, licence MIT.",
@@ -44,7 +46,9 @@
     "copyTitle": "Copier la commande"
   },
   "features": {
-    "title": "Fait pour les billes, et rien que pour elles",
+    "header": "Fonctionnalités",
+    "title": "Pour billes d’acier, billes de verre, balles en caoutchouc et plus encore",
+    "text": "Chaque bille a sa taille, son poids, son rebond et son adhérence.",
     "press": "Des appuis exacts",
     "pressValue": "1 ms peut décaler le tir de {far} mm",
     "wall": "Une paroi fine arrête une bille rapide",
@@ -64,7 +68,11 @@
     "tests": "Des tables qui se testent seules",
     "testsValue": "dans Node, sans écran",
     "errors": "Des erreurs qui donnent la solution",
-    "errorsValue": "« {repair} »"
+    "errorsValue": "« {repair} »",
+    "agents": "Prêt pour les agents IA et les LLM",
+    "agentsValue": "l’API en {size} ko de texte brut",
+    "flat": "Jeux de balle en 2D",
+    "flatValue": "vus de dessus ou de côté"
   },
   "shot": {
     "title": "Une milliseconde change le tir",
@@ -119,7 +127,7 @@
     "back": "Revenir à 10",
     "mean": "Le moteur, en moyenne sur la dernière seconde",
     "slowest": "Les {steps} pas consécutifs les plus lents de la dernière seconde",
-    "hint": "Sur un autre appareil, le nombre est différent. Un tas de nombreuses billes est encore long à calculer.",
+    "hint": "Sur un autre appareil, le nombre est différent. Quand de nombreuses billes tombent en tas, le calcul est plus long.",
     "table": "Une table inclinée avec trois bumpers et beaucoup de petites billes. Son mur du bas peut les renvoyer vers le haut ou les laisser s’entasser."
   },
   "code": {
@@ -161,12 +169,14 @@
     "agents": "llms.txt pour les agents IA",
     "imprint": "Mentions légales",
     "privacy": "Confidentialité",
+    "brand": "Marque",
     "licenses": "Licences de ce site"
   },
   "table": {
     "pause": "Mettre en pause tout ce qui bouge",
     "go": "Laisser les tables jouer",
     "goal": "Frappez les huit lettres.",
+    "demo": "Démo. À vous !",
     "won": "Les huit y sont !",
     "wonAgain": "Les huit y sont ! ×{times}",
     "hit": "{hit} sur 8.",

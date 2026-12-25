@@ -31,5 +31,14 @@ test('a line that ends where it starts keeps its shape, and a short one all of i
   assert.ok(line.length > 8 && line.length < 40, `${line.length} points`)
   assert.ok(Math.max(...ring.map((point) => beside(point, line))) <= 1)
   for (const few of [[], [[1, 2]], [[1, 2], [3, 4]]] as XY[][]) assert.deepEqual(thinned(few), few)
-  assert.equal(pathOf([[[1, 2]], [[1, 2], [3, 4]]]), 'M1.0,-2.0 3.0,-4.0')
+})
+
+test('a path names each point as the way from the one before, also over a gap, and it ends where the ball is', () => {
+  assert.equal(pathOf([[[1, 2]], [[1, 2], [3, 4.25]], [[-0.04, 0], [0.5, 0]]]), 'm1,-2 2,-2.2m-3,4.2 0.5,0')
+  const way = Array.from({ length: 999 }, (_, i): XY => [i / 7, 80 * Math.sin(i / 50)])
+  let at = [0, 0]
+  for (const [i, step] of pathOf([way]).slice(1).split(' ').entries()) {
+    at = step.split(',').map((one, axis) => at[axis]! + Number(one))
+    assert.ok(Math.abs(at[0]! - way[i]![0]) < 0.051 && Math.abs(at[1]! + way[i]![1]) < 0.051, `point ${i}: ${at} for ${way[i]}`)
+  }
 })

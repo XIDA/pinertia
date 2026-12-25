@@ -4,6 +4,9 @@ out/
 # Made by build/pages.ts
 src/content/docs/api/
 src/content/docs/guide/
+src/content/docs/2d.md
+src/content/docs/brand.md
+public/brand/
 public/dist/
 public/examples/
 public/llms.txt

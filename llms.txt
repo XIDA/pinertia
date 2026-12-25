@@ -1,6 +1,6 @@
 # Pinertia
 
-> Open-source 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript. It only calculates: no drawing, no sound, no input. The package `pinertia` has no dependencies and runs in Node and in browsers as an ES module.
+> Open-source 3D and 2D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript. It only calculates: no drawing, no sound, no input. The package `pinertia` has no dependencies and runs in Node and in browsers as an ES module.
 
 ## Install
 
