@@ -99,7 +99,7 @@ Press at 421 ms in place of 420 ms, and the ball lands about 5 mm further to the
 
 Save this as `index.html` in your project, start a web server there, for example with `npx http-server`, and press the space bar. The import map tells the browser where the engine is: `pinertia.min.js` has both entries in one short file. A bundler such as Vite finds `pinertia` by itself and needs no map.
 
-An import map needs Chrome and Edge 89, Firefox 108, or Safari 16.4. The package itself needs nothing newer than JavaScript of 2020 (ES2020), so with a bundler, or if you import `pinertia.min.js` by its address, it is made for Chrome and Edge 80, Firefox 74, Safari 13.1 (iOS 13.4), and all newer ones. The compiler and a test hold its code to that. It was not played in a browser that old.
+An import map needs Chrome and Edge 89, Firefox 108, or Safari 16.4. The package itself needs nothing newer than JavaScript of 2020 (ES2020), so with a bundler, or if you import `pinertia.min.js` by its address, it is made for Chrome and Edge 80, Firefox 74, and Safari 13.1 (iOS 13.4), and all newer ones. The compiler and a test hold its code to that. It was not played in a browser that old.
 
 ```html
 <!doctype html>
