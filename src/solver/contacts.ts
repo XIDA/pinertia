@@ -61,6 +61,14 @@ export function forgetContactsOf(world: SolverWorld, ballId: number): void {
   contacts.length = kept
 }
 
+/**
+ * The game changes the speed by this much. If that is fast enough to bounce, what it lies on is met anew: contacts that last are solved
+ * without bounce, and would swallow it.
+ */
+export function meetAnew(world: SolverWorld, ballId: number, x: number, y: number, z: number): void {
+  if (lengthOf(x, y, z) > world.noBounceSpeed) forgetContactsOf(world, ballId)
+}
+
 /** For two balls that go through each other from now on. */
 export function forgetPair(world: SolverWorld, a: number, b: number): void {
   const contacts = world.contacts
