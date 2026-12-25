@@ -2,6 +2,12 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## Not released yet
+
+`behavior` is 7: saves and recordings of older versions do not fit any more. Only games with moving solids play in another way: when a ball touches one, the last digits of the balls can differ, and such digits can grow with the hits that follow.
+
+- Many balls on or beside a moving solid cost less: they look at it again only when its speed changed, and not each time that one of them touches it. On a PC, a step of 100 balls on a disc that turns takes about half the time.
+
 ## 0.14.0
 
 `behavior` is 6: saves and recordings of older versions do not fit any more. Most games play the same as in 0.13.0, to the last digit. Four kinds play in another way: with `pushed` solids, with piles of more than six balls that jam, with a ball that rolls over a corner of a wall less than 25 degrees out of line (with the full 9.81 m/s², its speed there changes by less than 0.005 m/s), and those in which one of the repairs below counts, from that moment on, such as a solid that goes back after a squeeze, a refused `put`, or another mass of a ball that touches something. Beside an `arc` that slides or turns, the last digits can differ, too: in 3 of 1400 games with a fast one.

@@ -125,6 +125,28 @@ test('a ball looks only at the movers beside it, and lists them again only after
   assert.deepEqual(lists(), [[], []])
 })
 
+test('a ball looks at a mover again only if its speed changed, however often others touch it', () => {
+  /** One ball flies to and fro between two walls of the solid, 10 times in each step. How often does the other one look? */
+  const looksBeside = (motion: Solid['motion']): number => {
+    const pair = plain('pair', [], { motion, shapes: [wall([[-20, 10], [-20, 50]], 5, -20, 40), wall([[20, 10], [20, 50]], 5, -20, 40)] }) // prettier-ignore
+    const world = table([pair], [[0, 30, 10], [0, -40, 0]]) // prettier-ignore
+    const [, other] = (world as RunningWorld as unknown as { solver: SolverWorld }).solver.balls
+    let looks = 0
+    let time = 0
+    Object.defineProperty(other, 'moverTime', {
+      get: () => time,
+      set: (value: number) => {
+        time = value
+        looks++
+      },
+    })
+    for (let i = 0; i < 10; i++) world.step()
+    return looks
+  }
+  assert.equal(looksBeside({ is: 'turn', at: [0, 0, 0] }), 10)
+  assert.ok(looksBeside({ is: 'hinge', at: [0, 0, 0], tipMass: 1, tipBrake: 0.01 }) > 50)
+})
+
 test('a mover that only turns keeps its box, but not after a jump or a load', () => {
   const lift = plain('lift', [[270, 0], [330, 0]], { motion: { is: 'carried', at: [300, 0, 0] } }) // prettier-ignore
   const world = table([lift], [[-60, 30, 0]]) // prettier-ignore

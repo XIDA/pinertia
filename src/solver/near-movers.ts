@@ -48,6 +48,19 @@ export function wakeMover({ awake, movers }: SolverWorld, id: number): void {
   if (awake[place - 1] !== mover) awake.splice(place, 0, mover)
 }
 
+/**
+ * All balls near this mover look for the carried parts again, but only if it has another speed than `before`: those that lie on a large thing that
+ * turns touch it many times in each step, and it does not get slower.
+ */
+export function tellBalls({ there, balls, movers }: SolverWorld, id: number, before = NaN): void {
+  if (movers[id]!.speed === before) return
+  for (const one of there) {
+    const ball = balls[one]!
+    // A held ball has no way, so its list may be of another place.
+    if (ball.held || ball.nearMovers.includes(id)) ball.searchCarried = true
+  }
+}
+
 /** Can no part of this mover touch the ball within `most` seconds? Ask once for all of its parts, and before lookAtMover(). */
 export const isOutOfReach = ({ minX, minY, maxX, maxY }: Mover, { x, y, vx, vy, radius }: Ball, most: number): boolean =>
   Math.max(minX - x, x - maxX) > radius + Math.abs(vx) * most || Math.max(minY - y, y - maxY) > radius + Math.abs(vy) * most

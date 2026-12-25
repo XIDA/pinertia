@@ -32,13 +32,13 @@ export const next: { time: number; kind: EventKind; first: number; second: numbe
 export function findNextEvent(world: SolverWorld): void {
   setNext(world.nextMotorTick, 'tick', -1, -1)
   findNextStop(world)
-  if (world.moversChanged)
+  if (world.isNewTick)
     for (const id of world.there) {
       const ball = world.balls[id]!
       // A held ball has no way, so its list may be of another place.
       if (ball.nearMovers.length > 0 || ball.held || ball.passing.length > 0) ball.searchCarried = true
     }
-  world.moversChanged = false
+  world.isNewTick = false
   for (const id of world.there) {
     if (next.time <= world.now) return
     const ball = world.balls[id]!

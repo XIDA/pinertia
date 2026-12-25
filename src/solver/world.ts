@@ -489,7 +489,8 @@ export class SolverWorld {
   /** Do two balls lie on the same moving part in this tick? */
   sharesPart = false
   motorsIdle = false
-  moversChanged = true
+  /** A tick of the motors has begun, and no ball has looked for a carried part in it. None looks farther than to the end of a tick. */
+  isNewTick = true
   /** Grows with each new box of a mover. */
   boxesOfMovers = 0
   /** How long the last step was, or the piece of one. */

@@ -26,7 +26,7 @@ import { blockMover, calmHeldBalls, giveUp, holdBall, holdIfBusy } from './hold.
 import { solveAround, solveAtStart, solveCarried } from './joint-solve.ts'
 import { aMotorWorks, arriveAtStop, chooseTickLength, letGoAtRest, runMotor } from './motor.ts'
 import { moveOn, standsStill } from './moving.ts'
-import { boxMovers } from './near-movers.ts'
+import { boxMovers, tellBalls } from './near-movers.ts'
 import { isSqueezed } from './push-limit.ts'
 import { findNextEvent, finishSearch, next } from './next-event.ts'
 import { hitShape } from './hit-shape.ts'
@@ -144,7 +144,7 @@ function startMotorTick(world: SolverWorld): void {
   const nextTick = works ? world.now + chooseTickLength(world) : world.stepLength
   world.nextMotorTick = nextTick < world.stepLength - 1e-9 ? nextTick : world.stepLength
   for (const mover of world.awake) if (!mover.waiting) runMotor(world, mover.id, world.nextMotorTick - world.now)
-  world.moversChanged = true
+  world.isNewTick = true
   if (world.now === 0 && world.contacts.length > 0) {
     solveAtStart(world)
     wakeMotors(world)
@@ -234,12 +234,10 @@ function handleContact(world: SolverWorld): void {
   ball.touched = true
   if (kind === 'balls') world.balls[second]!.touched = true
   countContactAtThisMoment(world, ball)
-  if (kind === 'carried') {
-    world.moversChanged = true
-    if (ball.held) {
-      blockMover(world, world.parts[second]!.mover)
-      return
-    }
+  const moverId = kind === 'carried' ? world.parts[second]!.mover : -1
+  if (moverId >= 0 && ball.held) {
+    blockMover(world, moverId)
+    return
   }
   if (ball.momentContacts > CONTACTS_BEFORE_HOLD) {
     holdBall(world, first)
@@ -254,20 +252,21 @@ function handleContact(world: SolverWorld): void {
     return
   }
   impact.bounced = false
+  const speed = moverId < 0 ? 0 : world.movers[moverId]!.speed
   if (kind !== 'balls') hitPartWith(world, ball, first, second, corner)
   else if (ball.outline || world.balls[second]!.outline) hitShape(world, first, second)
   else hitBalls(world, first, second)
-  if (kind === 'carried') wakeMotors(world)
+  if (moverId >= 0) {
+    tellBalls(world, moverId, speed)
+    wakeMotors(world)
+  }
   if (impact.bounced || ++ball.momentRests < RESTS_BEFORE_JOINT_SOLVE) return
   solveNow(world, first, 20)
 }
 
 function solveNow(world: SolverWorld, id: number, rounds: number): void {
   const ball = world.balls[id]!
-  if (solveAround(world, id, rounds)) {
-    wakeMotors(world)
-    world.moversChanged = true
-  }
+  if (solveAround(world, id, rounds)) wakeMotors(world)
   // The pile was held in the last step, too: more solves rarely end that, and the next step goes on from its pushes. Not under a press: that needs
   // all solves, or the pile would hold it for ever.
   else if (ball.wasHeld && ball.inPile && ball.momentContacts > CONTACTS_BEFORE_JOINT_SOLVE) holdBall(world, id)

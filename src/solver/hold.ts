@@ -3,7 +3,7 @@
 
 import { mayPass } from './ask-game.ts'
 import { lengthOf } from './math.ts'
-import { wakeMover } from './near-movers.ts'
+import { tellBalls, wakeMover } from './near-movers.ts'
 import { gapToPart, meet } from './shape-touch.ts'
 import { passes } from './shape-room.ts'
 import type { Ball, SolverWorld } from './world.ts'
@@ -43,7 +43,7 @@ export function blockMover(world: SolverWorld, id: number): void {
   wakeMover(world, id)
   mover.waiting = true
   mover.timesBlocked++
-  world.moversChanged = true
+  tellBalls(world, id)
 }
 
 /**
