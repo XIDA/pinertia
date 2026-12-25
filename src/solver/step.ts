@@ -47,7 +47,7 @@ export function step(world: SolverWorld, time: number): void {
     if (world.nextMotorTick <= world.now) startMotorTick(world)
     if (world.recordWays) recordTurns(world)
     findNextEvent(world)
-    moveTo(world, Math.min(next.time, time))
+    moveToNext(world)
     world.onMoved?.()
     if (next.kind === 'tick') {
       if (world.now >= time - 1e-15) break
@@ -178,7 +178,9 @@ function pushCarried(world: SolverWorld): void {
   }
 }
 
-function moveTo(world: SolverWorld, time: number): void {
+/** To the next event, or to the end of the step. */
+function moveToNext(world: SolverWorld): void {
+  const time = Math.min(next.time, world.stepLength)
   if (time <= world.now) return
   for (const id of world.there) {
     const ball = world.balls[id]!

@@ -250,7 +250,7 @@ export class Ball {
   /** The part of it that is still to do: only the carried parts, only the other balls. */
   searchCarried = true
   searchMeetings = true
-  /** Where and when its straight way of now began, and its speed since then. See moveTo() in step.ts. */
+  /** Where and when its straight way of now began, and its speed since then. See moveToNext() in step.ts. */
   readonly line = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, since: 0 }
   /** In this step, it belongs to a pile, see groups.ts. */
   inPile = false

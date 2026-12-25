@@ -11,7 +11,7 @@ import { passes, roomForShape } from './shape-room.ts'
 import { timeOfPair } from './shape-time.ts'
 import { gapToPart, meet, meeting } from './shape-touch.ts'
 import { surface } from './shapes.ts'
-import { Contact, type Ball, type SolverWorld } from './world.ts'
+import { Contact, type Ball, type Part, type SolverWorld } from './world.ts'
 
 /** An overlap up to this size is a rounding error. */
 const ROUNDING = 1e-6
@@ -160,11 +160,12 @@ function pushOut(world: SolverWorld, contact: Contact): boolean {
     return true
   }
 
-  findPartsAround(world, ball, ball.radius + way)
+  const reach = ball.radius + way
+  findPartsAround(world, ball, reach)
   lookAlong(ball, nx, ny, nz, way, ROUNDING)
   for (const id of ball.near) {
     const part = world.parts[id]!
-    if (!stops(ball, part)) continue
+    if (isFar(ball, part, reach) || !stops(ball, part)) continue
     const free = timeToPart(part)
     if (free >= 0 && free < flight.most) flight.most = free
   }
@@ -231,6 +232,9 @@ function gapToBall(ball: Ball, other: Ball): number {
   return d - ball.radius - other.radius
 }
 
+const isFar = ({ x, y, z }: Ball, { minX, maxX, minY, maxY, minZ, maxZ }: Part, reach: number): boolean =>
+  minX > x + reach || maxX < x - reach || minY > y + reach || maxY < y - reach || minZ > z + reach || maxZ < z - reach
+
 /** A ball that was put on top of something: remember every overlap, so that it gets pushed out slowly and not shot away. */
 export function findOverlaps(world: SolverWorld, ballId: number): void {
   const ball = world.balls[ballId]!
@@ -238,14 +242,7 @@ export function findOverlaps(world: SolverWorld, ballId: number): void {
   findPartsAround(world, ball, r)
   for (let id = 0; id < world.parts.length; id++) {
     const part = world.parts[id]!
-    const boxIsFar =
-      part.minX > ball.x + r ||
-      part.maxX < ball.x - r ||
-      part.minY > ball.y + r ||
-      part.maxY < ball.y - r ||
-      part.minZ > ball.z + r ||
-      part.maxZ < ball.z - r
-    if ((part.mover < 0 && boxIsFar) || !stops(ball, part)) continue
+    if ((part.mover < 0 && isFar(ball, part, r)) || !stops(ball, part)) continue
     if (gapNow(world, part, ball.x, ball.y, ball.z, r) < -ROUNDING && surface.onPart) rememberContact(world, ballId, id, -1)
   }
   findOverlapsWithBalls(world, ballId)
