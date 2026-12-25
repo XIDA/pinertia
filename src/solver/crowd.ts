@@ -57,7 +57,7 @@ export class Crowds {
     const { lists, order } = this
     const { members } = lists
     this.nextTick = FAR
-    if (mayHaveCrowd(world)) {
+    if (this.mayHaveCrowd(world)) {
       this.findGroups(world)
       for (const id of order) if (this.isInCrowd(balls[id]!, id)) members.push(id)
     }
@@ -172,6 +172,26 @@ export class Crowds {
     return (this.isFirst ? walls : slow).some(({ part }) => parts[part]!.mover >= 0 && !movers[parts[part]!.mover]!.drivenByCode)
   }
 
+  /** Balls that only roll near each other need no search: in a pile, at least so many hang together. The last step has listed what touches. */
+  private mayHaveCrowd({ there, contacts }: SolverWorld): boolean {
+    if (there.length <= MANY || contacts.length < STILL_MANY - 1) return false
+    const { leaders, sizes } = this
+    for (const id of there) {
+      leaders[id] = id
+      sizes[id] = 1
+    }
+    for (const { ball, other } of contacts) {
+      if (other < 0) continue
+      const a = this.leaderOf(ball)
+      const b = this.leaderOf(other)
+      if (a === b) continue
+      leaders[b] = a
+      sizes[a] = sizes[a]! + sizes[b]!
+      if (sizes[a]! >= STILL_MANY) return true
+    }
+    return false
+  }
+
   /** Which balls touch or will meet, also over others, and what are they like? */
   private findGroups(world: SolverWorld): void {
     const { balls, there } = world
@@ -231,14 +251,6 @@ export class Crowds {
     while (leaders[id] !== id) id = leaders[id] = leaders[leaders[id]!]!
     return id
   }
-}
-
-/** Balls that only roll near each other need no search: in a pile, at least so many pairs touch. The last step has listed them. */
-function mayHaveCrowd({ there, contacts }: SolverWorld): boolean {
-  if (there.length <= MANY) return false
-  let pairs = 0
-  for (const { other } of contacts) if (other >= 0) pairs++
-  return pairs >= STILL_MANY
 }
 
 const canJoin = ({ active, outline, held }: Ball): boolean => active && !outline && !held
