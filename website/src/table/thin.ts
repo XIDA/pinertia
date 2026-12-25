@@ -141,5 +141,5 @@ export function manyWords(shots: readonly OneShot[], seconds?: number): string {
   const inWords = (count: number): string => count.toLocaleString('en-US')
   const [hits, through] = [shots.filter(({ to }) => to).length, shots.filter(({ isThrough }) => isThrough).length]
   const game = shots.reduce((sum, { steps }) => sum + steps, 0) / STEPS_PER_SECOND
-  return `${inWords(shots.length)} balls, each with another speed (${SPEEDS.least} to ${SPEEDS.most} m/s), place, and direction: ${inWords(hits)} hits, ${inWords(through)} through.${seconds === undefined ? '' : ` That was ${game.toFixed(0)} seconds of game, and your device needed ${seconds.toFixed(2)} seconds for it.`}`
+  return `${inWords(shots.length)} balls, one after the other, each with another speed (${SPEEDS.least} to ${SPEEDS.most} m/s), place, and direction: ${inWords(hits)} hits, ${inWords(through)} through.${seconds === undefined ? '' : ` That was ${game.toFixed(0)} seconds of game, and your device needed ${seconds.toFixed(2)} seconds for it.`}`
 }

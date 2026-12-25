@@ -210,7 +210,7 @@ const others = [
           <div>
             <div class="legends">
             <ul class="legend many needs-stage">
-              <li><svg viewBox="0 0 40 8"><path d="M0 4H40" /></svg>The way of each ball to its hit</li>
+              <li><svg viewBox="0 0 40 8"><path d="M0 4H40" /></svg>The way of the middle of each ball, up to its hit</li>
             </ul>
             <ul class="legend one">
               <li><svg viewBox="0 0 16 16"><circle class="ends" cx="8" cy="8" r="6.5" /></svg>The ball at the end of a step</li>
@@ -218,7 +218,10 @@ const others = [
               <li><svg viewBox="0 0 16 16"><circle class="blind" cx="8" cy="8" r="6.5" /></svg>Where it would be without this check</li>
             </ul>
             </div>
-            <p>Shown <span id="wall-slower">{slowerIn(lane.width)}</span> times slower than it is, and the wall {THICKER} times thicker. Nothing here grips the ball, so it slides.</p>
+            <div class="legends">
+              <p class="many needs-stage">The engine has played all of them before the first line appears. They are drawn a few at a time, so that one sees them.</p>
+              <p class="one">Shown <span id="wall-slower">{slowerIn(lane.width)}</span> times slower than it is, and the wall {THICKER} times thicker. Nothing here grips the ball, so it slides.</p>
+            </div>
           </div>
         </div>
         <Source file="thin.ts" text={thinText} />

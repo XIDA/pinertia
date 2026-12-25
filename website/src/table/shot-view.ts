@@ -114,10 +114,6 @@ export class ShotView implements Part {
     this.play = new Play(this.seen.world)
   }
 
-  get isPressed(): boolean {
-    return this.press !== undefined
-  }
-
   get isAwake(): boolean {
     return this.time !== null || this.glow > 0
   }

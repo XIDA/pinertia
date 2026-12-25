@@ -44,6 +44,7 @@ function start(): void {
       later: (act, ms) => setTimeout(act, ms),
     },
     isCalm.matches,
+    (history.state as { isStopped?: boolean } | null)?.isStopped,
   )
   const page: Page = {
     stage,
@@ -53,6 +54,9 @@ function start(): void {
   }
   const stations: Station[] = []
   clock.runs = (part) => stations.some((one) => one.part === part && lead.runs(one))
+  /* Who comes back from another page finds the pause as it was. The browser keeps this with its place in the history, and each part of the page has its own. */
+  const remember = (): void => history.replaceState({ ...history.state, isStopped: lead.isStopped }, '')
+  addEventListener('hashchange', remember)
   /* The button in the bar says what it does next. */
   const pause = find('pause')
   const sayPause = (): void => {
@@ -68,7 +72,7 @@ function start(): void {
   }
   const change = (act: () => void): void => {
     act()
-    if (lead.isPaused) for (const one of stations) one.stop?.()
+    remember()
     sayPause()
     clock.wake()
   }

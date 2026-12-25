@@ -22,7 +22,7 @@ export interface Station {
   next(): void
   /** The window has another size. */
   resize?(): void
-  /** The visitor stops everything. So nothing waits for their press any more. */
+  /** Nothing may move any more, so nothing waits for a press of the visitor either. */
   stop?(): void
   /** The button of a flipper. `who` holds it: a key, or a finger. */
   press?(side: Side, on: boolean, event: Event, who?: unknown): void

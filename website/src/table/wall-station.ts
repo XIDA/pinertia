@@ -42,9 +42,10 @@ export function wallStation(page: Page): Station {
     lane.querySelector('.print')!.innerHTML = `<path class="wall" d="M${wall.size.wall},-14V${14 - HEIGHT}" />`
     say(find('wall-slower'), String(wall.slower))
     if (!show.isChosen) slider.set(firstSpeed(width))
-    shoot(false)
+    // The wall has another place now, so the many shots begin again, too.
+    if (game || station.dataset['many'] !== undefined) shootMany()
+    else shoot(false)
   }
-  resize()
   slider.on(
     () => {
       show.isChosen = true
@@ -57,8 +58,8 @@ export function wallStation(page: Page): Station {
   )
   tapOn([find('wall-go'), lane], act)
 
-  /* First, the engine plays all of them as fast as it can, without a picture. Then one sees them. */
-  find('wall-many').addEventListener('click', () => {
+  /** First, the engine plays all of them as fast as it can, without a picture. Then one sees them. */
+  const shootMany = (): void => {
     const own = (game = new ManyShots(wall.size.wall - START))
     const shots: OneShot[] = []
     let spent = 0
@@ -81,7 +82,9 @@ export function wallStation(page: Page): Station {
       clock.wake()
       return true
     })
-  })
+  }
+  find('wall-many').addEventListener('click', shootMany)
+  resize()
   return {
     part: wall,
     corner: (box) => ({ x: box.left, y: box.bottom, pixels: pixels() }),

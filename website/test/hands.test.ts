@@ -114,6 +114,19 @@ test('only the hand that has flipped lets go', () => {
   assert.match(said('shot-result'), /^You pressed after 1,040\.0 ms/)
 })
 
+test('the show waits while somebody still holds the flipper of their shot', () => {
+  const station = roll(1037)
+  const table = byId('shot-table')
+  fire(table, 'pointerdown')
+  wait(6000)
+  const before = said('shot-result')
+  station.next()
+  assert.equal(said('shot-result'), before)
+  assert.ok(!station.part.isAwake)
+  fire(table, 'pointerup')
+  assert.match(said('shot-result'), /^You pressed after 1,040\.0 ms/)
+})
+
 test('two keys at the same time are one press, and the key that has rolled the ball may still be down', () => {
   const key = (station: Station, side: 'left' | 'right', on: boolean): void => station.press!(side, on, { type: on ? 'keydown' : 'keyup', timeStamp: now } as Event, side)
   const both = roll(1040)
@@ -224,6 +237,43 @@ test('the many shots give way to a newer one', () => {
   assert.equal(byId('wall').dataset['many'], undefined)
 })
 
+test('a window of another width plays the many shots again', () => {
+  for (const ms of [0, 1000, 4000]) {
+    const { station } = pageWith(wallStation)
+    click('wall-many')
+    wait(ms)
+    byId('wall-table').clientWidth = 500
+    station.resize!()
+    wait(4000)
+    assert.match(said('wall-result'), /^1,000 balls.* 1,000 hits, 0 through/, `after ${ms} ms`)
+    assert.equal(byId('wall').dataset['many'], '')
+  }
+})
+
+test('a drag of a slider starts nothing while everything stands, and a hand on the controls keeps their values', async () => {
+  for (const [make, id, value] of [[shotStation, 'shot-press', '10200'], [wallStation, 'wall-slider', '100'], [codeStation, 'slide-length', '80']] as const)
+    for (const isStill of [true, false]) {
+      const { station, page } = pageWith(make)
+      page.isStill = isStill
+      const slider = byId(id)
+      fire(slider, 'pointerdown')
+      slider.value = value
+      fire(slider, 'input')
+      fire(slider, 'pointerup')
+      await new Promise((done) => setTimeout(done, 1))
+      assert.equal(station.part.isAwake, !isStill, id)
+    }
+  for (const [make, id] of [[shotStation, 'shot'], [wallStation, 'wall'], [codeStation, 'code']] as const) {
+    const { station } = pageWith(make)
+    station.next()
+    byId(id).found['.controls:hover, input:focus'] = new Fake()
+    const slider = byId({ shot: 'shot-press', wall: 'wall-slider', code: 'slide-length' }[id])
+    const { value } = slider
+    station.next()
+    assert.equal(slider.value, value, id)
+  }
+})
+
 const played = new Tape()
 played.play()
 const known = played.known()
@@ -306,6 +356,19 @@ test('the tape waits while a finger holds its slider, and goes on after that', (
   }))
 })
 
+test('a tape that the visitor has stopped stays where it is, and a swipe over its table is no press', () => {
+  const station = tapePage()
+  wait(500)
+  click('tape-go')
+  const at = played.now
+  station.next()
+  wait(100)
+  assert.equal(played.now, at)
+  fire(byId('tape-table'), 'pointerdown', { pointerType: 'touch' })
+  fire(byId('tape-table'), 'pointercancel', { pointerType: 'touch' })
+  assert.deepEqual([played.now, played.end], [at, LENGTH])
+})
+
 test('a stop of the whole page stops the tape, its button says so, and it goes on from there', () => {
   const station = tapePage()
   wait(500)
@@ -355,10 +418,30 @@ test('the keys belong to the table that plays, and letters are off when everythi
   assert.deepEqual(press('a', new Fake('input')), [])
   assert.deepEqual(press(' '), [], 'the space bar scrolls the page')
   assert.deepEqual(press(' ', element), ['left up', 'right up', 'left down', 'right down'])
+  assert.deepEqual(press(' ', new Fake('a')), [], 'it belongs to a link that has the focus')
+  presses.length = 0
+  fire(body, 'keydown', { key: 'a', code: 'KeyA' })
+  fire(body, 'blur')
+  assert.deepEqual(presses, left, 'another window hears how the key goes up')
+  fire(body, 'keyup', { key: 'a', code: 'KeyA' })
   lead.isPaused = true
   assert.deepEqual(press('a'), [])
   assert.deepEqual(press('ArrowLeft'), left)
   assert.deepEqual(press('a', element), left)
   isOff = true
   assert.deepEqual(press('ArrowLeft'), [], 'nothing can be drawn')
+})
+
+test('on the first screen, the space bar moves both flippers, but not from a link', () => {
+  const presses: string[] = []
+  const first = { part: { element: new Fake(), isAwake: false }, next() {}, press: (side: string, on: boolean) => presses.push(`${side} ${on ? 'up' : 'down'}`) } as unknown as Station
+  const lead = new Lead<Station>({ now: () => now, scrolled: 0, height: 600, isBusy: false, see: () => ({ from: 0, to: 600, high: 600 }), later() {} }, false)
+  lead.add(first)
+  onKeys(lead, first, () => false)
+  for (const [target, all] of [[new Fake('a'), 0], [new Fake('button'), 0], [body, 4]] as const) {
+    presses.length = 0
+    fire(target, 'keydown', { key: ' ', code: 'Space' })
+    fire(target, 'keyup', { key: ' ', code: 'Space' })
+    assert.equal(presses.length, all, target.tag)
+  }
 })

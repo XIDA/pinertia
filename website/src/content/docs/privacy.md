@@ -7,7 +7,7 @@ editUrl: false
 
 This site sets no cookies and has no trackers. It loads nothing from other servers.
 
-**What stays in your browser.** Your choice of light or dark, if you change it with the button. And in the documentation, until you close the tab, which parts of the menu are open and how far it is scrolled. Nobody else gets this.
+**What stays in your browser.** Your choice of light or dark, if you change it with the button. And until you close the tab: that you have paused the homepage, which parts of the menu of the documentation are open, and how far it is scrolled. Nobody else gets this.
 
 **Who hosts it.** GitHub sends the pages to you, so it sees your IP address and which page you open, as every web server does. See its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 

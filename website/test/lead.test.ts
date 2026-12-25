@@ -5,6 +5,7 @@ import { Lead, type Leader } from '../src/table/lead.ts'
 
 class Table implements Leader {
   rounds = 0
+  stops = 0
   left = 0
   readonly part: { isAwake: boolean; isOver: boolean; rest?: number } = { isAwake: false, isOver: false }
   readonly long: number
@@ -14,6 +15,9 @@ class Table implements Leader {
   next(): void {
     this.rounds++
     this.start()
+  }
+  stop(): void {
+    this.stops++
   }
   start(): void {
     this.left = this.long
@@ -268,4 +272,26 @@ test('a pause of the visitor stays when the wish for less motion comes and goes'
   assert.ok(lead.isPaused)
   lead.toggle()
   assert.ok(!lead.isPaused)
+})
+
+test('a pause stops every table, and also the one that somebody has played since then and left', () => {
+  const [a, b] = [new Table(), new Table()]
+  const { lead, wait, scroll } = page([a, b])
+  wait(500)
+  lead.toggle()
+  assert.deepEqual([a.stops, b.stops], [1, 1])
+  lead.ask(a)
+  a.start()
+  wait(100)
+  scroll(300)
+  wait(100)
+  assert.deepEqual([a.stops, b.stops], [2, 1], 'its button must not say that it plays')
+})
+
+test('a pause from before the way to another page counts as one of the visitor', () => {
+  const { sight } = page([new Table()])
+  const lead = new Lead<Table>(sight, false, true)
+  assert.ok(lead.isPaused)
+  for (const isCalm of [true, false]) lead.calm(isCalm)
+  assert.ok(lead.isPaused)
 })

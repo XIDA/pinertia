@@ -22,11 +22,13 @@ const { text } = Astro.props
       try {
         await navigator.clipboard.writeText(button.dataset['copy']!)
       } catch {
-        // The browser does not allow it. The text can still be marked and copied by hand.
-        status.textContent = 'The browser did not copy it.'
+        // The browser does not allow it.
+        status.textContent = 'The browser did not copy it. Mark the command, and copy it by hand.'
+        status.classList.remove('sr-only')
         return
       }
       status.textContent = 'Copied.'
+      status.classList.add('sr-only')
       button.classList.add('copied')
       setTimeout(() => {
         button.classList.remove('copied')

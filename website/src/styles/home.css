@@ -150,6 +150,8 @@ code, .value { font-family: var(--values); }
 .button.second { color: var(--ink); background: none; box-shadow: inset 0 0 0 2px var(--ink); }
 .buttons { display: flex; flex-wrap: wrap; gap: 0.7em; margin-top: 1em; }
 .buttons > .icon { align-self: center; }
+/* Its words get shorter when the ball rolls. The second press comes at the same place, so it must not get smaller. */
+#shot-go { min-width: min(100%, 9.2em); }
 kbd { display: inline-block; font: 700 1em/1 var(--values); padding: 0.2em 0.45em 0.25em; border: 1.5px solid; border-block-end-width: 3px; border-radius: 0.3em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: 1rem; top: -4rem; z-index: 20; background: var(--paper); padding: 0.7rem 1rem; }
@@ -245,8 +247,8 @@ text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; 
 /* Two legends in the same place, so that nothing moves. */
 .legends { display: grid; }
 .legends > * { grid-area: 1 / 1; }
-[data-many] .legend.one, :not([data-many]) > .columns .legend.many { visibility: hidden; }
-.legends + p { margin-top: 0.4em; font-size: 0.95rem; color: var(--soft); }
+[data-many] .legends > .one, :not([data-many]) > .columns .legends > .many { visibility: hidden; }
+.legends + .legends { margin-top: 0.4em; font-size: 0.95rem; color: var(--soft); }
 .legend svg { flex: none; width: 2.5em; height: 1.1em; }
 
 .station.wide { display: block; }
@@ -275,7 +277,8 @@ text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; 
 .choice :is(h3, li) { padding: 0.7rem 0; border-block-end: 1px solid var(--line); }
 .command { position: relative; margin: 1.1rem 0; }
 .command .code { white-space: pre-wrap; padding-inline-end: 3.2rem; }
-.command .icon { position: absolute; inset: 0 0.25rem 0 auto; margin-block: auto; }
+.command .icon { position: absolute; top: 0.35rem; right: 0.25rem; }
+.command [role='status']:not(.sr-only) { display: block; margin-top: 0.4em; font-size: 0.95rem; }
 footer { max-width: 78rem; margin: 0 auto; padding: 2.5rem clamp(1.25rem, 3vw, 2.5rem) 3.5rem; border-block-start: 1px solid var(--line); color: var(--soft); font-size: 0.95rem; }
 footer a { color: inherit; }
 footer p + p { margin-top: 0.6em; }
@@ -311,13 +314,24 @@ footer p + p { margin-top: 0.6em; }
   .bar .parts { flex: 1; justify-content: space-between; font-size: 0.9rem; }
   .bar :is(.parts, .sites) a { padding-inline: 0.35rem; white-space: nowrap; }
   .bar .up { width: 34px; }
+  /* One sees the whole table and what one can press below it. */
+  .table { width: min(100%, max(12rem, (100svh - 56px - 10rem) * var(--ratio))); }
+  #shot-hint { min-height: 2lh; }
   [data-past] .theme { display: none; }
   .sliders { grid-template-columns: minmax(0, 1fr); }
   /* The two flippers side by side, as on the table. */
-  #tape .buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); }
-  #tape-go { grid-column: 1 / -1; }
+  #tape .buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4em), 1fr)); }
+  #tape-go { grid-column: 1 / -1; order: 1; }
   .button { padding: 0.95em 1.05em; }
   .code { padding: 1rem; font-size: 0.85rem; }
+}
+/* The smallest phones: all parts of the page fit into the bar, and the names of both flippers into their buttons. */
+@media (max-width: 23rem) {
+  .bar .parts { font-size: 0.8rem; }
+  .bar .parts a { padding-inline: 0.15rem; }
+  .bar .icon { width: 36px; }
+  .bar .up { width: 28px; }
+  #tape .button { padding-inline: 0.5em; }
 }
 
 /* A link to another site. The words for readers of the screen are put in when the site is built. */

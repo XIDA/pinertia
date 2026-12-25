@@ -132,6 +132,8 @@ export function shotStation(page: Page): Station {
     part: view,
     corner: inArea(SHOT_TABLE),
     next: () => {
+      // Somebody still holds the flipper. Their shot counts first.
+      if (pressed !== undefined) return
       const press = show.next(SHOW)
       if (press !== undefined) {
         slider.set(press * TICKS)

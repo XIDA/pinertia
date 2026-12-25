@@ -6,6 +6,8 @@ export interface Leader {
   readonly part: { readonly isAwake: boolean; readonly isOver?: boolean; readonly rest?: number | undefined }
   /** Plays its next round by itself. */
   next(): void
+  /** It has to stand still now. */
+  stop?(): void
 }
 
 /** What it asks the page. A test gives its own. */
@@ -32,7 +34,7 @@ export class Lead<T extends Leader> {
   /** Nothing plays by itself. A table that somebody asks plays only what they asked for. */
   isPaused: boolean
   /** The visitor has pressed the button that stops everything, so it stays like that when they do not ask for less motion any more. */
-  private isStopped = false
+  isStopped: boolean
   private readonly tables: T[] = []
   private readonly sight: Sight<T>
   /** The one that was chosen last. */
@@ -45,9 +47,10 @@ export class Lead<T extends Leader> {
   /** At this time, it looks again. */
   private due = Infinity
 
-  constructor(sight: Sight<T>, isPaused: boolean) {
+  constructor(sight: Sight<T>, isCalm: boolean, isStopped = false) {
     this.sight = sight
-    this.isPaused = isPaused
+    this.isPaused = isCalm || isStopped
+    this.isStopped = isStopped
     this.sign = sight.now()
   }
 
@@ -70,6 +73,8 @@ export class Lead<T extends Leader> {
     }
     if (asked && Math.abs(sight.scrolled - asked.scrolled) < sight.height / 4 && isSeen(asked.table, true)) return asked.table
     this.asked = undefined
+    // It was allowed to move only as long as somebody was with it.
+    if (this.isPaused) asked?.table.stop?.()
     let least = Infinity
     let best: T | undefined
     for (const one of this.tables) {
@@ -107,6 +112,7 @@ export class Lead<T extends Leader> {
   private pause(isPaused: boolean): void {
     this.isPaused = isPaused
     this.asked = undefined
+    if (isPaused) for (const one of this.tables) one.stop?.()
     // Somebody waits for it, so it starts at once.
     if (this.table) this.rests.set(this.table, -Infinity)
     this.look()
