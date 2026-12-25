@@ -22,7 +22,7 @@ Each of these is a table on the website, and you can try to break it:
 - [**Go back, and the same game plays again.**](https://xida.github.io/pinertia/#tape) From the same start, the same calls give the same game, to the last bit. So you can [save, load, and record](docs/guide.md#save-load-and-record) it.
 - [**Start too low, and the ball falls out of the loop.**](https://xida.github.io/pinertia/#loop) Ramps, hills, half pipes, and loops bend exactly round, and nothing holds the ball in them.
 
-About 63 kB after gzip in a bundle, with all shapes. No dependencies. For browsers and Node.
+About 64 kB after gzip in a bundle, with all shapes. No dependencies. For browsers and Node.
 
 ## Quick start
 
@@ -93,13 +93,11 @@ Press at 421 ms: the ball hits the wall at x = -29 mm
 Press at 430 ms: the ball hits the wall at x = 18 mm
 ```
 
-Press at 421 ms in place of 420 ms, and the ball lands about 5 mm further to the right. Try other times, another `tipSpeed`, or a steeper table.
+Press at 421 ms instead of 420 ms, and the ball lands about 5 mm further to the right. Try other times, another `tipSpeed`, or a steeper table.
 
 ### Play it in a browser
 
 Save this as `index.html` in your project, start a web server there, for example with `npx http-server`, and press the space bar. The import map tells the browser where the engine is: `pinertia.min.js` has both entries in one short file. A bundler such as Vite finds `pinertia` by itself and needs no map.
-
-An import map needs Chrome and Edge 89, Firefox 108, or Safari 16.4. The package itself needs nothing newer than JavaScript of 2020 (ES2020), so with a bundler, or if you import `pinertia.min.js` by its address, it is made for Chrome and Edge 80, Firefox 74, and Safari 13.1 (iOS 13.4), and all newer ones. The compiler and a test hold its code to that. It was not played in a browser that old.
 
 ```html
 <!doctype html>
@@ -181,6 +179,8 @@ An import map needs Chrome and Edge 89, Firefox 108, or Safari 16.4. The package
 </script>
 ```
 
+An import map needs Chrome and Edge 89, Firefox 108, or Safari 16.4. The package itself needs nothing newer than JavaScript of 2020 (ES2020), so with a bundler, or if you import `pinertia.min.js` by its address, it is made for Chrome and Edge 80, Firefox 74, and Safari 13.1 (iOS 13.4), and all newer ones. The compiler and a test hold its code to that. It was not played in a browser that old.
+
 ## While the game runs
 
 You can change the world between any two steps. These lines go on with the table from [Run it in Node](#run-it-in-node):
@@ -219,7 +219,7 @@ A wrong call is an error that says how to repair it.
 
 ## With other engines and libraries
 
-Pinertia only calculates, so it goes beside any drawing library or game engine that runs JavaScript modules. `Play` from `pinertia/play` keeps it in time with your frames. The page above does all four steps:
+Pinertia only calculates, so it goes beside any drawing library or game engine that runs JavaScript modules. `Play` from `pinertia/play` keeps it in time with your frames. The page in [Play it in a browser](#play-it-in-a-browser) does all four steps:
 
 1. **Press.** Call `world.power(id, on, after)` when a button goes down or up. `play.after` makes the `after` from the time of the event, so the press counts at its exact time.
 2. **Go on.** Call `play.go(seconds, rules)` once for each frame, with the time since the last one. It does the steps that are due, 240 for each second.
@@ -243,9 +243,13 @@ The [guide](docs/guide.md) goes through everything with short pieces of code, an
 
 ## Used by
 
-<a href="http://games.xida.de/pinhall"><img src="https://games.xida.de/pinhall/icon.svg" width="72" height="72" alt="Logo of PinHall"></a>
+<a href="https://games.xida.net/pinhall/"><img src="https://games.xida.net/pinhall/icon.svg" width="72" height="72" alt="Logo of PinHall"></a>
 
-**[PinHall](http://games.xida.de/pinhall)**: One hall, every kind of pinball table. Each table is a different 3D pinball game with its own world, goal, and rules. Play anywhere, right in your browser.
+**[PinHall](https://games.xida.net/pinhall/)**: One hall, every kind of pinball table. Each table is a different 3D pinball game with its own world, goal, and rules. Play anywhere, right in your browser.
+
+## Before PinHall
+
+**[XIDA Pinball Classic](https://pinball.xida.de/)** is our older 2D pinball for the browser, with a table full of snowflakes, candy canes, and glowing lights. Its development has ended: PinHall is its successor, and runs on Pinertia.
 
 ## When to use it
 
