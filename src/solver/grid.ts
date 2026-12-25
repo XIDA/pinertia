@@ -20,10 +20,11 @@ export function buildGrid(world: SolverWorld): void {
     if (part.owner >= 0) (world.partsOf[part.owner] ??= []).push(part)
     if (part.mover >= 0) return
     inGrid.push(id)
-    minX = Math.min(minX, part.minX)
-    minY = Math.min(minY, part.minY)
-    maxX = Math.max(maxX, part.maxX)
-    maxY = Math.max(maxY, part.maxY)
+    const box = part.wide ?? part
+    minX = Math.min(minX, box.minX)
+    minY = Math.min(minY, box.minY)
+    maxX = Math.max(maxX, box.maxX)
+    maxY = Math.max(maxY, box.maxY)
   })
   if (maxX < minX) {
     minX = minY = 0
@@ -38,10 +39,11 @@ export function buildGrid(world: SolverWorld): void {
   for (let i = 0; i < world.gridWidth * world.gridHeight; i++) world.grid.push([])
   for (const id of inGrid) {
     const part = world.parts[id]!
-    const x1 = cellOf(part.maxX, minX, world.cellSize)
-    const y1 = cellOf(part.maxY, minY, world.cellSize)
-    for (let y = cellOf(part.minY, minY, world.cellSize); y <= y1; y++) {
-      for (let x = cellOf(part.minX, minX, world.cellSize); x <= x1; x++) world.grid[y * world.gridWidth + x]!.push(id)
+    const box = part.wide ?? part
+    const x1 = cellOf(box.maxX, minX, world.cellSize)
+    const y1 = cellOf(box.maxY, minY, world.cellSize)
+    for (let y = cellOf(box.minY, minY, world.cellSize); y <= y1; y++) {
+      for (let x = cellOf(box.minX, minX, world.cellSize); x <= x1; x++) world.grid[y * world.gridWidth + x]!.push(id)
     }
   }
   for (const ball of world.balls) ball.nearMaxX = -FAR
