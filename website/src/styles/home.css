@@ -236,6 +236,8 @@ text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; 
 .choice ul { padding: 0; list-style: none; }
 .choice :is(h3, li) { padding: 0.7rem 0; border-block-end: 1px solid var(--line); }
 .plainly .code { margin: 1.1rem 0; }
+/* A command to copy must be seen as a whole, also on a phone. */
+.command { white-space: pre-wrap; }
 footer { max-width: 78rem; margin: 0 auto; padding: 2.5rem clamp(1.25rem, 3vw, 2.5rem) 3.5rem; border-block-start: 1px solid var(--line); color: var(--soft); font-size: 0.95rem; }
 footer a { color: inherit; }
 footer p + p { margin-top: 0.6em; }
