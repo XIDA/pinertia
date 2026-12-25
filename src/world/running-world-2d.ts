@@ -63,6 +63,9 @@ const ballIn2D = ({ id, tag, x, y, z, vx, vy, sz, radius, mass, held, gravity, b
     ignores,
   })
 
+/** What the world shows its game is already made by `ballIn2D`. */
+const in2D = (ball: object): Ball2D => ball as Ball2D
+
 /** What stands in the place of a ball in a question. */
 function askingOf(who: string, ball: number | Asking | undefined): Asking {
   if (typeof ball !== 'object') return ball === undefined ? {} : { ball }
@@ -96,17 +99,12 @@ export class RunningWorld2D implements World2D {
   /** What the game gave, by id. */
   private readonly given = new Map<string, Solid2D | Sensor2D>()
   private shown: World2D['solids'] | null = null
-  /** The list of the engine, and the same balls in 2D, each one made when somebody asks for it. */
-  private seen: readonly Ball[] = []
-  private twins: Ball2D[] = []
-  private next = 0
-  private list: readonly Ball2D[] = []
   private ownForce: World2D['force'] = null
   private seenGravity: World2D['gravity'] = frozen([0, 0])
   private readonly events = { hits: events(), crossings: events(), pushedHits: events(), ballHits: events() }
 
   constructor({ gravity = [0, 0], is2D: _, ...options }: WorldOptions2D) {
-    this.world = new RunningWorld(options, false)
+    this.world = new RunningWorld(options, ballIn2D)
     this.gravity = gravity
   }
 
@@ -134,7 +132,7 @@ export class RunningWorld2D implements World2D {
     this.world.force =
       typeof force === 'function'
         ? (ball) => {
-            const pull = this.ownForce!(this.twinOf(ball))
+            const pull = this.ownForce!(in2D(ball))
             if (pull === null) return null
             checkPair('force', `its answer for ball ${ball.id}`, pull, isNormal, 'bad-answer')
             return up(pull)
@@ -155,31 +153,8 @@ export class RunningWorld2D implements World2D {
     this.world.ballGrip = share
   }
 
-  /** Not `world.balls`, which looks each time whether a game has changed that list. Here, the list for the game is another one. */
-  private look(): readonly Ball[] {
-    const now = this.world['ballList'].seen
-    if (now !== this.seen) {
-      this.seen = now
-      this.twins = []
-    }
-    return now
-  }
-  private twinAt(place: number): Ball2D {
-    return (this.twins[place] ??= ballIn2D(this.seen[place]!))
-  }
-  private twinOf(ball: Ball): Ball2D {
-    const now = this.look()
-    // `force` asks for one after the other.
-    if (now[this.next] !== ball) this.next = now.indexOf(ball)
-    return this.twinAt(this.next++)
-  }
-
   get balls(): readonly Ball2D[] {
-    const now = this.look()
-    let isRight = this.list.length === now.length
-    for (let i = 0; i < now.length; i++) isRight = this.twinAt(i) === this.list[i] && isRight
-    if (!isRight) this.list = this.twins.slice()
-    return this.list
+    return this.world.balls as readonly object[] as readonly Ball2D[]
   }
   get solids(): World2D['solids'] {
     return (this.shown ??= Object.freeze(Array.from(this.world['solidList'].all, ({ solid }) => this.given.get(solid.id)!)))
@@ -257,7 +232,7 @@ export class RunningWorld2D implements World2D {
 
   ball(id: number): Ball2D | null {
     const ball = this.world.ball(id)
-    return ball && this.twinOf(ball)
+    return ball && in2D(ball)
   }
   add(ball: NewBall2D): number {
     return this.world.add(this.ballIn3D('A new ball', 'ball', ball, 0) as NewBall)

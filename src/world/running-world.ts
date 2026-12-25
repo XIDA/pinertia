@@ -24,7 +24,7 @@ import type { Mm, Seconds, Speed, XYZ } from '../base/units.ts'
 import { heightsOf, type Wall } from './geometry.ts'
 import { lookAhead } from './ahead.ts'
 import { BallHits } from './ball-hits.ts'
-import { Balls, STEEL_RADIUS } from './balls.ts'
+import { Balls, STEEL_RADIUS, type Shown } from './balls.ts'
 import {
   checkBall,
   checkBallHits,
@@ -115,6 +115,7 @@ export class RunningWorld implements World {
   private seenGravity: XYZ = Object.freeze([0, 0, 0] as const)
   private readonly solver = new SolverWorld()
   private readonly hasHeights: boolean
+  private readonly show: ((ball: Ball) => Shown) | undefined
   private readonly solidList: Solids
   private readonly ballList: Balls
   private readonly pushed: Pushed
@@ -141,16 +142,17 @@ export class RunningWorld implements World {
   /** Time in this step before the piece that the solver runs now. */
   private before: Seconds = 0
 
-  /** `hasHeights`: a ball may come from above, so what is filled needs a lid, and only a solid that balls push has one. */
-  constructor(options: WorldOptions, hasHeights = true) {
-    this.hasHeights = hasHeights
+  /** `show`: for a world without heights, what its game sees of a ball. With heights, a ball may come from above, so what is filled needs a lid, and only a solid that balls push has one. */
+  constructor(options: WorldOptions, show?: (ball: Ball) => Shown) {
+    this.show = show
+    this.hasHeights = !show
     checkObject('A world', '"createWorld"', options)
     const { maxBalls = Infinity, gravity, ...others } = options
     checkFields('A world', 'createWorld', others)
     if (!(typeof maxBalls === 'number' && maxBalls >= 1))
       no('bad-input', 'A world', `it has room for ${maxBalls} balls`, 'use 1 or more for `maxBalls`, or leave it out')
     this.solidList = new Solids(this.solver)
-    this.ballList = new Balls(this.solver, maxBalls)
+    this.ballList = new Balls(this.solver, maxBalls, show)
     this.pushed = new Pushed(this.solver, this.solidList)
     this.sensors = new Sensors(this.solver, this.solidList, this.ballList)
     this.metBalls = new BallHits(this.ballList, TOUCHING)
@@ -192,7 +194,7 @@ export class RunningWorld implements World {
   }
 
   get balls(): readonly Ball[] {
-    return this.ballList.forGame()
+    return this.ballList.forGame() as readonly Ball[]
   }
   get solids(): readonly (Solid | Sensor)[] {
     return this.solidList.forGame
@@ -414,7 +416,7 @@ export class RunningWorld implements World {
 
   ball(id: number): Ball | null {
     if (typeof id !== 'number') no('bad-input', `Ball ${id}`, 'its id is no number', 'use the number that `add` returned')
-    return this.ballList.seen.find((ball) => ball.id === id) ?? null
+    return (this.ballList.shown.find((ball) => ball.id === id) as Ball | undefined) ?? null
   }
 
   /** The old name of `pushedHits`. Without it, a game would read undefined. */
@@ -710,7 +712,7 @@ export class RunningWorld implements World {
 
   private loadChanged(saved: SavedWorld, data: Saved, changed: readonly string[]): void {
     // First in another world, because this one must stay as it is if something does not fit.
-    const trial = new RunningWorld({ maxBalls: this.ballList.most }, this.hasHeights)
+    const trial = new RunningWorld({ maxBalls: this.ballList.most }, this.show)
     for (const { solid } of this.solidList.all) trial.enter(new PlacedSolid(solid))
     trial.load({ ...saved, data: carryOver(data, this.now(), this.solidList) })
     trial.checkChanged(changed)
@@ -777,8 +779,8 @@ export class RunningWorld implements World {
   private applyForce(): void {
     if (!this.force && !this.pulls) return
     this.pulls = this.force !== null
-    for (const ball of this.ballList.seen) {
-      const pull = ball.held || !this.force ? null : this.ask('The world', 'force', () => this.force!(ball))
+    for (const ball of this.ballList.shown) {
+      const pull = ball.held || !this.force ? null : this.ask('The world', 'force', () => this.force!(ball as Ball))
       if (pull !== null) checkVector('force', `its answer for ball ${ball.id}`, pull, 'bad-answer')
       this.ballList.pull(ball.id, pull ?? [0, 0, 0])
     }

@@ -128,7 +128,7 @@ test('every member of a 2D world answers without a height, and none is unknown',
   const members = (one: object): string[] => Object.getOwnPropertyNames(Object.getPrototypeOf(one)).sort()
   const known = Object.keys(calls)
   const inside = members(world).filter((name) => !known.includes(name))
-  assert.deepEqual(inside, ['asked', 'ballIn3D', 'constructor', 'layerOf', 'look', 'twinAt', 'twinOf'])
+  assert.deepEqual(inside, ['asked', 'ballIn3D', 'constructor', 'layerOf'])
   const three: Names<World> = calls as never
   for (const name of Object.keys(three)) assert.ok(name in createWorld(), name)
 })

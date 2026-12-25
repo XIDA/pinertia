@@ -48,12 +48,16 @@ function gravityOf(gravity: XYZ | null): Pick<SolverBall, 'ownGravity' | 'gravit
   return { ownGravity: gravity !== null, gravityX, gravityY, gravityZ }
 }
 
+/** What the engine may read of a ball that the game sees. In a 2D world, that one has no height. */
+export type Shown = Pick<Ball, 'id' | 'held'>
+
 /** The solver has a place for each ball, see places.ts. A place without a name is empty, or a shape has it. */
 export class Balls {
-  private list: readonly Ball[] = []
-  private given: readonly Ball[] = []
-  private isOld = false
+  private list: readonly Ball[] | null = null
+  private shownList: readonly Shown[] | null = null
+  private given: readonly Shown[] = []
   private readonly world: SolverWorld
+  private readonly show: ((ball: Ball) => Shown) | undefined
   readonly most: number
   private names: (Names | null)[] = []
   /** The place of each id in `names`. */
@@ -61,23 +65,28 @@ export class Balls {
   private leaving: readonly Leaving[] = []
   private nextId = 1
 
-  constructor(world: SolverWorld, most: number) {
+  /** `show` makes what the game sees of a ball, if that is not all of it. */
+  constructor(world: SolverWorld, most: number, show?: (ball: Ball) => Shown) {
     this.world = world
     this.most = most
+    this.show = show
   }
 
-  /** All balls as they are now, for the engine. A game gets `forGame`. */
+  /** All balls as they are now, for the engine. A game gets `shown`, or `forGame`. */
   get seen(): readonly Ball[] {
-    if (this.isOld) this.makeList()
-    return this.list
+    return (this.list ??= this.makeList((ball) => Object.freeze(ball)))
+  }
+  /** The same balls, each one as the game sees it. */
+  get shown(): readonly Shown[] {
+    return this.show ? (this.shownList ??= this.makeList(this.show)) : this.seen
   }
 
   /**
-   * The same balls in a list that the engine never reads. If a game changed that list, the next question gets a new one. It is not frozen,
+   * `shown` in a list that the engine never reads. If a game changed that list, the next question gets a new one. It is not frozen,
    * because a loop over a frozen list makes garbage. The balls in it are frozen.
    */
-  forGame(): readonly Ball[] {
-    const now = this.seen
+  forGame(): readonly Shown[] {
+    const now = this.shown
     let isRight = this.given.length === now.length
     for (let i = 0; isRight && i < now.length; i++) isRight = this.given[i] === now[i]
     if (!isRight) this.given = now.slice()
@@ -86,7 +95,7 @@ export class Balls {
 
   /** The new list is only made if somebody asks, because a game draws only some of the steps. Say it also before the game may ask in the middle of a step. A question may not change a bit. */
   haveMoved(): void {
-    this.isOld = true
+    this.list = this.shownList = null
   }
 
   /** An error if there is no room for `more` than these. */
@@ -324,11 +333,10 @@ export class Balls {
   }
 
   /** A game with a `force`, or one that draws each step, needs a new list each time. With `flatMap`, that took almost twice as long. */
-  private makeList(): void {
-    const list: Ball[] = []
-    for (let place = 0; place < this.names.length; place++) if (this.names[place]) list.push(Object.freeze(this.at(place)))
-    this.list = list
-    this.isOld = false
+  private makeList<T>(show: (ball: Ball) => T): T[] {
+    const list: T[] = []
+    for (let place = 0; place < this.names.length; place++) if (this.names[place]) list.push(show(this.at(place)))
+    return list
   }
 
   save(): SavedBalls {

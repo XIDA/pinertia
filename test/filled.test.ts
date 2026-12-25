@@ -11,7 +11,7 @@ import { crossed, dice, near, open, post, run, sensor, solid, STILL, wall } from
 
 /** A world whose balls all have one height. */
 function filled(solids: readonly (Solid | Sensor)[] = [], gravity: XYZ = STILL): World {
-  const world = new RunningWorld({}, false)
+  const world = new RunningWorld({}, (ball) => ball)
   world.gravity = gravity
   for (const one of solids) world.put(one)
   return world
