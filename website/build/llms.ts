@@ -7,8 +7,8 @@ import { read, Writer, type Entry } from './api.ts'
 /** What a link is enough for. An error says itself how to repair it, and a version here would only grow old. */
 const ELSEWHERE = ['limits', 'ErrorCode', 'PinertiaError', 'version', 'behavior']
 
-/** A piece of the API pages without its links. Who writes a game may give a list that is not `readonly`. */
-const plain = (html: string): string => html.replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&').replaceAll('readonly ', '')
+/** A piece of the API pages without its links. Who writes a game may give a list that is not `readonly`, and `Missing`, a type that api.ts keeps for itself, means never. */
+const plain = (html: string): string => html.replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&').replaceAll('readonly ', '').replaceAll('Missing<Solid[Name]>', 'never')
 
 /** What must be there comes first. */
 function fieldsOf(writer: Writer, fields: readonly Entry[]): string {
