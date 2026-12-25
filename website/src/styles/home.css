@@ -407,8 +407,10 @@ footer p + p { margin-top: 0.6em; }
 /* A link to another site. The words for readers of the screen are put in when the site is built. */
 a[target='_blank']:not(:has(svg))::after { content: '\2197'; content: '\2197' / ''; margin-inline-start: 0.15em; font-family: system-ui, sans-serif; font-size: 0.8em; }
 /* On a page in another language, a link to an English page says so. The arrow of a Japanese font looks like a slash, so both signs come from other ones. */
-:root:not(:lang(en)) :is(a[hreflang='en']:not([lang], :has(svg, .what)), a[hreflang='en'] .what)::after { content: 'EN'; margin-inline-start: 0.35em; font: 700 0.65em/1 'Atkinson Hyperlegible Mono Variable', system-ui, monospace; letter-spacing: 0; vertical-align: 0.35em; opacity: 0.8; }
+:root:not(:lang(en)) :is(a[hreflang='en']:not([lang], :has(svg, .what)), a[hreflang='en'] .what)::after, :root:not(:lang(de)) a[hreflang='de'][target='_blank']::after { content: 'EN'; margin-inline-start: 0.35em; font: 700 0.65em/1 'Atkinson Hyperlegible Mono Variable', system-ui, monospace; letter-spacing: 0; vertical-align: 0.35em; opacity: 0.8; }
 :root:not(:lang(en)) a[hreflang='en'][target='_blank']:not(:has(svg))::after { content: 'EN \2197'; content: 'EN \2197' / 'EN'; }
+/* The imprint is in German. */
+:root:not(:lang(de)) a[hreflang='de'][target='_blank']::after { content: 'DE \2197'; content: 'DE \2197' / 'DE'; }
 
 /* In the bar of a phone, it stands above the word, because there is no room beside it. */
 @media (max-width: 34rem) {
