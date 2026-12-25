@@ -22,7 +22,7 @@
 | `test/` | Tests. A slow file is called `*.slow.test.ts` |
 | `tools/` | Makes the one file for pages without a bundler |
 | `docs/`, `examples/` | For users |
-| `website/` | The homepage and the documentation, a package of its own. See its [README](website/README.md) |
+| `website/` | The homepage and the documentation, a package of its own. See its [README](website/README.md), and its [design](website/DESIGN.md) before you change what a visitor sees |
 
 Imports go only down: `testing`, `play`, and `index`, `world`, `solver`, `base`. A test checks it.
 

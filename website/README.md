@@ -2,6 +2,8 @@
 
 The homepage, the guide, and the API pages: <https://xida.github.io/pinertia/>. It is a package of its own, and nothing of it is in the npm package.
 
+Why it looks and behaves as it does, and what each change must keep, stands in [DESIGN.md](DESIGN.md). Read it before you change something that a visitor sees.
+
 ```sh
 npm ci && npm run build  # in the repository: the examples of the site load the built engine
 cd website
