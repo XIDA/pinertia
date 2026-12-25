@@ -3,6 +3,7 @@
 
 import { STEP } from '../base/limits.ts'
 import { brakeInSolve, brakeSpin, turnTo } from './brake.ts'
+import { TOUCH } from './constants.ts'
 import { clearLastPush } from './contacts.ts'
 import { brakeOnTable, pushLength } from './forces.ts'
 import { dot, lengthOf } from './math.ts'
@@ -27,6 +28,9 @@ const GOOD_FOR_PILE = 1e-3
 const MOST_LEFT = 1e-4
 /** A pile gets at least so many rounds. With 20, too much speed is left over, and each rest of it is a touch that starts another solve. */
 const ROUNDS_FOR_PILE = 60
+
+/** Two sides whose directions have at least this cosine carry the ball one after the other. Chosen: 20 rounds solve larger angles well. */
+const IN_LINE = 0.9
 
 /**
  * A press cuts a step into pieces, and only the pushes of a piece that is at least so long are the first guess for the next one. A push has
@@ -108,6 +112,7 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
     contact.paysHops = false
     isCarried ||= isPushedByGame(world, contact)
   }
+  if (atStepStart && !inPile) for (const contact of contacts) if (contact.live && hasLeft(world, contact)) contact.live = false
   if (live === 0) return
   world.jointSolves++
   // Not before: in its answer to a touch, the game may step another world.
@@ -123,6 +128,18 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
     runRounds(world, rounds, atStepStart)
   }
   finish(world, atStepStart)
+}
+
+/**
+ * Has the ball just rolled from this side over a corner to the next one, which is nearly in one line with it? The first side would take the pull of gravity,
+ * and give it to the other so slowly that the rounds end before. So the ball would go uphill for a moment without paying for it. Without this side, only
+ * the other one carries it. If the ball comes back, the search finds the side again.
+ */
+function hasLeft({ balls, parts, group }: SolverWorld, { ball: id, part, gap, nx, ny, nz }: Contact): boolean {
+  if (part < 0 || parts[part]!.mover >= 0 || gap <= TOUCH) return false
+  const { vx, vy, vz, pushedX, pushedY, pushedZ } = balls[id]!
+  if (dot(vx - pushedX, vy - pushedY, vz - pushedZ, nx, ny, nz) <= 0) return false
+  return group.some((one) => one.live && one.ball === id && one.gap <= TOUCH && dot(one.nx, one.ny, one.nz, nx, ny, nz) > IN_LINE)
 }
 
 function enoughForPile({ group, balls }: SolverWorld): number {

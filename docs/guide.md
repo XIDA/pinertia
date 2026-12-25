@@ -865,6 +865,8 @@ What this version cannot do exactly. The first ones can be met in a normal game:
 
 And these need a scene that is made for them:
 
+- A slow ball that rolls from one wall to the next one in the same line gets a little speed there if they are two solids, or not equally thick or high: 0.05 m/s become 0.0501. Inside of one solid, walls that are equal in both feel like one.
+- A ball that swings in a bowl made of straight sides can come 0.04 mm higher in a minute than it began, because it reaches each corner somewhere inside of a step. That is as often too low as too high, so the mean of many balls does not climb. An `arc` is exact.
 - A pile of more than six equal balls in a narrow upright tray, with the full 9.81 m/s², can tremble without end: 6 of 310 such piles did. One ball goes to and fro by 0.06 mm with 0.011 m/s, which nobody sees. On the slope of a table, none did. A game that waits until all balls rest should count a ball below 0.02 m/s as at rest, or wait only for so many seconds.
 - A pile in which one ball has more than 1000 times the mass of those below it can tremble without end, with up to 0.2 m/s, and then costs 2 to 8 ms in each step on a PC. Seen with a ball of 50 mm on sixty of 3 mm.
 - A ball with more than 200 contacts in one step waits for the rest of the step, and `world.strained` names it. Of six balls that lie around a gate with a `tipMass` below 0.1, one does so in up to 3 of 1000 steps.
