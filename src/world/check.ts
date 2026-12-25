@@ -205,14 +205,16 @@ export function checkSwitch(who: string, what: string, on: boolean): void {
 /** A question about a place: 0 asks for a point. */
 export function checkQuestion(who: string, at: XYZ, radius: Mm): void {
   checkVector(who, 'the place', at)
-  if (!isBetween(radius, 0, FARTHEST)) no('bad-input', who, `the radius is ${shown(radius)}`, 'use a number from 0 on')
+  if (!isBetween(radius, 0, FARTHEST))
+    no('bad-input', who, `the radius is ${shown(radius)}`, `use a number from 0 to ${FARTHEST}`)
 }
 
 /** In mm. Rounding would eat the size of a ball long before the numbers end. */
 export const FARTHEST: Mm = 1e9
 
 export function checkRadius(who: string, radius: Mm): void {
-  if (!isBetween(radius, Number.MIN_VALUE, FARTHEST)) no('bad-input', who, `the radius is ${shown(radius)}`, 'use more than 0')
+  if (!isBetween(radius, Number.MIN_VALUE, FARTHEST))
+    no('bad-input', who, `the radius is ${shown(radius)}`, `use more than 0, up to ${FARTHEST}`)
 }
 
 /** What two balls do when they hit each other. */
@@ -774,6 +776,7 @@ function checkSize(who: string, { radius, mass }: BallSize): void {
       `its radius is ${radius} mm`,
       `use at least ${LEAST_RADIUS}: lengths are in mm, and a steel ball has 13.5`,
     )
+  if (radius !== undefined) checkRadius(who, radius)
 }
 
 /** Two grounds on each other would give one place two numbers. `others` are the solids that stay. */

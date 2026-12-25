@@ -214,6 +214,9 @@ test('a wrong call stops with a repair', () => {
   }
   for (const [name, call] of Object.entries(calls)) assert.throws(call, /^PinertiaError: [^\n]+\.\nFix: .+\.$/, name)
   assert.throws(() => physics.add({ ...state(STILL), radius: 0 }), /radius[\s\S]*Fix:/)
+  // One that is too large needs another repair than 0.
+  assert.throws(() => physics.add({ ...state(STILL), radius: 2e9 }), /A new ball: the radius is 2000000000\.\nFix: use more than 0, up to 1000000000/)
+  assert.throws(() => physics.room(STILL, 2e9), /Fix: use a number from 0 to 1000000000/)
   // "It is 0.5, use a share from 0 to 1" would not say what is wrong.
   assert.throws(calls['text for two balls']!, /it is the text "0\.5"/)
   assert.throws(calls['free place for a text']!, /the radius is the text "2"/)

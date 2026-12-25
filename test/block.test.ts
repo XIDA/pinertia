@@ -49,7 +49,7 @@ const WRONG: Record<string, readonly [Solid | Sensor, RegExp]> = {
   'a dent': [drawn({ corners: [[-20, -20], [20, -20], [0, 0], [20, 20], [-20, 20]] }), /has a dent.\nFix: leave out the corner in the dent/], // prettier-ignore
   'corners that cross': [drawn({ corners: [0, 2, 4, 1, 3].map((i) => round(5, 30)[i]!) }), /crosses itself/],
   'corners on one line': [drawn({ corners: [[-20, 0], [0, 0], [20, 0]] }), /back on itself|no area/], // prettier-ignore
-  'no corners': [drawn({ corners: [] }), /Fix:/],
+  'no corners': [drawn({ corners: [] }), /"corners" of "block" is an empty list.\nFix: give at least one/],
   'the same corner twice': [drawn({ corners: [[0, 0], [0, 0]] }), /same place/], // prettier-ignore
   'a corner without rounding': [drawn({ round: 0 }), /round of the block is 0.\nFix: use more than 0/],
   'no height': [drawn({ bottom: 40 }), /ends at height/],

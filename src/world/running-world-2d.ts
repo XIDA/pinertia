@@ -35,7 +35,7 @@ import type {
 import type { Mm, Seconds, Speed, XY, XYZ } from '../base/units.ts'
 import { no } from '../base/errors.ts'
 import { isNormal } from '../base/math.ts'
-import { checkFields, checkLayer, checkObject, checkPair, checkRadius, keepsItsKind, shown } from './check.ts'
+import { checkFields, checkLayer, checkObject, checkPair, keepsItsKind, shown } from './check.ts'
 import { copyOfSolid } from './copy.ts'
 import { RunningWorld } from './running-world.ts'
 import { heightOf, layerAt, up, withHeights } from './solid-2d.ts'
@@ -270,7 +270,6 @@ export class RunningWorld2D implements World2D {
     if (spin !== undefined && !isNormal(spin))
       no('bad-input', who, `its spin is ${shown(spin)}`, 'give one number, in degrees per second')
     if (gravity !== undefined && gravity !== null) checkPair(who, 'its gravity', gravity)
-    if (rest.radius !== undefined) checkRadius(who, rest.radius)
     // A field that is undefined counts as missing.
     return {
       ...rest,
