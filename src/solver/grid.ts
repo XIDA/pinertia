@@ -60,6 +60,7 @@ export function findNearParts(world: SolverWorld, ball: Ball, minX: number, minY
   ball.nearMinY = minY - spare
   ball.nearMaxX = maxX + spare
   ball.nearMaxY = maxY + spare
+  ball.boxesSeen = -1
   listNearParts(world, ball)
 }
 

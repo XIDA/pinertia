@@ -4,11 +4,12 @@ import { endPassing, stops } from './ask-game.ts'
 import { FAR } from './constants.ts'
 import { timeToMeet, timeToPart } from './contact-time.ts'
 import { flight, lookAlong, search } from './flight.ts'
-import { isApart, isOutOfReach, lookAtMover, timeToCarried } from './contact-time-moving.ts'
+import { isApart, lookAtMover, timeToCarried } from './contact-time-moving.ts'
 import { goesThrough, isThere } from './contacts.ts'
 import { findNearParts } from './grid.ts'
 import { FREE, GONE, KEPT } from './meetings.ts'
 import { standsStill } from './moving.ts'
+import { isOutOfReach, mayMeetMovers, moversNear } from './near-movers.ts'
 import { passes } from './shape-room.ts'
 import { found, timeOfPair, timeToPartFrom } from './shape-time.ts'
 import type { Ball, SolverWorld } from './world.ts'
@@ -31,7 +32,8 @@ export const next: { time: number; kind: EventKind; first: number; second: numbe
 export function findNextEvent(world: SolverWorld): void {
   setNext(world.nextMotorTick, 'tick', -1, -1)
   findNextStop(world)
-  if (world.moversChanged) for (const id of world.there) world.balls[id]!.searchCarried = true
+  if (world.moversChanged)
+    for (const id of world.there) if (mayMeetMovers(world.balls[id]!)) world.balls[id]!.searchCarried = true
   world.moversChanged = false
   for (const id of world.there) {
     if (next.time <= world.now) return
@@ -163,8 +165,9 @@ function searchCarriedParts(world: SolverWorld, ball: Ball): void {
   // A held ball stands still, but a mover can still run into it.
   const { vx, vy, vz } = ball
   if (ball.held) ball.vx = ball.vy = ball.vz = 0
-  for (let i = 0; i < world.movers.length; i++) {
-    const mover = world.movers[i]!
+  const near = ball.held ? null : moversNear(world, ball)
+  for (let i = 0; i < (near ?? world.movers).length; i++) {
+    const mover = world.movers[near ? near[i]! : i]!
     if (ball.held && standsStill(mover)) continue
     if (isOutOfReach(mover, ball, best)) continue
     if (!ball.outline) lookAtMover(mover, ball, best)

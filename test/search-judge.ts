@@ -40,7 +40,10 @@ export function judgeSearch(world: World): string[] {
     const say = (what: string): void => {
       if (faults.length < 10) faults.push(`event ${events}, ${(solver.time + before).toFixed(6)} s: ${what}`)
     }
-    if (faults.length < 10) goTo(solver, before, () => judge(solver, say))
+    if (faults.length < 10) {
+      goTo(solver, before, () => judge(solver, say))
+      judgeLists(solver, say)
+    }
     before = solver.now
   }
   return faults
@@ -103,6 +106,41 @@ function judge(world: SolverWorld, say: (fault: string) => void): void {
     const stop = world.now + ((mover.speed > 0 ? mover.high : mover.low) - mover.position) / mover.speed
     if (stop < next.time - SAME_TIME) say(`mover ${id} was at its stop at ${stop}, before the event at ${next.time}`)
   })
+}
+
+/** Is each carried part in the box of its mover, and does each ball list all boxes that it can reach, and no other one? After the way to the event. */
+function judgeLists(world: SolverWorld, say: (fault: string) => void): void {
+  const { movers, parts, there, balls } = world
+  movers.forEach((mover, id) => {
+    const [c, s] = [Math.cos(mover.position), Math.sin(mover.position)]
+    for (const part of mover.parts.map((one) => parts[one]!))
+      for (const px of [part.minX, part.maxX])
+        for (const py of [part.minY, part.maxY])
+          for (const z of [part.minZ, part.maxZ]) {
+            const [x, y] = mover.kind === 'slide' ? [px + mover.position, py] : [px * c - py * s, px * s + py * c]
+            const atX = mover.ox + mover.xx * x + mover.yx * y + mover.zx * z
+            const atY = mover.oy + mover.xy * x + mover.yy * y + mover.zy * z
+            const out = Math.max(mover.minX - atX, atX - mover.maxX, mover.minY - atY, atY - mover.maxY)
+            if (!(out < 1e-9)) say(`mover ${id}: a corner of its parts is ${out * 1000} mm out of its box`)
+          }
+  })
+  for (const id of there) {
+    const ball = balls[id]!
+    // One that is held looks at all movers. The others here have not looked since the last change.
+    if (!ball.active || ball.held || ball.search || ball.searchCarried || ball.boxesSeen !== world.boxesOfMovers) continue
+    const isIn =
+      ball.x - ball.radius > ball.nearMinX - 1e-9 &&
+      ball.x + ball.radius < ball.nearMaxX + 1e-9 &&
+      ball.y - ball.radius > ball.nearMinY - 1e-9 &&
+      ball.y + ball.radius < ball.nearMaxY + 1e-9
+    if (!isIn) say(`ball ${id} is out of the box for which it lists the movers`)
+    const real = [...movers.keys()].filter((one) => {
+      const { minX, minY, maxX, maxY } = movers[one]!
+      return !(minX > ball.nearMaxX || maxX < ball.nearMinX || minY > ball.nearMaxY || maxY < ball.nearMinY)
+    })
+    if (real.join() !== ball.nearMovers.join())
+      say(`ball ${id} lists the movers ${ball.nearMovers.join()}, and not ${real.join()}`)
+  }
 }
 
 interface Found {

@@ -1,11 +1,13 @@
 // Does the solver look again wherever something has changed? Small games that are hard for a search that remembers, and random ones, before the judge.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createWorld, type Solid, type World, type XY } from '../src/index.ts'
+import type { RunningWorld } from '../src/world/running-world.ts'
+import type { SolverWorld } from '../src/solver/world.ts'
+import { createWorld, type Solid, type World, type XY, type XYZ } from '../src/index.ts'
 import { MANY } from './pushed-shapes.ts'
 import { randomGame } from './random-game.ts'
 import { judgeSearch } from './search-judge.ts'
-import { open, sensor, solid, state, STILL, wall } from './support.ts'
+import { flipper, open, sensor, solid, state, STILL, wall } from './support.ts'
 
 /** Walls that take nothing from the speed of a ball. */
 const plain = (id: string, path: readonly XY[], more: Partial<Solid> = {}): Solid =>
@@ -97,10 +99,82 @@ test('of three hits at the same moment, the first ball is asked first', () => {
   assert.deepEqual(asked, [1, 2, 3])
 })
 
-test('a sensor that slides has nothing to hit', () => {
-  const eye = sensor('eye', wall([[5, -50], [5, 50]]), { motion: { is: 'slide', along: [1, 0, 0] } }) // prettier-ignore
-  const world = table([eye], [[300, 0, 0], [400, 0, 0]]) // prettier-ignore
+test('a ball looks only at the movers beside it, and lists them again only after one of them gets another box', () => {
+  const slide = { motion: { is: 'slide', along: [1, 0, 0] } } as const
+  const eye = sensor('eye', wall([[5, -50], [5, 50]]), slide) // prettier-ignore
+  const bars = [0, 1, 2, 3].map((i) => plain(`bar${i}`, [[300, 500 * i], [400, 500 * i]], slide)) // prettier-ignore
+  const world = table([eye, ...bars], [[300, 520, 0], [0, 0, 0]]) // prettier-ignore
+  const { solver } = world as RunningWorld as unknown as { solver: SolverWorld }
+  const lists = (): number[][] => solver.balls.slice(0, 2).map(({ nearMovers }) => [...nearMovers])
   for (let i = 0; i < 3; i++) step(world)
+  // A sensor stops nothing. It is mover 0.
+  assert.deepEqual(lists(), [[2], []])
+  assert.equal(solver.boxesOfMovers, bars.length)
+  // A small way stays in the box.
+  world.aim('bar1', -10)
+  step(world)
+  assert.equal(solver.boxesOfMovers, bars.length)
+  for (let i = 0; i < 20; i++) {
+    world.aim('bar1', world.moved('bar1') - 15)
+    step(world)
+  }
+  assert.ok(solver.boxesOfMovers < bars.length + 15, `${solver.boxesOfMovers} boxes`)
+  assert.deepEqual(lists(), [[], []])
+})
+
+test('the height of a hinge does not make its box larger, and a lean one is as wide as its parts can reach', () => {
+  const boxOf = (top: number, axis: XYZ): readonly number[] => {
+    const world = open()
+    const path = [[0, 0], [60, 0]] as const // prettier-ignore
+    world.put(solid('hinge', wall(path, 5, 0, top), { motion: { is: 'hinge', at: [0, 0, 0], axis, tipBrake: 0.1 } }))
+    const { midX, midY, halfX, halfY } = (world as RunningWorld as unknown as { solver: SolverWorld }).solver.movers[0]!
+    return [midX, midY, halfX, halfY].map((value) => Math.round(value * 1000))
+  }
+  assert.deepEqual(boxOf(100, [0, 0, 1]), [0, 0, 65, 65])
+  assert.deepEqual(boxOf(100_000, [0, 0, 1]), [0, 0, 65, 65])
+  // Around the x axis, 50 mm high: from -5 to 65 along the axis, and 50 mm around it.
+  assert.deepEqual(boxOf(50, [1, 0, 0]), [30, 0, 35, 50])
+})
+
+test('something that goes far in one step hits the ball on its way, in each direction', () => {
+  for (const [x, y] of [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+  ] as const) {
+    const bar = plain('bar', [[0, 0]], { motion: { is: 'carried', at: [0, 0, 0] } }) // prettier-ignore
+    const world = table([bar], [[62 * x, 62 * y, 0]])
+    // The first step gives it a box with some room around the place where it rests.
+    step(world)
+    world.carry('bar', { at: [49 * x, 49 * y], angle: 0 })
+    step(world)
+    const [ball] = world.balls
+    assert.ok(ball!.vx * x + ball!.vy * y > 10, `${x}, ${y}: the ball flies with ${ball!.vx}, ${ball!.vy}`)
+  }
+})
+
+test('a jammed ball that was put somewhere else sees the movers there', () => {
+  const press = plain('press', [[300, -40], [300, 40]], { motion: { is: 'slide', along: [-1, 0, 0] } }) // prettier-ignore
+  const world = table([press, flipper('bat', 300, 200, -1)], [[-300, 0, 0]])
+  /** Something has jammed it before it could look for the first time in this step. */
+  const jamAt = (x: number, y: number): void => {
+    world.place(1, state([x, y, 15]))
+    const [ball] = (world as RunningWorld as unknown as { solver: SolverWorld }).solver.balls
+    ball!.justPlaced = false
+    Object.defineProperty(ball, 'held', { get: () => true, set: () => {}, configurable: true })
+  }
+  step(world)
+  jamAt(270, 0)
+  world.aim('press', 20)
+  world.step()
+  near(world.moved('press'), 11.5)
+  // The flipper gets faster at each motor tick, and touches it when it lies 22.5 mm beside the ball, 60 mm from its axis.
+  jamAt(240, 200)
+  world.power('bat', true)
+  for (let i = 0; i < 24; i++) world.step()
+  const angle = (-Math.asin(22.5 / 60) * 180) / Math.PI
+  assert.ok(Math.abs(world.moved('bat') - angle) < 0.01, `the flipper is at ${world.moved('bat')} and not at ${angle}`)
 })
 
 /** The judged world and another one get the same calls, so this also shows that the judge changes no bit. */
