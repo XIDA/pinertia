@@ -38,6 +38,7 @@ import {
   checkSolid,
   checkState,
   checkSwitch,
+  checkPull,
   checkVector,
   FARTHEST,
 } from './check.ts'
@@ -340,7 +341,7 @@ export class RunningWorld implements World {
   pull(id: string, by: XYZ): void {
     this.mayChange('pull')
     const placed = this.pushedSolid(id)
-    checkVector(id, 'the pull', by)
+    checkPull(id, by)
     this.pushed.pull(placed, by)
   }
 

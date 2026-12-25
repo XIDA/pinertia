@@ -148,6 +148,8 @@ export function noSave(what: string): never {
 const FRESH = new SolverWorld()
 const isFresh = (value: number, field: string): boolean => value === FRESH[field as keyof SolverWorld]
 const isShare = (value: number): boolean => value >= 0 && value <= 1
+/** Only compared with other places, never multiplied. */
+const isAnywhere = (): boolean => true
 const isLength = (value: number): boolean => value > SHORTEST_PIECE && value <= STEP
 /** All that a running game can hold there. With another number, a step could last for ever, or divide by 0. */
 const RANGES: Readonly<Record<string, (value: number, field: string) => boolean>> = {
@@ -158,6 +160,7 @@ const RANGES: Readonly<Record<string, (value: number, field: string) => boolean>
   lastPushLength: (value) => value === FRESH.lastPushLength || isLength(value),
   owed: (value) => value === 0 || isLength(value * 2),
   position: (value) => Math.abs(value) <= FAR,
+  ...{ nearMinX: isAnywhere, nearMinY: isAnywhere, nearMaxX: isAnywhere, nearMaxY: isAnywhere },
   timesBlocked: Number.isSafeInteger,
 }
 
@@ -175,7 +178,7 @@ function checkRows<T extends object>(kind: string, rows: readonly Row[], fields:
       noSave(`"${wrong}" of ${kind} ${i + 1} is ${typeof like[wrong] === 'number' ? 'not a number' : 'neither true nor false'}`)
     const odd = fields.find((field, k) => {
       const value = row[k] === MINUS_ZERO ? -0 : row[k]!
-      return typeof value === 'number' && !(canUse(value) && (RANGES[field]?.(value, field) ?? true))
+      return typeof value === 'number' && !(RANGES[field] ?? canUse)(value, field)
     })
     if (odd) noSave(`"${odd}" of ${kind} ${i + 1} is ${row[fields.indexOf(odd)]}, and no game has that`)
   })

@@ -135,7 +135,12 @@ test('a call with any number is refused, or the game can go on after it', () => 
       continue
     }
     taken++
-    assert.doesNotThrow(() => playOn(world), about)
+    try {
+      playOn(world)
+    } catch (error) {
+      // Only the step knows which pull is too much, see pushed.test.ts.
+      assert.ok(name === 'pull' && /pulled so hard/.test(`${error}`), `${about}: ${(error as Error).stack}`)
+    }
   }
   assert.ok(taken > TRIES / 4 && taken < TRIES * 0.75, `${taken} taken`)
 })

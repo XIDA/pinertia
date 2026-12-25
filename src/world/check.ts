@@ -123,9 +123,16 @@ function isFinite(value: unknown): boolean {
 }
 
 export function checkVector(who: string, what: string, v: XYZ, code: ErrorCode = 'bad-input'): void {
-  const isVector = Array.isArray(v) && v.length === 3 && Array.from(v).every(isNormal)
-  if (!isVector) no(code, who, `${what} is not three normal numbers`, 'give x, y, z, each up to 1e77')
+  if (!isVector(v, isNormal)) no(code, who, `${what} is not three normal numbers`, 'give x, y, z, each up to 1e77')
 }
+
+/** A pushed solid never leaves its area, so also a pull that nobody can square can be calculated. Only after the step it is clear which one is too much. */
+export function checkPull(id: string, pull: XYZ): void {
+  if (!isVector(pull, Number.isFinite)) no('bad-input', id, 'the pull is not three normal numbers', 'give x, y, z')
+}
+
+const isVector = (v: XYZ, isOne: (x: unknown) => boolean): boolean =>
+  Array.isArray(v) && v.length === 3 && Array.from(v).every((x) => isOne(x))
 
 /** A text that looks like a number is wrong only because it is a text. */
 const shown = (value: unknown): string => (typeof value === 'string' ? `the text "${value}"` : `${value}`)
