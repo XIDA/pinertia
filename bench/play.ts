@@ -55,10 +55,10 @@ export const at = (list: readonly number[], share: number): number =>
   list.toSorted((a, b) => a - b)[Math.floor(share * (list.length - 1))]!
 export const sumOf = (list: readonly number[]): number => list.reduce((sum, one) => sum + one, 0)
 
-/** A game draws 60 pictures in a second. */
-const STEPS_OF_A_PICTURE = 4
+/** A game draws 60 frames in a second. */
+export const STEPS_OF_A_FRAME = 4
 export const pictures = (times: readonly number[]): number[] =>
-  times.flatMap((_, i) => (i % STEPS_OF_A_PICTURE === 0 ? [sumOf(times.slice(i, i + STEPS_OF_A_PICTURE))] : []))
+  times.flatMap((_, i) => (i % STEPS_OF_A_FRAME === 0 ? [sumOf(times.slice(i, i + STEPS_OF_A_FRAME))] : []))
 
 /** The browser has not warmed up yet: the first shot of a game. */
 export const COLD_STEPS = 200
