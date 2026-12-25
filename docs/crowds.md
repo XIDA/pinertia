@@ -21,21 +21,31 @@ plays any test with crowds.
 
 ## What it brings
 
-The same seeds, in turns with the exact way, on a PC with other work, 1200 steps with visits of contacts as the count that no
-other work changes:
+The same seeds in turns with the exact way, on a PC with other work. A visit is one look at a contact, and no other work changes
+its count. `node --test test/crowd.test.ts` holds the limits.
 
-| Scene                                               | Visits | Time | Slowest 1 of 100 steps |
-| --------------------------------------------------- | ------ | ---- | ---------------------- |
-| 100 equal balls fall into an upright tray (4 games) | -50%   | -58% | 15.0 to 3.1 ms         |
-| 200 of them (2 games)                               | -62%   | -75% | 69 to 7 ms             |
-| 100 balls of three sizes (2 games)                  | -49%   | -59% | 32 to 7.7 ms           |
-| 40 balls on flippers (4 games)                      | -32%   | -12% | 4.3 to 2.4 ms          |
+| Scene                                                             | Visits | Time | Slowest 1 of 100 steps |
+| ----------------------------------------------------------------- | ------ | ---- | ---------------------- |
+| 100 equal balls fall into an upright tray (3 games)               | -43%   | -50% | 14.5 to 3.0 ms         |
+| 200 of them (2 games)                                             | -67%   | -78% | 67 to 6.3 ms           |
+| 100 balls of three sizes (2 games)                                | -61%   | -67% | 24 to 4.2 ms           |
+| 100 balls in a funnel over two flippers that shake them (3 games) | -50%   | -53% | 26 to 4.2 ms           |
+| 40 of them (3 games)                                              | -23%   | -9%  | 5.4 to 2.7 ms          |
+| 40 balls on flippers (4 games)                                    | -30%   | -18% | 3.6 to 1.8 ms          |
+| 100 balls on a disc that turns (2 games)                          | -25%   | -12% | 12.2 to 13.0 ms        |
+| 100 balls spread over 30 flippers (8 games)                       | +8%    | +6%  | 3.7 to 3.4 ms          |
+
+A lid that presses 80 to 121 balls, also for 5 seconds, leaves them at most 0.16 mm deep in each other, and the slowest step takes
+5 to 29 ms, and 81 to 133 in the exact way.
 
 ## What is not good yet
 
-- **A lid that comes down on 100 balls** leaves two of them up to 1.8 mm inside of each other. The goal is 0.5 mm.
-- **100 balls on flippers** gain little or nothing, because each touch of a flipper is an event.
-- **A ball that hits a lying crowd** goes on through it in another way than in the exact one: only two rounds of bounces, in the
-  order of the list.
-- A few hundredths of all first touches differ from those of the exact way. A pile spreads a push over many balls, so some pairs
-  meet slower than the game hears.
+- **Loose groups on many flippers** cost about 6% more, also where nearly no crowd begins. A part of that is the search for groups
+  in each step.
+- **A flipper that pushes a row of balls** gives some of them more speed in a frame than in the exact way, without a hit that the
+  game hears: more than 0.3 m/s for 15 of 16,656 balls in a frame, and for 1 of 16,596 in the exact way.
+- **100 falling balls** touch 28% more often, so a game may hear more hits.
+- **About 2% of all first touches** differ from those of the exact way. A pile spreads a push over many balls, so some pairs meet
+  slower than the game hears. The exact way differs as much from itself with other limits. So one test in `test/piles.test.ts`
+  passes or fails by chance with crowds.
+- **Not measured:** a phone, a browser, and shapes, gates, or bends inside of a pile.
