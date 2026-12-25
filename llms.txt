@@ -104,7 +104,7 @@ For tests in Node, `pinertia/testing` has two judges. `const watch = new Watch(w
 
 ## Names and types
 
-`?` marks what may be missing. What the world gives you is read-only: a ball changes only by calls such as `place` and `push`, and `gravity` only as a whole. Not here: `limits`, `ErrorCode`, `PinertiaError`, `version`, `behavior`. In 2D, names end with `2D`, such as `World2D` and `Ball2D`: `XYZ` is `XY`, `spin` a number, also of a `Ball2D`, solids and balls have a `layer?`, questions take a `ball` or `{ layer?, ball? }`, and `fit` takes `{ layer?, from? }` for `from`. From `pinertia`:
+`?` marks what may be missing. What the world gives is read-only: a ball changes only by calls such as `place` and `push`, and `gravity` only as a whole. Not here: `limits`, `ErrorCode`, `PinertiaError`, `version`, `behavior`. In 2D, names end with `2D`, such as `World2D` and `Ball2D`: `XYZ` is `XY`, `spin` a number, also of a `Ball2D`, solids and balls have a `layer?`, questions take a `ball` or `{ layer?, ball? }`, and `fit` takes `{ layer?, from? }` for `from`. From `pinertia`:
 
 ```text
 Shape = { is: 'wall', path: XY[], thick: Mm, top: Mm, thickEnd?: Mm, bottom?: Mm }
@@ -139,7 +139,7 @@ NewBall = BallState & BallSize & OwnValues
 Hit = { ball: number, solid: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
 Crossing = { what: 'enter' | 'leave' | 'pass', ball: number, solid: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
 PushedHit = { solid: string, other: string, otherTag: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
-BallHit = { ball: number, other: number, speed: Speed, after: Seconds, place: XYZ }
+BallHit = { ball: number, other: number, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
 Ahead = { solid: string | null, ball: number | null, share: number, at: XYZ, place: XYZ, away: XYZ }
 SavedWorld = { behavior: number, format: number, data: unknown, is2D?: true }
 LoadOptions = { solidsMayDiffer?: boolean }
