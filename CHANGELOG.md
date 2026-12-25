@@ -20,6 +20,8 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - A field that comes from the class of a ball or solid, such as `get velocity()`, is refused with a clear error. Before, it was lost without a word, and the ball started with the speed 0.
 - `change` refuses a radius of more than 1,000 km, as `add` does.
 
+**`Watch`** says no longer that a ball turned where nothing is, when it ran fast along a flipper that swings and then left it. The turning of the flipper pushes such a ball, too, and the judge did not count that part of its last push.
+
 ## 0.13.0
 
 `behavior` is 5: saves and recordings of older versions do not fit any more. A game with up to six balls that touch each other plays the same as before, except for the last digits of its numbers.

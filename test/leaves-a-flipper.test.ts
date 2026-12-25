@@ -5,7 +5,7 @@ import test from 'node:test'
 import type { Solid, XYZ } from '../src/index.ts'
 import { Watch } from '../src/testing.ts'
 import { played } from './played.ts'
-import { dice, flipper, open, R, state, STEP } from './support.ts'
+import { dice, flipper, open, R, run, state, STEP } from './support.ts'
 
 test('a ball that rolls off the tip of a powered flipper is no fault, also without any gravity', () => {
   const faults: string[] = []
@@ -89,4 +89,20 @@ test('a ball that slides off while the flipper comes to its stop gets its last p
     assert.ok(Math.hypot(later.vx - vx, later.vy - vy) < 1e-9, `game ${game}: ${later.vx - vx}, ${later.vy - vy} m/s later`)
   }
   assert.ok(stopped > 500, `only ${stopped} stops`)
+})
+
+test('the judge finds nothing wrong when a ball runs along a flipper that swings, and gets its true speed after its last touch', () => {
+  let hits = 0
+  for (let speed = 2; speed <= 8; speed += 0.25) {
+    const physics = open([flipper('bat', 0, 0, 1)])
+    physics.power('bat', true)
+    run(physics, 5)
+    physics.add(state([51.6, 51.8, 20], [-speed, -5.9, 0]))
+    const watch = new Watch(physics)
+    for (let step = 0; step < 12; step++) {
+      assert.equal(watch.step(), undefined, `${speed} m/s, step ${step}`)
+      hits += physics.hits.length
+    }
+  }
+  assert.ok(hits > 25, `only ${hits} hits`)
 })

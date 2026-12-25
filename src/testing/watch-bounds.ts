@@ -29,9 +29,10 @@ export function reachOf({ motion, shapes }: Solid): number {
  * A coil pushes a flipper evenly, but the solver does it in portions, one for each motor tick, while a ball lies on it, and a touch gives the ball the speed of the
  * middle of the portion. A ball that leaves in this portion went a little too fast or too slowly, and gets its true speed when the next one has passed
  * without a touch. This is the most that it can be for a ball with its middle there, in mm per second: half of a portion of an even push over the way
- * between both stops, at whose end the tip has its `tipSpeed`. Nearer to the axis it is less.
+ * between both stops, at whose end the tip has its `tipSpeed`. Nearer to the axis it is less. And a ball that goes along a flipper that turns is pushed also
+ * by the turning, with 2 * turning * speed, as the flipper sees that speed. `speed` is in mm per second, and `turning` in radians per second.
  */
-export function portionOf({ motion, shapes }: Solid): (point: XYZ) => number {
+export function portionOf({ motion, shapes }: Solid): (point: XYZ, speed: number, turning: number) => number {
   if (motion?.is !== 'hinge' || !motion.tipSpeed || !motion.stops) return () => 0
   const [x, y, z] = motion.at
   const [u, v, w] = motion.axis ?? [0, 0, 1]
@@ -45,7 +46,10 @@ export function portionOf({ motion, shapes }: Solid): (point: XYZ) => number {
   const { up, down = 0 } = motion.tipSpeed
   const sweep = (Math.abs(motion.stops[1] - motion.stops[0]) * Math.PI) / 180
   const push = (Math.max(up, down) * 1000) ** 2 / (2 * sweep * far)
-  return (point) => (push * FINEST_MOTOR_TICK * Math.min(1, fromAxis(point) / far)) / 2
+  return (point, speed, turning) => {
+    const away = fromAxis(point)
+    return FINEST_MOTOR_TICK * ((push * Math.min(1, away / far)) / 2 + turning * (speed + turning * away))
+  }
 }
 
 /** Distance to a box around a still solid, or to a ball around a hinge. The real distance is never smaller. */
