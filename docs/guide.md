@@ -201,7 +201,7 @@ world.put({
 })
 ```
 
-- **A loop** needs a `shift` to one side, at least as wide as the road, or it comes down on its own start. If it is made of several bends, their `shift` counts together. A ball that rolls already gets around if it is faster than `sqrt(27 / 7 * 9.81 * r)`, with `r = (radius - 13.5) / 1000` for a steel ball: 1.6 m/s here. One that only got a `velocity` slides first and needs 1.4 times as much. Below that, it falls off as a real one does. The side walls lead it to the side, and rubbing on them costs speed, so shoot a little harder or give them a low `grip`.
+- **A loop** needs a `shift` to one side, at least as wide as the road, or it comes down on its own start. If it is made of several bends, give the `shift` to the one at the top: the two ways must be beside each other already where they cross. A ball that rolls already gets around if it is faster than `sqrt(27 / 7 * 9.81 * r)`, with `r = (radius - 13.5) / 1000` for a steel ball: 1.6 m/s here. One that only got a `velocity` slides first and needs 1.4 times as much. Below that, it falls off as a real one does. The side walls lead it to the side, and rubbing on them costs speed, so shoot a little harder or give them a low `grip`.
 - **A ramp** without a kink is `[{ up: 20, radius: 300 }, { go: 200 }, { up: -20, radius: 300 }]`.
 - **A half pipe** starts with `slope: -90` and has `{ up: 180, radius }`, or a `go` between two bends of 90. Its `at` is its upper edge, so for the lowest place at height 0 it is `[x, y, radius]`.
 - **A hill** is a bend up, one down of twice as much, and one up. On its top, a ball that is faster than `sqrt(9.81 * r)` flies off, with `r = (radius + 13.5) / 1000`.
