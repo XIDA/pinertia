@@ -7,10 +7,11 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 const GOOD = {
-  'index.html': '<a href="/pinertia/start/#here">Start</a>',
+  // The documents of the repository link to these tables, and to the pages of the API and the examples.
+  'index.html': '<a href="/pinertia/start/#here">Start</a><p id="shot"></p><p id="wall"></p><p id="tape"></p><p id="loop"></p>',
   'start/index.html': '<h2 id="here">Here</h2>',
-  // The documents of the repository link to it.
   'api/index.html': '',
+  'examples/index.html': '',
   'examples/one.html':
     '<script type="importmap">{ "imports": { "engine": "../dist/engine.js" } }</script><script type="module">import { a } from \'engine\'\nimport { b } from \'./help.js\'</script>',
   'examples/help.js': 'export const b = 1',
