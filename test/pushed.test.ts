@@ -24,7 +24,7 @@ function touchesOf(physics: World, steps: number, before?: () => void): Touch[] 
 
 test('a ball gives its push to a solid of any weight, at the exact moment', () => {
   for (const weight of [0.2, 0.5, 1, 3, 10]) {
-    const physics = open([pushed('it', [0, 0], square, { weight, more: smooth })])
+    const physics = open([pushed('it', [0, 0], square, { mass: weight, more: smooth })])
     physics.add(state([-60, 5, 20], [2, 0, 0]))
     const [hit] = run(physics, 10)
     assert.ok(hit && hit.solid === 'it' && near(hit.speed, 2, 1e-9))
@@ -231,8 +231,8 @@ test('two pushed solids keep their push together, whatever they weigh', () => {
     const [m1, m2] = [d.between(0.2, 10), d.between(0.2, 10)]
     const bounce = d.next()
     const solids = [
-      pushed('one', [-60, 0], one.corners, { r: one.r, weight: m1, more: { bounce, grip: 0 } }),
-      pushed('two', [60, d.between(-40, 40)], two.corners, { r: two.r, weight: m2, more: { bounce: 0, grip: 0 } }),
+      pushed('one', [-60, 0], one.corners, { r: one.r, mass: m1, more: { bounce, grip: 0 } }),
+      pushed('two', [60, d.between(-40, 40)], two.corners, { r: two.r, mass: m2, more: { bounce: 0, grip: 0 } }),
     ]
     let physics: World
     try {
@@ -256,7 +256,7 @@ test('two pushed solids keep their push together, whatever they weigh', () => {
 test('a bat throws a pushed solid, and a heavy one less', () => {
   const speeds: number[] = []
   for (const weight of [0.5, 1, 3]) {
-    const solids: Solid[] = [flipper('bat', 0, 0, 1), pushed('it', [50, 30], [[0, 0]], { r: 14, weight })]
+    const solids: Solid[] = [flipper('bat', 0, 0, 1), pushed('it', [50, 30], [[0, 0]], { r: 14, mass: weight })]
     const physics = open(solids)
     const watch = new WatchPushed(physics, solids)
     physics.power('bat', true)
@@ -286,7 +286,7 @@ test('nothing is ever inside of anything in rooms full of balls, bats, arms, arc
     for (let i = 0; solids.length < fixed.length + 6 && i < 200; i++) {
       const { corners, r } = randomOutline(d)
       const more = { bounce: d.next(), grip: d.between(0, 0.5) }
-      const options = { r, weight: d.between(0.2, 10), brake: d.pick([0, 0.05]), within, more }
+      const options = { r, mass: d.between(0.2, 10), brake: d.pick([0, 0.05]), within, more }
       const it = pushed(`p${i}`, [d.between(-200, 200), d.between(-200, 200)], corners, options)
       try {
         physics.put(it)

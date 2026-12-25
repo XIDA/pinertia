@@ -15,7 +15,8 @@ export function withItsNames(create: Create): void {
     step.call(this)
     const touches = this.touches as readonly (Touch & { readonly by: string })[]
     // Most steps have none, and then it costs nothing.
-    if (touches.length > 0) Object.assign(this, { touches: touches.map(({ by: otherTag, ...touch }) => ({ ...touch, otherTag })) })
+    if (touches.length > 0)
+      Object.assign(this, { touches: touches.map(({ by: otherTag, ...touch }) => ({ ...touch, otherTag })) })
   }
 }
 
@@ -29,6 +30,10 @@ function knows(world: World, motion: object): boolean {
 }
 
 function inOldNames(motion: NonNullable<Solid['motion']>): object {
+  if (motion.is === 'pushed') {
+    const { mass: weight, ...others } = motion
+    return { ...others, weight }
+  }
   if (motion.is !== 'hinge' || motion.tipBrake === undefined) return motion
   const { tipBrake: brake, ...others } = motion
   return { ...others, brake }

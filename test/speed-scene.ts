@@ -33,7 +33,7 @@ export function fullRoom(shapes: number, balls = BALLS, seed = 1): World {
   placed(shapes, () => {
     const { corners, r } = randomOutline(d)
     physics.put(
-      pushed(`p${next}`, [d.between(-200, 200), d.between(300, 950)], corners, { r, weight: 2, brake: 0.03, within: WITHIN }),
+      pushed(`p${next}`, [d.between(-200, 200), d.between(300, 950)], corners, { r, mass: 2, brake: 0.03, within: WITHIN }),
     )
     next++
   })

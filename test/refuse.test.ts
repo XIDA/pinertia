@@ -5,6 +5,7 @@ import {
   type BallSize,
   type BallState,
   type LoadOptions,
+  type Motion,
   type NewBall,
   type OwnValues,
   type Sensor,
@@ -18,6 +19,7 @@ import type { SolverWorld } from '../src/solver/world.ts'
 import { box, pushed } from './pushed-shapes.ts'
 import { ballOf, flipper, open, post, R, run, solid, state, STILL, wall } from './support.ts'
 
+type Pushed = Extract<Motion, { is: 'pushed' }>
 const it = solid('it', post(50, 50))
 const shape = (fields: object): Solid => solid('it', fields as Shape)
 const road = (path: readonly unknown[], fields: object = {}): Solid => shape({ is: 'road', path, width: 50, side: 10, ...fields })
@@ -89,7 +91,7 @@ const WRONG: Record<string, Solid | Sensor> = {
   'stops of which one is no number': bat({ stops: [{}, 90] as never }),
   'stops that are too far to calculate with': bat({ stops: [0, 1e12] }),
   'flipper that weighs too little to divide by it': bat({ tipWeight: Number.MIN_VALUE }),
-  'pushed solid that weighs too little to divide by it': pushed('it', [50, 50], box(-10, -10, 10, 10), { weight: Number.MIN_VALUE }), // prettier-ignore
+  'pushed solid that weighs too little to divide by it': pushed('it', [50, 50], box(-10, -10, 10, 10), { mass: Number.MIN_VALUE }), // prettier-ignore
   'wall too far away to calculate with': shape(wall([[1e200, 0]])),
   'road too far away to calculate with': road([[0, 0, 0], [100, 0, 1e12]]), // prettier-ignore
   'flipper without stops': bat({ stops: undefined as never }),
@@ -358,6 +360,9 @@ test('a field with its old name stops with the new one', () => {
     () => physics.put({ ...gate, motion: { ...gate.motion, brake: 0.1 } as never }),
     /no field "brake"[^]*Fix: it is called `tipBrake`/,
   )
+  const { mass: weight, ...others } = pushed('crate', [0, 0], box(-10, -10, 10, 10), { mass: 2 }).motion as Pushed
+  const crate = { ...pushed('crate', [0, 0], box(-10, -10, 10, 10)), motion: { ...others, weight } }
+  assert.throws(() => physics.put(crate as never), /no field "weight"[^]*Fix: it is called `mass`/)
 })
 
 test('an error of a wrong call names the right one', () => {

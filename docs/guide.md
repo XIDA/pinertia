@@ -353,7 +353,7 @@ world.put({
   motion: {
     is: 'pushed',
     at: [60, 420, 0],
-    weight: 2,
+    mass: 2,
     brake: 0.3,
     within: [[-100, 300], [200, 300], [200, 500], [-100, 500]],
   },

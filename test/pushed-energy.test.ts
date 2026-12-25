@@ -27,7 +27,7 @@ function gains(
     const { corners, r } = randomOutline(d)
     const weight = d.pick([0.2, 1, 10, d.between(0.2, 10)])
     const more = { bounce: d.pick([1, 1, 0, d.next()]), grip: d.pick([1, 0, d.next()]) }
-    const physics = open([...others.map((other) => ({ ...other, bounce: more.bounce, grip: more.grip })), pushed('it', [0, 0], corners, { r, from: LOW, to: HIGH, weight, more })]) // prettier-ignore
+    const physics = open([...others.map((other) => ({ ...other, bounce: more.bounce, grip: more.grip })), pushed('it', [0, 0], corners, { r, from: LOW, to: HIGH, mass: weight, more })]) // prettier-ignore
     physics.push('it', [d.between(-1, 1), d.between(-1, 1), 0])
     const angle = d.between(0, 2 * Math.PI)
     const at: XYZ = [75 * Math.cos(angle), 75 * Math.sin(angle), d.between(...heights)]

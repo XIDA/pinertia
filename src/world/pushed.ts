@@ -86,7 +86,7 @@ export class Pushed {
     // A game has many pins of one kind, and all of them need the same.
     const like = [...this.placed.values()].find(({ body }) => growsLike(body!.outline!, own))
     const outline: Outline = like ? { ...own, grown: like.body!.outline!.grown } : own
-    const mass = motion.weight * BALL_KG
+    const mass = motion.mass * BALL_KG
     const reach = outline.xs.reduce(
       (far, cornerX, i) => Math.max(far, Math.sqrt(cornerX * cornerX + outline.ys[i]! * outline.ys[i]!)),
       0,

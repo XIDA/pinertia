@@ -186,7 +186,7 @@ export type Motion =
       /** Its middle while its block stands as given. */
       readonly at: XYZ
       /** In normal balls, more than 0. */
-      readonly weight: number
+      readonly mass: number
       /** How strongly it slows down by itself, 0 to 1: on level ground, it loses `brake` x gravity. 0 slides for ever. */
       readonly brake: number
       /** Corners of an area without a dent that it never leaves. */

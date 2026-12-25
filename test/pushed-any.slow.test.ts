@@ -37,7 +37,7 @@ function play({ weights = [0.2, 1, 10], corners, r, solids: most = 5 }: Kind, se
     const drawn = corners ? { corners: round(corners, d.between(12, 40), d.between(0, 6)), r: 2 } : randomOutline(d)
     const it = pushed(`p${i}`, [d.between(-100, 100), d.between(-100, 100)], drawn.corners, {
       r: drawn.corners.length > 1 ? (r ?? drawn.r) : drawn.r,
-      weight: d.pick(weights),
+      mass: d.pick(weights),
       brake: d.pick([0, 0.05]),
       within: WITHIN,
       more: { bounce: d.next(), grip: d.pick([0, 0.2]) },

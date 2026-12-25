@@ -74,7 +74,7 @@ function randomSolid(d: Dice, id: string, hasBends: boolean, hasSpinners: boolea
   const middle: XYZ = [...at, 0]
   if (kind === 'pushed') {
     const { corners, r } = randomOutline(d)
-    const options = { r, weight: d.pick([0.3, 1, 5]), brake: d.pick([0, 0.05]), within: box(-HALF, -HALF, HALF, HALF), more }
+    const options = { r, mass: d.pick([0.3, 1, 5]), brake: d.pick([0, 0.05]), within: box(-HALF, -HALF, HALF, HALF), more }
     return pushed(id, [at[0] * 0.7, at[1] * 0.7], corners, options)
   }
   if (kind === 'still') return solid(id, d.pick(shapes), more)

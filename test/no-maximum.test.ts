@@ -94,7 +94,7 @@ for (const speed of SPEEDS)
         ...[-90, 0, 90].map((x, i) => {
           const { corners, r } = randomOutline(d)
           const more = { bounce: d.next(), grip: d.between(0, 0.5) }
-          return pushed(`p${i}`, [x, d.between(-60, 60)], corners.map(([a, b]) => [a * 0.6, b * 0.6] as const), { r, weight: d.between(0.2, 10), within, more }) // prettier-ignore
+          return pushed(`p${i}`, [x, d.between(-60, 60)], corners.map(([a, b]) => [a * 0.6, b * 0.6] as const), { r, mass: d.between(0.2, 10), within, more }) // prettier-ignore
         }),
       ]
       const physics = open(solids, LEVEL, 2)
@@ -115,7 +115,7 @@ test('beside a carried solid, a pushed solid takes no more from a fast ball than
   for (const answer of [undefined, 60]) {
     const speeds = [[], [carried]].map((others) => {
       const it = pushed('it', [100, 0], box(-20, -20, 20, 20), {
-        weight: 3,
+        mass: 3,
         more: { bounce: 0.8, ...(answer && { decide: () => answer }) },
       })
       const physics = open([it, ...others], LEVEL)

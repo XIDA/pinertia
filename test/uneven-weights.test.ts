@@ -56,8 +56,8 @@ function scene(kind: 'ball' | 'crate', heavy: number, light: number, seed: numbe
       ? []
       : [
           d.next() < 0.5
-            ? pushed('crate', [0, 0], [[0, 0]], { r: d.between(15, 40), weight: heavy })
-            : pushed('crate', [0, 0], box(-20, -20, 20, 20), { weight: heavy }),
+            ? pushed('crate', [0, 0], [[0, 0]], { r: d.between(15, 40), mass: heavy })
+            : pushed('crate', [0, 0], box(-20, -20, 20, 20), { mass: heavy }),
         ]
   const physics = table(crates)
   const speed = d.between(1, 10)

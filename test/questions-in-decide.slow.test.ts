@@ -61,7 +61,7 @@ function room(seed: number, ask: Ask): World {
   for (const id of CRATES) {
     const { corners, r } = randomOutline(d)
     const at = [d.between(-140, 140), d.between(-140, 140)] as const
-    const crate = pushed(id, at, corners, { r, weight: d.pick([0.2, 1, 10]), more: { decide, grip: 0.4 } })
+    const crate = pushed(id, at, corners, { r, mass: d.pick([0.2, 1, 10]), more: { decide, grip: 0.4 } })
     tryTo(() => physics.put(crate))
   }
   // One lies on the whole rim of the cup at once, where the solver keeps more of the hit.

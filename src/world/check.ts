@@ -54,7 +54,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   turn: 'is at axis?',
   slide: 'is along',
   carried: 'is at letsGo?',
-  pushed: 'is at weight brake within',
+  pushed: 'is at mass brake within',
   hinge: 'is at axis? stops? tipSpeed? tipWeight? tipBrake? hang?',
   tipSpeed: 'up down?',
   change: 'radius? mass? gravity? bounce? grip? ignores? tag?',
@@ -68,6 +68,7 @@ const FIELDS: Readonly<Record<string, string>> = {
 /** Fields that had another name before. */
 const RENAMED: Readonly<Record<string, string>> = {
   'hinge brake': 'it is called `tipBrake` now, with the same number',
+  'pushed weight': 'it is called `mass` now, as that of a ball, with the same number',
 }
 
 const LIST = 'a list'
@@ -580,9 +581,9 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
   checkFields(who, motion.is, motion)
   if (motion.is === 'carried') return checkVector(who, 'its middle', motion.at)
   if (motion.is === 'pushed') {
-    const { at, weight, brake, within } = motion
+    const { at, mass, brake, within } = motion
     checkVector(who, 'its middle', at)
-    checkWeight(who, 'weight', weight)
+    checkWeight(who, 'mass', mass)
     checkBrake(who, 'brake', brake)
     return checkOutline(who, 'within', 'the area `within`', within, 'take a smaller area without one')
   }

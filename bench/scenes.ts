@@ -162,7 +162,7 @@ function pins(steps: number, isMoving: boolean): Scene {
         const at: XY = [-385 + (i % 12) * 70, 100 + Math.floor(i / 12) * 70]
         const [corners, r]: [XY[], number] =
           i % 3 === 0 ? [[[0, 0]], 15] : i % 3 === 1 ? [box(-12, -8, 12, 8), 4] : [bow(0, 0, 14, 0, 240, 2), 5]
-        solids.push(pushed(`pin${i}`, at, corners, { r, weight: 0.6, brake: 0.05, within }))
+        solids.push(pushed(`pin${i}`, at, corners, { r, mass: 0.6, brake: 0.05, within }))
       }
       const world = open(create, solids, [0, 0, -9.81])
       for (let i = 0; i < 3; i++)

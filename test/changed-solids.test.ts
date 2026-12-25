@@ -28,7 +28,7 @@ test('each solid that moves goes on as it was when only its bounce changes', () 
     solid('door', wall([[300, 0], [340, 0]]), { bounce, motion: { is: 'slide', along: [0, 1, 0] } }),
     solid('vane', wall([[300, 200], [340, 200]]), { bounce, motion: { is: 'turn', at: [300, 200, 0] } }),
     solid('lift', wall([[0, 300], [40, 300]]), { bounce, motion: { is: 'carried', at: [0, 300, 0] } }),
-    pushed('pin', [0, 500], box(-10, -10, 10, 10), { r: 2, weight: 1, brake: 0.05, within: box(-300, 400, 300, 700), more: { bounce, ...more } }),
+    pushed('pin', [0, 500], box(-10, -10, 10, 10), { r: 2, mass: 1, brake: 0.05, within: box(-300, 400, 300, 700), more: { bounce, ...more } }),
   ] // prettier-ignore
   const world = open(table(0.5), LEVEL)
   world.power('bat', true)
@@ -153,7 +153,7 @@ test('with its middle inside of a changed solid, a ball has no side: an error, a
 })
 
 test('a pushed solid brings its new weight, and one that is new starts as it was put', () => {
-  const pin = (weight: number): Solid => pushed('pin', [0, 0], box(-10, -10, 10, 10), { r: 2, weight, brake: 0, within: box(-300, -300, 300, 300) }) // prettier-ignore
+  const pin = (weight: number): Solid => pushed('pin', [0, 0], box(-10, -10, 10, 10), { r: 2, mass: weight, brake: 0, within: box(-300, -300, 300, 300) }) // prettier-ignore
   const pushOf = (world: World): number => {
     world.add(state([-60, 0, R], [1, 0, 0]))
     run(world, 40)
@@ -311,7 +311,7 @@ test('a ball in a loop goes on in a table with one more post', () => {
 
 test('what does not fit the changed solids is refused, and the world stays as it was, also what it tells of its last step', () => {
   const pin = (most: number, more: Partial<Solid> = {}): Solid =>
-    pushed('pin', [0, 0], box(-10, -10, 10, 10), { r: 2, weight: 1, brake: 0, within: box(-most, -most, most, most), more })
+    pushed('pin', [0, 0], box(-10, -10, 10, 10), { r: 2, mass: 1, brake: 0, within: box(-most, -most, most, most), more })
   const post_ = (x: number): Solid => solid('post', post(x, 0, 20))
   const game = open([floor(), pin(400), post_(300)], LEVEL)
   game.push('pin', [4, 0, 0])

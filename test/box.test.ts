@@ -91,7 +91,7 @@ test('without a bottom, a shape starts at height 0', () => {
     block: { is: 'block', corners: [[-20, -20], [20, -20], [0, 30]], round: 3, top: 40 },
   } as const // prettier-ignore
   for (const [name, shape] of Object.entries(shapes)) {
-    const motion = { is: 'pushed', at: [0, 0, 0], weight: 1, brake: 0, within: [[-200, -200], [200, -200], [200, 200], [-200, 200]] } as const // prettier-ignore
+    const motion = { is: 'pushed', at: [0, 0, 0], mass: 1, brake: 0, within: [[-200, -200], [200, -200], [200, 200], [-200, 200]] } as const // prettier-ignore
     const games = [shape, { ...shape, bottom: 0 }].map((one) => {
       const it = solid(
         'it',

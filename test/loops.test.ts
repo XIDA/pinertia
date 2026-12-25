@@ -528,7 +528,7 @@ test('a funnel whose corners are rounded to whole tenths of a mm holds a ball', 
 
 test('a pushed solid may not reach a bend, whichever comes first', () => {
   const block: Solid = solid('block', BLOCK, {
-    motion: { is: 'pushed', at: [-300, 0, 0], weight: 1, brake: 0.3, within: [[-400, -100], [10, -100], [10, 200], [-400, 200]] },
+    motion: { is: 'pushed', at: [-300, 0, 0], mass: 1, brake: 0.3, within: [[-400, -100], [10, -100], [10, 200], [-400, 200]] },
   }) // prettier-ignore
   const ramp = steel(road([{ go: 80 }, { up: 30, radius: 200 }]))
   assert.throws(() => open([block, ramp]), /pushed against a bend[^]*Fix: /)
