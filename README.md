@@ -249,7 +249,7 @@ The [guide](docs/guide.md) goes through everything with short pieces of code, an
 
 ## Before PinHall
 
-**[XIDA Pinball Classic](https://pinball.xida.de/)** is our older 2D pinball for the browser, with a table full of snowflakes, candy canes, and glowing lights. Its development has ended: PinHall is its successor, and runs on Pinertia.
+**[XIDA Pinball Classic](https://pinball.xida.de/)**: Our older 2D pinball games for the browser. Winter Pinball is online today, with a table full of snowflakes, candy canes, and glowing lights. Their development has ended: PinHall is their successor, and runs on Pinertia.
 
 ## When to use it
 
