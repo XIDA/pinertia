@@ -63,6 +63,10 @@ export function findNearParts(world: SolverWorld, ball: Ball, minX: number, minY
   listNearParts(world, ball)
 }
 
+export function findPartsAround(world: SolverWorld, ball: Ball, reach: number): void {
+  findNearParts(world, ball, ball.x - reach, ball.y - reach, ball.x + reach, ball.y + reach)
+}
+
 /**
  * The order of the list decides which of two contacts at the same time comes first. It is the order of the parts, so neither the cells of the grid
  * nor the way of the ball changes a game.

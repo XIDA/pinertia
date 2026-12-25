@@ -112,11 +112,11 @@ function startStep(world: SolverWorld, time: number): void {
     ball.startSpeedSquared = ball.startSpinSquared = 0
     if (ball.passing.length > 0) endPassing(world, ball)
     if (!ball.active) continue
-    if (!ball.outline) calmSwinging(ball, time)
+    if (!ball.outline) calmSwinging(world, ball)
     ball.line.vx = NaN
     ball.startSpeedSquared = ball.vx * ball.vx + ball.vy * ball.vy + ball.vz * ball.vz
     ball.startSpinSquared = ball.wx * ball.wx + ball.wy * ball.wy + ball.wz * ball.wz
-    applyForces(world, ball, time)
+    applyForces(world, ball)
     // A pushed solid is never put where another solid is, only where a ball may be.
     if (ball.justPlaced) (ball.outline ? findOverlapsWithBalls : findOverlaps)(world, id)
     if (ball.curvePart >= 0 && hasLeftCurve(world, ball)) ball.curvePart = -1

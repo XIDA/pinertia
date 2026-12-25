@@ -4,7 +4,7 @@ import { stops } from './ask-game.ts'
 import { FAR, REMEMBER } from './constants.ts'
 import { NO_CONTACT, timeToMeet, timeToPart } from './contact-time.ts'
 import { flight, lookAlong } from './flight.ts'
-import { findNearParts } from './grid.ts'
+import { findPartsAround } from './grid.ts'
 import { dot, lengthOf } from './math.ts'
 import { gapNow, lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { passes, roomForShape } from './shape-room.ts'
@@ -133,7 +133,7 @@ export function settleContacts(world: SolverWorld): void {
   let kept = 0
   for (let i = 0; i < contacts.length; i++) {
     const contact = contacts[i]!
-    if (pushOut(world, contact) < REMEMBER) {
+    if (pushOut(world, contact)) {
       contact.isOld = true
       contacts[kept++] = contact
     } else world.spareContacts.push(contact)
@@ -141,29 +141,26 @@ export function settleContacts(world: SolverWorld): void {
   contacts.length = kept
 }
 
-/** Tiny overlaps come from rounding or from a jam. Pushes the ball out, but never into something else. Returns the gap before. */
-function pushOut(world: SolverWorld, contact: Contact): number {
+/** Tiny overlaps come from rounding or from a jam. Pushes the ball out, but never into something else. Does the contact last? */
+function pushOut(world: SolverWorld, contact: Contact): boolean {
   const ball = world.balls[contact.ball]!
-  if (!ball.active || (contact.other >= 0 && !isThere(world.balls[contact.other]!))) return FAR
+  if (!ball.active || (contact.other >= 0 && !isThere(world.balls[contact.other]!))) return false
   const gap = contact.part >= 0 ? gapOfPart(world, ball, contact) : gapToBall(ball, world.balls[contact.other]!)
-  if (gap > -1e-9) return gap
+  if (gap > -1e-9) return gap < REMEMBER
   if (gap < -VISIBLE_OVERLAP) world.overlaps++
   const { nx, ny, nz } = surface
   let way = Math.min(-gap * 0.5, MOST_PUSH_OUT)
   if (ball.outline) {
     const across = Math.sqrt(nx * nx + ny * ny)
     // It goes only across the table. A ball that lies on it has to go up by itself.
-    if (across < 0.5) return gap
+    if (across < 0.5) return true
     way = roomForShape(world, ball, nx / across, ny / across, way, ROUNDING)
     ball.x += (nx / across) * way
     ball.y += (ny / across) * way
-    return gap
+    return true
   }
 
-  const room = ball.radius + way
-  const minX = ball.x - ball.radius - way
-  const minY = ball.y - ball.radius - way
-  findNearParts(world, ball, minX, minY, minX + 2 * room, minY + 2 * room)
+  findPartsAround(world, ball, ball.radius + way)
   lookAlong(ball, nx, ny, nz, way, ROUNDING)
   for (const id of ball.near) {
     const part = world.parts[id]!
@@ -188,7 +185,7 @@ function pushOut(world: SolverWorld, contact: Contact): number {
   ball.x += nx * way
   ball.y += ny * way
   ball.z += nz * way
-  return gap
+  return true
 }
 
 /** How far may the ball go along (nx, ny, nz) before it can touch a moving part? */
@@ -238,7 +235,7 @@ function gapToBall(ball: Ball, other: Ball): number {
 export function findOverlaps(world: SolverWorld, ballId: number): void {
   const ball = world.balls[ballId]!
   const r = ball.radius
-  findNearParts(world, ball, ball.x - r, ball.y - r, ball.x + r, ball.y + r)
+  findPartsAround(world, ball, r)
   for (let id = 0; id < world.parts.length; id++) {
     const part = world.parts[id]!
     const boxIsFar =

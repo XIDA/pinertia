@@ -3,7 +3,7 @@
 // A ball that lies still is never touched, so that a ball on a flipper or at a gate leaves without delay.
 
 import { lengthOf } from './math.ts'
-import type { Ball } from './world.ts'
+import type { Ball, SolverWorld } from './world.ts'
 
 /** The ball must stay this near, in meters, for this long, in seconds. */
 const PLACE = 2e-3
@@ -16,10 +16,10 @@ const FASTEST = 0.2
 const LEFT = 0.9
 
 /** Call it once in each step, before the forces. */
-export function calmSwinging(ball: Ball, time: number): void {
+export function calmSwinging({ stepLength }: SolverWorld, ball: Ball): void {
   const speed = lengthOf(ball.vx, ball.vy, ball.vz)
-  ball.swingWay += speed * time
-  ball.swingTime += time
+  ball.swingWay += speed * stepLength
+  ball.swingTime += stepLength
   if (lengthOf(ball.x - ball.swingX, ball.y - ball.swingY, ball.z - ball.swingZ) > PLACE) {
     watchFromHere(ball)
     ball.swings = false

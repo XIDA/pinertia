@@ -7,7 +7,7 @@ import { clearLastPush } from './contacts.ts'
 import { brakeOnTable, pushLength } from './forces.ts'
 import { dot, lengthOf } from './math.ts'
 import { along, keepSpeedOnCurve } from './hit-part.ts'
-import { findGroups, findPiles, hasMover } from './groups.ts'
+import { findGroups, findPiles, groupOf, hasMover } from './groups.ts'
 import { frictionOf } from './hit-shape.ts'
 import { prepareContact } from './joint-prepare.ts'
 import { applyImpulse, impulse } from './joint-push.ts'
@@ -49,7 +49,7 @@ export function solveAtStart(world: SolverWorld): void {
 
 /** Solves the group of this ball in the middle of a step. Returns false if nothing in it can carry a ball. */
 export function solveAround(world: SolverWorld, ball: number, rounds: number): boolean {
-  const group = findGroups(world).find((one) => one.some((contact) => contact.ball === ball))!
+  const group = groupOf(world, ball)
   solve(world, group, rounds, false)
   return hasMover(world, group)
 }

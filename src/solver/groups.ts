@@ -44,6 +44,11 @@ export function findGroups({ balls, movers, contacts, parts }: SolverWorld): rea
   return groups
 }
 
+export function groupOf(world: SolverWorld, ball: number): Contact[] {
+  findGroups(world)
+  return contactsOf[leaderOf(ball)]!
+}
+
 /** Tells each ball if it is in a pile, for the whole step. After findGroups(). */
 export function findPiles({ balls, there }: SolverWorld): void {
   for (const id of there) ballsOf[id] = 0
