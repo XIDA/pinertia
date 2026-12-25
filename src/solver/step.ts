@@ -94,7 +94,6 @@ function startStep(world: SolverWorld, time: number): void {
   world.nextMotorTick = 0
   world.motorsIdle = false
   world.strained = null
-  world.moversChanged = true
   boxMovers(world)
   // It keeps its room, because it would leave garbage in each step to grow again.
   let there = 0

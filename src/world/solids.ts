@@ -247,7 +247,6 @@ export class Solids {
     if (!solid.sensor) this.addParts(placed, parts ?? partsFor(placed))
     this.limitThrows()
     this.layGrounds()
-    this.world.moversChanged = true
     this.world.gridReady = false
   }
 
@@ -283,7 +282,6 @@ export class Solids {
     this.sort()
     this.limitThrows()
     this.layGrounds()
-    world.moversChanged = true
     world.gridReady = false
   }
 
