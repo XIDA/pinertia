@@ -20,13 +20,13 @@ npm install git+https://github.com/XIDA/pinertia.git#main
 
 - Lengths are in mm, speeds in m/s, accelerations in m/s², angles in degrees. A steel ball has the radius 13.5.
 - x points right, y up the table, z up from the floor. The floor stays level: the slope is in the gravity, `createWorld({ gravity: slope(6.5) })`. A ball that lies on the floor has z = 13.5.
-- A game without heights is a 2D world. Two numbers of gravity open it: `createWorld({ gravity: [0, -9.81] })` from the side, or `createWorld({ is2D: true })` from above without gravity. The calls are the same with two numbers in place of three, also in what comes back, and a third one is an error. No `top`, `floor`, or `road`: `layer: 1` lies above layer 0, and a `block` is filled and may stand still.
+- A game without heights is a 2D world. Two numbers of gravity open it: `createWorld({ gravity: [0, -9.81] })` from the side, or `createWorld({ is2D: true })` from above without gravity. The calls are the same with two numbers in place of three, also in what comes back, and a third one is an error. No `top`, `floor`, or `road`: `layer: 1` lies above layer 0, and a `block` is filled, also one that stands still or slides.
 - Call `world.step()` 240 times for each second of play, and not once for each frame. A game that draws lets `Play` do that.
 - `add`, `place`, and `put` throw if the place is taken. `switch`, `change`, and `hold` return false instead, because it is normal in play. A ball without `velocity` lies still, also after `place`.
 - `aim` and `carry` count for one step only. Call them before each step, and start from `world.moved(id)` or `world.where(id)`.
 - A solid needs `bounce` and `grip`. One with `sensor: true` has neither: it stops nothing, and only reports `enter` and `leave` in `world.crossings`.
 - The `thick` of a wall is its whole thickness, so a post of `thick: 50` has a radius of 25.
-- A `pushed` solid has exactly one shape, a `block`, and its `round` is more than 0. A sensor may have blocks, too, and no other solid.
+- A `pushed` solid has exactly one shape, a `block`, and its `round` is more than 0. In 3D, only a sensor may have blocks, too.
 - A drop target sinks with `world.switch(id, false)`, called after `step()`, and comes back with `world.switch(id, true)`.
 - A `path` that bends to a side needs a point at least every 15 degrees, or a ball loses much speed there. For a round wall, use `arc`.
 - `kick: 2.5` makes a bumper. `decide` is for other rules, such as one-way gates. A solid without `decide` is plain data.
@@ -104,7 +104,7 @@ For tests in Node, `pinertia/testing` has two judges. `const watch = new Watch(w
 
 ## Names and types
 
-`?` marks what may be missing. What the world gives you is read-only: a ball changes only by calls such as `place` and `push`, and `gravity` only as a whole. Not here: `limits`, `ErrorCode`, `PinertiaError`, `version`, `behavior`. In 2D, names end with `2D`, such as `World2D` and `Ball2D`: `XYZ` is `XY`, `spin` a number, solids and balls have a `layer?`, questions take a `ball` or `{ layer?, ball? }`, and `fit` takes `{ layer?, from? }` for `from`. From `pinertia`:
+`?` marks what may be missing. What the world gives you is read-only: a ball changes only by calls such as `place` and `push`, and `gravity` only as a whole. Not here: `limits`, `ErrorCode`, `PinertiaError`, `version`, `behavior`. In 2D, names end with `2D`, such as `World2D` and `Ball2D`: `XYZ` is `XY`, `spin` a number, also of a `Ball2D`, solids and balls have a `layer?`, questions take a `ball` or `{ layer?, ball? }`, and `fit` takes `{ layer?, from? }` for `from`. From `pinertia`:
 
 ```text
 Shape = { is: 'wall', path: XY[], thick: Mm, top: Mm, thickEnd?: Mm, bottom?: Mm }

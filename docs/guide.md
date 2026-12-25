@@ -106,6 +106,7 @@ frame(1000 / 60, () => {})
 
 - **Your function is called once for each step**, and it calls `step` exactly once. A slow phone may need 12 steps for one frame, and a fast screen sometimes none. `hits` and all other events hold only the last step, so read them in this function, and never beside `go`. A game that needs no events leaves it out.
 - **`play.ball(id)`** gives `at`, the place, and `turned`, for a ball with a pattern. In Three.js, that is `mesh.position.set(...at)` and `mesh.quaternion.set(...turned)`. **`play.moved(id)`** is for a `hinge`, a `turn`, and a `slide`, and **`play.pose(id)`** for something `carried` or `pushed`.
+- **A solid is drawn as you gave it, and then moved.** A `hinge` and a `turn`: turned by `play.moved(id)` degrees around their `at`. A `slide`: pushed by `play.moved(id)` mm along its `along`. Something `pushed`: pushed by the way from its `at` to that of `play.pose(id)`. Something `carried`: the same, and turned by the `angle` of the pose around its new `at`.
 - What your game puts somewhere else with `place`, `jump`, or `load` is drawn there at once, and never on the way.
 - `go` has no limit: `go(60)` plays a minute. So limit the time yourself, as `since` does. Slow motion is a smaller time, such as `0.2 * since(now)`, for `go` and for `after`. A pause is no `go` at all.
 - `play.go(1 / STEPS_PER_SECOND)` is always exactly one step, for a test or to go on step by step.
@@ -154,13 +155,15 @@ world.put({
 })
 ```
 
+In TypeScript, a shape is a `Shape`, and the whole is a `Solid`. In a 2D world, they are `Shape2D` and `Solid2D`.
+
 | Shape | What it is |
 | --- | --- |
 | `wall` | Upright along a line, with round ends, from height `bottom`, normally 0, to `top`. `thick` is its whole thickness, half of it on each side of the line. A line of one point is a post, and `thick` is its diameter. With `thickEnd`, its last piece gets thinner or thicker, as for a flipper |
 | `arc` | Upright and exactly round. It starts at the angle `start` and goes on to the left for `sweep` degrees. 360 is a ring |
 | `road` | A ramp or bridge. It is level across and has side walls that are `side` high. It goes along a `path` of points with heights, or in `pieces` that also bend up and down, exactly round: loops, half pipes, hills, see [below](#loops-half-pipes-and-round-hills) |
 | `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors. Without `z`, each corner is `[x, y, z]`, and the floor leans. Several around a hole are a funnel |
-| `block` | Filled, with rounded corners and without a dent. For a solid that balls push around, see [Moving solids](#moving-solids), and for a [sensor](#what-happened) that covers a whole area. In a [2D world](#a-2d-world), any solid may have one, also with dents |
+| `block` | Filled, with rounded corners and without a dent. For a solid that balls push around, see [Moving solids](#moving-solids), and for a [sensor](#what-happened) that covers a whole area. In a [2D world](#a-2d-world), a solid that stands still or slides may have one, too, also with dents |
 
 **`side` is measured square to the floor along the center line.** In a bend that climbs, the wall on the inside is a little lower: 3% on a road that is 45 mm wide and climbs with 20 degrees around a radius of 120 mm, and 37% in a bend that is as tight as the road is wide and climbs with 45 degrees. Take a wider bend or a higher `side` there. On a `path` steeper than 60 degrees, both walls get lower: at 75 degrees, they have half of their height. A road in `pieces` has no such end.
 
@@ -284,6 +287,8 @@ The best shot of a ball that rolls along a flipper leaves it with about 0.4 time
 | `tipMass` 0.2 | 1.3 m | 1.9 m | 2.6 m | 3.3 m |
 | `tipMass` 0.5 | 2.7 m | 3.8 m | 4.8 m | 5.9 m |
 
+In a [2D world](#a-2d-world), take about 3/4 of these speeds: the ball does not have to start to roll there, so the same flipper shoots almost twice as far.
+
 **A spinner** is a `hinge` without `tipSpeed` and without `stops`: a ball turns it, both ways, round and round. Its `tipBrake` lets it come to rest. Its far end loses `tipBrake * 9.81` m/s in each second, so with 0.1 it rests about a second after a push that gave it 1 m/s, and three seconds after one with 3 m/s. Half of the `tipBrake` gives twice the time and twice the turns, and twice the speed gives four times the turns. Its `hang` lets the gravity of the world pull it down again, so that it comes to rest upright and the next ball meets it.
 
 ```js
@@ -384,7 +389,7 @@ const isBack = world.switch('crate', true) // false while something is there: th
 | Field | What it does |
 | --- | --- |
 | `bounce` | The share of the speed that a ball gets back, 0 to 1. Rubber gives back less of a fast hit: `{ slow: 0.8, fast: 0.5 }` is 0.8 up to 1 m/s and 0.5 at 10 m/s |
-| `grip` | Friction, 0 to 1. Without it, a ball slides and never starts to roll |
+| `grip` | Friction, 0 to 1. With 0, a ball slides and never starts to roll |
 | `brake` | How much a rolling ball slows down there. On a level floor it loses `brake * 9.81` m/s in each second |
 | `spinBrake` | How fast a ball stops turning on the spot |
 
@@ -449,7 +454,7 @@ for (const { what, solid } of world.crossings) if (what === 'enter' && solid ===
 
 **A wide area** is one thick wall, or several side by side that overlap. A step costs almost nothing for a ball that stays inside of one of them, so a few thick ones are better than many thin ones. An `arc` has no such short way.
 
-`what` is `'enter'` or `'leave'` for a sensor, and `'pass'` for a ball that went through a solid because its [`decide`](#rules-of-a-solid) let it. A ball that you `remove` inside of a sensor gives no `leave`, and neither does a sensor that you switch off. Crossings are reported at any speed, and none of them is in `hits`. If your game needs both lists in one order of time, for example because a hole takes the ball away and nothing after that counts:
+`what` is `'enter'` or `'leave'` for a sensor, and `'pass'` for a ball that went through a solid because its [`decide`](#rules-of-a-solid) let it. A ball that you `remove` inside of a sensor gives no `leave`, and neither does a sensor that you switch off. A held ball gives neither of the two: what changed is told when you let it go. Crossings are reported at any speed, and none of them is in `hits`. If your game needs both lists in one order of time, for example because a hole takes the ball away and nothing after that counts:
 
 ```js
 const met = [...world.hits, ...world.crossings].sort((a, b) => a.after - b.after) // at the same moment, hits come first
@@ -723,7 +728,7 @@ const fromAbove = createWorld({ is2D: true }) // seen from above, and nothing pu
 - **A table that leans has no floor here**, on which a ball would roll. Rolling takes a share of the pull, so on a real table a ball gets only 5/7 of it. For the way that it takes on a floor with `slope(6.5)`, write `[0, -0.79]`, and for a ball that slides there without any grip, `[0, slope(6.5)[1]]`, which is about -1.11.
 - **y may point down**, as on a screen: write the gravity with a plus. Then all angles, turns, and spins go clockwise, and nothing else changes. And 1 px can be 1 mm: then a speed in m/s is one in px per ms.
 
-**Layers** say what lies above something else. A layer is a whole number from -99 to 99, and a new ball is on layer 0. A solid names one with `layer: 1`, or some with `layer: [0, 1]`, and without `layer` it is on all of them. Layers beside each other, such as `[1, 2]`, are one body, and `[1, 3]` are two, one on each layer, that belong to one solid. What has no layer in common never touches. So a bridge is two rails on layer 1, and a sensor at each end that sends the ball up or down:
+**Layers** say what lies above something else. A layer is a whole number from -99 to 99, and a new ball is on layer 0. A solid names one with `layer: 1`, or some with `layer: [0, 1]`, and without `layer` it is on all of them. A new ball after the drain needs its `layer: 0` in `place`, because without it, it stays on its own. Layers beside each other, such as `[1, 2]`, are one body, and `[1, 3]` are two, one on each layer, that belong to one solid. What has no layer in common never touches. So a bridge is two rails on layer 1, and a sensor just inside of each end. A ball that leaves it toward the bridge goes up, and one that leaves it to the other side goes down. So also a slow ball that rolls back out of the bridge comes down again:
 
 ```js
 const screen = createWorld({ gravity: [0, 1.5] }) // y points down
@@ -733,26 +738,33 @@ const line = (path, thick = 10) => ({ is: 'wall', path, thick })
 screen.put({ id: 'outline', shapes: [line([[0, 0], [400, 0], [400, 600], [0, 600], [0, 0]])], ...steel }) // on all layers
 screen.put({ id: 'street', shapes: [line([[100, 300], [300, 300]])], ...steel, layer: 0 })
 screen.put({ id: 'rails', shapes: [line([[180, 200], [180, 400]]), line([[230, 200], [230, 400]])], ...steel, layer: 1 })
-screen.put({ id: 'up', shapes: [line([[180, 210], [230, 210]])], sensor: true, layer: 0 })
-screen.put({ id: 'down', shapes: [line([[180, 420], [230, 420]])], sensor: true, layer: 1 })
+screen.put({ id: 'high end', shapes: [line([[180, 215], [230, 215]])], sensor: true }) // on both layers, and between the rails
+screen.put({ id: 'low end', shapes: [line([[180, 385], [230, 385]])], sensor: true })
 const one = screen.add({ at: [205, 100] })
 
-for (let step = 0; step < STEPS_PER_SECOND; step++) {
+function stepBridge() {
   screen.step()
-  for (const { what, ball, solid } of screen.crossings)
-    if (what === 'enter') screen.change(ball, { layer: solid === 'up' ? 1 : 0 }) // false, and nothing changes, if there is no room
+  for (const { what, ball, solid, away } of screen.crossings) {
+    if (what !== 'leave' || !solid.endsWith('end')) continue
+    const isOnBridge = solid === 'high end' ? away[1] > 0 : away[1] < 0 // for 'leave', `away` is where the ball goes
+    screen.change(ball, { layer: isOnBridge ? 1 : 0 }) // false if it does not fit between the rails: it stays below
+  }
 }
+for (let step = 0; step < STEPS_PER_SECOND; step++) stepBridge()
 screen.ball(one).y // more than 400: it went over the street
 ```
 
-- **A ball keeps its speed and its spin** when `change` gives it another layer. `place` without a `layer` leaves it on its own.
+- **A ball keeps its speed and its spin** when `change` gives it another layer.
 - **A question** asks on the layer of the ball that it names, or on layer 0. For another one, give an object: `isFree(at, radius, { layer: 1 })`, and also `{ layer: 1, ball }`. `fit` has no ball, and takes `{ layer: 1, from: 5 }`.
-- **The shapes** are `wall`, `arc`, and `block`. A `block` is filled here, for islands and walls of any form: it may stand still or `slide`, its outline may have dents, and nothing starts inside of it. A closed outline made of thin walls is hollow: `isFree` says true in it, and a ball that starts there never comes out.
-- **What needs a height is not there**, and an error says so: `floor`, `road`, `bottom`, `top`, `axis`, `hang`, and `spinBrake`. Neither is the `brake` of something `pushed`, because it slides on nothing. Slow it with `pull`, against its `velocity` in `where`. The `brake` of a solid slows a ball that rolls along it, as on the ground in a view from the side.
+- **The shapes** are `wall`, `arc`, and `block`. A `block` is filled here, for islands and walls of any form, and nothing starts inside of it. One that stands still or slides may have dents, and its outline may cross itself, as real drawings do: all that it goes around is filled, so a star has no hole. One that is `pushed`, or a sensor, has no dents. A solid that turns or is `carried` takes no block: build it from walls. A block that slides pushes balls and crates, as walls do. A closed outline made of thin walls is hollow: `isFree` says true in it, and a ball that starts there never comes out.
+- **What needs a height is not there**, and an error says so: `floor`, `road`, `bottom`, `top`, `axis`, `hang`, and `spinBrake`. Everything turns around the axis that points out of the picture, so a spinner over a lane, whose axis lies level, is a sensor here that your game counts and draws. Neither is the `brake` of something `pushed`, because it slides on nothing. Slow it with `pull`, against its `velocity` in `where`. The `brake` of a solid slows a ball that rolls along it, as on the ground in a view from the side.
+- **A ball of another size** needs its own mass, because `mass` is 1 without it: `mass: (radius / 13.5) ** 3` is the same steel. The smallest radius is 0.5 mm. If `change` gives a ball twice the radius, its edge keeps its speed, so it turns half as fast.
 - **A sensor asks for the middle of a ball**, not for its edge. Make it larger by one radius if the edge shall count.
 - **Air** that slows the balls down is a `force`: `screen.force = ({ vx, vy }) => [-0.3 * vx, -0.3 * vy]`.
 - **A save** fits only a world of its own kind.
 - **In TypeScript**, `Play`, `Watch`, and `Stuck` find out the kind by themselves in `new Play(screen)`. Where you write the type, it is `Play<World2D>`. The types of what goes in and comes out are called `Solid2D`, `Ball2D`, `Hit2D`, and so on.
+
+**A whole table** with a bridge, a gate, and an island, in one page that draws it on a canvas: [table-2d.html](https://github.com/XIDA/pinertia/blob/main/examples/table-2d.html).
 
 It is the same engine with the same hits, because a layer is a height that nothing ever leaves. More about that is in [2D](https://github.com/XIDA/pinertia/blob/main/docs/2d.md).
 

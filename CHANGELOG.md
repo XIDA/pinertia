@@ -4,10 +4,11 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## Not released yet
 
-- **A 2D world**, for games seen from above or from the side: `createWorld({ gravity: [0, -9.81] })` or `createWorld({ is2D: true })`. The calls are the same, and each place, speed, and direction has two numbers in place of three. `layer` says what lies above something else, and a solid may be a filled `block`, also with dents. A third number, a `top`, or a `floor` is an error that says what to do. `Play`, `Watch`, `Stuck`, `gapTo`, and `insideStep` take both kinds. See [A 2D world](docs/guide.md#a-2d-world).
+- **A 2D world**, for games seen from above or from the side: `createWorld({ gravity: [0, -9.81] })` or `createWorld({ is2D: true })`. The calls are the same, and each place, speed, and direction has two numbers in place of three. `layer` says what lies above something else, and a solid that stands or slides may be a filled `block`, also with dents, and also if its outline crosses itself. A third number, a `top`, or a `floor` is an error that says what to do. `Play`, `Watch`, `Stuck`, `gapTo`, and `insideStep` take both kinds. See [A 2D world](docs/guide.md#a-2d-world).
 - `createWorld` takes the `gravity`: `createWorld({ gravity: slope(6.5) })`. `world.is2D` tells the kind of a world.
 - `carry` and `jump` refuse a `velocity` that is no list of two numbers, and `gapTo` a point with a wrong count of them. Before, it gave `NaN`.
 - `Watch` looks at a ball beside an upright flipper only when it is near, however high the flipper is. And it knows how far a flipper reaches whose `thickEnd` is larger than its `thick`: before, it could miss a ball in its tip.
+- Errors whose repair did not work: the largest way of a step in `too-fast` is rounded down, a direction of length 0 is not to be divided by it, and `gapTo` without a solid says how to call it.
 - A sensor may be a `block`: one shape covers a whole area. Before, it took walls side by side.
 - A corner on a slanted straight side of a `block` or a level `floor` is no dent any more. Before, rounding could make one of it, and the solid was refused.
 

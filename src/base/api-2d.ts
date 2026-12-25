@@ -71,7 +71,8 @@ export type Shape2D =
     }
   /**
    * Filled: everything nearer than `round` to the area between the `corners`. No ball gets into it, and nothing starts in it. It stands still, slides, or is
-   * 'pushed'. Only one that stands still or slides may have dents, and that of a sensor has none.
+   * 'pushed'. Only one that stands still or slides may have dents or cross itself, and that of a sensor may not. It fills all that its outline goes around, so a star has
+   * no hole.
    */
   | {
       readonly is: 'block'
@@ -235,7 +236,7 @@ export type WorldOptions2D = Omit<WorldOptions, 'gravity' | 'is2D'> &
         readonly gravity?: readonly [Acceleration, Acceleration] | undefined
       }
     | {
-        /** Two numbers make a 2D world: [0, -1.11] is a table that leans, and [0, -9.81] a view from the side. It stays 2D for ever. */
+        /** Two numbers make a 2D world: [0, -0.79] is a table that leans by 6.5 degrees, for the way of a ball that rolls there, and [0, -9.81] a view from the side. It stays 2D for ever. */
         readonly gravity: readonly [Acceleration, Acceleration]
         /** Not needed beside two numbers. */
         readonly is2D?: true
@@ -311,7 +312,8 @@ export interface World2D extends Omit<World, Other> {
   /** Adds to the speed of a ball at once, in m/s. Or to that of a 'pushed' solid. */
   push(what: number | string, by: readonly [x: Speed, y: Speed]): void
   /**
-   * Gives a ball another layer, size, mass, tag, or other own values, see `World.change`. It keeps its speed and its spin, also on another layer.
+   * Gives a ball another layer, size, mass, tag, or other own values, see `World.change`. It keeps its speed and its spin, also on another layer. With another
+   * size, its edge keeps its speed: with twice the radius, it turns half as fast.
    * Returns false and changes nothing if there is no room for it.
    */
   change(ball: number, to: BallSize & OwnValues2D & { readonly layer?: Layer }): boolean
