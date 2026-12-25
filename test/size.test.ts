@@ -5,8 +5,9 @@ import { gzipSync } from 'node:zlib'
 import { loadedBy } from './files.ts'
 
 /** Bytes after gzip, of all files together, as they are published. A bundler that shortens the names makes it about a quarter smaller.
- * The last 1,000 are for near-movers.ts: with it, 100 balls between 30 flippers need a third of the time. */
-const MOST_BYTES = 96_000
+ * 1,000 of them are for near-movers.ts: with it, 100 balls between 30 flippers need a third of the time. The last 500 are for sensors.ts, which asks only
+ * for the ways that can cross a border: a ball inside of a wide sensor of many lines costs a fraction. */
+const MOST_BYTES = 96_500
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
