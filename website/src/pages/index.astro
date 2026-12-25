@@ -21,7 +21,7 @@ import thinText from '../table/thin.ts?raw'
 import { BASE, COMMIT, REPOSITORY, SITE } from '../../site.ts'
 import { createWorld } from 'pinertia'
 import { CROWD_TABLE, crowdSolids, FRAME, STEPS } from '../table/crowd.ts'
-import { pathOf, pointsOf } from '../table/lines.ts'
+import { pathOf, pointsOf, thinned } from '../table/lines.ts'
 import { fromSide, HEIGHTS, IDEAL, leastHeight, LOOP_AREA, LoopTable, loopWords, ROAD } from '../table/loop.ts'
 import { arrivalWords, atNextFrame, BACK, inMs, LENGTHS, NORMAL, PRESSES, SHOT_START, SHOT_TABLE, shotSolids, ShotTable, shotWords, TARGET } from '../table/shot.ts'
 import { LENGTH, Tape, TAPE_TABLE, tapeSolids } from '../table/tape.ts'
@@ -40,18 +40,18 @@ const drawn = logo
 /** The icon in the colors of the page. */
 const mark = icon.replace(/<style>.*?<\/style>/, '')
 
-// The first fan of shots is played when the site is built, so it is there without a script, too.
+// The first fan of shots is played when the site is built, so it is there without a script, too. The page gets no point that nobody sees.
 const shots = new ShotTable()
 const from = atNextFrame(PRESSES.normal) - 1 / 60
 const fan = Array.from({ length: 17 }, (_, i) => shots.shot(Math.round((from + i / 1000) * 1e6) / 1e6))
 const lineOf = (name: string, points: string, kind: string): string => `<polyline data-name="${name}" class="${kind}" points="${points}"/>`
 const fanLines =
-  fan.map((shot, i) => lineOf(`fan ${i}`, pointsOf(shot.way), 'fan')).join('') +
-  lineOf('next', pointsOf(shots.shot(atNextFrame(PRESSES.normal)).way), 'next')
-// The same for the game on the tape. Every second step is enough for a line.
+  fan.map((shot, i) => lineOf(`fan ${i}`, pointsOf(thinned(shot.way)), 'fan')).join('') +
+  lineOf('next', pointsOf(thinned(shots.shot(atNextFrame(PRESSES.normal)).way)), 'next')
+// The same for the game on the tape.
 const tape = new Tape()
 tape.play()
-const game = `<path data-name="way" class="way" d="${pathOf(tape.way(0, LENGTH).map((piece) => piece.filter((_, i) => i % 2 === 0)))}"/>`
+const game = `<path data-name="way" class="way" d="${pathOf(tape.way(0, LENGTH).map((piece) => thinned(piece)))}"/>`
 // The same for the loop, which one sees from the side.
 const loops = new LoopTable()
 const least = leastHeight(loops)
@@ -62,7 +62,7 @@ const track = roadLine(ROAD)
 const upper = track.map(({ at, up }): XYZ => [at[0] + up[0] * ROAD.side, 0, at[2] + up[2] * ROAD.side])
 const loop = {
   words: loopWords(height, firstTry),
-  way: pointsOf(firstTry.way.map(fromSide)),
+  way: pointsOf(thinned(firstTry.way.map(fromSide))),
   road: pointsOf(track.map(({ at }) => fromSide(at))),
   wall: pointsOf([...track.map(({ at }) => at), ...upper.reverse()].map(fromSide)),
 }
@@ -74,7 +74,7 @@ const flight = fly(speed, START, wall)
 const circles = Object.entries(circlesOf(flight, wall))
 
 const own = shots.shot(PRESSES.normal)
-const ownLines = lineOf('later', pointsOf(own.later), 'later') + lineOf('own', pointsOf(own.way), 'own')
+const ownLines = lineOf('later', pointsOf(thinned(own.later)), 'later') + lineOf('own', pointsOf(thinned(own.way)), 'own')
 const parts = [['shot', 'Timing'], ['wall', 'Wall'], ['tape', 'Replay'], ['loop', 'Loop'], ['balls', 'Balls'], ['code', 'Flipper'], ['get', 'Get it']]
 /** What the engine says of a solid that has no `bounce`. */
 const repair = ((): string => {
