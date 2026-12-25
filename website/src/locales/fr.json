@@ -160,7 +160,7 @@
   "get": {
     "title": "Installer",
     "text": "Pour JavaScript et TypeScript, dans le navigateur et dans Node. {size} ko dans un bundle avec gzip, sans dépendance. Pinertia en est à ses débuts, et son API peut encore changer : le <a>journal des modifications</a> cite chaque changement.",
-    "newest": "Ce site décrit l’état le plus récent, qui peut avoir un peu d’avance sur npm. Il s’installe <a>depuis GitHub</a>.",
+    "newest": "npm propose encore une version plus ancienne, et une partie du code de ce site demande la plus récente, qui s’installe <a>depuis GitHub</a>.",
     "examples": "Exemples"
   },
   "footer": {

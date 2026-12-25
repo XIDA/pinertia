@@ -160,7 +160,7 @@
   "get": {
     "title": "Instálalo",
     "text": "Para JavaScript y TypeScript, en el navegador y en Node. {size} kB en un bundle con gzip, sin dependencias. Es una versión temprana y su API aún puede cambiar: el <a>registro de cambios</a> los recoge todos.",
-    "newest": "Este sitio describe el estado más reciente, que puede ir un poco por delante de npm. Se obtiene <a>desde GitHub</a>.",
+    "newest": "npm todavía tiene una versión anterior, y parte del código de este sitio necesita la más reciente, que se instala <a>desde GitHub</a>.",
     "examples": "Ejemplos"
   },
   "footer": {

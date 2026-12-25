@@ -160,7 +160,7 @@
   "get": {
     "title": "Get it",
     "text": "For JavaScript and TypeScript, in browsers and in Node. {size} kB in a bundle after gzip, with no dependencies. This is an early version, and its API may still change: the <a>changelog</a> names each change.",
-    "newest": "This site describes the newest state, which can be a little ahead of npm. It comes <a>from GitHub</a>.",
+    "newest": "npm still has an older version, and some of the code on this site needs the newest state. It comes <a>from GitHub</a>.",
     "examples": "Examples"
   },
   "footer": {

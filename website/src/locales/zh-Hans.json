@@ -160,7 +160,7 @@
   "get": {
     "title": "安装",
     "text": "适用于 JavaScript 和 TypeScript，可在浏览器和 Node 中使用。打包并 gzip 后为 {size} kB，无依赖。这是早期版本，API 仍可能变化：<a>更新日志</a>会列出每一项改动。",
-    "newest": "本站介绍的是最新状态，可能比 npm 上的版本稍新。最新状态可<a>从 GitHub 获取</a>。",
+    "newest": "npm 上仍是较旧的版本，而本站的部分代码需要最新版本。最新版本可<a>从 GitHub 获取</a>。",
     "examples": "示例"
   },
   "footer": {

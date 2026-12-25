@@ -160,7 +160,7 @@
   "get": {
     "title": "Kurulum",
     "text": "JavaScript ve TypeScript için, tarayıcıda ve Node içinde çalışır. Paketlenip gzip uygulandığında {size} kB, bağımlılık yok. Bu erken bir sürüm ve API hâlâ değişebilir: <a>değişiklik günlüğü</a> her değişikliği yazar.",
-    "newest": "Bu site en yeni durumu anlatır; bu durum npm sürümünden biraz ileride olabilir. En yenisi <a>GitHub üzerinden</a> alınır.",
+    "newest": "npm’de hâlâ daha eski bir sürüm var ve bu sitedeki kodların bir kısmı en yeni sürümü gerektirir. Bu sürüm <a>GitHub üzerinden</a> alınır.",
     "examples": "Örnekler"
   },
   "footer": {
