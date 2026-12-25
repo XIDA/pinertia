@@ -208,7 +208,8 @@ function roomToMovingParts(world: SolverWorld, ball: Ball, nx: number, ny: numbe
   return room
 }
 
-function gapOfPart(world: SolverWorld, ball: Ball, contact: Contact): number {
+/** Also sets `surface`. FAR if the ball is not on it. */
+export function gapOfPart(world: SolverWorld, ball: Ball, contact: Contact): number {
   const part = world.parts[contact.part]!
   if (!stops(ball, part)) return FAR
   const gap = gapToPart(world, part, ball, contact.corner)

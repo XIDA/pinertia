@@ -5,6 +5,9 @@
 /** A ball this close to a surface counts as touching it. Chosen: far more than a rounding error, and far less than anybody sees. */
 export const TOUCH = 1e-8
 
+/** Two sides whose directions have at least this cosine carry a ball one after the other. Chosen: 20 rounds of a joint solve are enough for larger angles. */
+export const IN_LINE = 0.9
+
 /** "Never" for times and "no limit" for places. Not Infinity, because Infinity is lost in a saved JSON file. */
 export const FAR = 1e9
 
