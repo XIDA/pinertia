@@ -19,6 +19,7 @@ import type {
   XYZ,
 } from '../src/index.ts'
 import type { RunningWorld } from '../src/world/running-world.ts'
+import { Watch } from '../src/testing.ts'
 import { box } from './pushed-shapes.ts'
 import { dice } from './support.ts'
 
@@ -201,6 +202,8 @@ const toward = (now: number, goal: number, most: number): number => now + Math.m
 /** One game. `other` is the second layer of its table. Counts in `met` what happened. */
 export function playTwins(seed: number, steps: number, other: number, met: Map<string, number>): void {
   const d = dice(seed)
+  // The judge does the same step, and takes much longer.
+  const isJudged = seed % 5 === 0
   const meets = (what: string): void => void met.set(what, (met.get(what) ?? 0) + 1)
   const turn = d.between(0, 6.28)
   const pull = d.pick([0, d.between(0.5, 10)])
@@ -240,6 +243,7 @@ export function playTwins(seed: number, steps: number, other: number, met: Map<s
     hand.force = ({ vx, vy, z, sz }) => (z === 0 || sz > 0 ? [-drag * vx, -drag * vy, 0] : null)
   }
 
+  const watch = isJudged ? new Watch(flat) : null
   for (let step = 0; step < steps; step++) {
     const when = `seed ${seed}, step ${step}`
     const wave = Math.sin(step / 15)
@@ -296,6 +300,7 @@ export function playTwins(seed: number, steps: number, other: number, met: Map<s
       } else if (act < 0.16) {
         const saves = [flat, hand].map((world) => JSON.parse(JSON.stringify(world.save())) as ReturnType<World['save']>)
         for (const world of [flat, hand]) world.step()
+        // The way of the judge would begin elsewhere.
         flat.load(saves[0]!)
         hand.load(saves[1]!)
         meets('load')
@@ -311,7 +316,9 @@ export function playTwins(seed: number, steps: number, other: number, met: Map<s
         if (!on || !['island', 'door'].includes(id)) twins.both('switch', () => flat.switch(id, on), () => hand.switch(id, on)) // prettier-ignore
       }
     }
-    for (const world of [flat, hand]) world.step()
+    if (watch) assert.equal(watch.step(), undefined, when)
+    else flat.step()
+    hand.step()
     twins.compare(when)
     for (const { solid } of flat.hits) meets(solid)
     for (const { what, solid } of flat.crossings) {

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Hit, Mm, World, Pose, Shape, Solid, XY, XYZ } from '../src/index.ts'
-import { insideStep } from '../src/testing/inside-step.ts'
+import { insideStep, type MomentInStep } from '../src/testing/inside-step.ts'
 import { reference, rotate } from '../src/testing/reference.ts'
 import { play, small } from './small-game.ts'
 import { ballOf, dice, floor, near, open, post, R, run, SLOPE, sensor, solid, state, STEP, STILL, wall } from './support.ts'
@@ -248,7 +248,7 @@ test('between a carried solid and a gate that closes, a ball gets no faster eith
 })
 
 /** Two carried stars that go to and fro in a small room with a ball. Gives the first fault that the judge sees inside of the steps. */
-function judged(seed: number, inside = insideStep): string | undefined {
+function judged(seed: number, inside: (world: World) => readonly MomentInStep[] = insideStep): string | undefined {
   const d = dice(seed)
   const bounce = d.pick([0.3, 0.8])
   const room = solid('room', wall([[-150, -150], [150, -150], [150, 150], [-150, 150], [-150, -150]], 5, 0, 60)) // prettier-ignore

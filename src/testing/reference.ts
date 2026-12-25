@@ -4,7 +4,8 @@
 import { isInside } from '../base/math.ts'
 import { no } from '../base/errors.ts'
 import { copyOfSolid } from '../world/copy.ts'
-import type { Motion, RoadPiece, Sensor, Shape, Solid } from '../base/api.ts'
+import type { AnySolid2D, Sensor2D, Solid2D } from '../base/api-2d.ts'
+import type { AnySolid, Motion, RoadPiece, Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 
 const add = (a: XYZ, b: XYZ, k = 1): XYZ => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
@@ -89,16 +90,39 @@ export function seenFrom(motion: Motion | undefined, point: XYZ, q: number, midd
   return rotate(point, motion.at, [way[0] / long, way[1] / long, way[2] / long], -q)
 }
 
+/** Chosen: how far a solid of a 2D world goes up and down here, in mm. Its balls are at the height 0, so nobody sees its ends. */
+const TALL = 1e9
+
+const isOf2D = ({ shapes }: AnySolid | AnySolid2D): boolean =>
+  shapes.some((shape) => (shape.is === 'wall' || shape.is === 'arc' || shape.is === 'block') && !('top' in shape))
+
+/** A solid of a 2D world as one that stands up high, and any other as it is. Says nothing of its layers. */
+export function standing(solid: AnySolid | AnySolid2D): AnySolid {
+  if (!isOf2D(solid)) return solid as AnySolid
+  const { shapes, motion, ...others } = solid as Solid2D
+  const up = ([x, y]: XY): XYZ => [x, y, 0]
+  return {
+    ...others,
+    shapes: shapes.map((shape) => ({ ...shape, bottom: -TALL, top: TALL })),
+    ...(motion && { motion: { ...motion, ...(motion.is === 'slide' ? { along: up(motion.along) } : { at: up(motion.at) }) } }),
+  } as unknown as AnySolid
+}
+
 /**
  * Distance from the surface of a solid to a point, below 0 inside of it. `q` says where a moving solid stands, and `middle` where the middle
- * of a 'carried' or 'pushed' one is, see `where`.
+ * of a 'carried' or 'pushed' one is, see `where`. For a solid of a 2D world, a point has two numbers, and its layers do not count.
  */
-export function gapTo(solid: Solid | Sensor): (point: XYZ, q?: number, middle?: XY) => Mm {
+export function gapTo(solid: Solid2D | Sensor2D): (point: XY, q?: number, middle?: XY) => Mm
+export function gapTo(solid: Solid | Sensor): (point: XYZ, q?: number, middle?: XY) => Mm
+export function gapTo(solid: AnySolid | AnySolid2D): (point: XY | XYZ, q?: number, middle?: XY) => Mm {
   // The game may use its lists again for the next solid.
-  const { shapes, motion } = copyOfSolid(solid)
+  const { shapes, motion } = copyOfSolid(standing(solid))
   const all = shapes.map(reference)
+  const count = isOf2D(solid) ? 2 : 3
   return (point, q = 0, middle) => {
-    const own = seenFrom(motion, point, q, middle)
+    if (point.length !== count)
+      no('bad-input', 'gapTo', `the point has ${point.length} numbers`, `give ${count}, as this solid has them`)
+    const own = seenFrom(motion, [point[0], point[1], point[2] ?? 0], q, middle)
     return Math.min(...all.map((distance) => distance(own)))
   }
 }

@@ -1,10 +1,12 @@
 // Rough bounds of a solid for the judge (watch.ts), so that far solids need no exact distance.
-import type { RoadPiece, Shape, Solid } from '../base/api.ts'
+import type { Motion, RoadPiece, Shape, Solid } from '../base/api.ts'
 import type { XYZ } from '../base/units.ts'
 import { FINEST_MOTOR_TICK } from '../solver/constants.ts'
 import { sectionsOf } from './reference.ts'
 
 type PieceRoad = Extract<Shape, { is: 'road'; pieces: readonly RoadPiece[] }>
+type Wall = Extract<Shape, { is: 'wall' }>
+type Hinge = Extract<Motion, { is: 'hinge' }>
 
 /** Points around a road in pieces. A bend goes out of the box around them by less than 1 mm for each 100 mm of its radius. */
 const around = (road: PieceRoad): XYZ[] =>
@@ -51,7 +53,7 @@ export function portionOf({ motion, shapes }: Solid): (point: XYZ) => number {
 /** Distance to a box around a still solid, or to a ball around a hinge. The real distance is never smaller. */
 export function outsideOf({ shapes, motion }: Solid): (point: XYZ) => number {
   if (motion?.is === 'hinge') {
-    const far = Math.max(...shapes.map((shape) => (shape.is === 'wall' ? reachFrom(motion.at, shape) : Infinity)))
+    const far = Math.max(...shapes.map((shape) => (shape.is === 'wall' ? reachFrom(motion, shape) : Infinity)))
     return ([x, y]) => Math.hypot(x - motion.at[0], y - motion.at[1]) - far
   }
   if (motion) return () => 0
@@ -80,7 +82,8 @@ export function outsideOf({ shapes, motion }: Solid): (point: XYZ) => number {
   return (point) => Math.hypot(...point.map((x, i) => Math.max(0, low[i]! - x, x - high[i]!)))
 }
 
-/** Also right for a hinge that leans, because it counts the height. */
-const reachFrom = ([x, y, z]: XYZ, { path, thick, bottom = 0, top }: Extract<Shape, { is: 'wall' }>): number =>
-  Math.max(...path.map((point) => Math.hypot(point[0] - x, point[1] - y, Math.max(Math.abs(bottom - z), Math.abs(top - z))))) +
-  thick / 2
+/** Seen from above. A hinge that leans may bring its height to the side. */
+function reachFrom({ at: [x, y, z], axis }: Hinge, { path, thick, thickEnd = thick, bottom = 0, top }: Wall): number {
+  const high = axis && Math.hypot(axis[0], axis[1]) > 0 ? Math.max(Math.abs(bottom - z), Math.abs(top - z)) : 0
+  return Math.max(...path.map((point) => Math.hypot(point[0] - x, point[1] - y, high))) + Math.max(thick, thickEnd) / 2
+}

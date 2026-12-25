@@ -1,14 +1,15 @@
 // Watches a running world with its own geometry (reference.ts) and says when a ball is inside of something, or went through it.
 // It follows each ball along the exact way that the solver tells about the inside of the step (inside-step.ts), and also checks that this way
 // can be true (honest.ts). watch-blind.test.ts plays broken solvers that it must find.
+import type { AnySolid2D, Layers, World2D } from '../base/api-2d.ts'
 import type { AnySolid, Ball, Solid, World } from '../base/api.ts'
 import type { XY, XYZ } from '../base/units.ts'
 import { lieAbout, ROUNDED } from './honest.ts'
-import { insideStep, type MomentInStep } from './inside-step.ts'
+import { insideStep, type MomentInStep, type MomentInStep2D } from './inside-step.ts'
 import { no } from '../base/errors.ts'
 import { checkWorld } from '../base/world.ts'
 import { checkOptions } from './options.ts'
-import { gapTo } from './reference.ts'
+import { gapTo, standing } from './reference.ts'
 import { STEP } from '../base/limits.ts'
 import { copyOfSolid } from '../world/copy.ts'
 import { throughPushed, type Through } from './through-pushed.ts'
@@ -40,7 +41,12 @@ const MOST_LOOKS = 1e6
 const MOST_PLACES = 1000
 
 interface Watched {
+  /** As the world or the options have it. */
+  readonly given: AnySolid | AnySolid2D
+  /** The same, or for one of a 2D world, one that stands up high. */
   readonly solid: Solid
+  /** Is it on this layer? In a 3D world, everything is on layer 0. */
+  readonly isOn: (layer: number) => boolean
   /** Distance from the solid that stands at q. `middle` is where a 'carried' or 'pushed' one is. */
   readonly gap: (point: XYZ, q: number, middle?: XY) => number
   readonly reach: number
@@ -49,36 +55,49 @@ interface Watched {
   readonly portion: (point: XYZ) => number
 }
 
-const watchedOf = (solid: Solid): Watched => ({
-  solid,
-  gap: gapTo(solid),
-  reach: reachOf(solid),
-  outside: outsideOf(solid),
-  portion: portionOf(solid),
-})
+function watchedOf(given: AnySolid | AnySolid2D): Watched {
+  const solid = standing(given) as Solid
+  const { layer } = given as Layers
+  return {
+    given,
+    solid,
+    isOn: (one) => layer === undefined || [layer].flat().includes(one),
+    gap: gapTo(solid),
+    reach: reachOf(solid),
+    outside: outsideOf(solid),
+    portion: portionOf(solid),
+  }
+}
 
-/** For `Watch`. */
-export interface WatchOptions {
+/** The balls of a 2D world are at the height 0. The solids stand up high there. */
+const placeOf = ({ x, y, z = 0 }: Pick<Ball, 'x' | 'y'> & { readonly z?: number }): XYZ => [x, y, z]
+const withHeight = (all: ReadonlyMap<number, XY | XYZ>): ReadonlyMap<number, XYZ> =>
+  new Map(Array.from(all, ([id, [x, y, z = 0]]) => [id, [x, y, z]]))
+const layerOf = (ball: object): number => ('layer' in ball ? (ball.layer as number) : 0)
+
+/** For `Watch`. For a 2D world, its type is `WatchOptions<World2D>`. */
+export interface WatchOptions<W extends World | World2D = World> {
   /** What the judge believes to stand there, in place of `world.solids`. To try the judge: a solid that only it knows must give a fault. */
-  readonly solids?: readonly AnySolid[]
+  readonly solids?: W['solids']
   /** How far a ball may be inside of something, in mm. Normally 0.0105. */
   readonly deep?: number
   /** How it does a step and looks into it. Normally `insideStep`. */
-  readonly inside?: (world: World) => readonly MomentInStep[]
+  readonly inside?: (world: W) => readonly (W extends World2D ? MomentInStep2D : MomentInStep)[]
 }
 
 /**
  * Judges a world with its own geometry: it finds a ball that is inside of a solid or of another ball, or that went through one, and a moving solid that goes through a pushed one. It follows each ball inside of
  * each step, so it is slow, and only for tests. Give it what `createWorld` returned, and use one for the whole game.
  */
-export class Watch {
+export class Watch<W extends World | World2D = World> {
+  /** Read as a 3D world. What a 2D world does not have is 0 here, see `placeOf`. */
   private readonly world: World
   private readonly deep: number
-  private readonly inside: (world: World) => readonly MomentInStep[]
+  private readonly inside: () => readonly MomentInStep[]
   /** Given by the options, so the world may not know them. */
-  private readonly own: readonly AnySolid[] | undefined
+  private readonly own: readonly (AnySolid | AnySolid2D)[] | undefined
   /** The list that `all` was made from. */
-  private seen: readonly AnySolid[] = []
+  private seen: readonly (AnySolid | AnySolid2D)[] = []
   private all: readonly Watched[] = []
   private intoPushed: readonly Through[] = []
   /** Those of them that are switched on. */
@@ -95,15 +114,19 @@ export class Watch {
   strained = 0
 
   /** It asks the world itself which solids there are, and which of them are on. */
-  constructor(world: World, options: WatchOptions = {}) {
+  constructor(world: W, options: WatchOptions<W> = {}) {
     checkWorld('Watch', world)
     if (Array.isArray(options))
       no('bad-input', 'Watch', 'it got a list', 'leave the solids out, because it reads `world.solids`: `new Watch(world)`')
     checkOptions('Watch', options, ['solids', 'deep', 'inside'])
-    const { solids, deep = DEEP, inside = insideStep } = options
-    this.world = world
+    const { solids, deep = DEEP, inside = insideStep as unknown as NonNullable<WatchOptions<W>['inside']> } = options
+    this.world = world as World
     this.deep = deep
-    this.inside = inside
+    this.inside = () => {
+      const moments = inside(world) as readonly MomentInStep[]
+      if (!world.is2D) return moments
+      return moments.map((one) => ({ ...one, balls: withHeight(one.balls), velocities: withHeight(one.velocities) }))
+    }
     // As the world does it: the game may use its lists again.
     this.own = solids?.map((solid) => copyOfSolid(solid))
     this.seeThrough()
@@ -119,7 +142,7 @@ export class Watch {
     const start = this.now(0)
     // Asked before the step, as the solver does: the force may depend on the speed of the ball.
     const forces = new Map(world.balls.map((ball) => [ball.id, ball.held ? null : world.force?.(ball)]))
-    const trail = [start, ...this.inside(world), this.now(STEP)]
+    const trail = [start, ...this.inside(), this.now(STEP)]
     const end = trail[trail.length - 1]!
     if (world.strained) this.strained++
     for (const id of start.balls.keys()) if (!world.balls.some((ball) => ball.id === id)) return `ball ${id} is gone`
@@ -137,7 +160,11 @@ export class Watch {
       const length = trail.slice(1).reduce((sum, { balls }, i) => sum + distance(balls.get(id)!, trail[i]!.balls.get(id)!), 0)
       // Exact distances are slow, so far solids are left out.
       // Written so that a solid whose place is no number counts as near.
-      const near = this.watched.filter(({ outside }) => !(outside(now) > length + ball.radius + LEFT))
+      const layer = layerOf(ball)
+      // On another layer, it has left what let it pass.
+      if (this.passing.size > 0)
+        for (const { solid, isOn } of this.watched) if (!isOn(layer)) this.passing.delete(`${id} ${solid.id}`)
+      const near = this.watched.filter(({ isOn, outside }) => isOn(layer) && !(outside(now) > length + ball.radius + LEFT))
       // Solids go through a held ball, see `hold`.
       for (const watched of ball.held ? [] : near) {
         const bad = this.follow(ball, watched, trail)
@@ -163,8 +190,8 @@ export class Watch {
   private lookAround(): void {
     const { world, own = world.solids } = this
     if (own !== this.seen) {
-      const known = new Map(this.all.map((watched) => [watched.solid, watched]))
-      this.all = own.filter((solid): solid is Solid => !solid.sensor).map((solid) => known.get(solid) ?? watchedOf(solid))
+      const known = new Map(this.all.map((watched) => [watched.given, watched]))
+      this.all = own.filter(({ sensor }) => !sensor).map((given) => known.get(given) ?? watchedOf(given))
       this.intoPushed = throughPushed(this.all.map(({ solid }) => solid))
       this.seen = own
     }
@@ -178,7 +205,7 @@ export class Watch {
     const moving = watched.filter(({ solid }) => solid.motion)
     return {
       after: at,
-      balls: new Map(balls.map(({ id, x, y, z }) => [id, [x, y, z]])),
+      balls: new Map(balls.map((ball) => [ball.id, placeOf(ball)])),
       velocities: new Map(balls.map(({ id }) => [id, [0, 0, 0]])),
       q: new Map(moving.map(({ solid: { id } }) => [id, world.moved(id)])),
       middles: new Map(moving.filter(roams).map(({ solid: { id } }) => [id, world.where(id).at])),
@@ -243,7 +270,9 @@ export class Watch {
       const { balls, q, middles } = from
       const place = balls.get(ball.id)!
       const isAt = (other: Ball): boolean =>
-        other.id !== ball.id && distance(balls.get(other.id)!, place) - other.radius - ball.radius < TOUCHES
+        other.id !== ball.id &&
+        layerOf(other) === layerOf(ball) &&
+        distance(balls.get(other.id)!, place) - other.radius - ball.radius < TOUCHES
       const before = [...trail].reverse().find(({ after: at }) => at < from.after - ROUNDED)
       const touches = ({ solid, gap }: Watched): boolean => {
         const most = arrives(solid, before?.q.get(solid.id), q.get(solid.id)) ? LIES : TOUCHES
@@ -251,7 +280,11 @@ export class Watch {
       }
       const hasReason =
         near.some(touches) || this.world.balls.some(isAt) || this.isMadeRight(ball, near, turn, most, from.after, trail)
-      if (!hasReason) return `ball ${ball.id} turned at ${place.map((x) => x.toFixed(2)).join(', ')}, where nothing is`
+      if (!hasReason)
+        return `ball ${ball.id} turned at ${place
+          .slice(0, this.world.gravity.length)
+          .map((x) => x.toFixed(2))
+          .join(', ')}, where nothing is`
     }
     return undefined
   }
@@ -289,13 +322,14 @@ export class Watch {
     for (const [one, two] of pairsOf(this.world.balls)) {
       const pair = pairOf(one, two)
       if (one.ignores.includes(two.tag) || two.ignores.includes(one.tag)) this.through.add(pair)
-      else if (distance([one.x, one.y, one.z], [two.x, two.y, two.z]) >= one.radius + two.radius) this.through.delete(pair)
+      else if (layerOf(one) !== layerOf(two) || distance(placeOf(one), placeOf(two)) >= one.radius + two.radius)
+        this.through.delete(pair)
     }
   }
 
   private betweenBalls(trail: readonly MomentInStep[]): string | undefined {
     for (const [one, two] of pairsOf(this.world.balls)) {
-      if (this.through.has(pairOf(one, two))) continue
+      if (this.through.has(pairOf(one, two)) || layerOf(one) !== layerOf(two)) continue
       const apart = trail.map((moment) => minus(moment.balls.get(one.id)!, moment.balls.get(two.id)!))
       const nearest = Math.min(...apart.slice(1).map((end, i) => toMiddle(apart[i]!, end)))
       const deep = one.radius + two.radius - nearest
