@@ -5,6 +5,7 @@ import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { LANGUAGES } from '../src/languages.ts'
+import { engineKilobytes } from './facts.ts'
 import { faultsOf, fileOf as fileOfHome } from './homepages.ts'
 import { isExample } from './outside.ts'
 import { BASE, REPOSITORY, SITE } from '../site.ts'
@@ -108,6 +109,8 @@ for (const name of globSync('{examples,dist,_astro}/**/*.js', { cwd: OUT }))
   }
 
 /* What a visitor of the homepage gets, as DESIGN.md counts it: the page with its styles, all of its scripts, and the fonts for its letters. Each language counts for itself. */
+/** The most that a homepage may have without the engine, in kB. Chosen, see DESIGN.md. The engine has a limit of its own in test/size.test.ts, so neither of the two can hide behind the other. */
+const MOST = 250
 /** Letters that are only in the second file of each font. The font files say so themselves. */
 const EXTRA = /[\u0100-\u0130\u0132-\u0151\u0154-\u024f]/
 function sizeOf(home: string): { readonly page: number; readonly scripts: number; readonly fonts: number; readonly extra: number } {
@@ -127,12 +130,12 @@ function sizeOf(home: string): { readonly page: number; readonly scripts: number
 if (pages.get('index.html')?.includes('/_astro/')) {
   faults.push(...faultsOf(pages))
   const kB = (bytes: number): number => Math.round(bytes / 1000)
+  const engine = await engineKilobytes(ROOT)
   for (const { tag } of LANGUAGES) {
     const { page, scripts, fonts, extra } = sizeOf(pages.get(fileOfHome(tag)) ?? '')
     const all = kB(page + scripts + fonts)
-    console.log(`The homepage in ${tag} has ${all} kB: ${kB(scripts)} for the scripts, ${kB(fonts)} for the fonts, and ${kB(page)} for the page.${extra ? ` And ${kB(extra)} kB for the letters that English does not have.` : ''}`)
-    // Chosen: it stays near 300 kB, see DESIGN.md.
-    if (all > 315) faults.push(`The homepage in ${tag} has ${all} kB. Fix: make it smaller, or decide it again in DESIGN.md.`)
+    console.log(`The homepage in ${tag} has ${all} kB: ${kB(scripts)} for the scripts, of which the engine is ${engine}, ${kB(fonts)} for the fonts, and ${kB(page)} for the page.${extra ? ` And ${kB(extra)} kB for the letters that English does not have.` : ''}`)
+    if (all - engine > MOST) faults.push(`The homepage in ${tag} has ${all - engine} kB without the engine, and ${MOST} is the most. Fix: make it smaller, or decide it again in DESIGN.md.`)
   }
 }
 
