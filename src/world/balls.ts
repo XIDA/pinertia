@@ -250,10 +250,11 @@ export class Balls {
 
   /** A ball that a ball at this place would be in, by more than `near`. `who`: the ball itself, or what a new one will be. It does not count, and neither do those that it goes through. Without it, all count. */
   inPlace([x, y, z]: XYZ, radius: Mm, near: Mm, who?: number | Partial<Wishes>): Ball | undefined {
+    const { tag = '', ignores = [] } = typeof who === 'object' ? who : {}
     const doesCount = (other: Ball): boolean => {
       if (who === undefined) return true
       if (typeof who === 'number') return other.id !== who && !this.goesThrough(who, other.id)
-      return !ignoreEachOther({ tag: '', ignores: [], ...who }, other)
+      return !ignoreEachOther({ tag, ignores }, other)
     }
     return this.seen.find(
       (other) => doesCount(other) && lengthOf(minus([other.x, other.y, other.z], [x, y, z])) < other.radius + radius - near,

@@ -31,6 +31,7 @@ import {
   checkFields,
   checkGrounds,
   checkMover,
+  checkObject,
   checkPlace,
   checkQuestion,
   checkRadius,
@@ -134,6 +135,7 @@ export class RunningWorld implements World {
   private before: Seconds = 0
 
   constructor(options: WorldOptions) {
+    checkObject('A world', '"createWorld"', options)
     const { maxBalls = Infinity, ...others } = options
     checkFields('A world', 'createWorld', others)
     if (!(typeof maxBalls === 'number' && maxBalls >= 1))

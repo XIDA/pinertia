@@ -103,6 +103,9 @@ const WRONG: Record<string, Solid | Sensor> = {
   'flipper that falls too fast': bat({ tipSpeed: { up: 5, down: 13 } }),
   'flipper with half of a coil': bat({ tipSpeed: { down: 3 } as never }),
   'axis that is too long': change({ motion: { is: 'turn', at: STILL, axis: [0, 0, 2] } }),
+  'no coil, said with false': bat({ tipSpeed: false as never }),
+  'no motion, said with false': change({ motion: false }),
+  'a list in place of a motion': change({ motion: [] }),
   'way that is too long': change({ motion: { is: 'slide', along: [1, 1, 0] } }),
   'sensor without an inside': eye({ shapes: flat([0, 0], [100, 0], [0, 100]).shapes }),
   'sensor that is a hinge': eye({ motion: bat({}).motion }),
@@ -138,7 +141,8 @@ test('rubber that is just inside of its limits is taken', () => {
 
 test('a wrong call stops with a repair', () => {
   const arm = solid('arm', wall([[200, 0], [300, 0]]), { motion: { is: 'turn', at: [200, 0, 0] } }) // prettier-ignore
-  const physics = open([it, arm, flipper('bat', 0, 300, 1)])
+  const lift = solid('lift', post(-200, 0), { motion: { is: 'carried', at: [-200, 0, 0] } })
+  const physics = open([it, arm, lift, flipper('bat', 0, 300, 1)])
   const id = physics.add(state([0, 0, 20]))
   const calls: Record<string, () => unknown> = {
     'unknown solid': () => physics.switch('nobody', true),
@@ -170,6 +174,16 @@ test('a wrong call stops with a repair', () => {
     'nothing to change': () => physics.change(id, undefined as never),
     'way of a ball without an end': () => physics.ahead([-60, 0, 15], [80, 0, 0], Infinity),
     'fit without an end': () => physics.fit([0, 0, 50], Infinity),
+    'number in place of a change': () => physics.change(id, 20 as never),
+    'list in place of a change': () => physics.change(id, [20] as never),
+    'number in place of a ball': () => physics.add(20 as never),
+    'list in place of a ball': () => physics.add([0, 0, 90] as never),
+    'nothing in place of the options of a load': () => physics.load(physics.save(), null as never),
+    'nothing in place of the options of a world': () => createWorld(null as never),
+    'unknown field of a pose': () => physics.carry('lift', { at: [-200, 0], angle: 0, angl: 90 } as never),
+    'no pose': () => physics.carry('lift', null as never),
+    'pose without an angle': () => physics.carry('lift', { at: [-200, 0] } as never),
+    'place in space in place of a pose': () => physics.carry('lift', { at: [-200, 0, 0], angle: 0 } as never),
     'unknown option of a load': () => physics.load(physics.save(), { solidMayDiffer: true } as never),
     'option of a load as a text': () => physics.load(physics.save(), { solidsMayDiffer: 'false' as never }),
     'text as the number of balls': () => createWorld({ maxBalls: '3' as never }),
@@ -335,6 +349,29 @@ test('an error about a wrong name lists all names that the types have', () => {
     [() => createWorld(wrong), fieldsOf<WorldOptions>({ maxBalls: true })],
   ] // prettier-ignore
   for (const [call, fields] of cases) assert.deepEqual(named(call), fields)
+})
+
+test('undefined is the same as a field that is left out', () => {
+  const none = { velocity: undefined, spin: undefined, radius: undefined, mass: undefined, tag: undefined, gravity: undefined, bounce: undefined, grip: undefined, ignores: undefined } // prettier-ignore
+  const saves = [{}, none].map((more) => {
+    const physics = open([it, flipper('bat', 0, 300, 1)], STILL, 9)
+    const first = physics.add({ at: [0, 0, 20], ...more } as NewBall)
+    const second = physics.add({ at: [0, 100, 20], ...more } as NewBall)
+    physics.change(first, more as OwnValues)
+    physics.place(second, { at: [0, 120, 20], ...more } as BallState)
+    physics.load(physics.save(), more && { solidsMayDiffer: undefined as never })
+    run(physics, 5)
+    return physics.save()
+  })
+  assert.deepEqual(saves[0], saves[1])
+})
+
+test('`where` gives what `carry` and `jump` take', () => {
+  const physics = open([solid('lift', post(0, 0), { motion: { is: 'carried', at: STILL } })])
+  physics.carry('lift', physics.where('lift'))
+  physics.switch('lift', false)
+  physics.jump('lift', physics.where('lift'))
+  assert.deepEqual(physics.where('lift').at, [0, 0])
 })
 
 test('an answer that is missing stops the step, and is no bounce', () => {

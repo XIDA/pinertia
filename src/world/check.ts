@@ -62,6 +62,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   ball: 'at velocity? spin? radius? mass? tag? gravity? bounce? grip? ignores?',
   createWorld: 'maxBalls?',
   load: 'solidsMayDiffer?',
+  pose: 'at angle velocity?',
 }
 
 const LIST = 'a list'
@@ -71,7 +72,7 @@ const HOLDS: Readonly<Record<string, string>> = {
   ...{ sensor: 'true or false', letsGo: 'true or false', solidsMayDiffer: 'true or false' },
   ...{ shapes: LIST, path: LIST, outline: LIST, corners: LIST, within: LIST, stops: LIST, pieces: LIST },
   ...{ at: LIST, axis: LIST, along: LIST, velocity: LIST, spin: LIST, decide: 'a function' },
-  ...{ motion: '', bounce: '', kick: '', tipSpeed: '' },
+  ...{ motion: 'an object', tipSpeed: 'an object', bounce: '', kick: '' },
 }
 
 /** Plain JavaScript may give anything, and `'0.5' <= 1` is true. */
@@ -86,7 +87,14 @@ const kindOf = (value: unknown): string =>
 
 const FINITE = 'use finite numbers, up to 1e77'
 
+/** Before anything looks at its fields: a number has none, so nothing would be wrong with them. */
+export function checkObject(who: string, what: string, given: unknown): void {
+  if (given === null || typeof given !== 'object' || Array.isArray(given))
+    no('bad-input', who, `${what} is ${Array.isArray(given) ? LIST : shown(given)}`, 'give an object with fields')
+}
+
 export function checkFields(who: string, kind: string, given: object): void {
+  checkObject(who, `"${kind}"`, given)
   const names = FIELDS[kind]!.split(' ')
   const known = names.map((name) => name.replace('?', ''))
   for (const [name, value] of Object.entries(given)) {
@@ -213,10 +221,13 @@ function checkBounce(who: string, bounce: Bounce): void {
     )
 }
 
-export function checkPlace(who: string, { at, angle }: Pose): void {
+export function checkPlace(who: string, to: Pose): void {
+  checkObject(who, 'its new place', to)
+  const { at, angle } = to
   checkLength(who, 'at', at, 2)
   if (![...at, angle].every(isNormal) || Math.abs(angle * RADIANS) > FAR)
     no('bad-input', who, `its new place is ${at.join(', ')}, turned by ${angle}`, 'use normal numbers')
+  checkFields(who, 'pose', to)
 }
 
 function checkSensor({ id, shapes, motion, brake }: Sensor): void {
@@ -593,21 +604,21 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
 }
 
 export function checkState(who: string, kind: 'ball' | 'place', ball: BallState): void {
-  if (!ball) no('bad-input', who, `it is ${ball}`, 'give an object with at least `at`')
   checkFields(who, kind, ball)
   checkVector(who, 'at', ball.at)
   for (const name of ['velocity', 'spin'] as const) if (ball[name] !== undefined) checkVector(who, name, ball[name])
 }
 
 export function checkBall(who: string, ball: NewBall): void {
-  const { gravity, bounce, grip, ignores, ...rest } = ball ?? {}
+  checkObject(who, 'it', ball)
+  const { gravity, bounce, grip, ignores, ...rest } = ball
   checkOwn(who, { gravity, bounce, grip, ignores })
-  checkState(who, 'ball', ball && (rest as NewBall))
+  checkState(who, 'ball', rest as NewBall)
   checkSize(who, ball)
 }
 
 export function checkChange(who: string, to: BallSize & OwnValues): void {
-  if (!to) no('bad-input', who, `its change is ${to}`, 'give an object such as { radius: 10 }')
+  checkObject(who, 'its change', to)
   const { gravity, bounce, grip, ignores, ...size } = to
   checkOwn(who, { gravity, bounce, grip, ignores })
   checkFields(who, 'change', size)
