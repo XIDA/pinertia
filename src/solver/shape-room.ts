@@ -1,7 +1,7 @@
 // How far can a shape move before it touches something? Only to push small overlaps apart, when nothing else moves.
 
 import { stops } from './ask-game.ts'
-import { findNearParts } from './grid.ts'
+import { findPartsAround } from './grid.ts'
 import { timeOfPair, timeToPartFrom } from './shape-time.ts'
 import type { Ball, SolverWorld } from './world.ts'
 
@@ -19,8 +19,7 @@ export function roomForShape(world: SolverWorld, ball: Ball, nx: number, ny: num
     const free = timeToPartFrom(world, ball, part, way)
     if (free >= 0) way = Math.min(way, free)
   }
-  const reach = ball.radius + most
-  findNearParts(world, ball, ball.x - reach, ball.y - reach, ball.x + reach, ball.y + reach)
+  findPartsAround(world, ball, ball.radius + most)
   ball.near.forEach(look)
   for (const { parts } of world.movers) parts.forEach(look)
   for (const other of world.balls) {

@@ -138,6 +138,8 @@ export class Mover extends Frame {
   position = 0
   low = 0
   high = 0
+  /** As in Ball. */
+  readonly line = { position: 0, x: 0, y: 0, speed: 0, vx: 0, vy: 0, since: 0 }
   inverseInertia = 0
   pushOn = 0
   pushOff = 0
@@ -248,6 +250,11 @@ export class Ball {
   /** The part of it that is still to do: only the carried parts, only the other balls. */
   searchCarried = true
   searchMeetings = true
+  /** Where and when its straight way of now began, and its speed since then. See moveToNext() in step.ts. */
+  readonly line = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, since: 0 }
+  /** In this step, it belongs to a pile, see groups.ts. */
+  inPile = false
+
   /** Next contact with a fixed part and with a carried part. Hit -1: the search gave up early, move there and look again. */
   partTime = 0
   partHit = -1
@@ -412,6 +419,17 @@ export type OnMeet = (first: number, second: number, speed: number) => number
 /** Two balls met faster than `noBounceSpeed`, once or more often in a step. It must not change the world. (nx, ny, nz) points from the second to the first. */
 export type OnBallHit = (first: number, second: number, speed: number, nx: number, ny: number, nz: number) => void
 
+/** What groups.ts sorts. The lists keep their room. Each world has its own, because a game may step another one in its answer to a hit, in the middle of a solve. */
+export class Groups {
+  /** One for each ball, and behind them one for each mover: who stands for its group. That one stands for itself. */
+  readonly leaders: number[] = []
+  /** For each leader. */
+  readonly balls: number[] = []
+  readonly contacts: Contact[][] = []
+  /** The contacts of each group, in the order of their first ones. */
+  readonly all: Contact[][] = []
+}
+
 export class SolverWorld {
   parts: Part[] = []
   movers: Mover[] = []
@@ -421,6 +439,9 @@ export class SolverWorld {
   readonly there: number[] = []
   contacts: Contact[] = []
   spareContacts: Contact[] = []
+  /** Those that the joint solve of now is about, see groups.ts. */
+  group: Contact[] = []
+  readonly groups = new Groups()
   onHit: OnHit = () => -1
   onMeet: OnMeet = () => -1
   onBallHit: OnBallHit = () => {}
