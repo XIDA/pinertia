@@ -124,10 +124,16 @@ function table(balls: number, steps: number): Scene {
 }
 
 /** A closed room with two flippers. spread: on a level floor. pile: on a slope, and the balls come to rest. shaken: the same, but all of them get pushes again and again. */
-function crowd(balls: number, steps: number, kind: 'spread' | 'pile' | 'shaken'): Scene {
+/**
+ * How the balls of one fall come to lie is chance, and so is what it costs: the last digit of a number makes another pile. So a scene can play many
+ * games, one after the other, and each one but the first begins with other small pushes. An odd number, so that measure.ts finds the middle of a game
+ * in the middle of the play.
+ */
+function crowd(balls: number, steps: number, kind: 'spread' | 'pile' | 'shaken', games = 1): Scene {
   const isPile = kind === 'pile'
+  const fill = (world: World): void => scatter(world, balls, [-220, isPile ? 20 : 200, 220, isPile ? 600 : 970], isPile ? 0.1 : 2)
   return {
-    steps,
+    steps: steps * games,
     build(create) {
       const world = open(create, [
         floor(-300, -50, 300, 1050),
@@ -137,10 +143,16 @@ function crowd(balls: number, steps: number, kind: 'spread' | 'pile' | 'shaken')
         ...[-160, 0, 160].map((x, i) => solid(`post${i}`, post(x, 700, 25), { bounce: 0.9 })),
       ])
       world.gravity = kind === 'spread' ? [0, 0, -9.81] : SLOPE
-      scatter(world, balls, [-220, isPile ? 20 : 200, 220, isPile ? 600 : 970], isPile ? 0.1 : 2)
+      fill(world)
       return world
     },
     play(world, step) {
+      if (step > 0 && step % steps === 0) {
+        for (const { id } of world.balls) world.remove(id)
+        fill(world)
+        const d = dice(step)
+        for (const { id } of world.balls) world.push(id, [d.between(-0.1, 0.1), d.between(-0.1, 0.1), 0])
+      }
       if (isPile) return
       if (step % 48 === 0) for (const side of ['left', 'right']) world.power(side, step % 96 === 0)
       if (step % 120 !== 0) return
@@ -249,7 +261,7 @@ export const scenes: Readonly<Record<string, Scene>> = {
   'one-ball': table(1, 2400),
   'six-balls': table(6, 1440),
   '40-spread': crowd(40, 720, 'spread'),
-  '40-pile': crowd(40, 720, 'pile'),
+  '40-pile': crowd(40, 720, 'pile', 7),
   '40-shaken': crowd(40, 720, 'shaken'),
   '100-spread': crowd(100, 240, 'spread'),
   '100-pile': crowd(100, 240, 'pile'),
