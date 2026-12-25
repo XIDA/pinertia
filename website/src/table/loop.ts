@@ -22,6 +22,7 @@ export const MIDDLE = LONG * across + BEND * upward + FLAT
 /** The road goes to the right. The way out of the loop lies in front of the way in, so it goes to smaller y. */
 const [IN, SHIFT] = [-WIDTH / 2 - ROOM, -WIDTH - 4]
 
+// On the page: from here
 export const ROAD = {
   is: 'road',
   at: [0, IN, HIGH],
@@ -31,6 +32,7 @@ export const ROAD = {
   side: SIDE,
   pieces: [{ go: LONG }, { up: LEAN, radius: BEND }, { go: FLAT }, { up: 360, radius: LOOP, shift: SHIFT }, { go: FLAT }, { up: LEAN, radius: BEND }, { go: LONG }],
 } as const satisfies Road
+// On the page: to here
 /** What the picture shows, in mm, with the height upward. */
 export const LOOP_AREA = { left: -12, right: 2 * MIDDLE + 12, low: -8, high: HIGH + 17 } as const
 /** The lowest and the highest start of the slider: how far the ball is above the lowest place of the road, in mm. From lower ones, it only rolls up in the loop, and back. */
@@ -67,6 +69,7 @@ export class LoopTable {
 
   constructor() {
     const { world } = this
+    // On the page: from here
     world.gravity = [0, 0, -9.81]
     const [left, right] = [-300, 2 * MIDDLE + 300]
     const [back, front] = [5, IN + SHIFT - WIDTH / 2 - ROOM - 5]
@@ -77,6 +80,7 @@ export class LoopTable {
     world.put(pane('page', back))
     world.put(pane('glass', front))
     this.ball = world.add({ at: placeOf(HEIGHTS.least) })
+    // On the page: to here
     this.start = world.save()
   }
 

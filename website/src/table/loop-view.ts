@@ -1,7 +1,7 @@
 // The picture of the loop, from the side: the page is the wall behind it. The way of the ball is drawn in space, where the ball goes.
 import { Play } from 'pinertia/play'
 import { Group, type Mesh } from 'three'
-import type { XYZ } from 'pinertia'
+import { STEPS_PER_SECOND, type XYZ } from 'pinertia'
 import type { Part } from './clock.ts'
 import { HEIGHTS, RADIUS, ROAD, type LoopTable, type Try } from './loop.ts'
 import { ballMesh, bandOf, forget, meshOf } from './mesh.ts'
@@ -15,6 +15,8 @@ export class LoopView implements Part {
   readonly group = new Group()
   /** The ball rolls. */
   isAwake = false
+  /** Seconds until the ball has gone the way that is drawn. After that, it only rolls to and fro. */
+  private left = 0
   private readonly table: LoopTable
   private readonly side = new Group()
   private readonly ball: Group
@@ -22,6 +24,7 @@ export class LoopView implements Part {
   private play: Play
   private lines = new Group()
   private height = HEIGHTS.least as number
+  private seconds = 0
 
   constructor(stage: Stage, element: HTMLElement, table: LoopTable) {
     this.stage = stage
@@ -42,6 +45,7 @@ export class LoopView implements Part {
   put(height: number): Try {
     this.height = height
     const one = this.table.try(height)
+    this.seconds = one.way.length / STEPS_PER_SECOND
     this.wait()
     forget(this.lines)
     this.lines = new Group()
@@ -52,10 +56,15 @@ export class LoopView implements Part {
     return one
   }
 
-  /** Lets the ball go. */
-  run(): void {
+  /** Lets the ball go. In a show, the next round comes before the ball lies still. */
+  run(isShow: boolean): void {
     this.wait()
     this.isAwake = true
+    this.left = isShow ? this.seconds : Infinity
+  }
+
+  get isOver(): boolean {
+    return this.left <= 0
   }
 
   private wait(): void {
@@ -66,6 +75,7 @@ export class LoopView implements Part {
 
   go(seconds: number): void {
     this.play.go(seconds, (step) => this.table.step(step))
+    this.left -= seconds
     if (this.table.isStill) this.isAwake = false
   }
 

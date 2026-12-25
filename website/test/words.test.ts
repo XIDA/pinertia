@@ -41,14 +41,13 @@ test('the sentence of the wall is true at every speed of the slider', () => {
       // Nothing slows this ball down, so its way to the wall is one division.
       const [way, each] = [wall - RADIUS - THICK / 2 - START, (speed * 1000) / STEPS_PER_SECOND]
       const words = wordsOf(speed, fly(speed, START, wall), wall)
-      const [, flies, step, moment, behind] = /flies ([\d,]+) mm\. It hits the wall in step (\d+), ([\d.]+) ms after the start of the step\. With a look only at the end of each step, it would be (.+)\.$/.exec(words)!
+      const [, flies, moment, behind] = /flies ([\d,]+) mm\. The wall stops it after ([\d.]+) ms\. A look only at the end of each step would find it (.+)\.$/.exec(words)!
       const near = (said: string, really: number, by: number): void => assert.ok(Math.abs(Number(said.replace(',', '')) - really) <= by, `${width} mm, ${speed} m/s: ${words} Really ${really}`)
       near(flies!, each, 0.501)
-      const time = (Number(step) - 1) * (1000 / STEPS_PER_SECOND) + Number(moment)
-      near(String(time), way / speed, 0.006)
+      near(moment!, way / speed, 0.006)
       // The first end of a step at which the ball would touch the wall or be behind it.
       const seen = START + Math.ceil(way / each) * each - wall
-      if (seen < RADIUS + THICK / 2) assert.equal(behind, 'found this time, already in the wall', words)
+      if (seen < RADIUS + THICK / 2) assert.equal(behind, 'already in the wall', words)
       else near(/^([\d,]+) mm behind the wall$/.exec(behind!)![1]!, seen, 0.501)
     }
   }

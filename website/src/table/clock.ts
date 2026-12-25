@@ -24,9 +24,15 @@ export type Job = (isLate: () => boolean) => boolean
 export class Clock {
   /** Nothing can be drawn now, so nothing runs. */
   isOff = false
+  /** This table may move now. */
+  runs: (part: Part) => boolean = () => true
+  /** Hears of each picture before it, and of one more when nothing moves any more. */
+  onPicture: (() => void) | undefined
   /** Up to here, the time is counted: the last picture, or the start of the clock. Infinity while it rests. */
   private last = Infinity
   private isRunning = false
+  /** Somebody has asked for one more picture while this one is made. */
+  private isAsked = false
   /** Each table, and the part of the page with its buttons. */
   private readonly parts = new Map<Part, Element>()
   private readonly visible = new Set<Element>()
@@ -68,6 +74,7 @@ export class Clock {
   wake(event?: Event): void {
     if (this.isOff || document.hidden) return
     if (event && this.last === Infinity) this.last = event.timeStamp
+    this.isAsked = true
     if (this.isRunning) return
     this.isRunning = true
     requestAnimationFrame(this.frame)
@@ -93,15 +100,18 @@ export class Clock {
     const passed = Math.max(0, now - from) / 1000
     const seconds = Math.min(passed, BREAK)
     this.last = Math.max(now, from)
-    const { up, jobs } = this
-    for (const part of up) if (part.isAwake) part.go(seconds)
+    this.onPicture?.()
+    this.isAsked = false
+    const { jobs } = this
+    const moving = this.up.filter((part) => part.isAwake && this.runs(part))
+    for (const part of moving) part.go(seconds)
     this.show(seconds)
     this.stage.draw()
     if (passed > 0 && jobs.length === 0) this.pace.add(passed)
     const end = performance.now() + PIECE
     const isLate = (): boolean => performance.now() >= end
     while (jobs.length > 0 && !isLate()) if (jobs[0]!(isLate)) jobs.shift()
-    if ((jobs.length > 0 || up.some((part) => part.isAwake)) && !document.hidden && !this.isOff) requestAnimationFrame(this.frame)
+    if ((jobs.length > 0 || moving.length > 0 || this.isAsked) && !document.hidden && !this.isOff) requestAnimationFrame(this.frame)
     else {
       this.isRunning = false
       this.last = Infinity

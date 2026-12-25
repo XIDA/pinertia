@@ -7,6 +7,8 @@ import type { Place, Stage } from './stage.ts'
 export interface Page {
   readonly stage: Stage
   readonly clock: Clock
+  /** Nothing moves by itself: the visitor has pressed the pause, or asks for less motion. */
+  readonly isStill: boolean
 }
 
 /** A table with everything around it that one can press. */
@@ -14,8 +16,8 @@ export interface Station {
   readonly part: Part & { readonly group: Group }
   /** Where its table stands in the window. */
   corner(box: DOMRect): Place
-  /** Shows by itself what it is for. */
-  show?(): void
+  /** Plays its next round by itself. Until somebody has touched the station, each round has other values, so that one sees what the controls do. */
+  next(): void
   /** The window has another size. */
   resize?(): void
   /** The button of a flipper. `who` holds it: a key, or a finger. */
@@ -25,6 +27,8 @@ export interface Station {
 export const find = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T
 /** The visitor asks for less motion, so nothing moves by itself. */
 export const isCalm = matchMedia('(prefers-reduced-motion: reduce)')
+/** Somebody has a hand on a slider of this station, or is about to. So no value changes by itself. */
+export const isHeld = (id: string): boolean => find(id).querySelector('.controls:hover, input:focus') !== null
 export const inWords = new Intl.NumberFormat('en-US').format
 
 /** The place of a table that fills its box from the left to the right. */
@@ -89,10 +93,33 @@ export class Slider {
   }
 }
 
+/** Buttons, and tables, that do the same with a click. */
+export const tapOn = (all: readonly HTMLElement[], act: () => void): void => all.forEach((one) => one.addEventListener('click', act))
+
 /** A tap that one hears only when the finger has gone already. So the flipper goes up for a moment. */
 export function tap(press: NonNullable<Station['press']>, side: Side, event: Event): void {
   press(side, true, event, 'tap')
   setTimeout(() => press(side, false, new Event('up'), 'tap'), 150)
+}
+
+/** The left half of a table is the left flipper, and the right half the other one. A mouse holds it, and a finger taps. So a swipe only scrolls. */
+export function onSides(table: HTMLElement, press: NonNullable<Station['press']>): void {
+  const sideOf = ({ clientX }: MouseEvent): Side => {
+    const { left, width } = table.getBoundingClientRect()
+    return clientX < left + width / 2 ? 'left' : 'right'
+  }
+  let held: Side | undefined
+  let isMouse = false
+  table.addEventListener('pointerdown', (event) => {
+    isMouse = event.pointerType === 'mouse'
+    if (isMouse && event.button === 0) press((held = sideOf(event)), true, event, 'mouse')
+  })
+  for (const type of ['pointerup', 'pointercancel', 'blur'])
+    addEventListener(type, (event) => {
+      if (held) press(held, false, event, 'mouse')
+      held = undefined
+    })
+  table.addEventListener('click', (event) => isMouse || tap(press, sideOf(event), event))
 }
 
 /** A button that counts from the moment when it goes down, by a finger, the mouse, or the keyboard, as long as it is held. After a `pointercancel`, the finger only wanted to scroll. */

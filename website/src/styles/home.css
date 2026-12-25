@@ -16,9 +16,6 @@
   --stripe: #ffffff;
   --shadow: #17202b;
   --shadow-strength: 0.26;
-  --deep: #0b0f14;
-  --deep-wall: #2b3644;
-  --edge: #7c8a9d;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -37,13 +34,10 @@
   --stripe: #ffffff;
   --shadow: #000000;
   --shadow-strength: 0.55;
-  --deep: #000;
-  --deep-wall: #232d39;
-  --edge: #5b6a7d;
 }
 * { box-sizing: border-box; }
 /* On a very large screen, all words and the stations grow with it. */
-html { background: var(--paper); -webkit-text-size-adjust: 100%; font-size: max(100%, min(0.65vw, 1.75vh)); }
+html { scroll-padding-top: 4.5rem; background: var(--paper); -webkit-text-size-adjust: 100%; font-size: max(100%, min(0.65vw, 1.75vh)); }
 body { position: relative; margin: 0; color: var(--ink); font: 400 1.0625rem/1.55 var(--words); overflow-x: hidden; overflow-wrap: break-word; }
 h1, h2, h3, p, ul, pre { margin: 0; }
 a { color: var(--press); text-underline-offset: 0.2em; }
@@ -53,13 +47,35 @@ code, .value { font-family: var(--values); }
 /* It moves with the window. So the browser must not hold the place of the page by it, or the way back from another page ends at the top. */
 #stage { position: absolute; inset: 0 auto auto 0; z-index: 10; pointer-events: none; overflow-anchor: none; }
 
-.menu { position: absolute; inset: 0 0 auto; min-height: 64px; z-index: 11; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 1.5rem; padding: 0 clamp(1rem, 3vw, 2.5rem); font-size: 1rem; }
-.menu a { color: var(--ink); text-decoration: none; padding: 0.7rem 0; }
-.menu a:hover { color: var(--press); text-decoration: underline; }
+/* One bar for the whole page. It lies above the canvas, and has the color of the page. */
+.bar { position: fixed; inset: 0 0 auto; min-height: 56px; z-index: 11; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 0.25rem; padding: 0 clamp(0.5rem, 3vw, 2.5rem); font-size: 1rem; background: var(--paper); }
+.bar a { color: var(--ink); text-decoration: none; padding: 0.7rem 0.6rem; }
+.bar a:hover { color: var(--press); text-decoration: underline; }
+.bar .icon { padding: 0; }
+[data-past] .bar { box-shadow: 0 1px var(--line); }
+.parts, .sites { display: flex; flex-wrap: wrap; }
+.parts { margin-inline-end: auto; }
+.parts a[aria-current] { font-weight: 700; anchor-name: --here; box-shadow: inset 0 -4px var(--coral); }
+.mark { display: none; }
+/* The mark slides to the part that one sees. Where a browser cannot do that, it jumps. */
+@supports (anchor-name: --here) {
+  .parts a[aria-current] { box-shadow: none; }
+  .parts:has([aria-current]) .mark { display: block; position: absolute; position-anchor: --here; left: anchor(left); right: anchor(right); bottom: 0; height: 4px; border-radius: 2px; background: var(--coral); }
+  @media (prefers-reduced-motion: no-preference) { .mark { transition: left 0.25s, right 0.25s; } }
+}
+.up { visibility: hidden; }
+[data-past] .up { visibility: visible; }
+.icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.icon svg, .source svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.icon:hover, .theme:hover { color: var(--press); }
+.icon:not(.stands) .play, .icon.stands .pause { display: none; }
+.icon .play { fill: currentColor; }
+/* In a very low window, every line of it counts. */
+@media (max-height: 26rem) { .bar { position: absolute; } html { scroll-padding-top: 1rem; } }
 
 /* The first screen, in mm of its table. A script sets --mm, --menu, and --logo to the exact sizes, and the numbers here are those of src/table/hero.ts. */
 .hero {
-  --menu: 64px;
+  --menu: 56px;
   --screen: max(100svh, 22rem);
   --mm: calc(var(--screen) / 520);
   --logo: min(456 * var(--mm), 100vw - 130 * var(--mm));
@@ -67,7 +83,7 @@ code, .value { font-family: var(--values); }
   display: flex;
   flex-direction: column;
   /* A menu with several lines comes on top. */
-  --extra: max(0px, var(--menu) - 64px);
+  --extra: max(0px, var(--menu) - 56px);
   min-height: calc(var(--screen) + var(--extra));
   overflow: hidden;
   /* Two thumbs that play must not zoom. Everywhere else on the page, one can. */
@@ -79,8 +95,8 @@ code, .value { font-family: var(--values); }
 .hero h1 { position: absolute; top: calc(var(--menu) + 12 * var(--mm) + var(--logo) * 14 / 304); left: calc(50% - var(--logo) / 2); width: var(--logo); line-height: 0; }
 .hero h1 svg { width: 100%; height: auto; overflow: visible; }
 .hero .line { position: absolute; top: calc(var(--menu) + 38 * var(--mm) + var(--logo) * 110 / 304); left: 0; right: 0; transform: translateY(-50%); text-align: center; font-weight: 700; font-size: min(20 * var(--mm), 3.3vw); letter-spacing: -0.015em; line-height: 1.15; }
-/* Its upper edge is the end of the floor, and light falls only on the wall below. */
-.hole { position: absolute; left: 50%; background: linear-gradient(var(--deep), var(--deep) 55%, var(--deep-wall)); border-block-start: 2px solid var(--edge); }
+.hero .slogan { position: absolute; top: calc(var(--menu) + 59 * var(--mm) + var(--logo) * 110 / 304); left: 0; right: 0; transform: translateY(-50%); text-align: center; color: var(--soft); font-size: min(13.5 * var(--mm), 2.4vw); line-height: 1.15; }
+.goal { position: absolute; left: 0; right: 0; transform: translateY(-50%); text-align: center; color: var(--soft); font-size: calc(9.5 * var(--mm)); line-height: 1.15; }
 /* Lights in the page, as on a real table: one for each letter. */
 .lights { position: absolute; left: 50%; overflow: visible; }
 .lights circle { fill: none; stroke: var(--rail); stroke-width: 1.5; }
@@ -95,22 +111,21 @@ code, .value { font-family: var(--values); }
 .card p { user-select: text; -webkit-user-select: text; }
 .card .buttons { margin-top: 0.8em; }
 .card .button { padding: 0.75em 1em; }
-.card.how { text-align: end; }
-.card.how .plain { padding: 0.5rem 0; }
-.slogan { font-weight: 700; }
-.hero[data-text='shorter'] .how { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 1em; }
-.hero[data-text='shorter'] .keys { order: 1; width: 100%; }
-#goal { font-weight: 700; white-space: nowrap; }
+.card.how { display: grid; justify-items: end; }
+.keys .title { font-weight: 700; }
+.keys dl { margin: 0.3em 0; }
+.keys dl > div { display: flex; align-items: center; gap: 0.8em; padding: 0.12em 0; }
+.keys dt { min-width: 4.4em; }
+.keys dd { margin: 0; }
 .with-finger { display: none; }
-@media (hover: none) { .with-finger { display: inline; } .with-keys { display: none; } }
+@media (hover: none) { .with-finger { display: block; } .with-keys, .keys .title { display: none; } }
 /* On a low screen, what stands further down on the page anyway goes first. */
 @media (max-height: 30rem) and (min-aspect-ratio: 115/100) { .card { font-size: 0.875rem; } .why { display: none; } }
 /* Beside the flippers, there may be room only for less text. If that is still too much, all of it stands below the table. */
-.hero[data-text='short'] .why, .hero[data-text='shorter'] :is(.why, .slogan) { display: none; }
+.hero[data-text='short'] .why, .hero[data-text='shorter'] :is(.why, dl + p) { display: none; }
 .hero:is([data-text='line'], [data-text='below']) .field { height: calc(var(--screen) + var(--extra)); }
 .hero:is([data-text='line'], [data-text='below']) .cards { position: static; padding-block: 1.5rem; flex-wrap: wrap; gap: 1.5rem 2rem; }
 .hero:is([data-text='line'], [data-text='below']) .card { width: auto; flex: 1 1 11em; }
-.hero:is([data-text='line'], [data-text='below']) #goal { white-space: normal; }
 .hero:is([data-text='line'], [data-text='below']) .why { display: block; }
 /* Somebody who does not scroll sees how to play. */
 .hero[data-text='line'] .keys { position: absolute; right: clamp(1rem, 3vw, 2.5rem); bottom: calc(100% - var(--screen) - var(--extra) + 40 * var(--mm)); width: min(50% - 170 * var(--mm), 230 * var(--mm)); text-wrap: balance; }
@@ -118,34 +133,28 @@ code, .value { font-family: var(--values); }
   .hero { --screen: max(100svh, 30rem); --mm: min(100vw / 400, var(--screen) / 620); --logo: min(456 * var(--mm), 100vw - 64 * var(--mm)); }
   .hero .line { top: calc(var(--menu) + 46 * var(--mm) + var(--logo) * 110 / 304); font-size: calc(19 * var(--mm)); }
   .hero .line span { display: block; }
+  .hero .slogan { top: calc(var(--menu) + 78 * var(--mm) + var(--logo) * 110 / 304); font-size: calc(15 * var(--mm)); }
+  .goal { font-size: calc(10 * var(--mm)); }
   .field { flex: none; height: calc(442 * var(--mm) + var(--extra)); }
   .cards { position: static; width: auto; margin: auto 0 0; padding: 0 1.25rem 1rem; flex-direction: column; align-items: stretch; gap: 0.5rem; }
   .card { width: auto; font-size: max(1rem, 12 * var(--mm)); }
   .card .buttons { margin-top: 0.7em; }
-  .card.how { order: -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1em; text-align: start; }
-  .card.how .keys { order: 1; width: 100%; }
-  #goal { white-space: normal; }
+  .card.how { order: -1; justify-items: start; }
 }
 
 .button { display: inline-block; font: 700 1em/1 var(--words); color: var(--on-press); background: var(--press); border: 0; border-radius: 0.3em; padding: 0.85em 1.15em; text-decoration: none; cursor: pointer; touch-action: manipulation; }
 .button:hover { filter: brightness(1.1); }
 .button.second { color: var(--ink); background: none; box-shadow: inset 0 0 0 2px var(--ink); }
 .buttons { display: flex; flex-wrap: wrap; gap: 0.7em; margin-top: 1em; }
-#shot-go { min-width: min(100%, 9.2em); }
 kbd { display: inline-block; font: 700 1em/1 var(--values); padding: 0.2em 0.45em 0.25em; border: 1.5px solid; border-block-end-width: 3px; border-radius: 0.3em; }
-.plain { font: inherit; color: var(--press); background: none; border: 0; padding: 0.7rem 0; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
-.menu .plain { color: var(--ink); text-decoration: none; }
-.menu .plain:hover { color: var(--press); text-decoration: underline; }
-:root[data-theme='light'] .when-dark, :root[data-theme='dark'] .when-light { display: none; }
-.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: 1rem; top: -4rem; z-index: 20; background: var(--paper); padding: 0.7rem 1rem; }
 .skip:focus { top: 0.5rem; }
 
 /* `data-stage` is `wait` while the tables are on their way, `on` when they stand, and `off` when they cannot. Without a script, it is not there. */
 .last-dot { fill-opacity: 1; }
 :root[data-stage='on'] .last-dot { fill-opacity: 0.3; }
-:root:not([data-stage='on']) .hole { display: none; }
-:root:not([data-stage]) #theme, :root:not([data-stage]) .needs-stage, :root[data-stage='off'] .needs-stage { display: none; }
+:root:not([data-stage]) .needs-stage, :root[data-stage='off'] .needs-stage { display: none; }
 :root[data-stage='wait'] .needs-stage, .station:not([data-live]) .needs-stage { visibility: hidden; }
 /* Without its table, the first screen has only its words, one below the other. */
 :root:is(:not([data-stage]), [data-stage='off']) {
@@ -159,15 +168,28 @@ kbd { display: inline-block; font: 700 1em/1 var(--values); padding: 0.2em 0.45e
 }
 
 /* The stations */
-main { max-width: 78rem; margin: 0 auto; padding: 0 clamp(1.25rem, 3vw, 2.5rem); }
+main { --side: clamp(1.25rem, 3vw, 2.5rem); max-width: 78rem; margin: 0 auto; padding: 0 var(--side); }
 h2 { font-size: clamp(1.7rem, 1.2rem + 1.9vw, 2.6rem); line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
 /* On a wide screen, the words and what one can try are on one side, and the table on the other. On a narrow one, the table comes between them. */
-.station { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-areas: 'words table' 'tries table'; align-content: center; gap: 1.6rem clamp(2rem, 5vw, 5rem); padding: clamp(4rem, 10vh, 8rem) 0; }
+.station { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-areas: 'words table' 'tries table' 'source source'; align-content: center; gap: 1.6rem clamp(2rem, 5vw, 5rem); padding: clamp(4rem, 10vh, 8rem) 0; scroll-margin-top: -2.5rem; }
 .words { grid-area: words; align-self: end; }
 .tries { grid-area: tries; }
 .station > .table { grid-area: table; align-self: center; }
-.station.turned { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: 'table words' 'table tries'; }
+/* A click on the paper around a table counts as one on the table. Words and buttons lie above it. */
+.station .table { position: relative; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.station .table::before { content: ''; position: absolute; inset: -3rem calc(-1 * var(--side)); }
+.station .lane::before { inset-inline: 0; }
+.station > :not(.table) { position: relative; z-index: 1; }
+.source { grid-area: source; }
+.source summary { display: inline-flex; align-items: center; gap: 0.5em; min-height: 44px; list-style: none; color: var(--press); cursor: pointer; }
+.source summary::-webkit-details-marker { display: none; }
+.source summary:hover span { text-decoration: underline; text-underline-offset: 0.2em; }
+.source .code { max-height: 60svh; overflow: auto; font-size: 0.875rem; }
+.source .hint { margin-top: 0.7rem; font-size: 0.95rem; }
+.station.turned { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: 'table words' 'table tries' 'source source'; }
 #code { grid-template-areas: 'words table' 'tries table' 'code table'; }
+/* The code is longer than the table. So the table stays at the top, and one sees both. */
+#code > .table { align-self: start; }
 .code-part { grid-area: code; min-width: 0; }
 .code-part .hint { margin-top: 0.7rem; font-size: 0.95rem; }
 .words > * + *, .controls > * + *, .tries > * + * { margin-top: 1.1rem; }
@@ -185,10 +207,9 @@ input[type='range']::-moz-range-track { height: 4px; border-radius: 2px; backgro
 input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -12px; border-radius: 50%; border: 0; background: var(--coral); }
 input[type='range']::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--coral); }
 /* As wide as there is room, but one can always see the whole table. */
-.table { aspect-ratio: var(--ratio); width: min(100%, max(18rem, 88svh * var(--ratio))); margin-inline: auto; }
+.table { aspect-ratio: var(--ratio); width: min(100%, max(18rem, (94svh - 56px) * var(--ratio))); margin-inline: auto; }
 /* The picture and what one can try fit on one screen, and the shadow ends before the words. */
 #loop-table { width: min(100%, max(18rem, 42svh * var(--ratio))); margin-block: 2.5rem 3.5rem; }
-#tape-table { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .table svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .table :is(path, polyline, polygon, circle), .legend path, .legend circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .print .stands { stroke: var(--rail); }
@@ -199,6 +220,9 @@ input[type='range']::-moz-range-thumb { width: 28px; height: 28px; border-radius
 :root[data-stage='on'] [data-live] :is(.print, .target) { display: none; }
 .fan { stroke: var(--ink); stroke-width: 1; opacity: 0.45; vector-effect: non-scaling-stroke; }
 .own { stroke: var(--coral); stroke-width: 3.5; vector-effect: non-scaling-stroke; }
+.later { stroke: var(--coral); stroke-width: 1.5; opacity: 0.75; vector-effect: non-scaling-stroke; }
+.trail { stroke: var(--coral); stroke-width: 9; opacity: 0.4; vector-effect: non-scaling-stroke; }
+.many path { stroke: var(--coral); stroke-width: 1; opacity: 0.4; vector-effect: non-scaling-stroke; }
 .next { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 2 7; vector-effect: non-scaling-stroke; }
 .way { stroke: var(--ink); stroke-width: 1; opacity: 0.4; vector-effect: non-scaling-stroke; }
 .old { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 1 6; opacity: 0.7; vector-effect: non-scaling-stroke; }
@@ -215,7 +239,8 @@ text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; 
 .legend svg { flex: none; width: 2.5em; height: 1.1em; }
 
 .station.wide { display: block; }
-.station.wide .words { max-width: 46rem; }
+.station.wide .words { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1.1rem clamp(2rem, 5vw, 5rem); align-items: start; }
+.station.wide .words > * + * { margin-top: 0.3rem; }
 .lane { aspect-ratio: auto; width: 100vw; margin: 2.5rem calc(50% - 50vw) 1.5rem; height: clamp(8rem, 19vw, 15rem); }
 .lane svg { border-block: 1px solid var(--line); overflow: hidden; }
 .columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem clamp(1.5rem, 4vw, 4rem); align-items: start; }
@@ -227,6 +252,9 @@ text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; 
 .code b { color: var(--press); }
 .sliders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.5rem; align-items: end; }
 .sliders > * + * { margin-top: 0; }
+.others { grid-column: 1 / -1; }
+.others ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0 clamp(2rem, 5vw, 5rem); padding: 0; list-style: none; }
+.others li { padding: 0.7rem 0; border-block-end: 1px solid var(--line); }
 .station.plainly { align-items: start; grid-template: none / minmax(0, 7fr) minmax(0, 5fr); gap: 3rem clamp(2rem, 5vw, 5rem); }
 .plainly h2 { font-size: 1.7rem; margin-bottom: 1.2rem; }
 .plainly h3 { font-size: 1.0625rem; }
@@ -252,14 +280,23 @@ footer p + p { margin-top: 0.6em; }
   .button { border: 2px solid; }
 }
 @media (max-width: 56rem) {
-  .station, .station.turned { grid-template: 'words' 'table' 'tries' / minmax(0, 1fr); }
+  .station, .station.turned { grid-template: 'words' 'table' 'tries' 'source' / minmax(0, 1fr); }
   #code { grid-template: 'words' 'table' 'tries' 'code' / minmax(0, 1fr); }
   .station.plainly { grid-template: none / minmax(0, 1fr); }
-  .columns { grid-template-columns: minmax(0, 1fr); }
+  .columns, .station.wide .words { grid-template-columns: minmax(0, 1fr); }
   .tries > .result { min-height: 0; }
 }
+/* First the sites, and then, on the way down, the parts of this page. */
+@media (max-width: 60rem) {
+  :root:not([data-past]) .parts, [data-past] .sites, :root:not([data-past]) .up { display: none; }
+  .sites { margin-inline-end: auto; }
+}
 @media (max-width: 34rem) {
-  .menu { justify-content: space-between; gap: 0 0.5rem; }
+  .bar { flex-wrap: nowrap; padding: 0 0.25rem; }
+  .bar .parts { flex: 1; flex-wrap: nowrap; justify-content: space-between; min-width: 0; overflow-x: auto; scrollbar-width: none; font-size: 0.9rem; }
+  .bar :is(.parts, .sites) a { padding-inline: 0.35rem; white-space: nowrap; }
+  .bar .up { width: 34px; }
+  [data-past] .theme { display: none; }
   .sliders { grid-template-columns: minmax(0, 1fr); }
   /* The two flippers side by side, as on the table. */
   #tape .buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); }
@@ -267,3 +304,6 @@ footer p + p { margin-top: 0.6em; }
   .button { padding: 0.95em 1.05em; }
   .code { padding: 1rem; font-size: 0.85rem; }
 }
+
+/* A link to another site. The words for readers of the screen are put in when the site is built. */
+a[target='_blank']:not(:has(svg))::after { content: '\2197'; content: '\2197' / ''; margin-inline-start: 0.15em; font-size: 0.8em; }

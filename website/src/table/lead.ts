@@ -1,0 +1,141 @@
+// Decides which table plays: only one at a time, the one that the visitor looks at or has just touched. And when it plays its next round by itself.
+
+/** What it has to know of a table. */
+export interface Leader {
+  /** It moves. If `isOver`, the round has shown everything already, so the next one does not wait until it stands still. */
+  readonly part: { readonly isAwake: boolean; readonly isOver?: boolean }
+  /** Plays its next round by itself. */
+  next(): void
+}
+
+/** What it asks the page. A test gives its own. */
+export interface Sight<T> {
+  /** The time in ms. */
+  now(): number
+  /** How far the page is scrolled, and how high the window is, in pixels. */
+  readonly scrolled: number
+  readonly height: number
+  /** From where to where one sees this table, or its whole part of the page with the controls, in pixels from the upper edge of the window, and how high it is. */
+  see(one: T, isWhole: boolean): { readonly from: number; readonly to: number; readonly high: number }
+  /** Calls it after so many ms. */
+  later(act: () => void, ms: number): void
+}
+
+/** A result stays for so many ms before the next round. A table that comes to the middle starts sooner, but not while somebody only scrolls past. Chosen. */
+const [REST, FIRST] = [1500, 400]
+/** After so many ms without any sign of a visitor, no new round starts. Chosen. */
+const AWAY = 60_000
+
+export class Lead<T extends Leader> {
+  /** Nothing plays by itself. A table that somebody asks plays only what they asked for. */
+  isPaused: boolean
+  private readonly tables: T[] = []
+  private readonly sight: Sight<T>
+  /** The one that was chosen last. */
+  private table: T | undefined
+  /** The last one that somebody touched, and how far the page was scrolled then. It leads until they scroll on. */
+  private asked: { readonly table: T; readonly scrolled: number } | undefined
+  private sign: number
+  /** Since when a table rests. */
+  private readonly rests = new Map<T, number>()
+  /** It will look again. */
+  private isWaiting = false
+
+  constructor(sight: Sight<T>, isPaused: boolean) {
+    this.sight = sight
+    this.isPaused = isPaused
+    this.sign = sight.now()
+  }
+
+  add(table: T): void {
+    this.tables.push(table)
+  }
+
+  /** The table that plays now. */
+  get now(): T | undefined {
+    const table = this.choose()
+    if (table && table !== this.table) this.rests.set(table, this.sight.now() - REST + FIRST)
+    return (this.table = table)
+  }
+
+  private choose(): T | undefined {
+    const { sight, asked } = this
+    const isSeen = (one: T, isWhole: boolean): boolean => {
+      const { from, to } = sight.see(one, isWhole)
+      return to > from
+    }
+    if (asked && Math.abs(sight.scrolled - asked.scrolled) < sight.height / 4 && isSeen(asked.table, true)) return asked.table
+    this.asked = undefined
+    let least = Infinity
+    let best: T | undefined
+    for (const one of this.tables) {
+      const { from, to, high } = sight.see(one, false)
+      // A table that is higher than the window is never seen as a whole.
+      if (to - from < Math.min(high, sight.height) * 0.6) continue
+      const far = Math.abs(from + to - sight.height)
+      if (far < least) [least, best] = [far, one]
+    }
+    // Between two tables, the last one goes on.
+    return best ?? (this.table && isSeen(this.table, false) ? this.table : undefined)
+  }
+
+  /** It may move now. */
+  runs(table: T): boolean {
+    return this.table === table && (!this.isPaused || this.asked?.table === table)
+  }
+
+  /** Something moves, or will move by itself. So the button says "pause". */
+  get isRunning(): boolean {
+    return !this.isPaused || (this.asked !== undefined && this.runs(this.asked.table) && this.asked.table.part.isAwake)
+  }
+
+  /** The button that stops everything, or lets it go on. */
+  toggle(): void {
+    this.isPaused = this.isRunning
+    this.asked = undefined
+    this.look()
+  }
+
+  /** Somebody has touched this table, its button, or its slider. */
+  ask(table: T): void {
+    this.asked = { table, scrolled: this.sight.scrolled }
+    this.table = table
+    this.rests.set(table, this.sight.now())
+    this.hear()
+  }
+
+  /** Somebody is there. */
+  hear(): void {
+    const wasAway = this.isAway
+    this.sign = this.sight.now()
+    if (wasAway) this.look()
+  }
+
+  private get isAway(): boolean {
+    return this.sight.now() - this.sign > AWAY
+  }
+
+  /** Chooses the table, and starts its next round if it is time. Call it before each picture, and once more when nothing moves any more. */
+  look(): void {
+    const table = this.now
+    if (!table || this.isPaused) return
+    if (table.part.isAwake && !table.part.isOver) {
+      this.rests.delete(table)
+      return
+    }
+    const now = this.sight.now()
+    if (!this.rests.has(table)) this.rests.set(table, now)
+    const wait = this.rests.get(table)! + REST - now
+    if (wait <= 0) {
+      if (this.isAway) return
+      this.rests.set(table, now)
+      table.next()
+    } else if (!this.isWaiting) {
+      this.isWaiting = true
+      this.sight.later(() => {
+        this.isWaiting = false
+        this.look()
+      }, wait)
+    }
+  }
+}

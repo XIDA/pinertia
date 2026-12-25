@@ -19,7 +19,7 @@ export const WIDE = [[1440, 900], [1920, 950], [1024, 768], [1366, 650], [3440, 
 export const TALL = [[390, 750], [360, 560], [412, 830], [820, 1100], [768, 954], [1000, 1000], [320, 568], [320, 480], [320, 360], [280, 653]] as const
 
 /** The table in a window of this size, as the page asks for it. `large`: how many times larger the visitor has made the text. `menu`: the height of the menu. */
-export function layoutAt(width: number, height: number, large = 1, menu = 64 * large): HeroLayout {
+export function layoutAt(width: number, height: number, large = 1, menu = 56 * large): HeroLayout {
   const isWide = width / height >= 1.15
   // The least height, the menu, and the text as in src/styles/home.css. On a small phone, the text needs more lines.
   const least = (isWide ? 22 : 30) * 16 * large
@@ -73,7 +73,7 @@ export function playAt(windows: readonly (readonly [number, number])[], large = 
           hero.step()
           const ball = hero.world.balls[0]
           if (ball) assert.ok(Math.abs(ball.x) < layout.width / 2 + 1 && ball.y < layout.ceiling + 1, `a ball is at ${ball.x}, ${ball.y}`)
-          idle = hero.phase === 'play' && !hero.world.hits.some(({ solid }) => /^(left|right|end)$/.test(solid) || LETTERS.some((letter) => letter === solid)) ? idle + 1 : 0
+          idle = hero.phase === 'play' && !hero.world.hits.some(({ solid }) => /^(left|right)$/.test(solid) || LETTERS.some((letter) => letter === solid)) ? idle + 1 : 0
           if (idle > longest) [longest, where] = [idle, `seed ${seed}, step ${step}, at ${ball?.x.toFixed(0)}, ${ball?.y.toFixed(0)}`]
         }
         wins += hero.wins

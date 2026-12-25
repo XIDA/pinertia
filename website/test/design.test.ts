@@ -59,10 +59,10 @@ test('the accent is the same everywhere', () => {
 })
 
 test('the stations of the design are those of the page, in the same order', () => {
-  const stations = [...page.matchAll(/<h2>([^<]+)<\/h2>/g)].map(([, title]) => title!)
+  const stations = [...page.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map(([, title]) => title!)
   const rows = design.split('\n## The stations\n')[1]!.trim().split('\n\n')[0]!.split('\n').slice(2).map((row) => row.split('|')[1]!.trim())
   assert.deepEqual(rows, stations.slice(0, rows.length))
-  assert.deepEqual(stations.slice(rows.length), ['Is it for your game?', 'Get it'])
+  assert.deepEqual(stations.slice(rows.length), ['Also in the engine', 'Is it for your game?', 'Get it'])
 })
 
 test('the slogan and the description are on the page, word for word', () => {

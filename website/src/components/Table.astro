@@ -8,12 +8,14 @@ interface Props {
   area: { left: number; right: number; low: number; high: number }
   solids: readonly Solid[]
   lines?: string
+  /** It hears the keys when it has the focus. */
+  hasKeys?: boolean
 }
-const { id, label, area, solids, lines = '' } = Astro.props
+const { id, label, area, solids, lines = '', hasKeys = false } = Astro.props
 const [width, height] = [area.right - area.left, area.high - area.low]
 ---
 
-<div class="table" id={id} style={`--ratio: ${width / height}`}>
+<div class="table" id={id} style={`--ratio: ${width / height}`} tabindex={hasKeys ? 0 : undefined} role={hasKeys ? 'group' : undefined} aria-label={hasKeys ? 'The table. A and D, or the arrow keys, move its flippers, and the space bar moves both.' : undefined}>
   <svg viewBox={`${area.left} ${-area.high} ${width} ${height}`} role="img" aria-label={label}>
     <g data-lines set:html={lines} />
     <g class="print" set:html={printOf(solids)} />

@@ -1,0 +1,25 @@
+---
+// The lines behind a table, to open and close. They are cut from the file that the page itself runs, so they are never old. It works without a script.
+import { COMMIT, REPOSITORY } from '../../site.ts'
+interface Props {
+  /** The file in src/table. */
+  file: string
+  /** All of its text. The lines between the marks are shown. */
+  text: string
+}
+const { file, text } = Astro.props
+const pieces = [...text.matchAll(/^ *\/\/ On the page: from here\n([^]*?)\n *\/\/ On the page: to here$/gm)].map(([, piece]) => piece!)
+if (pieces.length === 0) throw new Error(`Nothing in ${file} is marked for the page.\nFix: put "// On the page: from here" and "// On the page: to here" around the lines.`)
+/** Without the spaces that all of its lines begin with. */
+const flat = (piece: string): string => {
+  const lines = piece.split('\n')
+  const least = Math.min(...lines.filter((line) => line.trim()).map((line) => line.search(/\S/)))
+  return lines.map((line) => line.slice(least)).join('\n')
+}
+---
+
+<details class="source">
+  <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7L3 12L8 17M16 7L21 12L16 17" /></svg><span>Code</span></summary>
+  <pre class="code" tabindex="0"><code>{pieces.map(flat).join('\n\n')}</code></pre>
+  <p class="hint">These lines run the table above. The rest is in <a href={`${REPOSITORY}/blob/${COMMIT}/website/src/table/${file}`}>{file}</a>.</p>
+</details>

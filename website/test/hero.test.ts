@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { STEPS_PER_SECOND } from 'pinertia'
-import { Hero } from '../src/table/hero.ts'
+import { GOAL, Hero } from '../src/table/hero.ts'
 import { LAST_DOT, LETTERS, onTable } from '../src/table/logo.ts'
 import { chanceOf, layoutAt, TALL, WIDE } from './play-hero.ts'
 
@@ -80,18 +80,20 @@ test('the lights lie on free floor: under the text, over the flippers, and besid
   let shown = 0
   for (const [width, height] of [...WIDE, ...TALL]) {
     const layout = layoutAt(width, height)
-    const { lights, light, line, pivot, isWide, flipperLength } = layout
+    const { lights, light, slogan, pivot, goal, flipperLength } = layout
     if (lights.length === 0) continue
     shown++
     assert.equal(lights.length, LETTERS.length)
     const bumpers = new Hero(layout).world.solids.filter(({ id }) => id.startsWith('bumper')).map(({ shapes: [shape] }) => (shape?.is === 'wall' ? { at: shape.path[0]!, r: shape.thick / 2 } : assert.fail()))
     for (const [i, [x, y]] of lights.entries()) {
       const where = `${width} x ${height}, light ${i + 1}`
-      assert.ok(y + light < line - (isWide ? 11 : 22), `${where} touches the text`)
+      assert.ok(y + light < slogan - 9, `${where} touches the text`)
       assert.ok(y - light > pivot[1] + flipperLength * Math.sin((26 * Math.PI) / 180) - (Math.abs(x) > 30 ? 0 : 20), `${where} is under a flipper`)
       for (const { at, r } of bumpers) assert.ok(Math.hypot(at[0] - x, at[1] - y) > r + light, `${where} is under a bumper`)
       const next = lights[i + 1]
       if (next) assert.ok(Math.hypot(next[0] - x, next[1] - y) > 2 * light, `${where} touches the next one`)
+      // The words are a box, and the light is a circle.
+      if (goal !== undefined) assert.ok(Math.hypot(Math.max(0, Math.abs(x) - GOAL.half), Math.max(0, Math.abs(y - goal) - GOAL.high)) >= light - 1e-9, `${where} touches the words`)
     }
   }
   assert.ok(shown > 12, `only ${shown} windows have lights`)

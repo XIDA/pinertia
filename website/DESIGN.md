@@ -19,8 +19,9 @@ A decision may change when there is a better reason than the one beside it. Then
 | The engine works out each result, when the site is built or in the browser. A typed number needs a test (`test/words.test.ts`), or a measurement that is named here | Numbers grow old, and visitors check them |
 | If something is drawn slower, thicker, or simpler than it is, the page says so | Same reason. The wall station names both of its factors |
 | Coral only for what moves, kicks, or can be pressed, and for the line that belongs to the visitor | It tells without words where to look and what to touch. If everything is coral, nothing is |
-| A finger that swipes scrolls the page, wherever it starts. Only an example that somebody has started takes all touches. No key is taken away except ← and →, and these only for a table on the screen | Nobody may be trapped by a game that they did not ask for |
-| With "reduce motion", nothing moves by itself. Everybody has a Pause button | Some people get sick from it |
+| A finger that swipes scrolls the page, wherever it starts. Only an example that somebody has started takes all touches. The tables take only the keys ←, →, A, and D. They take Space only on the first screen, and on a table that has the focus, because everywhere else it scrolls | Nobody may be trapped by a game that they did not ask for |
+| With "reduce motion", nothing moves by itself. One button in the bar stops everything for everybody, and it stays stopped until somebody presses it again | Some people get sick from it |
+| A table plays by itself until somebody touches it, and then it is theirs. No value under a hand changes, and no shot that somebody made is replaced by one that they did not make | The page shows what one can do. It must never look as if the visitor did what the page did |
 | A slow device gets a simpler picture, never another game | The same shot must be the same everywhere |
 | Nothing comes from another server. No cookies, no trackers | Privacy without a banner, and the site works as long as its own server does |
 | The homepage stays near 300 kB after compression. In December 2026, it was 294 kB: 219 for the scripts, most of it Three.js, 52 for the fonts, and 23 for the page | It has to open on a phone, and the words must be there before the picture. A new station that does not fit loads its code when the visitor comes near, or takes the place of another one |
@@ -49,9 +50,11 @@ A decision may change when there is a better reason than the one beside it. Then
 
 **Type.** Atkinson Hyperlegible Next for words, and its Mono for code, values, and keys. It was made so that similar letters cannot be mixed up, it has a character of its own, and its license is open. Bold is for headings, results, and values. Sizes grow with the window, and on a very large screen the whole page grows.
 
-**Space.** Much paper, few boxes. No feature cards, no icons on the homepage, no pictures of people, no glass, no glow. Edges are thin lines, and corners are hardly round. The hole under the flippers has the only gradient, because light falls into it. The only shadows are those of the tables, because there they say how high something stands.
+**Space.** Much paper, few boxes. No feature cards, no pictures of people, no glass, no glow, no gradients. The only icons are those of four buttons that everybody knows: to the top, pause, light or dark, and the code. Edges are thin lines, and corners are hardly round. The only shadows are those of the tables, because there they say how high something stands.
 
-**Stations.** Words and controls on one side, the table on the other, and one of them is turned so that the page has a rhythm. Two stations are wide, because a flight and a loop are long. On a phone, the order is words, table, controls, so the table is directly above the thumb.
+**The bar** is the same line at the top for the whole page. On the left, the parts of the page, and a coral line slides to the one that one sees. On the right, the other pages, pause, and light or dark. On a phone, there is room for only one of the two, so it shows the other pages on the first screen, and the parts further down. A ball that rolls to the part would be a ball that only looks like physics, and dots at the side would have no names.
+
+**Stations.** Words and controls on one side, the table on the other, and one of them is turned so that the page has a rhythm. Two stations are wide, because a flight and a loop are long. In a window of 1440 x 900, a click in the bar shows a whole station with its controls. On a phone, the order is words, table, controls, so the table is directly above the thumb.
 
 **Camera and light.** The camera looks straight down through a lens that is moved to the side, as in photographs of buildings. So the height 0 is exactly the page, to the pixel, and everything higher leans away and shows its front. A normal camera would tilt the words. The canvas lies above the words and draws no floor, only shadows. So whatever stands on words hides them, and a painted floor would hide the whole page. The light comes from the upper left, always. What lies on top has the plain color of the page's own drawing without any light on it, so letters look printed. Only the sides and the ball get light. The floor of a road is like glass, so one sees a ball under it.
 
@@ -61,17 +64,18 @@ A decision may change when there is a better reason than the one beside it. Then
 
 **The logo** was there before the site, and no reason for its form is recorded. The site found its own use for it: each stroke has one thickness and round ends, and that is what a `wall` and an `arc` of the engine are. So the letters are solids, the swoosh is the way of a new ball, and the ball is the dot of the last i. `src/table/logo.ts` has the same numbers as `docs/logo-light.svg` and `docs/logo-dark.svg`: change all three. The small icon of the site is the last i with its ball.
 
-**Pictures.** `public/share.png`, for shared links, is the first screen without its menu and cards, 1200 x 630. `public/pictures/` has the examples as they run. They are screenshots, so take them again when their tables or colors change.
+**Pictures.** `public/share.png`, for shared links, is the first screen without its bar and cards, 1200 x 630. `public/pictures/` has the examples as they run. They are screenshots, so take them again when their tables or colors change.
 
 ## The first screen
 
-One sees a table that one can play at once, and reads what it is: name, one line, slogan, two buttons.
+One sees a table that one can play at once, and reads what it is: name, one line, slogan, two buttons, and a list of the controls.
 
-- **Letters sink when they are hit.** The ball is the dot of the i, so the logo gives its size, and no gap between the letters lets it through. In a trial with 400 balls, 264 got stuck on letters that stay up, 79 on letters that only kick, and none on letters that sink. It also gives the game a goal that needs no explanation: hit all eight.
+- **Letters sink when they are hit.** The ball is the dot of the i, so the logo gives its size, and no gap between the letters lets it through. In a trial with 400 balls, 264 got stuck on letters that stay up, 79 on letters that only kick, and none on letters that sink. It also gives the game a goal: hit all eight. The lights over the flippers count them, one for each letter, so no sentence has to.
 - **The new ball** leaves the first dot, grows along the swoosh, and lands as the last dot. The engine rolls it there, so it has to start with its spin. Then it hops off, so one sees at once that the table is 3D.
-- **Text lies beside the flippers**, like the cards on a real table. If there is less room, it gets shorter in steps, and then moves below the table. The line that says how to play stays beside the flippers for as long as it fits.
+- **A lost ball rolls under a plate.** The opening below the flippers is one ball high, and there is no hole to look into. The plate has the color of the page and hides the ball, which still rolls there in the engine. When the last bit of it is gone, the next one comes.
+- **Text lies beside the flippers**, like the cards on a real table. If there is less room, it gets shorter in steps, and then moves below the table. The controls stay beside the flippers for as long as they fit.
 - **The window is the table.** `heroLayout` in `src/table/hero.ts` makes a table in mm for each size. Two fixed tables would be easier to test, so the tests play it in 23 windows. A bumper stands only where a ball has room on every side. In a gap of its own size, a ball would lie for ever.
-- **No points, no sound.** It is a front door and not a game. What the ball hits before somebody plays does not count, and winning is told by the lights and a number.
+- **No points, no sound.** It is a front door and not a game. What the ball hits before somebody plays does not count, and winning is told by the lights, which blink, and two words.
 - **It goes to sleep** after three balls that nobody plays. No laptop gets warm for an empty room.
 - **It gets more exciting only through what the ball does.** No effect that shows no value of the engine, no solid on words, and no level edge where a ball can lie for ever.
 
@@ -83,15 +87,19 @@ One sees a table that one can play at once, and reads what it is: name, one line
 | A wall of 0.1 mm stops a ball at 300 m/s | Continuous collision detection | Drags the speed, shoots 1,000 balls | In each window, it starts with a speed at which a look at the end of each step would miss the wall |
 | Go back, and the same game plays again | The same calls give the same bits | Drags the time back, presses a flipper there | Each step that plays again is compared in every bit, and counted |
 | Start too low, and the ball falls out of the loop | Roads that bend up, and nothing holds the ball | Drags the height of the start | The way is drawn before the ball starts. The page names the height without any loss, too |
-| A flipper is plain data | The API is numbers in an object | Drags three numbers in the code | The code on the page is the one of the first station, with a link to all of it |
+| A flipper is plain data | The API is numbers in an object | Drags three numbers in the code | The code on the page is the one of the first station, and the line shows the whole way of the ball until it leaves the table |
 
-The most surprising claim comes first, and the code comes last, because it leads to the documentation. After the stations stands an honest list: when to use this engine, and when another kind.
+The most surprising claim comes first, and the code comes last, because it leads to the documentation. After the stations stand six more things that the engine does, each with a link to its page in the guide, and an honest list: when to use this engine, and when another kind.
 
-Each station is built in the same way: a claim as heading, one short paragraph, one main button and a slider, a result in bold, a legend, and the table. Only the last one shows code in place of a result. Build a new one in plain gray first. If its result does not surprise somebody who sees it for the first time, or if another station proves it already, leave it out. It also needs these:
+Each station is built in the same way: a claim as heading, one short paragraph, one main button and a slider, a result in bold, a legend, the table, and its code, which opens below it. Only the last one shows code in place of a result. Build a new one in plain gray first. If its result does not surprise somebody who sees it for the first time, or if another station proves it already, leave it out. It also needs these:
 
 - **Its place:** a section in `src/pages/index.astro` with the same `id` as its entry in `builders` of `src/table/home.ts`, before the station with the code, and a row in the table above.
 - **Three files:** the rules without a picture (`src/table/loop.ts`), the picture (`src/table/loop-view.ts`), and the controls (`src/table/loop-station.ts`). So a test in Node can play the rules.
-- **It shows itself once** when it comes to the screen, but not if somebody has touched it, or wants less motion.
+- **It plays by itself, again and again,** while it is the one in the middle of the screen (`src/table/lead.ts`). All others stand still. Each round has another value, so that one sees what the slider does. After a minute without any sign of a visitor, it rests.
+- **Then it is the visitor's.** After the first touch, each round shows their own value. While a hand is on the slider, nothing starts.
+- **A click anywhere on the table does the same as its main button,** and a little of the paper around it counts, too. The button stays, because it says so.
+- **What the show says is short.** The full sentence comes only for what the visitor did.
+- **Its code is the file that runs:** `src/components/Source.astro` cuts it between two marks, so it cannot grow old.
 - **It is built when the visitor comes near**, long work in small pieces, and rests when it is out of sight.
 - **Its first result and its lines are made at the build**, so it says something true without a script.
 - **It says only what the ball did.** Its test plays a second time, measures on its own, and compares that with the sentence, over the whole slider.
@@ -101,7 +109,10 @@ Each station is built in the same way: a claim as heading, one short paragraph, 
 - A press counts from the time in the event, not from the moment when the browser tells of it.
 - A swipe that starts on a button or a table is no press, and takes back what it began.
 - Several keys and fingers can hold one flipper. It goes down when the last one lets go, and also when the window loses the focus.
-- Arrow keys belong to the flippers of the table on the screen. After a drag, a slider gives them back.
+- The keys belong to the table that plays now. After a drag, a slider gives the arrow keys back.
+- A press while everything is stopped plays only what it asks for.
+- A link to another server opens in a new tab, and says so to a reader for the screen. The build adds both (`build/outside.ts`), so nobody can forget it.
+- One button changes between light and dark, everywhere the same. It starts with what the system says, and follows it until somebody presses it.
 - A slider and its table stay where they are while somebody drags. Each value has the room of its longest text from the start.
 - A reader for the screen hears a result after a press, but not for each step of a slider. The canvas is hidden from it, and the table of each station has a description.
 - On the first screen, two fingers do not zoom, because two thumbs play there. Everywhere else, they do.
@@ -116,7 +127,7 @@ The aim was an API reference that comes from the code, without making the code t
 - **Starlight does the rest:** menu, search, dark mode, phones, with little of our own CSS. It was chosen because the homepage can be a plain Astro page beside it, the search is built in, and its pages load little JavaScript. It is still 0.x, so all texts stay outside of it, as plain Markdown and comments. Only `src/content/docs/examples.mdx` is written by hand.
 - **The guide is one file**, `docs/guide.md`, because people read it on GitHub and a test runs its code as one program. The site makes a page of each part, and says what a part uses from the ones before it.
 - **Drawings are calculated** in `build/drawings.ts` from the same numbers as a solid. Each has the names of the fields on it, and all have one scale. The drawing of the whole table is made from the code of the guide itself, and names its parts.
-- **Examples** run as they are in the repository. Each is a picture with a Play button until somebody starts it, because an example takes every touch on it. One runs at a time, and the 3D one comes first.
+- **Examples** run as they are in the repository. Each is a picture with a Play button until somebody starts it, because an example takes every touch on it, so somebody who scrolls would be caught. One runs at a time, and the 3D one comes first.
 - **Licenses:** whatever a visitor gets that is not our own stands with its text on one page, from `build/licenses.ts`. The imprint and the privacy notice are linked on every page.
 
 **A new page.** A new part of the guide is a `##` in `docs/guide.md`. A new page of the API is an entry in `build/api-pages.ts`. Any other page is a file in `src/content/docs/`, with its name in `sidebar` of `astro.config.mjs`. Never put one into the folders `guide` or `api` there: each build deletes them.
@@ -141,7 +152,11 @@ The aim was an API reference that comes from the code, without making the code t
 | A dark table with metal and enamel | It looks like the pinball pages that are there already, and it hides what is exact | Another idea for the whole page |
 | A camera that the visitor turns | Nothing to find on the other side, and it takes the finger away from scrolling | A demo that one cannot understand from above |
 | An editor for code on the page | Large, and three sliders say the same | A playground as its own page |
-| Crowds of balls, and marks where the 1,000 balls hit | The engine is slow there today, and the count says enough | A faster engine |
+| Crowds of balls | The engine is slow there today. The 1,000 balls at the wall fly one after the other, and the page says it | A faster engine |
+| A ball that rolls at the wall | It reaches the wall after a few thousandths of a second. In that time, no floor could make it roll. So it slides, and the page says why | Nothing known |
+| The bounce of the flipper as a slider | The ball lies on it already when it goes up, so the bounce hardly changes the shot: 121 to 126 mm on the back wall from 0 to 0.6. Its length does: 212 to 50 mm | A shot where the ball comes flying |
+| Examples in the documentation that start by themselves | They take every touch, so a page full of them could not be scrolled with a finger | A mode without touch in the examples |
+| A sixth station | Each more makes the others weaker, and the page heavier | A proof that no other station gives |
 | 300 m/s as the first speed at the wall | A slower ball shows more of its steps | Nothing known |
 | Another flipper for the station with the code | It is the one from the first station on purpose, so the visitor knows it | Nothing known |
 | Names of other engines | No fair comparison that anybody can repeat | A measurement on a phone, with its code |

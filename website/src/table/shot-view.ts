@@ -54,6 +54,12 @@ export class ShotView implements Part {
     this.group.add(this.flipper, this.ball, this.target)
   }
 
+  /** Draws the way of the ball that belongs to these numbers: thick up to the back wall, and thin from there on. */
+  own(shot: Shot): void {
+    this.line('own', shot.way, 'own')
+    this.line('later', shot.later, 'later')
+  }
+
   /** Other numbers for the flipper. The ball that one sees waits for the next start. */
   change(numbers: FlipperNumbers): void {
     this.table = new ShotTable(numbers)
@@ -131,8 +137,8 @@ export class ShotView implements Part {
     this.flipper.rotation.z = (this.play.moved('flipper') * Math.PI) / 180
   }
 
-  /** Draws the way of a shot under a name, or takes it away. */
-  line(name: string, shot: Shot | null, className: string): void {
-    drawn(this.lines, 'polyline', name, { points: shot ? pointsOf(shot.way) : '', class: className })
+  /** Draws a line under a name. */
+  line(name: string, way: Shot['way'], className: string): void {
+    drawn(this.lines, 'polyline', name, { points: pointsOf(way), class: className })
   }
 }

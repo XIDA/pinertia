@@ -12,6 +12,8 @@ export const SHOT_START: XYZ = [-215, 243, RADIUS]
 
 /** The first and the last moment of a press that the slider offers, in seconds after the ball starts. */
 export const PRESSES = { first: 0.9, last: 1.1, normal: 1.038 } as const
+/** As long as nobody has touched the station, its rounds go through these moments. The first one misses the target, and the second one, 1 ms later, hits it. */
+export const SHOW = [1.036, 1.037] as const
 /** Until here, all shots are the same, so they need to be played only once. */
 const SAME = Math.floor(PRESSES.first * STEPS_PER_SECOND) - 1
 /** A shot is over when the ball has left the table, or when it still rolls so many seconds after the press. */
@@ -22,11 +24,15 @@ export interface FlipperNumbers {
   readonly tipSpeed: number
   /** Angle of the pressed flipper in degrees. */
   readonly end: number
-  readonly bounce: number
+  /** From the axis to the middle of the round tip, in mm. */
+  readonly length: number
 }
-export const NORMAL: FlipperNumbers = { tipSpeed: 8, end: 25, bounce: 0.5 }
+export const NORMAL: FlipperNumbers = { tipSpeed: 8, end: 25, length: 70 }
+/** The shortest and the longest flipper of the slider. In between, a longer one always shoots farther to the left. A longer one than this keeps the ball on the table. */
+export const LENGTHS = { least: 60, most: 85 } as const
 
-export function shotSolids({ tipSpeed, end, bounce }: FlipperNumbers = NORMAL): Solid[] {
+// On the page: from here
+export function shotSolids({ tipSpeed, end, length }: FlipperNumbers = NORMAL): Solid[] {
   const wall = (path: XY[]) => ({ is: 'wall', path, thick: 10, top: 18 }) as const
   return [
     { id: 'floor', shapes: [{ is: 'floor', outline: [[-900, -900], [900, -900], [900, 900], [-900, 900]], z: 0 }], bounce: 0.3, grip: 0.2 },
@@ -35,19 +41,22 @@ export function shotSolids({ tipSpeed, end, bounce }: FlipperNumbers = NORMAL): 
     { id: 'sides', shapes: [wall([[-257, 280], [-257, BACK]]), wall([[257, 60], [257, BACK]])], bounce: 0.3, grip: 0.2 },
     {
       id: 'flipper',
-      shapes: [{ is: 'wall', path: [[-100, 100], [-30, 100]], thick: 18, thickEnd: 12, bottom: 3, top: 24 }],
+      shapes: [{ is: 'wall', path: [[-100, 100], [-100 + length, 100]], thick: 18, thickEnd: 12, bottom: 3, top: 24 }],
       motion: { is: 'hinge', at: [-100, 100, 0], stops: [-25, end], tipSpeed: { up: tipSpeed } },
-      bounce,
+      bounce: 0.5,
       grip: 0.4,
     },
   ]
 }
+// On the page: to here
 
 export interface Shot {
   /** Seconds from the start of the ball to the press. */
   readonly press: number
-  /** The way of the ball from the moment of the press on, seen from above. */
+  /** The way of the ball from the moment of the press to the back wall, seen from above. */
   readonly way: readonly XY[]
+  /** From there on, until the shot is over. */
+  readonly later: readonly XY[]
   /** Where its middle was when it met the back wall, or null. */
   readonly arrives: number | null
   /** The flipper still touched the ball after the press. */
@@ -65,9 +74,11 @@ export class ShotTable {
   private readonly played = new Map<number, Shot>()
 
   constructor(numbers?: FlipperNumbers) {
+    // On the page: from here
     this.world.gravity = slope(6.5)
     for (const solid of shotSolids(numbers)) this.world.put(solid)
     this.ball = this.world.add({ at: SHOT_START })
+    // On the page: to here
     this.start = this.world.save()
     for (let step = 0; step < SAME; step++) this.world.step()
     this.later = this.world.save()
@@ -85,22 +96,35 @@ export class ShotTable {
     const { world } = this
     world.load(press * STEPS_PER_SECOND > SAME ? this.later : this.start)
     const first = press * STEPS_PER_SECOND > SAME ? SAME : 0
+    // On the page: from here
+    // Each shot goes on from the same save. The press has its exact time, also between two steps.
     world.power('flipper', true, press - first / STEPS_PER_SECOND)
-    const way: XY[] = []
+    // On the page: to here
+    const [way, later]: [XY[], XY[]] = [[], []]
     let arrives: number | null = null
     let isMet = false
-    for (let step = first + 1; arrives === null; step++) {
+    for (let step = first + 1; ; step++) {
       world.step()
       const { x, y } = world.balls[0]!
       const time = step / STEPS_PER_SECOND
       if (isOver(y, time, press)) break
       if (time < press) continue
+      if (arrives !== null) {
+        later.push([x, y])
+        continue
+      }
       isMet ||= world.hits.some(({ solid }) => solid === 'flipper') || world.touching(this.ball).includes('flipper')
       const hit = world.hits.find(({ solid }) => solid === 'back')
-      if (hit) arrives = hit.place[0]
-      way.push(hit ? [hit.place[0] + hit.away[0] * RADIUS, hit.place[1] + hit.away[1] * RADIUS] : [x, y])
+      if (!hit) {
+        way.push([x, y])
+        continue
+      }
+      arrives = hit.place[0]
+      const place: XY = [hit.place[0] + hit.away[0] * RADIUS, hit.place[1] + hit.away[1] * RADIUS]
+      way.push(place)
+      later.push(place)
     }
-    const shot = { press, way, arrives, isMet }
+    const shot = { press, way, later, arrives, isMet }
     this.played.set(press, shot)
     return shot
   }
@@ -108,6 +132,9 @@ export class ShotTable {
 
 /** 1,036.0 ms */
 export const inMs = (seconds: number): string => `${(seconds * 1000).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ms`
+
+/** The same in short, for a shot that nobody has asked for. */
+export const resultOf = (shot: Shot): string => `A press after ${inMs(shot.press)} ${isOnTarget(shot) ? 'hits' : 'misses'} the target.`
 
 /** What there is to say about a shot, about the same one 1 ms later, and about the same one at the next picture of a screen. */
 export function shotWords(own: Shot, later: Shot, next: Shot): string {

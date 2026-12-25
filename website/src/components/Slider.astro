@@ -18,7 +18,7 @@ const { id, label, of, min, max, step = 1, value, words, widest } = Astro.props
 ---
 
 <div class="slide">
-  <label for={id}>{label}{of && <span class="unseen"> {of}</span>}</label>
+  <label for={id}>{label}{of && <span class="sr-only"> {of}</span>}</label>
   <span class="value" id={`${id}-value`} style={`min-width: min(100%, ${widest.length}ch)`} aria-hidden="true">{words}</span>
   <input type="range" id={id} min={min} max={max} step={step} value={value} aria-valuetext={words} autocomplete="off" />
 </div>

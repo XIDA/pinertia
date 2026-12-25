@@ -5,9 +5,9 @@ import { createWorld, STEPS_PER_SECOND } from 'pinertia'
 import { Play } from 'pinertia/play'
 import { gapTo, Watch } from 'pinertia/testing'
 import { Holds } from '../src/table/holds.ts'
-import { atNextPicture, isOnTarget, isOver, PRESSES, ShotTable, shotWords, TARGET } from '../src/table/shot.ts'
+import { atNextPicture, isOnTarget, isOver, LENGTHS, NORMAL, PRESSES, SHOT_TABLE, ShotTable, shotWords, SHOW, TARGET } from '../src/table/shot.ts'
 import { LENGTH, Tape } from '../src/table/tape.ts'
-import { firstSpeed, fly, ManyShots, RADIUS, SPEEDS, START, THICK, wallAt } from '../src/table/thin.ts'
+import { firstSpeed, fly, ManyShots, manyWords, RADIUS, slowerIn, SPEEDS, START, THICK, wallAt } from '../src/table/thin.ts'
 import { chanceOf } from './play-hero.ts'
 
 test('one millisecond moves the shot, and more time moves it more', () => {
@@ -45,7 +45,7 @@ test('no ball goes through the thin wall, at any speed that the slider offers', 
   for (let speed = SPEEDS.least; speed <= SPEEDS.most; speed++) {
     const { way, hit } = fly(speed, -400, 200)
     assert.ok(way.every(({ x }) => x <= 200 - RADIUS - THICK / 2 + 0.001), `${speed} m/s`)
-    assert.ok(hit.at >= 0 && hit.at <= 1 / STEPS_PER_SECOND)
+    assert.ok(hit.time >= (hit.step - 1) / STEPS_PER_SECOND && hit.time <= hit.step / STEPS_PER_SECOND)
     assert.ok(Math.abs(hit.speed - speed) < 0.001)
   }
 })
@@ -64,14 +64,47 @@ test('a flight ends where the ball comes back to its start', () => {
     const { time, x } = way.at(-1)!
     const back = (wallAt(330) - RADIUS - THICK / 2 - START) / (speed * 0.8 * 1000)
     assert.equal(x, START)
-    assert.ok(Math.abs(time - ((hit.step - 1) / STEPS_PER_SECOND + hit.at + back)) < 1e-5, `${speed} m/s: ${time} s`)
+    assert.ok(Math.abs(time - (hit.time + back)) < 1e-5, `${speed} m/s: ${time} s`)
   }
 })
 
-test('many shots at the thin wall: each hits it, and none goes through', () => {
-  const many = new ManyShots(chanceOf(11))
-  for (let i = 0; i < 3000; i++) many.shoot()
-  assert.deepEqual([many.shots, many.hits, many.through], [3000, 3000, 0])
+test('many shots at the thin wall: each hits it, none goes through, and all of it is in the picture', () => {
+  for (const most of [120, 600]) {
+    const many = new ManyShots(most, chanceOf(11))
+    const shots = Array.from({ length: 2000 }, () => many.shoot())
+    for (const { from, to, isThrough } of shots) {
+      assert.ok(to && !isThrough, `from ${from}`)
+      assert.ok(Math.abs(to[0] + RADIUS + THICK / 2) < 0.001, `it is at the wall: ${to}`)
+      for (const [x, y] of [from, to]) assert.ok(x >= -most && x < 0 && Math.abs(y) < 60, `${x}, ${y}`)
+    }
+    assert.match(manyWords(shots, 0.5), /^2,000 shots, one after the other\. 2,000 hits\. 0 balls through\. That was \d+ seconds of game, and your device needed 0\.50 seconds for it\.$/)
+  }
+  // It counts what happened, and not what should happen.
+  assert.match(manyWords([{ from: [-9, 0], to: undefined, isThrough: true, steps: 240 }]), /^1 shots.* 0 hits\. 1 balls through\.$/)
+})
+
+test('a faster ball is always shown faster, and the slowest one needs a few seconds', () => {
+  for (let width = 280; width < 3600; width += 40) {
+    const shown = (speed: number): number => fly(speed, START, wallAt(width)).hit.time * slowerIn(width)
+    assert.ok(shown(SPEEDS.least) > 2 && shown(SPEEDS.least) < 5, `${width} mm: ${shown(SPEEDS.least)} s`)
+    assert.ok(shown(SPEEDS.most) < shown(60) / 4)
+  }
+})
+
+test('the flippers of the slider: a longer one always shoots farther to the left, and the ball leaves the table', () => {
+  let last = Infinity
+  for (let length = LENGTHS.least; length <= LENGTHS.most; length++) {
+    const { arrives, later } = new ShotTable({ ...NORMAL, length }).shot(PRESSES.normal)
+    assert.ok(arrives !== null && arrives < last, `${length} mm: ${arrives} after ${last}`)
+    assert.ok(later.at(-1)![1] < SHOT_TABLE.low, `${length} mm: it ends at ${later.at(-1)}`)
+    last = arrives
+  }
+})
+
+test('the show of the first station misses, and 1 ms later it hits', () => {
+  const table = new ShotTable()
+  assert.deepEqual(SHOW.map((press) => isOnTarget(table.shot(press))), [false, true])
+  assert.ok(Math.abs(SHOW[1] - SHOW[0] - 0.001) < 1e-9)
 })
 
 test('the game on the tape plays, goes over the ramp, and is the same again in every bit', () => {

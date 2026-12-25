@@ -40,7 +40,12 @@ One canvas lies above the whole page, and the page is the floor of the table. Th
 | `src/table/stage.ts`, `clock.ts` | The one canvas, and the one clock. Only a table on the screen runs |
 | `src/table/pace.ts` | A simpler picture for a slow device. The game stays the same |
 | `src/table/first-screen.ts`, `*-station.ts` | The buttons, sliders, and touches of each table |
+| `src/table/lead.ts` | Which table plays now, and when it plays its next round by itself |
 | `src/table/home.ts` | Builds a table when the visitor comes near it, and gives it the keys |
+| `src/table/bar.ts` | Marks the part of the page that one sees |
+| `src/components/Source.astro` | The code of a table, cut out of its file |
+| `src/components/ThemeStart.astro`, `Theme.astro` | Light and dark, for the homepage and the documentation |
+| `build/outside.ts` | Links to other servers open in a new tab |
 
 Without WebGL or a script, the page still has its words, the outlines of the smaller tables, and the lines of the shots.
 

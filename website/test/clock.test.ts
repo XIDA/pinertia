@@ -109,3 +109,20 @@ test('when the page stands still, the ball waits, too, and the station can tell 
   const moment = shot.flip(clock.since(at(now + 10)))
   assert.ok(Math.abs(moment - (now + 10 - 360) / 1000) < 1e-9, `${moment}`)
 })
+
+test('a job that wakes the clock at its end gets another picture, and then everything rests', () => {
+  frames = []
+  const clock = new Clock(stage)
+  let left = 0
+  clock.add({ element, get isAwake() { return left > 0 }, go: (seconds) => (left -= seconds), show() {} })
+  // The 1,000 balls: the job works them out, and then the table wants to show them.
+  clock.work(() => {
+    left = 0.1
+    clock.wake()
+    return true
+  })
+  let now = 0
+  for (let i = 0; i < 20; i++) draw((now += 16))
+  assert.ok(left <= 0, `${left} s are still to be shown`)
+  assert.equal(frames.length, 0, 'the clock rests')
+})

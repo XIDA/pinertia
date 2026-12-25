@@ -20,21 +20,22 @@ export interface HeroLayout {
   readonly flipperLength: number
   /** How long a new ball rolls along the swoosh, in seconds. It makes the way as high as the swoosh of the logo, at any size. */
   readonly roll: number
-  /** Below this, the floor ends, and a ball falls through the page. */
+  /** The lower border, one ball below the tips of the flippers. A plate begins here, as on a real table, and a lost ball rolls under it. */
   readonly edge: number
-  /** Here, the hole ends at a wall. */
-  readonly bottom: number
-  /** Half of the width of the hole. */
-  readonly holeHalf: number
+  /** Half of the width of this border. */
+  readonly end: number
   /** Radius of the upper corners. */
   readonly corner: number
   /** Where each side wall ends and the guide to the flipper starts. */
   readonly guide: number
-  /** Middle of the text under the logo. */
+  /** Middle of the text under the logo, and of the slogan below it. */
   readonly line: number
+  readonly slogan: number
   /** The lights above the flippers, one for each letter, and half of their size. None if there is no room. */
   readonly lights: readonly XY[]
   readonly light: number
+  /** Middle of the words below the lights. None if there is no room. */
+  readonly goal: number | undefined
 }
 
 /** The first screen of the page, in pixels. */
@@ -54,10 +55,14 @@ const GRAVITY = slope(6.5)
 /** Angle of a flipper at rest and pressed, in degrees. */
 const STOPS = [-28, 26] as const
 const REST = (STOPS[0] * Math.PI) / 180
+/** The thickness of a flipper at its tip, in mm. */
+const TIP = 13
 /** The height of a narrow table without its text, in mm. */
 const NARROW = 442
 /** In a wider window, the side walls stand inside of it, in mm. So a ball is soon back at the flippers. Chosen. */
 const WIDEST = 1800
+/** Half of the size of the words below the lights, in mm. Measured. */
+export const GOAL = { half: 43, high: 7 } as const
 /** The share of the slope that a rolling ball feels. The rest turns it. */
 const ROLLING = 5 / 7
 
@@ -65,7 +70,7 @@ const ROLLING = 5 / 7
 export const pixelsOf = ({ width, height, isWide }: Pick<HeroScreen, 'width' | 'height' | 'isWide'>): number => (isWide ? height / 520 : Math.min(width / 400, height / 620))
 
 /** The height of a menu with one line, in pixels. */
-const MENU = 64
+const MENU = 56
 /** What a menu with several lines needs more. The whole table moves down by so much. */
 export const extraOf = (menu: number): number => Math.max(0, menu - MENU)
 
@@ -88,7 +93,11 @@ export function heroLayout(screen: HeroScreen): HeroLayout {
   const end = pivotX + 11
   const corner = isWide ? 90 : 60
   const line = logo.top - 96 * scale - (isWide ? 26 : 34)
+  const slogan = line - (isWide ? 21 : 32)
   const light = isWide ? 11 : 8
+  const lights = lightsOf(slogan - (isWide ? 12 : 11), pivot[1] + (isWide ? 40 : 34), light)
+  // The words lie below every light that is above them, and over the flippers.
+  const goal = Math.min(...lights.filter(([x]) => Math.abs(x) < GOAL.half + light).map(([, y]) => y)) - light - GOAL.high
   return {
     pixels,
     width,
@@ -100,15 +109,16 @@ export function heroLayout(screen: HeroScreen): HeroLayout {
     pivot,
     flipperLength,
     roll: 0.67 * Math.sqrt(scale / 1.5),
-    edge: low + 46,
-    bottom: low + 46 - 2.4 * radius,
-    holeHalf: end - 3,
+    edge: pivot[1] + flipperLength * Math.sin(REST) - TIP / 2 - 2 * radius,
+    end,
     corner,
     // In a very wide window, the guides are flatter, so that they end below the round corners.
     guide: Math.min(pivot[1] + 12 + (width / 2 - end) * 0.45, ceiling - corner - 25),
     line,
+    slogan,
     light,
-    lights: lightsOf(line - (isWide ? 24 : 32), pivot[1] + (isWide ? 40 : 34), light),
+    lights,
+    goal: lights.length > 0 && goal - GOAL.high > pivot[1] + 34 ? goal : undefined,
   }
 }
 
@@ -132,14 +142,17 @@ function lightsOf(high: number, low: number, size: number): XY[] {
 export const LETTER_HEIGHT = 26
 
 export function heroSolids(layout: HeroLayout): Solid[] {
-  const { width, ceiling, corner, logo, radius, pivot, flipperLength, edge, bottom, guide, isWide, line } = layout
+  const { width, ceiling, corner, logo, radius, pivot, flipperLength, edge, end, guide, isWide, slogan } = layout
   const side = width / 2 - 3
-  const end = -pivot[0] + 11
-  const wall = (path: XY[], thick = 6, top = 15) => ({ is: 'wall', path, thick, top }) as const
+  /** Under the plate, out of sight. */
+  const under = edge - 3 * radius
+  /** Between the floor and the plate, a ball has a little more than its own size. */
+  const gap = 2 * radius + 2
+  const wall = (path: XY[], thick = 6, top = 15, bottom = 0) => ({ is: 'wall', path, thick, top, bottom }) as const
   const both = (make: (x: 1 | -1) => ReturnType<typeof wall>) => [make(-1), make(1)]
   const flipper = (id: Side, x: 1 | -1): Solid => ({
     id,
-    shapes: [{ is: 'wall', path: [[x * pivot[0], pivot[1]], [x * (pivot[0] + flipperLength), pivot[1]]], thick: 20, thickEnd: 13, bottom: 2, top: 28 }],
+    shapes: [{ is: 'wall', path: [[x * pivot[0], pivot[1]], [x * (pivot[0] + flipperLength), pivot[1]]], thick: 20, thickEnd: TIP, bottom: 2, top: 28 }],
     motion: {
       is: 'hinge',
       at: [x * pivot[0], pivot[1], 0],
@@ -157,22 +170,23 @@ export function heroSolids(layout: HeroLayout): Solid[] {
   const steep = (guide - pivot[1] - 12) / (width / 2 - end)
   const railAt = pivot[1] + 12 + (across - end) * steep
   const lowest = railAt + 4 + (size + room) * Math.sqrt(1 + steep * steep)
-  const highest = (isWide ? ceiling - 3 : line - 18) - size - room
+  const highest = (isWide ? ceiling - 3 : slogan - 11) - size - room
   const isFree = highest > lowest && (!isWide || side - 3 - across > size + room)
-  const up = Math.min(highest, Math.max(lowest, isWide ? logo.top - 62 * logo.scale : (line + guide) / 2 - 12))
+  const up = Math.min(highest, Math.max(lowest, isWide ? logo.top - 62 * logo.scale : (slogan + guide) / 2 - 12))
   const bumpers: XY[] = isFree ? [[-across, up], [across, up]] : []
   return [
     {
       id: 'floor',
-      shapes: [{ is: 'floor', outline: [[-width, edge], [width, edge], [width, ceiling + 50], [-width, ceiling + 50]], z: 0 }],
+      shapes: [{ is: 'floor', outline: [[-width, under], [width, under], [width, ceiling + 50], [-width, ceiling + 50]], z: 0 }],
       bounce: 0.3,
       grip: 0.25,
     },
     {
       id: 'rails',
       shapes: [
-        ...both((x) => wall([[x * side, ceiling - corner], [x * side, guide], [x * end, pivot[1] + 12], [x * end, bottom - 3]])),
-        wall([[-end, bottom - 3], [end, bottom - 3]]),
+        ...both((x) => wall([[x * side, ceiling - corner], [x * side, guide], [x * end, pivot[1] + 12], [x * end, edge]])),
+        // The front of the plate.
+        wall([[-end, edge], [end, edge]], 6, gap + 4, gap),
         wall([[-side + corner, ceiling], [side - corner, ceiling]]),
         { is: 'arc', at: [side - corner, ceiling - corner], radius: corner, start: 0, sweep: 90, thick: 6, top: 15 },
         { is: 'arc', at: [corner - side, ceiling - corner], radius: corner, start: 90, sweep: 90, thick: 6, top: 15 },
@@ -180,18 +194,18 @@ export function heroSolids(layout: HeroLayout): Solid[] {
       bounce: 0.45,
       grip: 0.2,
     },
-    // Higher than the rails, and not drawn: no ball hops out of the table.
+    // Not drawn. Higher than the rails: no ball hops out of the table, or onto the plate. And below the plate, the way of a lost ball.
     {
       id: 'fence',
       shapes: [
         ...both((x) => wall([[x * side, ceiling + 1], [x * side, guide], [x * end, pivot[1] + 12]], 5.8, 200)),
         wall([[-side, ceiling + 1], [side, ceiling + 1]], 6, 200),
+        wall([[-end, edge], [end, edge]], 5.8, 200, gap),
+        ...both((x) => wall([[x * end, edge], [x * end, under]])),
       ],
       bounce: 0.45,
       grip: 0.2,
     },
-    // The same behind the hole, and down into it: a ball stops here and falls.
-    { id: 'end', shapes: [{ is: 'wall', path: [[-end, bottom - 3], [end, bottom - 3]], thick: 6, bottom: -300, top: 60 }], bounce: 0.1, grip: 0.2 },
     ...LETTERS.map(
       (letter): Solid => ({
         id: letter,
@@ -229,7 +243,7 @@ export interface HeroEvents {
   onKick?: (id: string) => void
 }
 
-/** `rolling`: a new ball comes along the swoosh. `dot`: it is the dot of the last i. `play`: it is free. `gone`: it fell through the page. */
+/** `rolling`: a new ball comes along the swoosh. `dot`: it is the dot of the last i. `play`: it is free. `gone`: it rolled under the plate. */
 export type Phase = 'rolling' | 'dot' | 'play' | 'gone'
 
 export class Hero {
@@ -325,7 +339,8 @@ export class Hero {
       const [x] = this.dot(LAST_DOT.at, 0)
       if (this.since >= this.layout.roll || ball.x >= x) this.land()
     } else if (this.phase === 'play') {
-      if (ball.z < -40 || !Number.isFinite(ball.y)) return this.lose()
+      // Now, nobody sees it any more.
+      if (ball.y < layout.edge - 1.6 * layout.radius || !Number.isFinite(ball.y)) return this.lose()
       this.still = Math.abs(ball.vx) + Math.abs(ball.vy) < 0.02 ? this.still + 1 : 0
       // A ball that lies on a raised flipper may lie there. Everything else gets a small push, as a player pushes a table.
       const isHeld = world.isPowered('left') || world.isPowered('right')
