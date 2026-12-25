@@ -18,12 +18,6 @@ function leaderOf(one: number): number {
   return id
 }
 
-function join(a: number, b: number): void {
-  const first = leaderOf(a)
-  const second = leaderOf(b)
-  leaders[Math.max(first, second)] = Math.min(first, second)
-}
-
 /** Not `length = 0`: that throws the room of the list away, and the next step would need new room. */
 function empty(list: unknown[]): void {
   while (list.length > 0) list.pop()
@@ -33,14 +27,12 @@ function empty(list: unknown[]): void {
 export function findGroups({ balls, movers, contacts, parts }: SolverWorld): readonly Contact[][] {
   for (let id = 0; id < balls.length + movers.length; id++) leaders[id] = id
   for (const { ball, part, other } of contacts) {
+    const mover = other < 0 ? parts[part]!.mover : -1
     // What stands still for the whole step passes nothing on.
-    if (balls[ball]!.held) continue
-    if (other >= 0) {
-      if (!balls[other]!.held) join(ball, other)
-      continue
-    }
-    const { mover } = parts[part]!
-    if (mover >= 0 && !movers[mover]!.waiting) join(ball, balls.length + mover)
+    if (balls[ball]!.held || (other < 0 ? mover < 0 || movers[mover]!.waiting : balls[other]!.held)) continue
+    const first = leaderOf(ball)
+    const second = leaderOf(other < 0 ? balls.length + mover : other)
+    leaders[Math.max(first, second)] = Math.min(first, second)
   }
   for (const { ball } of contacts) empty((contactsOf[leaderOf(ball)] ??= []))
   empty(groups)
