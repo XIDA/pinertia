@@ -26,7 +26,7 @@ export function timeToCarried(world: SolverWorld, part: Part, ball: Ball, most: 
   if (mover.kind === 'turn' && staysOffLayer(part, mover, ball, vx, vy, vz, most)) return NO_CONTACT
   const ballSpeed = lengthOf(vx, vy, vz)
   const turnSpeed = Math.abs(moverSpeed)
-  const away = lengthOf(ball.x - mover.ox, ball.y - mover.oy, ball.z - mover.oz)
+  const away = awayFromAxis(mover, ball)
 
   const bendingOfTurn = bendingLimit(mover, away, ballSpeed, turnSpeed, most)
   const approachLimit = fastestApproach(mover, away, ballSpeed, turnSpeed, most) + TINY_SPEED
@@ -168,7 +168,7 @@ export function lookAtMover(mover: Mover, ball: Ball, most: number): void {
   near.z = seen.z
   const { vx, vy, vz } = ball
   const moves = mover.waiting ? 0 : 1
-  const away = lengthOf(ball.x - mover.ox, ball.y - mover.oy, ball.z - mover.oz)
+  const away = awayFromAxis(mover, ball)
   const ballSpeed = lengthOf(vx - moves * mover.middleVx, vy - moves * mover.middleVy, vz)
   const approach = fastestApproach(mover, away, ballSpeed, moves * Math.abs(mover.speed), most)
   near.reach = ball.radius + approach * most * 1.000001 + 1e-6
@@ -189,6 +189,13 @@ export function isApart(part: Part): boolean {
     part.minZ > z + reach ||
     part.maxZ < z - reach
   )
+}
+
+/** Only this far does a turn carry. The height along the axis does not count, so a high flipper plays like a low one, to the last bit. */
+function awayFromAxis(mover: Mover, ball: Ball): number {
+  const [dx, dy, dz] = [ball.x - mover.ox, ball.y - mover.oy, ball.z - mover.oz]
+  const height = alongZ(mover, dx, dy, dz)
+  return lengthOf(dx - height * mover.zx, dy - height * mover.zy, dz - height * mover.zz)
 }
 
 /**
