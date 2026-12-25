@@ -51,6 +51,8 @@ function gravityOf(gravity: XYZ | null): Pick<SolverBall, 'ownGravity' | 'gravit
 /** What the engine may read of a ball that the game sees. In a 2D world, that one has no height. */
 export type Shown = Pick<Ball, 'id' | 'held'>
 
+const NOBODY: readonly number[] = []
+
 /** The solver has a place for each ball, see places.ts. A place without a name is empty, or a shape has it. */
 export class Balls {
   private list: readonly Ball[] | null = null
@@ -266,15 +268,16 @@ export class Balls {
   }
 
   /** The balls that are squeezed: the solver holds them, or a part that the game leads may not push harder. A ball that a part holds is none of them. */
-  jammed(): number[] {
-    const ids: number[] = []
+  jammed(): readonly number[] {
+    // Asked in each step, and most steps have none: a new list each time would be garbage.
+    let ids: number[] | null = null
     for (let place = 0; place < this.names.length; place++) {
       const { held, squeezedBy } = this.world.balls[place]!
       if (!held && squeezedBy < 0) continue
       const names = this.names[place]!
-      if (names && !names.held) ids.push(names.id)
+      if (names && !names.held) (ids ??= []).push(names.id)
     }
-    return ids
+    return ids ?? NOBODY
   }
 
   /** Numbers of the solids that this ball passes now. */
