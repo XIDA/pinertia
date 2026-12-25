@@ -157,6 +157,8 @@ world.put({
 | `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors. Without `z`, each corner is `[x, y, z]`, and the floor leans. Several around a hole are a funnel |
 | `block` | Filled, with rounded corners. Only for a solid that balls push around, see [Moving solids](#moving-solids) |
 
+**`side` is measured square to the floor along the center line.** In a bend that climbs, the inner edge has the same height on a shorter way. So its wall is a little lower than `side`: 3% on a road that is 45 mm wide and climbs with 20 degrees around a radius of 120 mm. In a bend that is as tight as the road is wide and climbs with 45 degrees, it is 37%. Take a wider bend or a higher `side` there.
+
 **A bend to a side** in a `path` is made of straight pieces, and a ball loses speed at each corner. So give it a point at least every 15 degrees. For a wall, `arc` is exactly round and even better. A steel ball rolled with 1.5 m/s through a road that turns by 90 degrees with a radius of 120 mm, `bounce` 0.3, and `grip` 0.2:
 
 | Degrees between two points | Share of the speed that is left |

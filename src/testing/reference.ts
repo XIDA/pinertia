@@ -1,6 +1,6 @@
 // A second opinion about where a shape is. It comes only from the words of the interface and shares no code of shapes with the engine:
 // wall and arc are thick lines with round ends that stand from height `bottom` to `top`; a road is always level across, keeps its width
-// in a bend, and has upright side walls that are `side` high as seen square to the floor before and after each point, and up to 60 degrees; a road in pieces is a row of lines across its way, with walls square on them; roads and floors have no thickness. Slow and simple on purpose. Never repair it to match the engine.
+// in a bend, and has upright side walls that are `side` high as seen square to the floor along the center line before and after each point, and up to 60 degrees; a road in pieces is a row of lines across its way, with walls square on them; roads and floors have no thickness. Slow and simple on purpose. Never repair it to match the engine.
 import { isInside } from '../base/math.ts'
 import { no } from '../base/errors.ts'
 import { copyOfSolid } from '../world/copy.ts'

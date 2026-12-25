@@ -19,7 +19,7 @@ In work, and not released yet. The first version:
 
 Since 0.1.0-dev.4:
 
-- The side walls of a road with a `path` are as high as `side` where the road is steep, too: it is measured square to the floor, and until now straight up. Balls move in another way only at the upper edge of such a wall.
+- The side walls of a road with a `path` are as high as `side` where the road is steep, too: it is measured square to the floor along the center line, and until now straight up. Balls move in another way only at the upper edge of such a wall.
 - `behavior` is 2, so recordings and saved games from before do not fit any more. What moves in another way:
   - Two balls that hit each other keep 0.92 of their speed and grip each other with 0.15, as measured with steel balls. For duller balls, as before, set `world.ballBounce = 0.5` and `world.ballGrip = 0.2`.
   - A ball falls exactly as far as the formula says. Before, it fell 20 mm too far in one second.

@@ -45,7 +45,10 @@ export type Shape =
       readonly path: readonly XYZ[]
       /** From one side to the other, more than 0. */
       readonly width: Mm
-      /** Height of its side walls, 0 or more. 0 for none. It is measured square to the floor, up to a slope of 60 degrees. */
+      /**
+       * Height of its side walls, 0 or more. 0 for none. It is measured square to the floor along the center line, up to a slope of 60 degrees. In a bend
+       * that climbs, the inner edge is steeper than the center line, so the wall there is a little lower than this, and the outer one a little higher.
+       */
       readonly side: Mm
       /** Only of a road without a `path`. */
       readonly pieces?: undefined
