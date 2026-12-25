@@ -381,3 +381,14 @@ test('what a carried solid cannot be is an error that says how to repair it', ()
   assert.throws(() => physics.carry('it', { at: [30, 0], angle: 90 }), /m\/s[\s\S]*where/)
   assert.throws(() => physics.carry('it', { at: [NaN, 0], angle: 0 }), /normal numbers/)
 })
+
+test('a jump forgets where the solid should have gone', () => {
+  const physics = open([solid('lift', wall([[0, 0], [40, 0]]), { motion: { is: 'carried', at: STILL } })]) // prettier-ignore
+  physics.carry('lift', { at: [5, 0], angle: 3 })
+  physics.switch('lift', false)
+  physics.jump('lift', { at: [100, 50], angle: 20 })
+  physics.switch('lift', true)
+  physics.step()
+  const { at, angle } = physics.where('lift')
+  assert.deepEqual([...at, angle].map(Math.round), [100, 50, 20])
+})

@@ -402,7 +402,15 @@ export class RunningWorld implements World {
     const { radius } = this.ballList.get(ball)
     checkState(`Ball ${ball}`, 'place', to)
     this.checkFree(`Ball ${ball}`, to.at, radius, ball)
-    this.ballList.put(ball, to)
+    this.ballList.put(ball, to, this.stillPasses(ball, to.at, radius))
+  }
+
+  /** The solids that let this ball pass, and that it would be in at this place, too. */
+  private stillPasses(ball: number, at: XYZ, radius: Mm): number[] {
+    const passes = this.ballList.passedBy(ball)
+    if (passes.length === 0) return []
+    const isIn = (placed: PlacedSolid): boolean => passes.includes(placed.number) && placed.gap(at) - radius < -NEAR
+    return [...this.solidList.all].filter(isIn).map(({ number }) => number)
   }
 
   push(what: number | string, by: XYZ): void {
@@ -475,11 +483,9 @@ export class RunningWorld implements World {
     this.sensors.forgetBall(ball)
   }
 
-  isFree(at: XYZ, radius: Mm, but?: number): boolean {
+  isFree(at: XYZ, radius: Mm, ball?: number): boolean {
     checkQuestion('isFree', at, radius)
-    if (but !== undefined) this.ballList.get(but)
-    const near = NEAR
-    return this.room(at, radius) >= -near && !this.ballList.inPlace(at, radius, near, but)
+    return this.room(at, radius, ball) >= -NEAR && !this.ballList.inPlace(at, radius, NEAR, ball)
   }
 
   room(at: XYZ, radius: Mm, ball?: number): Mm {
@@ -488,15 +494,15 @@ export class RunningWorld implements World {
     return this.solidList.room(at, ({ number }) => passes.includes(number)) - radius
   }
 
-  ahead(from: XYZ, by: XYZ, radius: Mm, but?: number): Ahead | null {
+  ahead(from: XYZ, by: XYZ, radius: Mm, ball?: number): Ahead | null {
     const who = 'ahead'
     checkVector(who, 'the start', from)
     checkVector(who, 'the way', by)
     if (![...from, ...by].every((x) => Math.abs(x) <= FARTHEST))
       no('bad-input', who, 'it is farther than 1,000 km', 'lengths are in mm')
     checkRadius(who, radius)
-    const passes = but === undefined ? [] : this.ballList.passedBy(but)
-    return lookAhead(this.solver, this.solidList, this.ballList, from, by, radius, passes, but)
+    const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
+    return lookAhead(this.solver, this.solidList, this.ballList, from, by, radius, passes, ball)
   }
 
   fit(at: XYZ, radius: Mm, from: Mm = radius, except: readonly string[] = []): XYZ | null {
@@ -869,7 +875,8 @@ export class RunningWorld implements World {
 
   private checkFree(who: string, at: XYZ, radius: Mm, but: number | NewBall): void {
     const near = NEAR
-    if (this.room(at, radius) >= -near) {
+    const ball = typeof but === 'number' ? but : undefined
+    if (this.room(at, radius, ball) >= -near) {
       const other = this.ballList.inPlace(at, radius, near, but)
       if (other)
         no(
@@ -880,7 +887,10 @@ export class RunningWorld implements World {
         )
       return
     }
-    const [name] = [...this.solidList.all].filter((placed) => placed.isObstacle && placed.gap(at) - radius < -near)
+    const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
+    const [name] = [...this.solidList.all].filter(
+      (placed) => placed.isObstacle && !passes.includes(placed.number) && placed.gap(at) - radius < -near,
+    )
     no(
       'place-taken',
       who,

@@ -49,6 +49,7 @@ Since 0.1.0-dev.4:
 - `switch`, `power`, and `hold` take only true or false, `isFree`, `room`, and `fit` refuse a place or a radius that is not a number, and `load` refuses a save with another format or a missing part. All of them were silent.
 - Wrong values of plain JavaScript are errors now, in place of an odd game: a number as text, `true`, or a list where one number belongs, an unknown option of `createWorld` or `load`, a `force` or `decide` that is no function, a `decide` that answers nothing, and more than a place, speed, and spin for `place`.
 - `world.change` takes a `tag`, too. An error about a wrong name lists all names that there are: `bounce`, `grip`, and `ignores` of a ball were missing.
+- `isFree`, `room`, and `ahead` take the ball that asks as `ball`, with one meaning: itself, and what it passes now, are not in its way. So `place` can give a ball a new speed inside of a gate that lets it pass. It was an error.
 - `kick` of a solid makes a bumper without a function: `kick: 1.6`, or `kick: { speed: 1.6, above: 0.15 }`. So a table with bumpers can be plain data.
 - A sensor has no `bounce`, `grip`, `kick`, or `decide` any more: they did nothing. In TypeScript, it has the own type `Sensor`.
 - The guide has numbers to start with for four materials, and says how many points a bend needs.

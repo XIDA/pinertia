@@ -546,7 +546,7 @@ export interface World {
   ball(id: number): Ball | null
   /** Puts a new ball into the world and returns its id, which no other ball of this world had since the last `load`. An error, and no ball, if a solid or a ball is in its place, or if the world has `maxBalls` already. */
   add(ball: NewBall): number
-  /** Puts a ball somewhere else, where it lies still or gets a new speed and spin. An error if its place is taken. */
+  /** Puts a ball somewhere else, where it lies still or gets a new speed and spin. An error if its place is taken, see `isFree`. A solid that lets it pass now goes on to do so if the ball is still in it. */
   place(ball: number, to: BallState): void
   /** Adds to the speed of a ball, or of a 'pushed' solid, where only x and y count. */
   push(what: number | string, by: XYZ): void
@@ -560,12 +560,12 @@ export interface World {
   change(ball: number, to: BallSize & OwnValues): boolean
   /** Holds a ball, or lets it go. A held ball stays where it is: balls bounce off it, a 'pushed' solid stops at it, and all others go through it. Returns false, and still holds it, if it shall go while a solid or a ball is in its place. To touch one is no reason. */
   hold(ball: number, on: boolean): boolean
-  /** Is this place free for a ball of this size? `but` is a ball that does not count, because it will move here. */
-  isFree(at: XYZ, radius: Mm, but?: number): boolean
+  /** Is this place free for a ball of this size? With `ball`, it is asked for this ball: its own place and what it passes now do not count, so the answer is that of `place`. */
+  isFree(at: XYZ, radius: Mm, ball?: number): boolean
   /** Free space around a ball of this size, up to the nearest solid. Below 0, a solid is there. With `ball`, solids that this ball passes now do not count. */
   room(at: XYZ, radius: Mm, ball?: number): Mm
-  /** What a ball of this size, more than 0, hits first if it goes straight from `from` by `by`, or null. Everything stands still, and gravity does not count. `but` is the ball that asks. No number of a place may be more than 1,000 km. */
-  ahead(from: XYZ, by: XYZ, radius: Mm, but?: number): Ahead | null
+  /** What a ball of this size, more than 0, hits first if it goes straight from `from` by `by`, or null. Everything stands still, and gravity does not count. With `ball`, the same as in `isFree`. No number of a place may be more than 1,000 km. */
+  ahead(from: XYZ, by: XYZ, radius: Mm, ball?: number): Ahead | null
   /**
    * Where a ball of this size, more than 0, can lie here if only the solids count that never move: `at` if it is free, or else, for a ball that grew here from the
    * radius `from`, the nearest free place on its side of every wall. Null if it finds none. `except` names solids that do not count either, and no ball

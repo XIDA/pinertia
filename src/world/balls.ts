@@ -119,7 +119,8 @@ export class Balls {
     this.look()
   }
 
-  put(id: number, { at, velocity = [0, 0, 0], spin = [0, 0, 0] }: BallState): void {
+  /** `passing`: the solids that go on to let it pass. */
+  put(id: number, { at, velocity = [0, 0, 0], spin = [0, 0, 0] }: BallState, passing: number[] = []): void {
     const place = this.placeOf(id)
     const [x, y, z] = times(at, M)
     const [vx, vy, vz] = velocity
@@ -129,7 +130,7 @@ export class Balls {
     const ball = this.inSolver(place)
     // A game may only give it another speed, at its own place. In each step, this must not take away the half of gravity that is still to come.
     const stays = at[0] === ball.x / M && at[1] === ball.y / M && at[2] === ball.z / M
-    Object.assign(ball, { active, owed: stays ? ball.owed : 0, x, y, z, vx, vy, vz, wx, wy, wz, justPlaced: true, passing: [] })
+    Object.assign(ball, { active, owed: stays ? ball.owed : 0, x, y, z, vx, vy, vz, wx, wy, wz, justPlaced: true, passing })
     this.look()
   }
 

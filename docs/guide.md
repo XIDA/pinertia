@@ -70,7 +70,7 @@ world.put(flipper('right', 100, -1))
 
 world.power('left', true, 0.002) // the button goes down 2 ms after now
 world.power('left', false, 0.1) // and up again after 100 ms
-world.isPowered('left') // false: as it is after all these presses, also before they happen
+world.isPowered('left') // false: what it will be after all these presses, not what it is now
 world.step()
 ```
 
@@ -471,7 +471,8 @@ world.force = null
 These calls change nothing. They also work inside of `decide` and `force`.
 
 ```js
-world.isFree([0, 300, 13.5], 13.5) // is there room for a ball?
+world.isFree([0, 300, 13.5], 13.5) // is there room for a new ball?
+world.isFree([0, 300, 13.5], 13.5, ball) // the same for this ball, which is not in its own way
 world.room([0, 300, 13.5], 13.5) // how much, in mm, up to the nearest solid
 world.touching(ball) // the solids that a ball touches now
 world.ahead([0, 300, 13.5], [0, 400, 0], 13.5) // what a ball hits first on a straight way, or null

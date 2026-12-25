@@ -109,6 +109,29 @@ test('a ball can be held inside of a gate that it passes, and goes on', () => {
   assert.ok(ballOf(physics).x < -60 && ballOf(physics).vx === -3)
 })
 
+test('a ball inside of a gate that it passes can be put there again, and is stopped by the gate after it has left', () => {
+  const physics = open([{ ...line, decide: ({ away }) => (away[0] > 0 ? 'pass' : 'bounce') }], STILL, 2)
+  const id = physics.add(state([60, 0, 20], [-3, 0, 0]))
+  while (ballOf(physics).x > 2) physics.step()
+  const { x } = ballOf(physics)
+  const isFree = (at: XYZ): boolean[] => [physics.isFree(at, R), physics.isFree(at, R, id), physics.room(at, R, id) >= 0]
+  assert.deepEqual(isFree([x, 0, 20]), [false, true, true])
+  physics.place(id, state([x + 1, 0, 20], [-1, 0, 0]))
+  run(physics, 60)
+  assert.ok(ballOf(physics).x < -100 && ballOf(physics).vx === -1, 'it goes on through the gate')
+  assert.deepEqual(isFree([x, 0, 20]), [false, false, false], 'it has left')
+  assert.throws(() => physics.place(id, state([x, 0, 20])), { code: 'place-taken' })
+  physics.push(id, [3, 0, 0])
+  run(physics, 60)
+  assert.equal(ballOf(physics).vx < 0, true, 'from this side, the gate is closed')
+  // Outside of the gate, it has forgotten that it passed.
+  physics.place(id, state([60, 0, 20], [-3, 0, 0]))
+  while (ballOf(physics).x > 2) physics.step()
+  physics.place(id, state([-60, 0, 20], [3, 0, 0]))
+  run(physics, 60)
+  assert.ok(ballOf(physics).x < -60)
+})
+
 test('touching names what a ball lies on, in the order of put', () => {
   const corner = solid('corner', wall([[-60, 0], [60, 0]])) // prettier-ignore
   const gone = { ...corner, id: 'switched off' }
