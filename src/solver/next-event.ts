@@ -125,7 +125,7 @@ function searchFixedParts(world: SolverWorld, ball: Ball): void {
       flight.most = time
       ball.partTime = world.now + time
       ball.partHit = search.gaveUp ? -1 : id
-      // Nothing comes before that, and most hits of a ball that lies or rolls are such.
+      // Only for speed: nothing comes before that, and most hits of a ball that lies or rolls are such.
       if (time === 0) return
     }
   }

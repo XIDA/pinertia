@@ -6,6 +6,7 @@ import { partsOf, WORLD_AXES } from '../src/world/shapes.ts'
 import { timeToPart } from '../src/solver/contact-time.ts'
 import { flight, search } from '../src/solver/flight.ts'
 import { distanceTo, surface } from '../src/solver/shapes.ts'
+import { timeToCount } from '../src/solver/triangle-time.ts'
 import { ballOf, dice, floor, open, R, solid, state, STEP } from './support.ts'
 
 const plate = floor(-500, -500, 500, 500)
@@ -125,6 +126,39 @@ test('no ball falls through a seam, on it or a hair beside it, from both sides',
         `${one.id} ${k}: ${off} mm beside the seam, ${speed} m/s, now at ${ballOf(physics).z}`,
       )
     }
+})
+
+test('a triangle whose neighbor holds the ball counts as soon as that neighbor lets go', () => {
+  const r = R / 1000
+  let found = 0
+  for (let seed = 0; seed < 3000; seed++) {
+    const { between, pick } = dice(seed)
+    const high = pick([0, 30, 100])
+    const path: XYZ[] = [[-90, between(-20, 20), between(-high, high)], [0, 0, 0], [80, between(-60, 60), between(-high, high)], [190, 0, between(-high, high)]] // prettier-ignore
+    const parts = partsOf(pick([hexagon, solid('road', { is: 'road', path, width: 60, side: pick([0, 30]) })]), WORLD_AXES)
+    for (let k = 0; k < 60; k++) {
+      const part = pick(parts)
+      const over = (u: number, v: number, height: number): XYZ => [
+        part.ox + u * part.xx + v * part.yx + height * part.zx,
+        part.oy + u * part.xy + v * part.yy + height * part.zy,
+        part.oz + u * part.xz + v * part.yz + height * part.zz,
+      ]
+      const height = pick([1, -1]) * pick([r, between(0, r)])
+      const [x, y, z] = over(between(-1, 2), between(-1, 2), height)
+      // It touches the triangle, but a neighbor holds it.
+      if (distanceTo(part, x, y, z) > r || surface.onPart) continue
+      const [toX, toY, toZ] = over(between(-0.5, 1.5), between(-0.5, 1.5), height * pick([1, between(0, 1)]))
+      const [vx, vy, vz] = [toX - x, toY - y, toZ - z]
+      Object.assign(flight, { x, y, z, vx, vy, vz, radius: r, most: 2, limit: 1e-9 })
+      const time = timeToCount(part, x, y, z)
+      found++
+      for (let t = 0.005; t < Math.min(time - 0.001, 2); t += 0.005) {
+        const isTouched = distanceTo(part, x + vx * t, y + vy * t, z + vz * t) <= r
+        assert.ok(!isTouched || !surface.onPart, `${seed}, ${k}: it counts after ${t}, and not only after ${time}`)
+      }
+    }
+  }
+  assert.ok(found > 1000, `only ${found} places`)
 })
 
 /** The rail of a ramp: a road that is a little wider than a ball, with sides, down from the first point. */
