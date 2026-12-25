@@ -1,9 +1,11 @@
 // Looks at the finished site in out/: each link inside of the site leads to one place, and so does each one to a file of the repository. Each module of a script is there.
-// Nothing comes from another server, and the homepage stays small.
+// Nothing comes from another server, and the homepage stays small, and is complete in each language.
 // Run after the build: npm run check. A test gives a folder of its own.
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
+import { LANGUAGES } from '../src/languages.ts'
+import { faultsOf, fileOf as fileOfHome } from './homepages.ts'
 import { isExample } from './outside.ts'
 import { BASE, REPOSITORY, SITE } from '../site.ts'
 
@@ -105,25 +107,33 @@ for (const name of globSync('{examples,dist,_astro}/**/*.js', { cwd: OUT }))
     else faults.push(`${file}: nobody says where the module ${address} is`)
   }
 
-/* What a visitor of the homepage gets, as DESIGN.md counts it: the page with its styles, all of its scripts, and the fonts for English. */
-const home = pages.get('index.html')
-if (home?.includes('/_astro/')) {
+/* What a visitor of the homepage gets, as DESIGN.md counts it: the page with its styles, all of its scripts, and the fonts for its letters. Each language counts for itself. */
+/** Letters that are only in the second file of each font. The font files say so themselves. */
+const EXTRA = /[\u0100-\u0130\u0132-\u0151\u0154-\u024f]/
+function sizeOf(home: string): { readonly page: number; readonly scripts: number; readonly fonts: number; readonly extra: number } {
   const seen = new Set<string>()
-  const parts = { page: gzipSync(home).length, scripts: 0, fonts: 0 }
+  const parts = { page: gzipSync(home).length, scripts: 0, fonts: 0, extra: 0 }
   const add = (name: string): void => {
-    // Only for letters that English does not have.
-    if (seen.has(name) || name.includes('-ext-')) return
+    if (seen.has(name)) return
     seen.add(name)
     const file = readFileSync(join(OUT, '_astro', name))
-    if (name.endsWith('.woff2')) return void (parts.fonts += file.length)
+    if (name.endsWith('.woff2')) return void (name.includes('-ext-') ? EXTRA.test(home) && (parts.extra += file.length) : (parts.fonts += file.length))
     parts[name.endsWith('.js') ? 'scripts' : 'page'] += gzipSync(file).length
     for (const [, other] of file.toString().matchAll(/([\w.-]+\.(?:js|css|woff2))/g)) if (existsSync(join(OUT, '_astro', other!))) add(other!)
   }
   for (const [, name] of home.matchAll(/\/_astro\/([\w.-]+)/g)) add(name!)
-  const [all, ...each] = [parts.page + parts.scripts + parts.fonts, parts.scripts, parts.fonts, parts.page].map((bytes) => Math.round(bytes / 1000))
-  console.log(`The homepage has ${all} kB: ${each[0]} for the scripts, ${each[1]} for the fonts, and ${each[2]} for the page.`)
-  // Chosen: it stays near 300 kB, see DESIGN.md.
-  if (all! > 315) faults.push(`The homepage has ${all} kB. Fix: make it smaller, or decide it again in DESIGN.md.`)
+  return parts
+}
+if (pages.get('index.html')?.includes('/_astro/')) {
+  faults.push(...faultsOf(pages))
+  const kB = (bytes: number): number => Math.round(bytes / 1000)
+  for (const { tag } of LANGUAGES) {
+    const { page, scripts, fonts, extra } = sizeOf(pages.get(fileOfHome(tag)) ?? '')
+    const all = kB(page + scripts + fonts)
+    console.log(`The homepage in ${tag} has ${all} kB: ${kB(scripts)} for the scripts, ${kB(fonts)} for the fonts, and ${kB(page)} for the page.${extra ? ` And ${kB(extra)} kB for the letters that English does not have.` : ''}`)
+    // Chosen: it stays near 300 kB, see DESIGN.md.
+    if (all > 315) faults.push(`The homepage in ${tag} has ${all} kB. Fix: make it smaller, or decide it again in DESIGN.md.`)
+  }
 }
 
 if (pages.size === 0) faults.push('There is no site in out/. Fix: run `npm run build`.')

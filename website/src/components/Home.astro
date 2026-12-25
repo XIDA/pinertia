@@ -1,0 +1,444 @@
+---
+// The homepage in one language. All words are plain HTML and stay readable without a script. They stand in src/locales. The tables on top of them are in src/table.
+import '../styles/fonts.css'
+import '../styles/home.css'
+import logo from '../../../docs/logo-light.svg?raw'
+import icon from '../../public/favicon.svg?raw'
+import facts from '../made/facts.json'
+import Command from './Command.astro'
+import FirstVisit from './FirstVisit.astro'
+import Languages from './Languages.astro'
+import Legal from './Legal.astro'
+import Slider from './Slider.astro'
+import Source from './Source.astro'
+import Table from './Table.astro'
+import Theme from './Theme.astro'
+import ThemeStart from './ThemeStart.astro'
+import crowdText from '../table/crowd.ts?raw'
+import heroText from '../table/hero.ts?raw'
+import loopText from '../table/loop.ts?raw'
+import shotText from '../table/shot.ts?raw'
+import tapeText from '../table/tape.ts?raw'
+import thinText from '../table/thin.ts?raw'
+import { BASE, COMMIT, REPOSITORY, SITE } from '../../site.ts'
+import { ALTERNATES, LANGUAGES, pathOf as pageOf, wordsIn, type Tag } from '../languages.ts'
+import { rich, to } from '../rich.ts'
+import { exact } from '../words.ts'
+import { createWorld } from 'pinertia'
+import { CROWD_TABLE, crowdSolids, FRAME, STEPS } from '../table/crowd.ts'
+import { pathOf, pointsOf, thinned } from '../table/lines.ts'
+import { FAR, fromSide, HEIGHTS, IDEAL, leastHeight, LOOP_AREA, LoopTable, loopWords, ROAD } from '../table/loop.ts'
+import { arrivalWords, atNextFrame, BACK, inMs, LENGTHS, NORMAL, PRESSES, SHOT_START, SHOT_TABLE, shotSolids, ShotTable, shotWords, TARGET } from '../table/shot.ts'
+import { LENGTH, Tape, TAPE_TABLE, tapeSolids } from '../table/tape.ts'
+import { circlesOf, firstSpeed, fly, MANY, RADIUS, slowerIn, SPEEDS, START, THICK, THICKER, wallAt, wordsOf } from '../table/thin.ts'
+import { lineOf as roadLine, STEPS_PER_SECOND, version, type XYZ } from 'pinertia'
+
+interface Props {
+  tag: Tag
+}
+const { tag } = Astro.props
+const words = wordsIn(tag)
+const t = words.t.bind(words)
+const { place, texts } = LANGUAGES.find((one) => one.tag === tag)!
+const address = `${SITE}${pageOf(tag)}`
+/** What the tables in the browser say. */
+const spoken = JSON.stringify({ table: texts.table }).replaceAll('<', '\\u003c')
+// The page draws the logo in its own colors.
+const drawn = logo
+  .replace(/<title>.*?<\/title>/, '')
+  .replaceAll('#17202b', 'var(--ink)')
+  .replaceAll('#e2492f', 'var(--coral)')
+  .replace('<circle cx="247"', '<circle class="last-dot" cx="247"')
+
+/** The icon in the colors of the page. */
+const mark = icon.replace(/<style>.*?<\/style>/, '')
+
+// The first fan of shots is played when the site is built, so it is there without a script, too. The page gets no point that nobody sees.
+const shots = new ShotTable()
+const from = atNextFrame(PRESSES.normal) - 1 / 60
+const fan = Array.from({ length: 17 }, (_, i) => shots.shot(Math.round((from + i / 1000) * 1e6) / 1e6))
+const lineOf = (name: string, points: string, kind: string): string => `<polyline data-name="${name}" class="${kind}" points="${points}"/>`
+const fanLines =
+  fan.map((shot, i) => lineOf(`fan ${i}`, pointsOf(thinned(shot.way)), 'fan')).join('') +
+  lineOf('next', pointsOf(thinned(shots.shot(atNextFrame(PRESSES.normal)).way)), 'next')
+// The same for the game on the tape.
+const tape = new Tape()
+tape.play()
+const game = `<path data-name="way" class="way" d="${pathOf(tape.way(0, LENGTH).map((piece) => thinned(piece)))}"/>`
+// The same for the loop, which one sees from the side.
+const loops = new LoopTable()
+const least = leastHeight(loops)
+/** The first ball gets around, and falls out on its way back. */
+const height = least + 3
+const firstTry = loops.try(height)
+const track = roadLine(ROAD)
+const upper = track.map(({ at, up }): XYZ => [at[0] + up[0] * ROAD.side, 0, at[2] + up[2] * ROAD.side])
+const loop = {
+  words: words.tell(loopWords(height, firstTry)),
+  way: pointsOf(thinned(firstTry.way.map(fromSide))),
+  road: pointsOf(track.map(({ at }) => fromSide(at))),
+  wall: pointsOf([...track.map(({ at }) => at), ...upper.reverse()].map(fromSide)),
+}
+// The same for the thin wall.
+const lane = { width: 780, height: 130 }
+const wall = wallAt(lane.width)
+const speed = firstSpeed(lane.width)
+const flight = fly(speed, START, wall)
+const circles = Object.entries(circlesOf(flight, wall))
+
+const own = shots.shot(PRESSES.normal)
+const ownLines = lineOf('later', pointsOf(thinned(own.later)), 'later') + lineOf('own', pointsOf(thinned(own.way)), 'own')
+const parts = ['shot', 'wall', 'tape', 'loop', 'balls', 'code', 'get'] as const
+/** What the engine says of a solid that has no `bounce`. */
+const repair = ((): string => {
+  try {
+    createWorld().put({ id: 'post', shapes: [{ is: 'wall', path: [[0, 0]], thick: 10, top: 20 }] } as never)
+  } catch (error) {
+    return (error as Error).message.split('\n')[1]!.trim()
+  }
+  throw new Error('The engine has taken a solid without `bounce`.')
+})()
+/** So much farther the first shot arrives when its press comes 1 ms later, in mm. */
+const farther = exact(Math.abs(shots.shot(PRESSES.normal + 0.001).arrives! - own.arrives!), 1)
+/** What the engine does, each with a value and the table or the page of the guide that shows it. The values with a name change in the browser, see src/table/live.ts. */
+const features: readonly { readonly what: string; readonly value: string; readonly to: string; readonly id?: string; readonly lang?: string }[] = [
+  { what: t('features.press'), value: t('features.pressValue', { far: farther }), to: '#shot' },
+  { what: t('features.wall'), value: t('features.wallValue', { thick: THICK, speed: SPEEDS.most }), to: '#wall' },
+  { what: t('features.same'), value: t('features.sameValue', { steps: LENGTH }), to: '#tape' },
+  { what: t('features.roads'), value: t('features.roadsValue'), to: '#loop' },
+  { what: t('features.balls'), value: t('features.ballsValue'), to: '#balls', id: 'live-balls' },
+  { what: t('features.parts'), value: t('features.partsValue', { lines: 17 }), to: '#code' },
+  { what: t('features.hits'), value: t('features.hitsValue'), to: `${BASE}/guide/what-happened/`, id: 'live-hit' },
+  { what: t('features.materials'), value: t('features.materialsValue'), to: `${BASE}/guide/materials/` },
+  { what: t('features.tests'), value: t('features.testsValue'), to: `${BASE}/guide/test-your-game/`, id: 'live-game' },
+  // The engine speaks English.
+  { what: t('features.errors'), value: t('features.errorsValue', { repair }), to: `${BASE}/guide/errors/`, lang: 'en' },
+]
+const frame = exact(FRAME, 1)
+---
+
+<!doctype html>
+<html lang={tag}>
+  <head>
+    <meta charset="utf-8" />
+    {tag === 'en' && <FirstVisit />}
+    <meta name="viewport" content="width=device-width" />
+    <title>{t('page.title')}</title>
+    <meta name="description" content={t('page.description')} />
+    <link rel="canonical" href={address} />
+    {ALTERNATES.map(({ lang, url }) => <link rel="alternate" hreflang={lang} href={url} />)}
+    <link rel="icon" href={`${BASE}/favicon.svg`} type="image/svg+xml" />
+    <meta property="og:title" content={t('page.title')} />
+    <meta property="og:description" content={t('page.description')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={address} />
+    <meta property="og:locale" content={place} />
+    <meta property="og:image" content={`${SITE}${BASE}/share.png`} />
+    <meta property="og:image:alt" content={t('page.picture')} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <ThemeStart />
+    <script is:inline>
+      // The tables are on their way. Without a script, nobody waits for them, and a script that never comes must not leave an empty table.
+      {
+        const { dataset } = document.documentElement
+        dataset.stage = 'wait'
+        setTimeout(() => dataset.stage === 'wait' && (dataset.stage = 'off'), 10_000)
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#features">{t('page.skip')}</a>
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <nav class="bar" id="bar" aria-label={t('bar.main')}>
+      <a class="icon own-mark" href="#hero" aria-label={t('bar.home')} title={t('bar.top')} set:html={mark} />
+      <div class="parts">{parts.map((id) => <a href={`#${id}`}>{t(`bar.${id}`)}</a>)}<span class="mark" aria-hidden="true"></span></div>
+      <div class="sites">
+        <a {...to(`${BASE}/start/`)}>{t('bar.docs')}</a>
+        <a {...to(`${BASE}/api/`)}>API</a>
+        <a {...to(`${BASE}/examples/`)}>{t('bar.examples')}</a>
+        <a class="icon" {...to(REPOSITORY)} aria-label={t('bar.github')} title={t('bar.github')}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a>
+      </div>
+      <Languages here={tag} isMenu />
+      <button type="button" class="icon needs-stage" id="pause" aria-label={t('table.pause')} title={t('table.pause')}><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8.5 6V18M15.5 6V18" /><path class="play" d="M8 5.5V18.5L18.5 12Z" /></svg></button>
+      <Theme label={t('bar.theme')} />
+    </nav>
+    <header class="hero" id="hero">
+      <h1 aria-label="Pinertia" set:html={drawn} />
+      <p class="line" set:html={rich(words, 'hero.line')} />
+      <p class="slogan">{t('hero.slogan')}</p>
+      <svg class="lights needs-stage" id="lights" viewBox="0 0 1 1" height="1" aria-hidden="true"></svg>
+      <p class="goal needs-stage" id="goal">{t('table.goal')}</p>
+      <div class="field"></div>
+      <div class="cards" id="cards">
+        <div class="card what">
+          <p class="why"><span class="more">{t('hero.why', { size: facts.kilobytes })}</span><span class="less">{t('hero.whyShort', { size: facts.kilobytes })}</span></p>
+          <div class="buttons"><Command text="npm install pinertia" {words} primary /><a class="button second" {...to(`${BASE}/start/`)}>{t('hero.start')}</a></div>
+          <button type="button" class="show" aria-controls="hero-code" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7L3 12L8 17M16 7L21 12L16 17" /></svg><span class="closed">{t('source.show')}</span><span class="open">{t('source.hide')}</span></button>
+        </div>
+        <div class="card how needs-stage">
+          <div class="keys">
+            <p class="title">{t('hero.controls')}</p>
+            <dl class="with-keys">
+              <div><dt><kbd>←</kbd> <kbd class="letter">A</kbd></dt><dd>{t('hero.left')}</dd></div>
+              <div><dt><kbd>→</kbd> <kbd class="letter">D</kbd></dt><dd>{t('hero.right')}</dd></div>
+              <div class="letter"><dt><kbd>Space</kbd></dt><dd>{t('hero.both')}</dd></div>
+            </dl>
+            <p class="with-keys">{t('hero.click')}</p>
+            <p class="with-finger">{t('hero.tap')}</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <Source file="hero.ts" text={heroText} id="hero-code" {words} />
+      <section class="station plainly overview" id="features">
+        <h2>{t('features.title')}</h2>
+        <ul>{features.map(({ what, value, id, lang, ...one }) => <li><a {...to(one.to)}><span class="what">{what}</span> <span class="proof" id={id} lang={lang}>{value}</span></a></li>)}</ul>
+      </section>
+
+      <section class="station" id="shot">
+        <div class="words">
+          <h2>{t('shot.title')}</h2>
+          <p>{t('shot.text', { frame })}</p>
+        </div>
+        <div class="tries">
+          <div class="needs-stage controls">
+            <p class="buttons"><button type="button" class="button" id="shot-go" data-widest={`${t('table.shot.roll')}\n${t('table.shot.flip')}`}>{t('table.shot.roll')}</button></p>
+            <p class="hint" id="shot-hint">{t('table.shot.then')}</p>
+            <Slider id="shot-press" label={t('shot.press')} min={PRESSES.first * 10000} max={PRESSES.last * 10000} value={PRESSES.normal * 10000} words={t('table.ms', { ms: inMs(PRESSES.normal) })} widest={t('table.under', { ms: inMs(PRESSES.last) })} />
+          </div>
+          <p class="result" id="shot-result" aria-live="off">
+            {words.tell(shotWords(...(([PRESSES.normal, PRESSES.normal + 0.001, atNextFrame(PRESSES.normal)] as const).map((press) => shots.shot(press)) as Parameters<typeof shotWords>)))}
+          </p>
+          <ul class="legend">
+            <li><svg viewBox="0 0 40 8"><path class="own" d="M0 4H40" /></svg>{t('shot.own')}</li>
+            <li><svg viewBox="0 0 40 8"><path class="later" d="M0 4H40" /></svg>{t('shot.later')}</li>
+            <li><svg viewBox="0 0 40 8"><path class="fan" d="M0 4H40" /></svg>{t('shot.fan')}</li>
+            <li><svg viewBox="0 0 40 8"><path class="next" d="M0 4H40" /></svg>{t('shot.next')}</li>
+          </ul>
+        </div>
+        <Table
+          id="shot-table"
+          label={t('shot.table')}
+          area={SHOT_TABLE}
+          solids={shotSolids()}
+          lines={fanLines + ownLines}
+        >
+          <path class="target" d={`M${TARGET.x - TARGET.half},${-(BACK - 6)}h${2 * TARGET.half}`} />
+        </Table>
+        <Source file="shot.ts" text={shotText} {words} />
+      </section>
+
+      <section class="station wide" id="wall">
+        <div class="words">
+          <h2>{t('wall.title', { thick: THICK, speed: SPEEDS.most })}</h2>
+          <p>{t('wall.text', { steps: STEPS_PER_SECOND })}</p>
+        </div>
+        <div class="table lane" id="wall-table">
+          <svg viewBox={`0 ${-lane.height} ${lane.width} ${lane.height}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={t('wall.table')}>
+            <g data-lines></g>
+            <g class="print">
+              {circles.map(([name, places]) => <g class={name}>{places.map((x) => <circle cx={x.toFixed(2)} cy={-lane.height / 2} r={RADIUS} />)}</g>)}
+              <path class="wall" d={`M${wall},-14V${14 - lane.height}`} />
+            </g>
+          </svg>
+        </div>
+        <div class="controls columns">
+          <div class="needs-stage">
+            <Slider id="wall-slider" label={t('wall.speed')} name={t('wall.speedOfBall')} min={SPEEDS.least} max={SPEEDS.most} value={speed} words={t('table.speed', { speed })} widest={t('table.speed', { speed: SPEEDS.most })} />
+            <p class="buttons"><button type="button" class="button" id="wall-go" aria-label={t('wall.goLabel')}>{t('wall.go')}</button><button type="button" class="button second" id="wall-many">{t('wall.many', { balls: MANY })}</button></p>
+          </div>
+          <p class="result" id="wall-result" aria-live="off">{words.tell(wordsOf(speed, flight, wall))}</p>
+          <div>
+            <div class="legends">
+            <ul class="legend many needs-stage">
+              <li><svg viewBox="0 0 40 8"><path d="M0 4H40" /></svg>{t('wall.ways')}</li>
+            </ul>
+            <ul class="legend one">
+              <li><svg viewBox="0 0 16 16"><circle class="ends" cx="8" cy="8" r="6.5" /></svg>{t('wall.ends')}</li>
+              <li><svg viewBox="0 0 16 16"><circle class="hit" cx="8" cy="8" r="6.5" /></svg>{t('wall.hit')}</li>
+              <li><svg viewBox="0 0 16 16"><circle class="blind" cx="8" cy="8" r="6.5" /></svg>{t('wall.blind')}</li>
+            </ul>
+            </div>
+            <div class="legends">
+              <p class="many needs-stage">{t('wall.played')}</p>
+              <p class="one" set:html={rich(words, 'wall.slower', { slower: slowerIn(lane.width), thicker: THICKER })} />
+            </div>
+          </div>
+        </div>
+        <Source file="thin.ts" text={thinText} {words} />
+      </section>
+
+      <section class="station turned" id="tape">
+        <div class="words">
+          <h2>{t('tape.title')}</h2>
+          <p>{t('tape.text')}</p>
+        </div>
+        <div class="tries">
+          <div class="needs-stage controls">
+            <Slider id="tape-slider" label={t('tape.time')} min={0} max={LENGTH} value={0} words={t('table.seconds', { seconds: exact(0, 2) })} widest={t('table.seconds', { seconds: exact(LENGTH / STEPS_PER_SECOND, 2) })} />
+            <p class="buttons">
+              <button type="button" class="button" id="tape-go" data-widest={`${t('table.tape.play')}\n${t('table.tape.stop')}\n${t('table.tape.again')}`}>{t('table.tape.play')}</button>
+              <button type="button" class="button second" id="tape-left">{t('table.tape.left')}</button>
+              <button type="button" class="button second" id="tape-right">{t('table.tape.right')}</button>
+            </p>
+          </div>
+          <p class="result" id="tape-result">{t('tape.result', { seconds: LENGTH / STEPS_PER_SECOND })}</p>
+          <ul class="legend needs-stage">
+            <li><svg viewBox="0 0 40 8"><path class="last" d="M0 4H40" /></svg>{t('tape.last')}</li>
+            <li><svg viewBox="0 0 40 8"><path class="way" d="M0 4H40" /></svg>{t('tape.way')}</li>
+            <li><svg viewBox="0 0 40 8"><path class="old" d="M0 4H40" /></svg>{t('tape.old')}</li>
+          </ul>
+        </div>
+        <Table id="tape-table" label={t('tape.table')} area={TAPE_TABLE} solids={tapeSolids()} lines={game} />
+        <Source file="tape.ts" text={tapeText} {words} />
+      </section>
+
+      <section class="station wide" id="loop">
+        <div class="words">
+          <h2>{t('loop.title')}</h2>
+          <p>{t('loop.text', { least: Math.round(least / 5) * 5, ideal: Math.round(IDEAL), times: exact(IDEAL / FAR, 1) })}</p>
+        </div>
+        <div class="table" id="loop-table" style={`--ratio: ${(LOOP_AREA.right - LOOP_AREA.left) / (LOOP_AREA.high - LOOP_AREA.low)}`}>
+          <svg viewBox={`${LOOP_AREA.left} ${-LOOP_AREA.high} ${LOOP_AREA.right - LOOP_AREA.left} ${LOOP_AREA.high - LOOP_AREA.low}`} role="img" aria-label={t('loop.table')}>
+            <g class="print">
+              <polygon class="glass" points={loop.wall} />
+              <polyline class="stands" points={loop.road} stroke-width="2.6" />
+              <polyline class="own" id="loop-way" points={loop.way} />
+            </g>
+          </svg>
+        </div>
+        <div class="controls columns">
+          <div class="needs-stage">
+            <Slider id="loop-slider" label={t('loop.height')} min={HEIGHTS.least} max={HEIGHTS.most} value={height} words={t('table.mm', { mm: height })} widest={t('table.mm', { mm: HEIGHTS.most })} />
+            <p class="buttons"><button type="button" class="button" id="loop-go">{t('loop.go')}</button></p>
+          </div>
+          <p class="result" id="loop-result" aria-live="off">{loop.words}</p>
+          <ul class="legend">
+            <li><svg viewBox="0 0 40 8"><path class="own" d="M0 4H40" /></svg>{t('loop.path')}</li>
+            <li class="needs-stage" id="loop-mark"><svg viewBox="0 0 16 16"><circle class="ends" cx="8" cy="8" r="6.5" /></svg>{t('loop.leaves')}</li>
+          </ul>
+        </div>
+        <Source file="loop.ts" text={loopText} {words} />
+      </section>
+
+      <section class="station" id="balls">
+        <div class="words">
+          <h2>{t('balls.title')}</h2>
+          <p set:html={rich(words, 'balls.text', { frame, steps: STEPS, button: words.t('table.balls.add') })} />
+          <div class="ruler needs-stage" id="balls-ruler" aria-hidden="true">
+            <div class="frame"><i class="mean"></i><i class="slowest"></i><i class="half"></i></div>
+            <p><span>0</span><span>{t('balls.half')}</span><span>{t('table.ms', { ms: frame })}</span></p>
+          </div>
+          <p class="result" id="balls-result" aria-live="off">{t('balls.result', { time: exact(1.5, 1) })}</p>
+        </div>
+        <div class="tries">
+          <div class="needs-stage controls">
+            <p class="buttons">
+              <button type="button" class="button" id="balls-go" data-widest={`${t('table.balls.add')}\n${t('table.balls.again')}`}>{t('table.balls.add')}</button>
+              <button type="button" class="button second" id="balls-pile" data-widest={`${t('table.balls.pile')}\n${t('table.balls.kick')}`}>{t('table.balls.pile')}</button>
+              <button type="button" class="button second" id="balls-back">{t('balls.back')}</button>
+            </p>
+          </div>
+          <ul class="legend needs-stage">
+            <li><svg viewBox="0 0 40 8"><path class="own" d="M0 4H40" /></svg>{t('balls.mean')}</li>
+            <li><svg viewBox="0 0 40 8"><path class="tick" d="M20 0V8" /></svg>{t('balls.slowest', { steps: STEPS })}</li>
+          </ul>
+          <p class="hint">{t('balls.hint')}</p>
+        </div>
+        <Table id="balls-table" label={t('balls.table')} area={CROWD_TABLE} solids={crowdSolids(() => true).filter(({ id }) => id !== 'fence')} />
+        <Source file="crowd.ts" text={crowdText} {words} />
+      </section>
+
+      <section class="station" id="code">
+        <div class="words">
+          <h2>{t('code.title')}</h2>
+          <p>{t('code.text')}</p>
+        </div>
+        <div class="tries">
+          <div class="needs-stage controls sliders">
+            <Slider id="slide-tipSpeed" label={t('code.speed')} name={t('code.speedOfFlipper')} min={2} max={12} step={0.5} value={NORMAL.tipSpeed} words={t('table.speed', { speed: NORMAL.tipSpeed })} widest={t('table.speed', { speed: 11.5 })} />
+            <Slider id="slide-end" label={t('code.end')} min={0} max={50} value={NORMAL.end} words={t('table.angle', { angle: NORMAL.end })} widest={t('table.angle', { angle: 50 })} />
+            <Slider id="slide-length" label={t('code.length')} name={t('code.lengthOfFlipper')} min={LENGTHS.least} max={LENGTHS.most} value={NORMAL.length} words={t('table.mm', { mm: NORMAL.length })} widest={t('table.mm', { mm: LENGTHS.most })} />
+            <p class="buttons"><button type="button" class="button" id="code-go" aria-label={t('code.goLabel')}>{t('code.go')}</button></p>
+          </div>
+          <p class="result" id="code-result" aria-live="off">{words.tell(arrivalWords(own))}</p>
+        </div>
+        <Source {words} open><pre class="code" tabindex="0"><code>{`world.put({
+  id: 'flipper',
+  shapes: [{
+    is: 'wall',
+    path: [[-100, 100], [-100 + `}<b id="code-length">{NORMAL.length}</b>{`, 100]],
+    thick: 18, thickEnd: 12,
+    bottom: 3, top: 24,
+  }],
+  motion: {
+    is: 'hinge',
+    at: [-100, 100, 0],
+    stops: [-25, `}<b id="code-end">{NORMAL.end}</b>{`],
+    tipSpeed: { up: `}<b id="code-tipSpeed">{NORMAL.tipSpeed}</b>{` },
+  },
+  bounce: 0.5,
+  grip: 0.4,
+})
+world.add({ at: [${SHOT_START.join(', ')}] })
+// The button goes down ${PRESSES.normal} s later.
+world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
+        <p class="hint" set:html={rich(words, 'code.hint', {}, '#shot')} /></Source>
+        <Table id="code-table" label={t('code.table')} area={SHOT_TABLE} solids={shotSolids()} lines={ownLines} />
+      </section>
+
+      <section class="station plainly">
+        <div>
+          <h2>{t('use.title')}</h2>
+          <div class="choice">
+            <div>
+              <h3>{t('use.this')}</h3>
+              <ul>
+                <li>{t('use.fast')}</li>
+                <li>{t('use.parts')}</li>
+                <li>{t('use.same')}</li>
+                <li>{t('use.few')}</li>
+              </ul>
+            </div>
+            <div>
+              <h3>{t('use.other')}</h3>
+              <ul>
+                <li>{t('use.bodies')}</li>
+                <li>{t('use.towers')}</li>
+                <li set:html={rich(words, 'use.many', {}, '#balls')} />
+                <li>{t('use.meshes')}</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h2 id="get">{t('get.title')}</h2>
+          <p set:html={rich(words, 'get.text', { size: facts.kilobytes }, `${REPOSITORY}/blob/main/CHANGELOG.md`)} />
+          <Command text="npm install pinertia" {words} />
+          <p set:html={rich(words, 'get.newest', {}, `${BASE}/start/#install`)} />
+          <p class="buttons"><a class="button" {...to(`${BASE}/start/`)}>{t('hero.start')}</a><a class="button second" {...to(`${BASE}/examples/`)}>{t('get.examples')}</a></p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Pinertia {version} · <a {...to(`${REPOSITORY}/blob/main/LICENSE`)}>{t('footer.license')}</a> · <a {...to(`${REPOSITORY}/blob/main/CHANGELOG.md`)}>{t('footer.changelog')}</a> · <a {...to(`${REPOSITORY}/tree/${COMMIT}/website/src/table`)}>{t('footer.tables')}</a> · <a {...to(`${BASE}/llms.txt`)}>{t('footer.agents')}</a></p>
+      <Legal {words} />
+      <Languages here={tag} />
+    </footer>
+    <script type="application/json" id="words" is:inline set:html={spoken} />
+    <script>
+      import '../table/bar.ts'
+      import '../table/menu.ts'
+      // The words come first. The 3D tables follow when the browser has time.
+      const start = () =>
+        import('../table/home.ts').catch(() => {
+          document.documentElement.dataset['stage'] = 'off'
+        })
+      if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1500 })
+      else setTimeout(start, 200)
+    </script>
+  </body>
+</html>

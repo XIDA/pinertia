@@ -1,5 +1,6 @@
 // "A wall of 0.1 mm stops a ball": a very fast ball and a very thin wall. Without a picture.
 import { createWorld, STEPS_PER_SECOND, type World, type XY } from 'pinertia'
+import { exact, type Sentence } from '../words.ts'
 
 export const RADIUS = 13.5
 /** The thickness of the wall in mm. */
@@ -68,16 +69,17 @@ export const circlesOf = ({ ends, blind, hit }: Flight, wall: number) =>
 /** When the ball that nobody looks at would be there, in seconds after the shot. */
 export const blindTime = ({ blind }: Flight): number => (blind.length - 1) / STEPS_PER_SECOND
 
-const inMm = (mm: number): string => `${Math.round(mm).toLocaleString('en-US')} mm`
 /** What nobody wants. */
-const blindWords = ({ isSeen, blind }: Flight, wall: number): string => `A look only at the end of each step would find it ${isSeen ? 'already in the wall' : `${inMm(blind.at(-1)! - wall)} behind the wall`}.`
+const blindWords = ({ isSeen, blind }: Flight, wall: number): Sentence => (isSeen ? { key: 'table.wall.inside' } : { key: 'table.wall.behind', values: { far: exact(blind.at(-1)! - wall, 0) } })
 
 /** What there is to say about a flight, in short. */
-export const shortWordsOf = (speed: number, flight: Flight, wall: number): string => `At ${speed} m/s, the wall stops the ball. ${blindWords(flight, wall)}`
+export const shortWordsOf = (speed: number, flight: Flight, wall: number): Sentence[] => [{ key: 'table.wall.stops', values: { speed } }, blindWords(flight, wall)]
 
 /** What there is to say about a flight. */
-export const wordsOf = (speed: number, flight: Flight, wall: number): string =>
-  `In one step, this ball flies ${inMm((speed * 1000) / STEPS_PER_SECOND)}. The wall stops it after ${(flight.hit.time * 1000).toFixed(2)} ms. ${blindWords(flight, wall)}`
+export const wordsOf = (speed: number, flight: Flight, wall: number): Sentence[] => [
+  { key: 'table.wall.flight', values: { each: exact((speed * 1000) / STEPS_PER_SECOND, 0), ms: exact(flight.hit.time * 1000, 2) } },
+  blindWords(flight, wall),
+]
 
 /** Where the wall and the start are, in a picture that is so many mm wide. */
 export const wallAt = (width: number): number => width * 0.62
@@ -104,6 +106,9 @@ export interface OneShot {
   /** So many steps it took. */
   readonly steps: number
 }
+
+/** So many of them. */
+export const MANY = 1000
 
 /** Shoots at the wall again and again, each time from another place, in another direction, and with another speed. */
 export class ManyShots {
@@ -139,9 +144,9 @@ export class ManyShots {
 }
 
 /** What there is to say about the shots that one sees, and in how many `seconds` the engine has played all of them. */
-export function manyWords(shots: readonly OneShot[], seconds?: number): string {
-  const inWords = (count: number): string => count.toLocaleString('en-US')
+export function manyWords(shots: readonly OneShot[], seconds?: number): Sentence[] {
   const [hits, through] = [shots.filter(({ to }) => to).length, shots.filter(({ isThrough }) => isThrough).length]
   const game = shots.reduce((sum, { steps }) => sum + steps, 0) / STEPS_PER_SECOND
-  return `${inWords(shots.length)} balls, one after the other, each with another speed (${SPEEDS.least} to ${SPEEDS.most} m/s), place, and direction: ${inWords(hits)} hits, ${inWords(through)} through.${seconds === undefined ? '' : ` That was ${game.toFixed(0)} seconds of game, and your device needed ${seconds.toFixed(2)} seconds for it.`}`
+  const seen: Sentence = { key: 'table.wall.many', values: { balls: shots.length, ...SPEEDS, hits, through } }
+  return seconds === undefined ? [seen] : [seen, { key: 'table.wall.spent', values: { game: exact(game, 0), seconds: exact(seconds, 2) } }]
 }

@@ -18,24 +18,27 @@ export function chanceOf(seed: number): () => number {
 export const WIDE = [[1440, 900], [1920, 950], [1024, 768], [1366, 650], [3440, 1300], [844, 390], [667, 375], [2560, 1300], [600, 500], [568, 256], [400, 300], [3440, 1000], [1920, 400]] as const
 export const TALL = [[390, 750], [360, 560], [412, 830], [820, 1100], [768, 954], [1000, 1000], [320, 568], [320, 480], [320, 360], [280, 653]] as const
 
-/** The table in a window of this size, as the page asks for it. `large`: how many times larger the visitor has made the text. `menu`: the height of the menu. */
-export function layoutAt(width: number, height: number, large = 1, menu = 56 * large): HeroLayout {
+/** The table in a window of this size, as the page asks for it. `large`: how many times larger the visitor has made the text. `menu`: the height of the menu. `goal`: half of the width of the words below the lights. */
+export function layoutAt(width: number, height: number, large = 1, menu = 56 * large, goal?: number): HeroLayout {
   const isWide = width / height >= 1.15
   // The least height, the menu, and the text as in src/styles/home.css. On a small phone, the text needs more lines.
   const least = (isWide ? 22 : 30) * 16 * large
-  return heroLayout({ width, height: Math.max(height, least), isWide, menu, text: (width < 370 ? 250 : 205) * large })
+  return heroLayout({ width, height: Math.max(height, least), isWide, menu, text: (width < 370 ? 250 : 205) * large, ...(goal !== undefined && { goal }) })
 }
 
-/** One finger for both flippers. It presses when a ball comes near, but it misses some balls. */
+/** One finger for both flippers. It presses when a ball comes near, but it misses some balls. As on the page, each press says that somebody plays: after a ball that nobody has touched, the table counts no win until then. */
 function finger(hero: Hero, chance: () => number): () => void {
   const { layout } = hero
   let isAwake = true
+  let isDown = false
   hero.begin()
   return () => {
     const ball = hero.world.balls[0]
     if (!ball || ball.y > layout.pivot[1] + 60) isAwake = chance() > 0.3
     const isNear = ball && isAwake && hero.phase === 'play' && ball.y < layout.pivot[1] + 25 && ball.y > layout.pivot[1] - 40 && ball.vy < 0
     for (const side of ['left', 'right'] as const) hero.press(side, Boolean(isNear && (side === 'left' ? ball.x < 8 : ball.x > -8)))
+    if (isNear && !isDown) hero.begin()
+    isDown = Boolean(isNear)
   }
 }
 

@@ -3,8 +3,8 @@
 interface Props {
   id: string
   label: string
-  /** More of the name for a reader of the screen, if two sliders have the same one. */
-  of?: string
+  /** The whole name for a reader of the screen, if two sliders have the same label. */
+  name?: string
   min: number
   max: number
   step?: number
@@ -14,11 +14,13 @@ interface Props {
   /** The longest one that it can have. It gets this room from the start, so nothing moves while somebody drags. */
   widest: string
 }
-const { id, label, of, min, max, step = 1, value, words, widest } = Astro.props
+const { id, label, name, min, max, step = 1, value, words, widest } = Astro.props
+/** A letter of Chinese, Japanese, or Korean is almost as wide as two digits. */
+const room = widest.replace(/[^\0-\u024f]/g, '00').length
 ---
 
 <div class="slide">
-  <label for={id}>{label}{of && <span class="sr-only"> {of}</span>}</label>
-  <span class="value" id={`${id}-value`} style={`min-width: min(100%, ${widest.length}ch)`} aria-hidden="true">{words}</span>
-  <input type="range" id={id} min={min} max={max} step={step} value={value} aria-valuetext={words} autocomplete="off" />
+  <label for={id}>{label}</label>
+  <span class="value" id={`${id}-value`} style={`min-width: min(100%, ${room}ch)`} aria-hidden="true">{words}</span>
+  <input type="range" id={id} min={min} max={max} step={step} value={value} aria-label={name} aria-valuetext={words} autocomplete="off" />
 </div>

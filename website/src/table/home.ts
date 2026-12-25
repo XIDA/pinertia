@@ -14,6 +14,7 @@ import { Stage, type Place } from './stage.ts'
 import { Tape } from './tape.ts'
 import { tapeStation } from './tape-station.ts'
 import { wallStation } from './wall-station.ts'
+import { words } from './words.ts'
 
 const root = document.documentElement
 
@@ -62,7 +63,7 @@ function start(): void {
   /* The button in the bar says what it does next. */
   const pause = find('pause')
   const sayPause = (): void => {
-    const word = lead.isRunning ? 'Pause everything that moves' : 'Let the tables play'
+    const word = words.t(lead.isRunning ? 'table.pause' : 'table.go')
     root.toggleAttribute('data-still', lead.isPaused)
     if (pause.ariaLabel === word) return
     pause.ariaLabel = pause.title = word

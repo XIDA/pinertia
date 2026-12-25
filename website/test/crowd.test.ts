@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { STEPS_PER_SECOND } from 'pinertia'
 import { Watch } from 'pinertia/testing'
 import { Cost, costOfTen, Crowd, CROWD_TABLE, crowdWords, FRAME, TEN, tickOf } from '../src/table/crowd.ts'
+import { read } from './english.ts'
 
 const play = (crowd: Crowd, seconds: number): void => {
   for (let i = 0; i < seconds * STEPS_PER_SECOND; i++) {
@@ -108,15 +109,16 @@ test('a try ends when the engine takes half of each frame, or almost all of thre
 })
 
 test('what the page says is never more than it knows', () => {
-  assert.match(crowdWords(10, undefined, 0.1), /^10 balls. The page measures/)
-  assert.match(crowdWords(10, 0, 0.1), /less than 0\.1 ms .* 99% is left/)
-  assert.match(crowdWords(50, 1, 0.1), /^50 balls take 1\.0 ms of a frame of 16\.7 ms\. 94% is left/)
-  assert.match(crowdWords(200, FRAME / 2, 0.1), /take 8\.3 ms .* 50% is left/)
+  const said = (...of: Parameters<typeof crowdWords>): string => read(crowdWords(...of))
+  assert.match(said(10, undefined, 0.1), /^10 balls. The page measures/)
+  assert.match(said(10, 0, 0.1), /less than 0\.1\u00a0ms .* 99% is left/)
+  assert.match(said(50, 1, 0.1), /^50 balls take 1\.0\u00a0ms of a frame of 16\.7\u00a0ms\. 94% is left/)
+  assert.match(said(200, FRAME / 2, 0.1), /take 8\.3\u00a0ms .* 50% is left/)
   // The clock of some browsers goes on in whole ms.
-  assert.match(crowdWords(10, 0.2, 1), /take less than 1 ms .* 94% is left/)
-  assert.match(crowdWords(10, 2.2, 1), /take 3 ms .* 82% is left/, 'both numbers are of the same time')
-  assert.equal(crowdWords(20, 20.2, 0.1), '20 balls take 20.2 ms now, and a frame has only 16.7 ms.')
-  assert.match(crowdWords(10, 0, 100), /too coarse/)
+  assert.match(said(10, 0.2, 1), /take less than 1\u00a0ms .* 94% is left/)
+  assert.match(said(10, 2.2, 1), /take 3\u00a0ms .* 82% is left/, 'both numbers are of the same time')
+  assert.equal(said(20, 20.2, 0.1), '20 balls take 20.2\u00a0ms now, and a frame has only 16.7\u00a0ms.')
+  assert.match(said(10, 0, 100), /too coarse/)
 })
 
 test('the step of a clock is found', () => {

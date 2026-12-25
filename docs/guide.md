@@ -855,6 +855,7 @@ What this version cannot do exactly. The first ones can be met in a normal game:
 - **The same solids in another order**, or the whole table turned by 90 degrees, play another game after a while: hits at the same moment then come in another order, and a round post is 0.001 mm longer in x than in y.
 - **A ball with a `force`** moves with the speed at the end of the step, so after a second with 1 m/s² it is 2 mm too far. With gravity, its place is exact.
 - **A ball that touches something** shows its speed without the last half step of gravity: up to 0.0023 m/s on a slope of 6.5 degrees. Its place is exact. If you take away what it lies on, it falls faster by as much.
+- **Many balls that come to rest in a pile** cost much time. 40 of them that fall into a box take about 2 ms of a frame (four steps) on a PC, and the slowest 1 of 100 frames 10 to 17 ms.
 
 And these need a scene that is made for them:
 

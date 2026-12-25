@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { createWorld, STEPS_PER_SECOND, type XYZ } from 'pinertia'
 import { Watch } from 'pinertia/testing'
 import { FAR, HEIGHTS, IDEAL, leastHeight, LOOP_AREA, LoopTable, loopWords, MIDDLE, RADIUS, ROAD } from '../src/table/loop.ts'
+import { read } from './english.ts'
 
 const table = new LoopTable()
 const least = leastHeight(table)
@@ -48,10 +49,10 @@ test('the words and the line are what the ball does', () => {
   const seen = { around: 0, almost: 0, lands: 0, falls: 0 }
   for (const { height, places } of runs) {
     const one = table.try(height)
-    const words = loopWords(height, one)
+    const words = read(loopWords(height, one))
     const say = `${height} mm: ${words}`
     assert.ok(one.way.length > 100 && one.way.every((place, i) => String(place) === String(places[i])), say)
-    assert.equal(numberIn(words, /^From (\d+) mm,/), height)
+    assert.equal(numberIn(words, /^From (\d+)\u00a0mm,/), height)
     assert.ok(Math.abs(places[0]![2] - RADIUS - height) < 1e-9, `${say} It starts at another height.`)
 
     const up = places.findIndex((place) => isInUpperHalf(place) && place[0] > MIDDLE)
@@ -82,10 +83,10 @@ test('the words and the line are what the ball does', () => {
       assert.ok(gap <= 0.35 && !one.leaves, say)
       const top = places.findIndex(([x, , z], i) => i > up && x <= MIDDLE && z > CENTER)
       const speed = (Math.hypot(...places[top]!.map((x, i) => x - places[top - 1]![i]!)) * STEPS_PER_SECOND) / 1000
-      assert.ok(Math.abs(numberIn(words, /still has ([\d.]+) m\/s/) - speed) < 0.02, `${say} It has ${speed} m/s.`)
+      assert.ok(Math.abs(numberIn(words, /still has ([\d.]+)\u00a0m\/s/) - speed) < 0.02, `${say} It has ${speed} m/s.`)
       // Fast enough for its weight.
       assert.ok(speed ** 2 > 9.81 * (FAR / 1000), say)
-      assert.equal(numberIn(words, /only (\d+) mm high/), Math.round(other), say)
+      assert.equal(numberIn(words, /only (\d+)\u00a0mm high/), Math.round(other), say)
       assert.match(words, /falls out on its way back/)
       assert.ok(Math.max(...places.slice(turn).filter(isInUpperHalf).map(gapAt)) > RADIUS, `${say} It does not fall out.`)
       assert.ok(places.slice(turn).every(([x]) => x > MIDDLE - FAR - 60), `${say} It comes back through the loop.`)
@@ -94,7 +95,7 @@ test('the words and the line are what the ball does', () => {
       assert.ok(gap > 0.35 && gap < 1 && other > 100, say)
     } else if (/lands on it again/.test(words)) {
       seen.lands++
-      assert.equal(numberIn(words, /up to (\d+) mm away/), Math.round(gap), say)
+      assert.equal(numberIn(words, /up to (\d+)\u00a0mm away/), Math.round(gap), say)
       assert.ok(gap < 2 * RADIUS && other > 50, say)
     } else {
       seen.falls++

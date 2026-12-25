@@ -51,6 +51,8 @@ export interface HeroScreen {
   readonly menu: number
   /** The height of the text. In a wide window it lies beside the flippers, and in a narrow one below the table. */
   readonly text: number
+  /** Half of the width of the words below the lights, in mm, when their letters have the size of `GOAL`. Without it, or if it is less, they are as wide as in English. */
+  readonly goal?: number
 }
 
 /** The table leans by 6.5 degrees, as a real one. */
@@ -64,7 +66,7 @@ const TIP = 13
 const NARROW = 442
 /** In a wider window, the side walls stand inside of it, in mm. So a ball is soon back at the flippers. Chosen. */
 const WIDEST = 1800
-/** Half of the size of the words below the lights when their letters are `size` high, all in mm. Measured. The paper above them, in mm, and the least size of the letters that one can read, in pixels. Both chosen, and the style has both sizes, too. */
+/** Half of the size of the English words below the lights when their letters are `size` high, all in mm. Measured. The paper above them, in mm, and the least size of the letters that one can read, in pixels. Both chosen, and the style has both sizes, too. */
 export const GOAL = { half: 43, high: 7, size: 9.5, free: 9, least: 11 } as const
 /** The share of the slope that a rolling ball feels. The rest turns it. */
 const ROLLING = 5 / 7
@@ -108,7 +110,9 @@ export function heroLayout(screen: HeroScreen): HeroLayout {
   const lights = lightsOf(slogan - (isWide ? 12 : 11), pivot[1] + (isWide ? 40 : 34), light)
   // The words lie below every light that is above them, with some paper between them, and over the flippers.
   const larger = Math.max(1, GOAL.least / (GOAL.size * pixels))
-  const goal = Math.min(...lights.filter(([x]) => Math.abs(x) < GOAL.half * larger + light).map(([, y]) => y)) - light - GOAL.free - GOAL.high * larger
+  // Longer words come nearer to the lights beside them, so they need paper there, too.
+  const half = (screen.goal !== undefined && screen.goal > GOAL.half ? screen.goal + GOAL.free : GOAL.half) * larger
+  const goal = Math.min(...lights.filter(([x]) => Math.abs(x) < half + light).map(([, y]) => y)) - light - GOAL.free - GOAL.high * larger
   return {
     pixels,
     width,
@@ -455,8 +459,9 @@ export class Hero {
       if (solid.startsWith('bumper')) {
         this.events.onKick?.(solid)
         this.bumped = { id: solid, times: this.bumped.id === solid ? this.bumped.times + 1 : 1 }
-        // Between a bumper and the wall above it, a ball could go up and down for ever. A push to the side ends that.
-        if (this.bumped.times % 4 === 0 && this.phase === 'play') this.world.push(this.ball!, [this.chance() < 0.5 ? -0.25 : 0.25, 0, 0])
+        // Between a bumper and the wall above it, a ball could go up and down for ever, and a round corner sends it back each time.
+        // So every fourth hit in a row pushes it to the middle of the table, by 0.25 m/s more than the one before. Chosen.
+        if (this.bumped.times % 4 === 0 && this.phase === 'play') this.world.push(this.ball!, [(-Math.sign(this.world.balls[0]!.x) * this.bumped.times) / 16, 0, 0])
       }
       if (solid === 'left' || solid === 'right' || letter) this.bumped.times = 0
       if (!letter || this.down.has(letter)) continue

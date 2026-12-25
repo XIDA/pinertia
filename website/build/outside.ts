@@ -2,16 +2,18 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { SITE } from '../site.ts'
-
-const IN_WORDS = '<span class="sr-only"> (opens in a new tab)</span>'
+import { wordsIn } from '../src/languages.ts'
 
 /** Changes each link of a page that goes to another server. A reader for the screen says an `aria-label` in place of the words, so the warning must stand there. */
-export const withNewTabs = (page: string): string =>
-  page.replace(/<a (?=[^>]*\bhref="(https?:[^"]+)")([^>]*)>([^]*?)<\/a>/g, (whole, address: string, rest: string, words: string) => {
+export const withNewTabs = (page: string): string => {
+  // In the language of the page.
+  const says = wordsIn(/<html[^>]*? lang="([^"]+)"/.exec(page)?.[1] ?? 'en').t('page.newTab')
+  return page.replace(/<a (?=[^>]*\bhref="(https?:[^"]+)")([^>]*)>([^]*?)<\/a>/g, (whole, address: string, rest: string, words: string) => {
     if (new URL(address).origin === SITE || rest.includes('target=')) return whole
     const isNamed = rest.includes('aria-label="')
-    return `<a target="_blank" ${isNamed ? rest.replace(/aria-label="[^"]*/, (name) => `${name} (opens in a new tab)`) : rest}>${words}${isNamed ? '' : IN_WORDS}</a>`
+    return `<a target="_blank" ${isNamed ? rest.replace(/aria-label="[^"]*/, (name) => `${name} ${says}`) : rest}>${words}${isNamed ? '' : `<span class="sr-only"> ${says}</span>`}</a>`
   })
+}
 
 /** The raw examples stay as they are in the repository. */
 export const isExample = (name: string): boolean => /^examples[\\/](?!index\.html)/.test(name)

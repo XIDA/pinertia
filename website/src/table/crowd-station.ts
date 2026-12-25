@@ -2,6 +2,7 @@
 import { COARSE, CROWD_TABLE, crowdWords, endWords, FRAME, ownTick, SHOWN, TEN } from './crowd.ts'
 import { CrowdView } from './crowd-view.ts'
 import { find, inArea, onHold, say, Show, tapOn, type Page, type Station } from './page.ts'
+import { words } from './words.ts'
 
 /** A button that is held brings ten more balls after so many seconds, and the show after so many. The balls of a visitor move for so many seconds after a press, and for so many while nothing else moves on the page. All chosen. */
 const [AGAIN, EVERY, STAYS, SHORT] = [0.25, 3, 30, 3]
@@ -46,7 +47,7 @@ export function crowdStation(page: Page, tick = ownTick()): Station {
     const isNow = isAsked && held === undefined && mean !== undefined
     result.ariaLive = isNow ? 'polite' : 'off'
     if (isNow) isAsked = false
-    say(result, crowdWords(named, mean, tick))
+    say(result, words.tell(crowdWords(named, mean, tick)))
   }
   const run = (): void => {
     view.left = page.isStill ? SHORT : STAYS
@@ -57,7 +58,7 @@ export function crowdStation(page: Page, tick = ownTick()): Station {
     isEnded = false
     clearTimeout(isReading)
     isReading = undefined
-    say(go, 'Add 10 balls')
+    say(go, words.t('table.balls.add'))
   }
   const reset = (): void => {
     goOn()
@@ -74,9 +75,9 @@ export function crowdStation(page: Page, tick = ownTick()): Station {
     view.left = 0
     if (!show.isChosen) most = TEN
     measure()
-    say(go, 'Start again')
+    say(go, words.t('table.balls.again'))
     result.ariaLive = show.isChosen ? 'polite' : 'off'
-    say(result, endWords(reason, view.crowd.balls, !view.crowd.isKicking))
+    say(result, words.tell(endWords(reason, view.crowd.balls, !view.crowd.isKicking)))
   }
   /** What somebody does here is theirs: the show is over, and their balls stay. */
   const act = <T extends unknown[]>(change: (...values: T) => void) => (...values: T): void => {
@@ -151,7 +152,7 @@ export function crowdStation(page: Page, tick = ownTick()): Station {
     // The same balls go on, also after the end of a try.
     goOn()
     view.kick(!view.crowd.isKicking)
-    say(pile, view.crowd.isKicking ? 'Let them pile up' : 'Kick them up')
+    say(pile, words.t(view.crowd.isKicking ? 'table.balls.pile' : 'table.balls.kick'))
   }))
   tapOn([back], act(reset))
   reset()

@@ -1,5 +1,6 @@
 // "One millisecond changes the shot": a ball rolls down to a flipper, and only the moment of the press differs. Without a picture.
 import { createWorld, slope, STEPS_PER_SECOND, type SavedWorld, type Solid, type World, type XY, type XYZ } from 'pinertia'
+import { exact, type Exact, type Sentence } from '../words.ts'
 
 /** The part of the table that is shown, in mm. */
 export const SHOT_TABLE = { left: -270, right: 270, low: 40, high: 640 } as const
@@ -136,32 +137,33 @@ export class ShotTable {
   }
 }
 
-/** 1,036.0 ms */
-export const inMs = (seconds: number): string => `${(seconds * 1000).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ms`
+/** Seconds as 1,036.0 ms. */
+export const inMs = (seconds: number): Exact => exact(seconds * 1000, 1)
 
 /** Where a shot arrives, for a table without a target. */
-export function arrivalWords({ arrives }: Shot): string {
-  if (arrives === null) return 'The ball does not reach the back wall.'
-  return `The ball arrives ${Math.abs(arrives).toFixed(0)} mm to the ${arrives < 0 ? 'left' : 'right'} of the middle.`
+export function arrivalWords({ arrives }: Shot): Sentence[] {
+  if (arrives === null) return [{ key: 'table.shot.arrivesNever' }]
+  return [{ key: arrives < 0 ? 'table.shot.arrivesLeft' : 'table.shot.arrivesRight', values: { far: exact(Math.abs(arrives), 0) } }]
 }
 
 /** The same in short, for a shot that nobody has asked for. */
-export const resultOf = (shot: Shot): string => `A press after ${inMs(shot.press)} ${isOnTarget(shot) ? 'hits' : 'misses'} the target.`
+export const resultOf = (shot: Shot): Sentence[] => [{ key: isOnTarget(shot) ? 'table.shot.showHits' : 'table.shot.showMisses', values: { ms: inMs(shot.press) } }]
 
 /** What there is to say about a shot, about the same one 1 ms later, and about the same one at the next frame of a screen. */
-export function shotWords(own: Shot, later: Shot, next: Shot): string {
+export function shotWords(own: Shot, later: Shot, next: Shot): Sentence[] {
   const arrives = own.arrives
-  if (arrives === null && own.press < PRESSES.first) return 'That is too early: the flipper is up before the ball comes.'
-  if (arrives === null) return own.isMet ? 'That is late: the ball does not reach the back wall.' : 'That is too late: the ball is gone.'
-  const farther = (by: number): string => {
+  if (arrives === null && own.press < PRESSES.first) return [{ key: 'table.shot.early' }]
+  if (arrives === null) return [{ key: own.isMet ? 'table.shot.late' : 'table.shot.gone' }]
+  const farther = (when: 'next' | 'later', by: number): Sentence => {
     const far = Math.abs(by)
-    return `${far < 0.1 ? 'less than 0.1' : far.toFixed(far < 20 ? 1 : 0)} mm farther to the ${by > 0 ? 'right' : 'left'}`
+    const side = by > 0 ? 'Right' : 'Left'
+    if (far < 0.1) return { key: `table.shot.${when}Hardly${side}`, values: { far: 0.1 } }
+    return { key: `table.shot.${when}${side}`, values: { far: exact(far, far < 20 ? 1 : 0) } }
   }
-  const say = [isOnTarget(own) ? 'That hits the target.' : 'That misses the target.']
-  if (next.press !== own.press)
-    say.push(`If it counted only at the next frame of a screen, the ball would ${next.arrives === null ? 'not reach the back wall at all' : `arrive ${farther(next.arrives - arrives)}`}.`)
-  if (later.arrives !== null) say.push(`One millisecond later: ${farther(later.arrives - arrives)}.`)
-  return say.join(' ')
+  const say: Sentence[] = [{ key: isOnTarget(own) ? 'table.shot.hits' : 'table.shot.misses' }]
+  if (next.press !== own.press) say.push(next.arrives === null ? { key: 'table.shot.nextNever' } : farther('next', next.arrives - arrives))
+  if (later.arrives !== null) say.push(farther('later', later.arrives - arrives))
+  return say
 }
 
 /** The next moment at which a screen with 60 frames a second would hear the press. */

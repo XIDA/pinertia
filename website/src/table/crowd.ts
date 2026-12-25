@@ -1,5 +1,6 @@
 // "Most of each frame is left for your game": a table that fills with balls, and what its steps cost on this device. Without a picture.
 import { createWorld, slope, STEPS_PER_SECOND, type Solid, type World, type XY } from 'pinertia'
+import { exact, type Exact, type Sentence } from '../words.ts'
 
 /** The place of the table in mm. */
 export const CROWD_TABLE = { left: 0, right: 520, low: 0, high: 520 } as const
@@ -182,31 +183,26 @@ export const ownTick = (): number => (tick ??= tickOf())
 
 /** A clock with larger steps than this, in ms, cannot say anything about so small times. Chosen. */
 export const COARSE = 2
-/** What one can say of a time that is wrong by at most `error`, all in ms: the words, and the time in them. They never say more than is known. */
-export function known(ms: number, error: number): { readonly words: string; readonly ms: number } {
+/** What one can say of a time that is wrong by at most `error`, all in ms: it takes so much, or less than this. That is never more than is known. */
+export function known(ms: number, error: number): { readonly ms: Exact; readonly isLess: boolean } {
   const [least, digits] = error <= 0.1 ? [0.1, 1] : [Math.ceil(error), 0]
-  if (ms < least) return { words: `less than ${least} ms`, ms: least }
-  const said = digits ? Math.round(ms * 10) / 10 : Math.ceil(ms)
-  return { words: `${said.toFixed(digits)} ms`, ms: said }
+  if (ms < least) return { ms: exact(least, digits), isLess: true }
+  return { ms: exact(digits ? Math.round(ms * 10) / 10 : Math.ceil(ms), digits), isLess: false }
 }
 
 /** What the page says while the balls move. `error` is the step of the clock. */
-export function crowdWords(balls: number, mean: number | undefined, error: number): string {
-  if (error > COARSE) return `${balls} balls. The clock of this browser is too coarse to measure them.`
-  if (mean === undefined) return `${balls} balls. The page measures their time while they move.`
-  const { words, ms } = known(mean, error)
-  const left = Math.floor((1 - ms / FRAME) * 100)
-  if (left < 1) return `${balls} balls take ${words} now, and a frame has only ${FRAME.toFixed(1)} ms.`
-  return `${balls} balls take ${words} of a frame of ${FRAME.toFixed(1)} ms. ${left}% is left for the drawing and your game.`
+export function crowdWords(balls: number, mean: number | undefined, error: number): Sentence[] {
+  if (error > COARSE) return [{ key: 'table.balls.coarse', values: { balls } }]
+  if (mean === undefined) return [{ key: 'table.balls.soon', values: { balls } }]
+  const { ms, isLess } = known(mean, error)
+  const left = Math.floor((1 - ms.number / FRAME) * 100)
+  const values = { balls, ms, frame: exact(FRAME, 1) }
+  if (left < 1) return [{ key: 'table.balls.full', values }]
+  return [{ key: isLess ? 'table.balls.takeLess' : 'table.balls.take', values: { ...values, left } }]
 }
 
 /** And when the try ends. `slow`: the picture does not come in time any more, whatever the steps cost. */
-export function endWords(reason: 'half' | 'late' | 'slow', balls: number, isPile: boolean): string {
-  const all = `${balls} balls${isPile ? ' that pile up' : ''}`
-  if (reason === 'slow') return `With ${all}, this device draws fewer than 20 frames in a second. So the try ends here.`
-  const why = reason === 'half' ? `${all} take more than half of a frame on this device.` : `With ${all}, the engine takes almost all of several frames in a row on this device.`
-  return `${why} So the try ends here.`
-}
+export const endWords = (reason: 'half' | 'late' | 'slow', balls: number, isPile: boolean): Sentence[] => [{ key: `table.balls.${reason}${isPile ? 'Pile' : ''}`, values: { balls } }]
 
 /** What ten balls cost here: one second of play as fast as it goes, after another one, so that the browser knows the code already. Works in pieces until `isLate`, and answers when it is done. */
 export function costOfTen(): (isLate: () => boolean) => { readonly ms: number; readonly error: number } | undefined {

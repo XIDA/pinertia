@@ -16,7 +16,6 @@ const { onKeys } = await import('../src/table/keys.ts')
 const { Lead } = await import('../src/table/lead.ts')
 const { Tape, LENGTH } = await import('../src/table/tape.ts')
 const { firstGame, sayHit, sayTimes } = await import('../src/table/live.ts')
-const { inMs } = await import('../src/table/shot.ts')
 type Station = import('../src/table/page.ts').Station
 type Page = import('../src/table/page.ts').Page
 type ShotView = import('../src/table/shot-view.ts').ShotView
@@ -43,17 +42,17 @@ test('a try is counted with its exact time, and the same shot plays again', () =
   const start = now
   assert.equal(said('shot-go'), 'Flip!')
   wait(1020)
-  // The slider would show 1,036.3 ms, and that is a miss.
-  const press = 1.03634
+  // The slider would show 1,036.7 ms, and that is a miss.
+  const press = 1.03674
   fire(byId('shot-go'), 'pointerdown', { at: start + press * 1000 })
   fire(byId('shot-go'), 'pointerup')
-  assert.match(said('shot-result'), /^You pressed after 1,036\.3 ms\. That hits the target\./)
+  assert.match(said('shot-result'), /^You pressed after 1,036\.7\u00a0ms\. That hits the target\./)
   assert.ok(isHit(station))
   wait(6000)
   assert.ok(!station.part.isAwake)
   station.next()
   assert.ok(isHit(station), 'it is the same shot, and not the one of the slider')
-  assert.match(said('shot-result'), /1,036\.3 ms\. That hits/)
+  assert.match(said('shot-result'), /1,036\.7\u00a0ms\. That hits/)
 })
 
 test('a try far outside of the slider is told, and then the show goes on', () => {
@@ -62,11 +61,11 @@ test('a try far outside of the slider is told, and then the show goes on', () =>
   const start = now
   wait(300)
   click('shot-go', { at: start + 320 })
-  assert.match(said('shot-result'), /^You pressed after 320\.0 ms\. That is too early/)
-  assert.equal(said('shot-press-value'), `under ${inMs(0.9)}`)
+  assert.match(said('shot-result'), /^You pressed after 320\.0\u00a0ms\. That is too early/)
+  assert.equal(said('shot-press-value'), 'under 900.0\u00a0ms')
   wait(6000)
   station.next()
-  assert.equal(said('shot-result'), 'A press after 1,036.0 ms misses the target.')
+  assert.equal(said('shot-result'), 'A press after 1,036.0\u00a0ms misses the target.')
 })
 
 for (const pointerType of ['touch', 'pen'])
@@ -80,7 +79,7 @@ for (const pointerType of ['touch', 'pen'])
     assert.ok(!station.part.isAwake, 'it may still become a swipe')
     fire(table, 'pointerup', { pointerType })
     assert.ok(station.part.isAwake)
-    const before = 'A press after 1,038.0 ms hits the target.'
+    const before = 'A press after 1,038.0\u00a0ms hits the target.'
     wait(330)
     fire(table, 'pointerdown', { pointerType })
     wait(30)
@@ -115,7 +114,7 @@ test('only the hand that has flipped lets go', () => {
   fire(go, 'pointerleave')
   assert.doesNotMatch(said('shot-result'), /You pressed/, 'the key is still down')
   fire(go, 'keyup', { key: 'Enter' })
-  assert.match(said('shot-result'), /^You pressed after 1,040\.0 ms/)
+  assert.match(said('shot-result'), /^You pressed after 1,040\.0\u00a0ms/)
 })
 
 test('the show waits while somebody still holds the flipper of their shot', () => {
@@ -128,7 +127,7 @@ test('the show waits while somebody still holds the flipper of their shot', () =
   assert.equal(said('shot-result'), before)
   assert.ok(!station.part.isAwake)
   fire(table, 'pointerup')
-  assert.match(said('shot-result'), /^You pressed after 1,040\.0 ms/)
+  assert.match(said('shot-result'), /^You pressed after 1,040\.0\u00a0ms/)
 })
 
 test('two keys at the same time are one press, and the key that has rolled the ball may still be down', () => {
@@ -138,7 +137,7 @@ test('two keys at the same time are one press, and the key that has rolled the b
   key(both, 'right', true)
   key(both, 'left', false)
   key(both, 'right', false)
-  assert.match(said('shot-result'), /^You pressed after 1,040\.0 ms/)
+  assert.match(said('shot-result'), /^You pressed after 1,040\.0\u00a0ms/)
   assert.equal(said('shot-go'), 'Roll your ball')
 
   const { station } = pageWith(shotStation)
@@ -147,7 +146,7 @@ test('two keys at the same time are one press, and the key that has rolled the b
   key(station, 'right', true)
   key(station, 'left', false)
   key(station, 'right', false)
-  assert.match(said('shot-result'), /^You pressed after 1,040\.0 ms/)
+  assert.match(said('shot-result'), /^You pressed after 1,040\.0\u00a0ms/)
 })
 
 test('a key that goes up late does not change what the slider says now', () => {
@@ -172,7 +171,7 @@ test('while a ball of the visitor rolls, the page says nothing about the last on
   assert.equal(said('shot-result'), 'The line still shows the last shot.')
   station.stop!()
   assert.equal(said('shot-go'), 'Roll your ball')
-  assert.match(said('shot-result'), /1,038\.0 ms hits/)
+  assert.match(said('shot-result'), /1,038\.0\u00a0ms hits/)
   // Nobody presses, and the ball is gone.
   click('shot-go')
   wait(6000)
@@ -190,7 +189,7 @@ test('a button that is held with the keyboard counts from the moment when it goe
   fire(go, 'keydown', { key: ' ', at: start + 1037 })
   fire(go, 'keydown', { key: ' ', at: start + 1060, repeat: true })
   fire(go, 'keyup', { key: ' ' })
-  assert.match(said('shot-result'), /^You pressed after 1,037\.0 ms/)
+  assert.match(said('shot-result'), /^You pressed after 1,037\.0\u00a0ms/)
 })
 
 test('one sees the flipper as long as the slider says, and what somebody has chosen stays', () => {
@@ -211,7 +210,7 @@ test('one sees the flipper as long as the slider says, and what somebody has cho
     wait(16)
     assert.ok(Math.abs(longest() - length - 6) < 0.5, `${length} mm: it ends at ${longest()}`)
   }
-  assert.match(said('code-result'), /^The ball arrives \d+ mm to the (left|right) of the middle\.$/)
+  assert.match(said('code-result'), /^The ball arrives \d+\u00a0mm to the (left|right) of the middle\.$/)
   station.next()
   assert.equal(slider.value, '85')
   const other = pageWith(codeStation).station
@@ -237,7 +236,7 @@ test('the many shots give way to a newer one', () => {
   assert.ok(!station.part.isAwake, 'nothing is drawn while they only stay')
   assert.ok(station.part.stays! >= 5000, 'but the next round waits longer')
   station.next()
-  assert.match(said('wall-result'), /^At \d+ m\/s, the wall stops the ball\. A look only at the end of each step would find it [\d,]+ mm behind the wall\.$/)
+  assert.match(said('wall-result'), /^At \d+\u00a0m\/s, the wall stops the ball\. A look only at the end of each step would find it [\d,]+\u00a0mm behind the wall\.$/)
   assert.equal(byId('wall').dataset['many'], undefined)
 })
 
@@ -494,10 +493,10 @@ test('a click brings ten balls, a button that is held brings more and more, and 
   assert.match(said('balls-result'), /^10 balls take/)
   click('balls-go')
   wait(48)
-  assert.equal(said('balls-result'), '20 balls. The page measures their time while they move.', 'the old time says nothing about them')
+  assert.equal(said('balls-result'), '20 balls. The page measures how long the engine takes for them.', 'the old time says nothing about them')
   wait(600)
   assert.equal(balls(), 20)
-  assert.match(said('balls-result'), /^20 balls take (less than 0\.1|\d+\.\d) ms of a frame of 16\.7 ms\. \d\d% is left/)
+  assert.match(said('balls-result'), /^20 balls take (less than 0\.1|\d+\.\d)\u00a0ms of a frame of 16\.7\u00a0ms\. \d\d% is left/)
   const go = byId('balls-go')
   fire(go, 'pointerdown', { pointerType: 'touch' })
   wait(100)
@@ -528,7 +527,7 @@ test('a click brings ten balls, a button that is held brings more and more, and 
   wait(600)
   assert.equal(balls(), 50, 'ten at once, and twenty more while it stays')
   fire(go, 'pointercancel', { pointerType: 'touch' })
-  assert.equal(said('balls-result'), '20 balls. The page measures their time while they move.')
+  assert.equal(said('balls-result'), '20 balls. The page measures how long the engine takes for them.')
   wait(600)
   assert.equal(balls(), 20, 'a swipe takes back what it began')
 })
@@ -570,7 +569,7 @@ test('a button that is held brings nothing while nobody sees the table, or when 
 
 test('the show stops at 50 balls, and the balls of a visitor are not taken away', () => {
   const { station } = pageWith(crowdStation)
-  assert.equal(said('balls-result'), '10 balls. The page measures their time while they move.')
+  assert.equal(said('balls-result'), '10 balls. The page measures how long the engine takes for them.')
   station.next()
   wait(18_000)
   assert.equal(balls(), 50)
@@ -697,7 +696,7 @@ test('the list of features tells what this device does, and nothing if its clock
   page.clock.wake()
   wait(4000)
   assert.match(said('live-balls'), /^10 take [1-9]\d?% of a frame$/)
-  assert.match(said('live-game'), /^10 s played in \d+\.\d\d s$/)
+  assert.match(said('live-game'), /^10\u00a0s played in \d+\.\d\d\u00a0s$/)
   assert.equal(tape.now, LENGTH, 'the station does not play it a second time')
   // Somebody has gone back to the start. Now the tape is theirs.
   tape.seek(0)
@@ -709,5 +708,5 @@ test('the list of features tells what this device does, and nothing if its clock
   wait(4000)
   assert.deepEqual([said('live-balls'), said('live-game')], ['', ''])
   sayHit('t', 1.26)
-  assert.equal(said('live-hit'), 'letter t, 1.3 m/s')
+  assert.equal(said('live-hit'), 'letter t, 1.3\u00a0m/s')
 })

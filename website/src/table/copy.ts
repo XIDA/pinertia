@@ -1,4 +1,5 @@
 // A press on a command copies it, and the command says so for a moment.
+import { words } from './words.ts'
 
 /** So long it says so, and so long it says that it could not, in ms. Chosen. */
 const [SAYS, READS] = [2000, 8000]
@@ -15,10 +16,10 @@ export function copyOn(button: HTMLElement, { copy, mark } = OWN): void {
   let ends: ReturnType<typeof setTimeout> | undefined
   /** The number of the last press. The answer to an older one comes too late. */
   let presses = 0
-  const show = (state: 'done' | 'failed' | undefined, words: string): void => {
+  const show = (state: 'done' | 'failed' | undefined, text: string): void => {
     if (state) dataset['copy'] = state
     else delete dataset['copy']
-    status.textContent = words
+    status.textContent = text
   }
   button.addEventListener('click', async () => {
     const press = ++presses
@@ -31,12 +32,12 @@ export function copyOn(button: HTMLElement, { copy, mark } = OWN): void {
     if (press !== presses) return
     clearTimeout(ends)
     if (isDone) {
-      show('done', 'Copied')
+      show('done', words.t('table.copied'))
       ends = setTimeout(() => show(undefined, ''), SAYS)
       return
     }
     // The browser does not allow it. Now the button is only as large as its icon, so that one can also mark the words again.
-    show('failed', 'Not copied, only marked. Copy it by hand.')
+    show('failed', words.t('table.notCopied'))
     mark(button.parentElement!.querySelector('code')!)
     ends = setTimeout(() => (status.textContent = ''), READS)
   })

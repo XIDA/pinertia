@@ -24,7 +24,8 @@ A decision may change when there is a better reason than the one beside it. Then
 | A table plays by itself until somebody touches it, and then it is theirs. No value under a hand changes, and no shot that somebody made is replaced by one that they did not make | The page shows what one can do. It must never look as if the visitor did what the page did |
 | A slow device gets a simpler picture, never another game | The same shot must be the same everywhere |
 | Nothing comes from another server. No cookies, no trackers | Privacy without a banner, and the site works as long as its own server does |
-| The homepage stays near 300 kB after compression, and most of it is Three.js. `npm run check` says how much it is now, and fails above 315 kB | It has to open on a phone, and the words must be there before the picture. A new station that does not fit loads its code when the visitor comes near, or takes the place of another one |
+| The homepage stays near 300 kB after compression in each language, and most of it is Three.js. `npm run check` says how much it is now, and fails above 315 kB. The letters of Turkish that English does not have come on top, with 30 kB | It has to open on a phone, and the words must be there before the picture. The languages cost about 5 kB in each page: the menu, the links between ten pages, and the part that puts numbers into sentences. Each visitor gets the texts of one language. The lines that the build draws have no point that nobody sees, which saves 12 kB. A new station that does not fit loads its code when the visitor comes near, or takes the place of another one |
+| Each word of the homepage stands in `src/locales`, and each language has all of them | A page that is half in English looks broken, and a word in a script is one that nobody translates. The tests find both |
 | Each fact has one source | See [The documentation](#the-documentation) |
 
 ## How it looks
@@ -35,7 +36,7 @@ A decision may change when there is a better reason than the one beside it. Then
 
 - `--coral`, `--coral-side`, `--ball`, `--press`, and `--on-press` in `src/styles/home.css`, light and dark. `--press` needs at least 4.5 to 1 on `--paper`.
 - The accents and the Play button in `src/styles/docs.css`, and `public/favicon.svg`.
-- Both logos in `docs/`, and in `src/pages/index.astro` the two lines that exchange the colors of the logo.
+- Both logos in `docs/`, and in `src/components/Home.astro` the two lines that exchange the colors of the logo.
 - The examples have their own colors, because each of them is one file.
 
 | Name | Light | Dark | For |
@@ -48,11 +49,11 @@ A decision may change when there is a better reason than the one beside it. Then
 | `--rail` | `#7c8a9d` | `#5b6a7d` | What stands still: rails, lanes, the loop, and the track of a slider |
 | `--line` | `#c4cdd8` | `#2f3b49` | Edges |
 
-**Type.** Atkinson Hyperlegible Next for words, and its Mono for code, values, and keys. It was made so that similar letters cannot be mixed up, it has a character of its own, and its license is open. Bold is for headings, results, and values. Sizes grow with the window, and on a very large screen the whole page grows.
+**Type.** Atkinson Hyperlegible Next for words, and its Mono for code, values, and keys. It was made so that similar letters cannot be mixed up, it has a character of its own, and its license is open. It has no letters for Chinese, Japanese, and Korean. Those come from the system of the visitor, because a font for one of them is larger than the whole page. Latin letters and digits stay in our own. Bold is for headings, results, and values. Sizes grow with the window, and on a very large screen the whole page grows.
 
-**Space.** Much paper, few boxes. No feature cards, no pictures of people, no glass, no glow, no gradients. The only icons are the mark of the site, that of GitHub, and those of four buttons that everybody knows: pause, light or dark, the code, and copy. Edges are thin lines, and corners are hardly round. The only shadows are those of the tables, because there they say how high something stands.
+**Space.** Much paper, few boxes. No feature cards, no pictures of people, no glass, no glow, no gradients. The only icons are the mark of the site, that of GitHub, and those of five buttons that everybody knows: languages, pause, light or dark, the code, and copy. Edges are thin lines, and corners are hardly round. The only shadows are those of the tables, because there they say how high something stands.
 
-**The bar** is the same line at the top for the whole page. At its left end stands the mark of the site, which leads back to the top. Then come the parts of the page, and a coral line slides to the one that one sees. On the right, the other pages, pause, and light or dark. On a phone, there is room for only one of the two, so it shows the other pages on the first screen, and the parts further down. If the names need more room than there is, the row can be moved, and its edge is soft where it goes on. A ball that rolls to the part would be a ball that only looks like physics, and dots at the side would have no names.
+**The bar** is the same line at the top for the whole page. At its left end stands the mark of the site, which leads back to the top. Then come the parts of the page, and a coral line slides to the one that one sees. On the right, the other pages, the languages, pause, and light or dark. On a phone, there is room for only one of the two, so it shows the other pages on the first screen, and the parts further down. There, the menu of languages and the switch for light and dark make room for the names of the parts. The languages stand in the footer, too. If the names need more room than there is, the row can be moved, and its edge is soft where it goes on. A ball that rolls to the part would be a ball that only looks like physics, and dots at the side would have no names.
 
 **Stations.** Words and controls on one side, the table on the other, and one of them is turned so that the page has a rhythm. Two stations are wide, because a flight and a loop are long. In a window of 1440 x 900, a click in the bar shows a whole station with its controls. On a phone, the order is words, table, controls, so the table is directly above the thumb.
 
@@ -73,7 +74,7 @@ One sees a table that one can play at once, and reads what it is: name, one line
 - **Letters sink when they are hit.** The ball is the dot of the i, so the logo gives its size, and no gap between the letters lets it through. In a trial with 400 balls, 264 got stuck on letters that stay up, 79 on letters that only kick, and none on letters that sink. It also gives the game a goal: hit all eight. The lights over the flippers count them, one for each letter, so no sentence has to.
 - **The new ball** leaves the first dot, grows along the swoosh, and lands as the last dot. The engine rolls it there, so it has to start with its spin. Then it hops off, so one sees at once that the table is 3D.
 - **A lost ball rolls under a plate.** The opening below the flippers is one ball high, and there is no hole to look into. The plate has the color of the page and hides the ball, which still rolls there in the engine. When the last bit of it is gone, the next one comes.
-- **Text lies beside the flippers**, like the cards on a real table. If there is less room, it gets shorter in steps, and then moves below the table. The controls stay beside the flippers for as long as they fit. On a phone on its side, only the command stays there, and the goal stands with the controls, because it has no room under the lights.
+- **Text lies beside the flippers**, like the cards on a real table. If there is less room, it gets shorter in steps, and then moves below the table. The controls stay beside the flippers for as long as they fit. No language has a layout of its own: the page measures the words, and the same steps work for all. The lights make room for the goal, so it may be longer than in English. On a phone on its side, only the command stays there, and the goal stands with the controls, because it has no room under the lights. Until the table stands, a low screen hides the text that would lie on the line.
 - **The main button is the command itself.** One press copies `npm install pinertia`. A button that first opens a box with this command would be one more press for nothing. The same component stands in the part "Get it".
 - **Its code opens below it,** and not inside of it: the first screen is a table that fills the window, so whatever grows in it would build another table around a ball that rolls.
 - **One sees all of its walls.** A wall leans away from the middle of the picture, so its top is farther out than its foot. `heroLayout` leaves room for that at the bar and at both sides. The front of the plate is higher than the rails, because a ball rolls under it. So the walls beside the plate rise from the height of the rails to that of the front, and all corners meet. Only the picture rises: above each rail of this table, a ball hits a fence that nobody sees, so that it does not hop out.
@@ -105,7 +106,7 @@ The most surprising claim comes first, and the code comes last, because it leads
 
 Each station is built in the same way: a claim as heading, one short paragraph, one main button and a slider, a result in bold, a legend, the table, and its code, which opens below it. The one with many balls has no slider, because its button is held. Only the last one shows its code from the start, because the code is what it is about. Build a new one in plain gray first. If its result does not surprise somebody who sees it for the first time, or if another station proves it already, leave it out. It also needs these:
 
-- **Its place:** a section in `src/pages/index.astro` with the same `id` as its entry in `builders` of `src/table/home.ts`, before the station with the code, and a row in the table above.
+- **Its place:** a section in `src/components/Home.astro` with the same `id` as its entry in `builders` of `src/table/home.ts`, before the station with the code, and a row in the table above.
 - **Three files:** the rules without a picture (`src/table/loop.ts`), the picture (`src/table/loop-view.ts`), and the controls (`src/table/loop-station.ts`). So a test in Node can play the rules.
 - **It plays by itself, again and again,** while it is the one in the middle of the screen (`src/table/lead.ts`). All others stand still. Each round has another value, so that one sees what the slider does. After a minute without any sign of a visitor, it rests.
 - **Then it is the visitor's.** After the first touch, each round shows their own value. While a hand is on the slider, nothing starts.
@@ -127,7 +128,7 @@ Each station is built in the same way: a claim as heading, one short paragraph, 
 - A press while everything is stopped plays only what it asks for.
 - A link to another server opens in a new tab, and says so to a reader for the screen. The build adds both (`build/outside.ts`), so nobody can forget it.
 - One button changes between light and dark, everywhere the same. It starts with what the system says, and follows it until somebody presses it.
-- A slider and its table stay where they are while somebody drags. Each value has the room of its longest text from the start.
+- A slider and its table stay where they are while somebody drags. Each value has the room of its longest text from the start. So has a button whose word changes, and the result above a button that somebody holds.
 - A reader for the screen hears a result after a press, but not for each step of a slider. The canvas is hidden from it, and the table of each station has a description.
 - On the first screen, two fingers do not zoom, because two thumbs play there. Everywhere else, they do.
 - Text at 200%, high contrast, a window of 320 px, and a page without WebGL or script must all work. If the browser takes the 3D picture away, the page shows its own drawings.
@@ -146,10 +147,28 @@ The aim was an API reference that comes from the code, without making the code t
 
 **A new page.** A new part of the guide is a `##` in `docs/guide.md`. A new page of the API is an entry in `build/api-pages.ts`. Any other page is a file in `src/content/docs/`, with its name in `sidebar` of `astro.config.mjs`. Never put one into the folders `guide` or `api` there: each build deletes them.
 
+## Languages
+
+The homepage is there in ten languages: English, Spanish, Simplified Chinese, Brazilian Portuguese, Japanese, German, French, Korean, Turkish, and Indonesian. The rest of the site is in English.
+
+- **Why only the homepage.** It is where somebody decides whether to stay. The reference is made from the comments of the code, and changes with each version. Ten old copies of it would be worse than one that is right. A link that leads to an English page says so with a small `EN`, and the imprint, which is in German, with `DE`.
+- **Each language has an address of its own,** made at the build, and complete without a script. So a search engine finds it, and a link that somebody shares shows the same words to everybody. Each page names all the others for search engines (`hreflang`), and so does the map of the site.
+- **The root is English, and leads a new visitor on.** Before anything is drawn, a small script looks at the languages that the browser prefers, as light and dark follow the system. A search engine asks for no language, so it reads English there. Every other address stays as it is, whatever the browser prefers.
+- **A choice counts more than the browser.** It is stored only when somebody chooses in the menu, English too. Whoever comes to the root with the button Back stays there. So does whoever comes from another language of the page, also when the browser stores nothing, because they have just asked for English. Who comes from the documentation gets their own language again.
+- **All Chinese leads to Simplified Chinese, and all Portuguese to that of Brazil.** Somebody from Taiwan or Portugal reads them more easily than English, and the menu is one click away.
+- **The menu shows each language by its own name,** in the order of how many people here will need it. No flags: a flag is a country, and Spanish has twenty. The links keep the part of the page that one sees.
+- **The tables give the name of a sentence and its values,** not the sentence. So the rules are the same in each language, and a test can read them. Whole sentences are translated, never pieces of them, because the order of words changes. Each number keeps its unit in the same line.
+- **The slogan is not translated word for word.** Each language says Newton's law in its own way and ends in pinball. What each word of pinball is called, and how the page speaks to its reader, stands in `src/locales/TRANSLATING.md`.
+- **What the translations taught about the English text.** One language after the other stumbled over the same few sentences. A sentence that a translator can misread is not clear in English, either:
+  - A line is the path of a ball, and not a ball. Say what the line shows, and of which ball.
+  - "The last second" and "the known game" say nothing on their own. Say which second, and which game.
+  - A time has a start and an end. Name both.
+  - A number in a sentence can be 1. The sentence has to be right then, too.
+
 ## Words
 
 - Simple American English and short sentences, as [AGENTS.md](../AGENTS.md) says. A heading is a full claim that one can check.
-- Two texts are fixed, word for word: the slogan "A ball in motion stays in play." and the description in the `package.json` of the engine. The slogan is Newton's law of inertia as pinball, and the name is made of pinball and inertia.
+- Two English texts are fixed, word for word: the slogan "A ball in motion stays in play." and the description in the `package.json` of the engine. The slogan is Newton's law of inertia as pinball, and the name is made of pinball and inertia.
 - Limits stand in the open: "that is slow today" about hundreds of balls. The measured times stand in the [README of the engine](../README.md).
 - No "never", no "guaranteed", no "fastest", and no numbers against other engines that others cannot repeat. Say what was counted.
 
@@ -173,7 +192,10 @@ The aim was an API reference that comes from the code, without making the code t
 | Examples in the documentation that start by themselves | They take every touch, so a page full of them could not be scrolled with a finger | A mode without touch in the examples |
 | A seventh station | Each more makes the others weaker, and the page heavier | A proof that no other station gives |
 | A button that floats over the page and leads back to the top | The bar is there all the time, except in a very low window, and the mark in it does it | Nothing known |
-| A switch for light and dark in the bar of a phone, below the first screen | There, the names of the parts need the room. The switch is on the first screen and in the documentation | A shorter list of parts |
+| A switch for light and dark or the menu of languages in the bar of a phone, below the first screen | There, the names of the parts need the room. Both are on the first screen, and the languages are in the footer, too | A shorter list of parts |
+| A line that offers the other language, in place of leading there | One more thing to read and to close, on a page whose first screen is a game | Visitors who are led to a language that they do not want |
+| Languages that change without a new page | The build could not make them, so nobody would find them, and each visitor would load a script first | Nothing known |
+| The documentation in other languages | See [Languages](#languages) | Somebody who keeps one of them up to date |
 | 300 m/s as the first speed at the wall | A slower ball shows more of its steps | Nothing known |
 | Another flipper for the station with the code | It is the one from the first station on purpose, so the visitor knows it | Nothing known |
 | Names of other engines | No fair comparison that anybody can repeat | A measurement on a phone, with its code |
@@ -198,6 +220,8 @@ The aim was an API reference that comes from the code, without making the code t
 
 **The third version** began with 16 wishes: the overview, the station with many balls, the command as the main button, a new mark, and small faults of the first screen. Two reviewers challenged them, apart from each other, and changed much. The overview became a list with values instead of boxes with icons. The balls end by the time that they take, and not by the frames that are left, because the pictures of a slow device are late for other reasons, too. Both chose the mark without knowing who drew which, and both had read the old one as an F.
 
+**The languages** came after that. All words moved out of the page and its scripts first, and a comparison of the finished page before and after showed that no English word had changed. Only then came the translations, each read once more on its own, without the English text beside it. Then came three reviews: two of the texts, and one of the code. After them, ten English sentences and about one translation in eight were changed.
+
 The reviews had more than 200 findings, some of them twice. These are the ones that a next change will most likely repeat:
 
 | Fault | Rule |
@@ -209,6 +233,8 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 | The way back from another page ended at the top | What moves with the window must not hold its place |
 | Three examples did not start on the finished site | Check what was built, not only what was written |
 | With a changed engine, the ball of the recorded game met no bumper, and no test failed | A game that the page shows needs a test for how much happens in it, not only for its bits |
+| In one size of window, a ball played for ever between a bumper and the round corner above it. The test met it only when another engine gave it other games | Where a ball could stay, a test puts one there and sends it in every direction. Luck finds it too late |
+| A test said that nobody can win, but its player had stopped to count as one | A player in a test does all that a press on the page does |
 | Nobody noticed a win | What the visitor has reached must stay to be seen |
 | The speed of the ball at the wall was a slider that seemed to do nothing, because each flight was stretched to the same time | One scale of time for all values, and the page names it |
 | 1,000 shots changed only a sentence | Whatever a button starts must be seen on the table |
@@ -231,6 +257,7 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 - [ ] One sentence says what the change proves or explains. If there is none, leave the change out.
 - [ ] The commands in the [README](README.md) all pass: tests, build, types, and check.
 - [ ] Look at it in a browser, light and dark: a desktop, a phone on its side and upright, 320 px, 3440 px, and text at 200%.
+- [ ] After a change of a text or a size, look at the languages with the longest words and the widest letters, too: German, French, Turkish, and Japanese, also at 320 px.
 - [ ] Play it with keys only, with a finger, and with a swipe that starts on each button. Drag each slider to its ends.
 - [ ] Look at it with "reduce motion", with high contrast, without WebGL, and without scripts.
 - [ ] With a processor slowed 6 times, the frames still come about 60 times a second.
@@ -241,4 +268,5 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 
 - If the picture ever slides against the words on a real phone, give each table a canvas of its own, and keep everything else.
 - Nobody has tried it on a real phone or with a spoken reader for the screen, only with the browser's simulation. Firefox and WebKit were tried only now and then.
+- Nobody who grew up with them has read the nine translations yet, except for tests that count values and find English words. In doubt, a native reader is right.
 - The search window of Starlight can lose a letter that somebody types in its first moment. That is a fault of Starlight.

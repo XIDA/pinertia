@@ -1,7 +1,9 @@
 // "One millisecond changes the shot": the button, the slider, and the words beside the table.
+import type { Sentence } from '../words.ts'
 import { find, inArea, onHold, say, Show, Slider, type Page, type Station } from './page.ts'
 import { atNextFrame, inMs, PRESSES, resultOf, SHOT_TABLE, shotWords, SHOW } from './shot.ts'
 import { ShotView } from './shot-view.ts'
+import { words } from './words.ts'
 
 /** So many shots lie between two frames of a screen, 1 ms apart. */
 const FAN = 17
@@ -12,7 +14,7 @@ export function shotStation(page: Page): Station {
   const { stage, clock } = page
   const view = new ShotView(stage, find('shot-table'), true)
   const [go, hint, result] = [find('shot-go'), find('shot-hint'), find('shot-result')]
-  const slider = new Slider('shot-press', (value) => inMs(value / TICKS))
+  const slider = new Slider('shot-press', (value) => words.t('table.ms', { ms: inMs(value / TICKS) }))
   const show = new Show('shot')
   /** The press that one sees, in seconds after the start. The slider shows it only to 0.1 ms. */
   let moment: number = PRESSES.normal
@@ -41,22 +43,22 @@ export function shotStation(page: Page): Station {
     })
   }
   /** Shows this press, with these words before the others if somebody made it. */
-  const put = (press: number, before = ''): void => {
+  const put = (press: number, before: readonly Sentence[] = []): void => {
     moment = press
     const { table } = view
     const [own, later, next] = [table.shot(press), table.shot(press + 0.001), table.shot(atNextFrame(press))]
     view.own(own)
     view.line('next', next.way, 'next')
     // A reader for the screen says it after a press, but not for each step of the slider, which says its own value.
-    result.ariaLive = before ? 'polite' : 'off'
-    say(result, before || show.isChosen ? before + shotWords(own, later, next) : resultOf(own))
+    result.ariaLive = before.length > 0 ? 'polite' : 'off'
+    say(result, words.tell(before.length > 0 || show.isChosen ? [...before, ...shotWords(own, later, next)] : resultOf(own)))
     fan(press)
   }
   /** The ball that one sees now does not wait for the visitor. */
   const wait = (): void => {
     started = pressed = undefined
-    say(go, 'Roll your ball')
-    say(hint, 'Then press again when it is on the flipper.')
+    say(go, words.t('table.shot.roll'))
+    say(hint, words.t('table.shot.then'))
   }
   /** No ball rolls any more, and the last try does not count. */
   const stop = (): void => {
@@ -69,17 +71,17 @@ export function shotStation(page: Page): Station {
     if (started === undefined || pressed !== undefined) return
     stop()
     result.ariaLive = 'polite'
-    say(result, 'You did not press, so the ball is gone. Roll another one.')
+    say(result, words.t('table.shot.none'))
   }
 
   const roll = (event: Event): void => {
     view.start(clock.since(event))
     started = event.timeStamp
     pressed = undefined
-    say(go, 'Flip!')
-    say(hint, 'Now, when the ball is on the flipper.')
+    say(go, words.t('table.shot.flip'))
+    say(hint, words.t('table.shot.now'))
     result.ariaLive = 'off'
-    say(result, 'The line still shows the last shot.')
+    say(result, words.t('table.shot.last'))
   }
   const flip = (event: Event, started: number): void => {
     pressed = view.flip(clock.since(event))
@@ -87,14 +89,14 @@ export function shotStation(page: Page): Station {
     if (Math.abs((event.timeStamp - started) / 1000 - pressed) < 0.001) return
     stop()
     result.ariaLive = 'polite'
-    say(result, 'The page stood still for a moment, so this try does not count.')
+    say(result, words.t('table.shot.stood'))
   }
   const count = (press: number): void => {
     const { first, last } = PRESSES
     // The slider cannot show a press that is far too early or too late. The words say so, and then the show goes on.
     show.isChosen = press >= first && press <= last
-    slider.set(Math.round(press * TICKS), press < first ? `under ${inMs(first)}` : press > last ? `over ${inMs(last)}` : inMs(press))
-    put(press, `You pressed after ${inMs(press)}. `)
+    slider.set(Math.round(press * TICKS), press < first ? words.t('table.under', { ms: inMs(first) }) : press > last ? words.t('table.over', { ms: inMs(last) }) : words.t('table.ms', { ms: inMs(press) }))
+    put(press, [{ key: 'table.shot.pressed', values: { ms: inMs(press) } }])
     // The ball still flies. The button says already what comes next.
     wait()
   }

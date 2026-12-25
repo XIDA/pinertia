@@ -1,4 +1,5 @@
-// The homepage is src/pages/index.astro. Everything else is documentation by Starlight.
+// The homepage is src/components/Home.astro, at one address for each language. Everything else is documentation by Starlight.
+import sitemap from '@astrojs/sitemap'
 import starlight from '@astrojs/starlight'
 import { defineConfig } from 'astro/config'
 import { rmSync } from 'node:fs'
@@ -6,12 +7,15 @@ import { fileURLToPath } from 'node:url'
 import engine from '../package.json' with { type: 'json' }
 import { openOutsideInNewTabs } from './build/outside.ts'
 import { BASE, REPOSITORY, SITE } from './site.ts'
+import { ALTERNATES } from './src/languages.ts'
 
 export default defineConfig({
   site: SITE,
   base: BASE,
   trailingSlash: 'always',
   integrations: [
+    // The map says of the homepage in which languages it is there. Starlight takes this map in place of its own.
+    sitemap({ serialize: (page) => (ALTERNATES.some(({ url }) => url === page.url) ? { ...page, links: ALTERNATES } : page) }),
     starlight({
       title: 'Pinertia',
       description: engine.description,

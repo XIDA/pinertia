@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import './fake-page.ts'
 import { test } from 'node:test'
-import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+import { createWorld, STEPS_PER_SECOND, type XY } from 'pinertia'
 import { freeAt, GOAL, Hero, heroSolids, RAIL } from '../src/table/hero.ts'
 import { rise } from '../src/table/hero-view.ts'
 import { DISTANCE, LEAN } from '../src/table/lens.ts'
@@ -56,6 +56,33 @@ test('the first player gets back the letters that the table has hit alone, and a
   hero.begin()
   for (let step = 0; step < 20; step++) hero.step()
   assert.ok(hero.down.size > 0, 'later, it changes nothing')
+})
+
+test('a bumper and the wall or the round corner above it do not keep a ball', () => {
+  for (const [width, height] of [...WIDE, ...TALL]) {
+    const layout = layoutAt(width, height)
+    const bumper = heroSolids(layout).find(({ id }) => id === 'bumper 1')
+    const shape = bumper?.shapes[0]
+    if (shape?.is !== 'wall') continue
+    const [x, y] = shape.path[0]!
+    const away = shape.thick! / 2 + layout.radius + 1
+    // Only up: below it, the way is free.
+    for (let angle = 0; angle <= 180; angle += 3) {
+      const hero = new Hero(layout, {}, chanceOf(angle + 1))
+      while (hero.phase !== 'play') hero.step()
+      const to: XY = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)]
+      hero.world.place(hero.world.balls[0]!.id, { at: [x + away * to[0], y + away * to[1], layout.radius], velocity: [1.6 * to[0], 1.6 * to[1], 0] })
+      // The last hit of this bumper before the ball meets anything else to play with.
+      let last = 0
+      for (let step = 0; step < 12 * STEPS_PER_SECOND && hero.phase === 'play'; step++) {
+        hero.step()
+        const met = hero.world.hits.map(({ solid }) => solid).filter((solid) => !/^(floor|rails|fence)$/.test(solid))
+        if (met.includes('bumper 1')) last = step
+        else if (met.length > 0) break
+      }
+      assert.ok(last < 6 * STEPS_PER_SECOND, `${width} x ${height}, to ${angle} degrees: it is still there after ${(last / STEPS_PER_SECOND).toFixed(1)} s`)
+    }
+  }
 })
 
 test('while everything stands, each press gives one ball, and then the table rests again', () => {
@@ -189,8 +216,9 @@ test('the walls beside the plate meet the rails above them and the front below t
 
 test('the lights lie on free floor: under the text, over the flippers, and beside the bumpers', () => {
   let shown = 0
-  for (const [width, height] of [...WIDE, ...TALL]) {
-    const layout = layoutAt(width, height)
+  // The words of the goal are longer in some languages.
+  for (const [width, height, half] of [...WIDE, ...TALL].flatMap(([width, height]) => [GOAL.half, 65].map((half) => [width, height, half] as const))) {
+    const layout = layoutAt(width, height, 1, 56, half)
     const { lights, light, slogan, pivot, goal, flipperLength } = layout
     if (lights.length === 0) continue
     shown++
@@ -204,8 +232,8 @@ test('the lights lie on free floor: under the text, over the flippers, and besid
       const next = lights[i + 1]
       if (next) assert.ok(Math.hypot(next[0] - x, next[1] - y) > 2 * light, `${where} touches the next one`)
       // The words are a box, and the light is a circle.
-      if (goal !== undefined) assert.ok(Math.hypot(Math.max(0, Math.abs(x) - GOAL.half), Math.max(0, Math.abs(y - goal) - GOAL.high)) >= light + GOAL.free - 1e-9, `${where} touches the words`)
+      if (goal !== undefined) assert.ok(Math.hypot(Math.max(0, Math.abs(x) - half), Math.max(0, Math.abs(y - goal) - GOAL.high)) >= light + GOAL.free - 1e-9, `${where} touches the words`)
     }
   }
-  assert.ok(shown > 12, `only ${shown} windows have lights`)
+  assert.ok(shown > 24, `only ${shown} windows have lights`)
 })

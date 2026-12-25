@@ -161,8 +161,9 @@ code, .value { font-family: var(--values); }
 .button.second { color: var(--ink); background: none; box-shadow: inset 0 0 0 2px var(--ink); }
 .buttons { display: flex; flex-wrap: wrap; gap: 0.7em; margin-top: 1em; }
 .buttons > .icon { align-self: center; }
-/* Its words get shorter when the ball rolls. The second press comes at the same place, so it must not get smaller. */
-#shot-go { min-width: min(100%, 9.2em); }
+/* Its words change, but not its place, so it is always as wide as the longest of them. All of them stand in `data-widest`, one in each line, and nobody sees or hears that. In a window that is too narrow for them, they wrap. */
+.button[data-widest] { flex-direction: column; }
+.button[data-widest]::after { content: attr(data-widest); height: 0; overflow: hidden; visibility: hidden; white-space: pre-line; }
 kbd { display: inline-block; font: 700 1em/1 var(--values); padding: 0.2em 0.45em 0.25em; border: 1.5px solid; border-block-end-width: 3px; border-radius: 0.3em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: 1rem; top: -4rem; z-index: 20; background: var(--paper); padding: 0.7rem 1rem; }
@@ -173,6 +174,8 @@ kbd { display: inline-block; font: 700 1em/1 var(--values); padding: 0.2em 0.45e
 :root[data-stage='on'] .last-dot { fill-opacity: 0.3; }
 :root:not([data-stage]) .needs-stage, :root[data-stage='off'] .needs-stage { display: none; }
 :root[data-stage='wait'] .needs-stage, .station:not([data-live]) .needs-stage { visibility: hidden; }
+/* On a low screen, this text would lie on the line until the table stands and says where there is room. */
+@media (max-height: 35rem) and (min-aspect-ratio: 115/100) { :root[data-stage='wait'] .why { visibility: hidden; } }
 /* Without its table, the first screen has only its words, one below the other. */
 :root:is(:not([data-stage]), [data-stage='off']) {
   .hero { min-height: 0; padding-top: var(--menu); }
@@ -223,9 +226,10 @@ h2 { font-size: clamp(1.7rem, 1.2rem + 1.9vw, 2.6rem); line-height: 1.12; letter
 .hint { color: var(--soft); }
 .result { font-weight: 700; text-wrap: pretty; }
 /* Room for the longest text, so that nothing moves while somebody drags a slider. */
-.tries > .result { min-height: 6.2em; }
+.tries > .result { min-height: 4lh; }
 .slide { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; max-width: 30rem; }
-.value { font-weight: 700; font-variant-numeric: tabular-nums; text-align: end; }
+/* It ends at the right, also when it stands on a line of its own. */
+.value { flex-grow: 1; font-weight: 700; font-variant-numeric: tabular-nums; text-align: end; }
 input[type='range'] { display: block; width: 100%; height: 2.75rem; margin: 0; background: none; accent-color: var(--press); -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: pan-y; }
 input[type='range']::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--rail); }
 input[type='range']::-moz-range-track { height: 4px; border-radius: 2px; background: var(--rail); }
@@ -260,6 +264,8 @@ input[type='range']::-moz-range-thumb { width: 28px; height: 28px; border-radius
 text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; }
 .legend { list-style: none; padding: 0; font-size: 0.95rem; color: var(--soft); }
 .legend li { display: flex; align-items: center; gap: 0.7em; padding: 0.15em 0; }
+/* With large letters on a small phone, a word may be longer than its line. */
+.legend li, .ruler p { overflow-wrap: anywhere; }
 /* Two legends in the same place, so that nothing moves. */
 .legends { display: grid; }
 .legends > * { grid-area: 1 / 1; }
@@ -297,11 +303,9 @@ text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; 
 .words .ruler p { display: grid; grid-template-columns: 1fr auto 1fr; max-width: none; margin-top: 0.2rem; color: var(--soft); font: 400 0.85rem/1.4 var(--values); }
 .ruler p :last-child { text-align: end; }
 .legend .tick { stroke: var(--ink); stroke-width: 2.5; }
-#balls .words > .result { min-height: 3.1em; }
-#code-result { min-height: 3.1em; }
-/* The words on it change, and nothing moves. */
-#balls-pile { min-width: min(100%, 11.2em); }
-#balls-go { min-width: min(100%, 8.8em); }
+/* Somebody holds the button below it, and the longest result has three lines. */
+#balls .words > .result { min-height: 3lh; }
+#code-result { min-height: 2lh; }
 .station.plainly { align-items: start; grid-template: none / minmax(0, 7fr) minmax(0, 5fr); gap: 3rem clamp(2rem, 5vw, 5rem); }
 .plainly h2 { font-size: 1.7rem; margin-bottom: 1.2rem; }
 .plainly h3 { font-size: 1.0625rem; }
@@ -324,7 +328,7 @@ text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; 
 /* It takes the place of the text above the command, so the card does not grow into the rail, and it hides nothing that one can press. */
 .card:has(.command[data-copy='failed'] .status:not(:empty)) .why { visibility: hidden; }
 .command.primary[data-copy='failed'] .icon { width: 2.5em; height: 100%; }
-.command.primary[data-copy='failed'] .status:not(:empty) { position: absolute; top: auto; bottom: 100%; left: 0; z-index: 1; width: max-content; max-width: min(22rem, 80vw); padding: 0.3em 0; }
+.command.primary[data-copy='failed'] .status:not(:empty) { position: absolute; top: auto; bottom: 100%; left: 0; z-index: 1; width: max-content; max-width: min(16rem, 80vw); padding: 0.3em 0; text-wrap: balance; }
 .command.primary[data-copy='failed'] .code::selection, .command.primary[data-copy='failed'] code::selection { color: var(--press); background: var(--on-press); }
 .hero[data-command] .command.primary .code { padding-inline-end: 3em; }
 .command.primary .icon { place-items: center end; padding: 0 0.5em; color: var(--on-press); }
@@ -351,10 +355,9 @@ footer p + p { margin-top: 0.6em; }
   .station.plainly { grid-template: none / minmax(0, 1fr); }
   .columns, .station.wide .words { grid-template-columns: minmax(0, 1fr); }
   /* The table and its show change the words again and again. So they have room from the start, and the page below stays where it is. */
-  .tries > .result { min-height: 4.65em; }
-  .columns > .result { min-height: 3.1em; }
-  #wall-result { min-height: 4.65em; }
-  #balls .words > .result { min-height: 4.65em; }
+  .tries > .result { min-height: 3lh; }
+  .columns > .result { min-height: 2lh; }
+  #wall-result { min-height: 3lh; }
   /* The ball flies on for a while below its table. */
   :is(#shot, #code) > .table { margin-block-end: 1.5rem; }
 }
@@ -366,8 +369,11 @@ footer p + p { margin-top: 0.6em; }
 @media (max-width: 34rem) {
   .bar { flex-wrap: nowrap; padding: 0 0.25rem; }
   .bar :is(.parts, .sites) { flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  .bar .parts { flex: 1; justify-content: space-between; font-size: 0.9rem; }
-  .bar :is(.parts, .sites) a { padding-inline: 0.35rem; white-space: nowrap; }
+  .bar :is(.parts, .sites) { font-size: 0.9rem; }
+  .bar .parts { flex: 1; justify-content: space-between; }
+  .bar :is(.parts, .sites) a { white-space: nowrap; }
+  .bar .parts a:not(.icon), .bar .sites a:not(.icon) { padding-inline: 0.35rem; }
+  .bar .icon { width: 40px; }
   .bar .own-mark { width: 38px; }
   /* Where the row goes on, its edge is soft. */
   .bar .parts { --from: 0rem; --to: 0rem; mask-image: linear-gradient(to right, transparent, #000 var(--from), #000 calc(100% - var(--to)), transparent); }
@@ -377,22 +383,77 @@ footer p + p { margin-top: 0.6em; }
   /* One sees the whole table and what one can press below it. */
   .table { width: min(100%, max(12rem, (100svh - 56px - 10rem) * var(--ratio))); }
   #shot-hint { min-height: 2lh; }
-  [data-past] .theme { display: none; }
+  [data-past] :is(.theme, .languages) { display: none; }
   .sliders { grid-template-columns: minmax(0, 1fr); }
   /* The two flippers side by side, as on the table. */
   #tape .buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4em), 1fr)); }
   #tape-go { grid-column: 1 / -1; order: 1; }
-  .button { padding: 0.95em 1.05em; }
+  /* With large letters, the longest words need the room at the sides. */
+  .button { padding: 0.95em min(1.05em, 5.5vw); }
   .code { padding: 1rem; font-size: 0.85rem; }
 }
 /* The smallest phones: more parts of the page fit into the bar, and the names of both flippers into their buttons. */
 @media (max-width: 23rem) {
   .bar .parts { font-size: 0.8rem; }
-  .bar .parts a { padding-inline: 0.15rem; }
+  .bar .parts a:not(.icon) { padding-inline: 0.15rem; }
   .bar .icon { width: 36px; }
   .bar .own-mark { width: 30px; }
   #tape .button { padding-inline: 0.5em; }
+  :is(.tries > .result, #wall-result, #balls .words > .result):not(#code-result) { min-height: 4lh; }
+}
+/* The bar has eight things in 320 px, and the names of the pages are longer in some languages. */
+@media (max-width: 21rem) {
+  .bar { column-gap: 0.1rem; }
+  .bar .sites { font-size: 0.8rem; }
+  .bar .sites a:not(.icon) { padding-inline: 0.15rem; }
+  .bar .icon { width: 34px; }
+  .bar .own-mark { width: 28px; }
 }
 
 /* A link to another site. The words for readers of the screen are put in when the site is built. */
-a[target='_blank']:not(:has(svg))::after { content: '\2197'; content: '\2197' / ''; margin-inline-start: 0.15em; font-size: 0.8em; }
+a[target='_blank']:not(:has(svg))::after { content: '\2197'; content: '\2197' / ''; margin-inline-start: 0.15em; font-family: system-ui, sans-serif; font-size: 0.8em; }
+/* On a page in another language, a link to an English page says so. The arrow of a Japanese font looks like a slash, so both signs come from other ones. */
+:root:not(:lang(en)) :is(a[hreflang='en']:not([lang], :has(svg, .what)), a[hreflang='en'] .what)::after, :root:not(:lang(de)) a[hreflang='de'][target='_blank']::after { content: 'EN'; margin-inline-start: 0.35em; font: 700 0.65em/1 'Atkinson Hyperlegible Mono Variable', system-ui, monospace; letter-spacing: 0; vertical-align: 0.35em; opacity: 0.8; }
+:root:not(:lang(en)) a[hreflang='en'][target='_blank']:not(:has(svg))::after { content: 'EN \2197'; content: 'EN \2197' / 'EN'; }
+/* The imprint is in German. */
+:root:not(:lang(de)) a[hreflang='de'][target='_blank']::after { content: 'DE \2197'; content: 'DE \2197' / 'DE'; }
+
+/* In the bar of a phone, it stands above the word, because there is no room beside it. */
+@media (max-width: 34rem) {
+  .bar .sites a { position: relative; }
+  :root:not(:lang(en)) .bar .sites a[hreflang='en']::after { position: absolute; top: 0.4rem; right: 0.3rem; }
+}
+
+/* Languages */
+.languages { position: relative; }
+.languages summary { list-style: none; }
+.languages summary::-webkit-details-marker { display: none; }
+.languages[open] summary { color: var(--press); }
+.languages ul { position: absolute; top: 100%; right: 0; margin: 0; padding: 0.4rem 0; list-style: none; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; max-height: calc(100svh - 56px); overflow-y: auto; }
+.bar .languages a { display: block; padding: 0.55rem 1.1rem; white-space: nowrap; }
+/* In a narrow window, the list belongs to the bar. Below its button, large letters would begin left of the window. */
+@media (max-width: 34rem) {
+  .languages { position: static; }
+  .bar .languages a { white-space: normal; }
+}
+.languages [aria-current], .languages-list [aria-current] { font-weight: 700; }
+.languages-list { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin-top: 0.9em; padding: 0; list-style: none; }
+/* The font of the site has no letters of these languages, so each system gives its own. Latin letters and digits stay in the font of the site. */
+:lang(zh-Hans) { --own: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC'; }
+:lang(ja) { --own: 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', 'Noto Sans CJK JP'; }
+:lang(ko) { --own: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR'; }
+:lang(zh-Hans), :lang(ja), :lang(ko) {
+  --words: 'Atkinson Hyperlegible Next Variable', var(--own), system-ui, sans-serif;
+  --values: 'Atkinson Hyperlegible Mono Variable', var(--own), ui-monospace, monospace;
+}
+/* Their letters fill the line, so they need more room between two lines, and none is taken away between two letters. */
+:root:is(:lang(zh-Hans), :lang(ja), :lang(ko)) {
+  body { line-height: 1.75; }
+  h2 { line-height: 1.3; letter-spacing: 0; }
+  .hero .line { letter-spacing: 0; }
+}
+/* A line breaks only between two words, where a browser can find them. */
+:root:lang(ko) { word-break: keep-all; }
+:root:lang(ja) :is(h2, h3, .button, .line, .slogan) { word-break: auto-phrase; }
+/* No browser knows the words of Chinese. So its titles break only at a space or a comma, if they can. */
+:root:lang(zh) :is(h2, h3) { word-break: keep-all; overflow-wrap: break-word; }

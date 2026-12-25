@@ -1,13 +1,13 @@
 // "Go back, and the same game plays again": the time slider and the two flippers of the small table.
 import { STEPS_PER_SECOND } from 'pinertia'
+import { exact } from '../words.ts'
 import type { Side } from './hero.ts'
 import { Holds } from './holds.ts'
-import { find, inArea, inWords, onHold, onSides, say, Slider, type Page, type Station } from './page.ts'
+import { find, inArea, onHold, onSides, say, Slider, type Page, type Station } from './page.ts'
 import { LENGTH, SIDES, TAPE_TABLE, type Tape } from './tape.ts'
 import { TapeView } from './tape-view.ts'
+import { words } from './words.ts'
 
-/** Before anything has played again. */
-const FIRST = 'Each step that plays again is compared with the first time, bit by bit.'
 /** At this step, the show goes back to the start and plays the same again. */
 const SHOWN = 2.4 * STEPS_PER_SECOND
 
@@ -16,7 +16,7 @@ export function tapeStation(page: Page, played: Tape): Station {
   const { stage, clock } = page
   const view = new TapeView(stage, find('tape-table'), played)
   const { tape } = view
-  const slider = new Slider('tape-slider', (value) => `${(value / STEPS_PER_SECOND).toFixed(2)} s`)
+  const slider = new Slider('tape-slider', (value) => words.t('table.seconds', { seconds: exact(value / STEPS_PER_SECOND, 2) }))
   const [go, result] = [find('tape-go'), find('tape-result')]
   const flippers = SIDES.map((side) => find(`tape-${side}`))
   /** The game that runs now is the one of the visitor. */
@@ -33,18 +33,20 @@ export function tapeStation(page: Page, played: Tape): Station {
   /** How everything was before a finger pressed a button on the page, as long as it is the only press since then. */
   let before: { readonly known: ReturnType<Tape['known']>; readonly isOwn: boolean; readonly isChosen: boolean; readonly isPlaying: boolean; readonly isShow: boolean; readonly back: number | undefined } | undefined
 
-  const words = (): string => {
+  const tellResult = (): string => {
     const { now, end, again, same } = tape
-    if (view.back !== undefined) return 'Back to the start, and the same again:'
-    if (now === end && isOwn && now < LENGTH) return 'You changed the game. The new one is known only up to here.'
-    return again > 0 ? `${inWords(again)} steps played again. ${same === again ? 'All of them' : inWords(same)} were the same in every bit.` : FIRST
+    if (view.back !== undefined) return words.t('table.tape.back')
+    if (now === end && isOwn && now < LENGTH) return words.t('table.tape.changed')
+    // Before anything has played again.
+    if (again === 0) return words.t('table.tape.first')
+    return same === again ? words.t('table.tape.same', { count: again, steps: again }) : words.t('table.tape.differ', { steps: again, same })
   }
   const tell = (): void => {
     const { now } = tape
     slider.set(now)
     for (const button of flippers) button.setAttribute('aria-disabled', String(now >= LENGTH))
-    say(go, view.isPlaying ? 'Stop' : now >= LENGTH ? 'Play again' : 'Play')
-    say(result, words())
+    say(go, words.t(view.isPlaying ? 'table.tape.stop' : now >= LENGTH ? 'table.tape.again' : 'table.tape.play'))
+    say(result, tellResult())
   }
   const play = (isPlaying: boolean): void => {
     view.isPlaying = isPlaying
@@ -130,7 +132,7 @@ export function tapeStation(page: Page, played: Tape): Station {
   slider.set(0)
   tell()
   // Only now, it hears the keys.
-  Object.assign(view.element, { tabIndex: 0, role: 'group', ariaLabel: 'The table. A and D, or the arrow keys, move its flippers, and the space bar moves both.' })
+  Object.assign(view.element, { tabIndex: 0, role: 'group', ariaLabel: words.t('table.tape.label') })
   return {
     part: view,
     corner: inArea(TAPE_TABLE),

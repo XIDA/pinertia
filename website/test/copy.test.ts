@@ -1,7 +1,10 @@
 // A press on a command copies it, and says what has happened.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { copyOn } from '../src/table/copy.ts'
+import './fake-page.ts'
+
+// It reads its words from the page as soon as it is loaded.
+const { copyOn } = await import('../src/table/copy.ts')
 
 function command() {
   const status = { textContent: '' }

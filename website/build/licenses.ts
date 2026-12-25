@@ -6,6 +6,7 @@ import type { Page } from './api.ts'
 /** What a visitor gets. Tools that only build the site send nothing to anybody. */
 const OTHERS = [
   { name: 'three', title: 'Three.js', what: 'It draws the 3D pictures.' },
+  { name: 'whisper-i18n', title: 'whisper-i18n', what: 'It puts the numbers into the texts of the homepage, in each language.' },
   { name: '@fontsource-variable/atkinson-hyperlegible-next', title: 'Atkinson Hyperlegible Next', what: 'The font of the words.' },
   { name: '@fontsource-variable/atkinson-hyperlegible-mono', title: 'Atkinson Hyperlegible Mono', what: 'The font of the code.' },
   { name: '@astrojs/starlight', title: 'Starlight', what: 'The look of the documentation.' },

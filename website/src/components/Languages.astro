@@ -1,0 +1,22 @@
+---
+// The languages of the homepage, each as a link with its own name. In the bar, a button opens them, also without a script.
+import { LANGUAGES, pathOf, wordsIn, type Tag } from '../languages.ts'
+interface Props {
+  /** The language of this page. */
+  here: Tag
+  /** Behind a button. */
+  isMenu?: boolean
+}
+const { here, isMenu = false } = Astro.props
+const name = wordsIn(here).t('bar.languages')
+const list = LANGUAGES.map(({ tag, name }) => ({ tag, name, href: pathOf(tag), current: tag === here ? ('page' as const) : undefined }))
+---
+
+{isMenu ? (
+  <details class="languages" id="languages">
+    <summary class="icon" aria-label={name} title={name}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12H21M12 3C6.5 8.5 6.5 15.5 12 21C17.5 15.5 17.5 8.5 12 3" /></svg></summary>
+    <ul>{list.map(({ tag, name, href, current }) => <li><a href={href} lang={tag} hreflang={tag} aria-current={current}>{name}</a></li>)}</ul>
+  </details>
+) : (
+  <nav aria-label={name}><ul class="languages-list">{list.map(({ tag, name, href, current }) => <li><a href={href} lang={tag} hreflang={tag} aria-current={current}>{name}</a></li>)}</ul></nav>
+)}

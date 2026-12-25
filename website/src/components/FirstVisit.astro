@@ -1,0 +1,32 @@
+---
+// The language follows the browser, as light and dark follow the system. Only the root address does that, before one sees anything of it.
+// Every other address says its language itself. A choice in the menu (src/table/menu.ts) comes first, also if it is English.
+import { FIRST_VISIT } from '../languages.ts'
+---
+
+<script is:inline define:vars={FIRST_VISIT}>
+  const root = document.documentElement
+  // From another language of this page, somebody wants to read English, also if nothing can be stored. From the documentation, it is a first visit like any other.
+  // Some browsers say only the server.
+  const from = document.referrer.startsWith(location.origin + '/') ? document.referrer.slice(location.origin.length).split(/[?#]/)[0] : undefined
+  // Somebody who goes back wants what was there. Most browsers still have the page, and the others load it once more.
+  const isBack = performance.getEntriesByType('navigation')[0]?.type === 'back_forward'
+  const isChosen = isBack || from === '/' || languages.some(({ part }) => from === home + part)
+  let own
+  try {
+    own = languages.find(({ tag }) => tag === localStorage.getItem(kept))
+  } catch {}
+  for (const tag of navigator.languages ?? []) {
+    if (own) break
+    try {
+      const { language } = new Intl.Locale(tag)
+      own = languages.find(({ first }) => first === language)
+    } catch {}
+  }
+  if (own?.part && !isChosen) {
+    // Nobody sees the English page for a moment. If the other one does not come, this one is there again.
+    root.style.display = 'none'
+    setTimeout(() => (root.style.display = ''), 3000)
+    location.replace(home + own.part + location.search + location.hash)
+  }
+</script>

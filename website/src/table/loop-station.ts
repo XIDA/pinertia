@@ -3,6 +3,7 @@ import { pointsOf } from './lines.ts'
 import { fromSide, LOOP_AREA, loopWords, type LoopTable } from './loop.ts'
 import { LoopView } from './loop-view.ts'
 import { find, inArea, say, Show, Slider, tapOn, type Page, type Station } from './page.ts'
+import { words } from './words.ts'
 
 /** From this height, the ball falls out of the loop. From the one that stands in the page, it gets around. Chosen. */
 const LOW = 140
@@ -10,13 +11,14 @@ const LOW = 140
 export function loopStation(page: Page, table: LoopTable): Station {
   const { stage, clock } = page
   const view = new LoopView(stage, find('loop-table'), table)
-  const slider = new Slider('loop-slider', (value) => `${value} mm`)
+  const slider = new Slider('loop-slider', (mm) => words.t('table.mm', { mm }))
   const [result, way, mark] = [find('loop-result'), find('loop-way'), find('loop-mark')]
   const heights = [LOW, slider.value]
   const show = new Show('loop')
   const put = (): void => {
     const one = view.put(slider.value)
-    say(result, show.isChosen ? loopWords(slider.value, one) : `From ${slider.value} mm, the ball ${one.isAround ? 'gets around' : 'falls out of the loop'}.`)
+    const height = slider.value
+    say(result, show.isChosen ? words.tell(loopWords(height, one)) : words.t(one.isAround ? 'table.loop.showAround' : 'table.loop.showFalls', { height }))
     // The flat drawing takes over when the canvas is lost.
     way.setAttribute('points', pointsOf(one.way.map(fromSide)))
     mark.style.visibility = one.leaves ? '' : 'hidden'

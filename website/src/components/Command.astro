@@ -1,16 +1,18 @@
 ---
 // A command. A press on it copies it. Without a script, one can still mark it.
+import type { Words } from '../words.ts'
 interface Props {
   text: string
+  words: Words
   /** It is the main button of its part of the page. */
   primary?: boolean
 }
-const { text, primary = false } = Astro.props
+const { text, words, primary = false } = Astro.props
 ---
 
 <div class:list={['command', { primary }]}>
   <pre class="code"><code>{text}</code></pre>
-  <button type="button" class="icon" data-copy={text} aria-label={`Copy ${text}`} title="Copy the command" hidden>
+  <button type="button" class="icon" data-copy={text} aria-label={words.t('source.copy', { command: text })} title={words.t('source.copyTitle')} hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path class="copy" d="M9 9H20V20H9ZM15 9V4H4V15H9" /><path class="done" d="M5 13L10 18L20 7" /></svg>
   </button>
   <span class="status" role="status"></span>

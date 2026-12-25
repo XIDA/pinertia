@@ -1,0 +1,10 @@
+---
+// The homepage in each language but English, at an address of its own.
+import Home from '../components/Home.astro'
+import { LANGUAGES, partOf } from '../languages.ts'
+
+export const getStaticPaths = () => LANGUAGES.filter(({ tag }) => tag !== 'en').map(({ tag }) => ({ params: { language: partOf(tag).slice(0, -1) }, props: { tag } }))
+const { tag } = Astro.props
+---
+
+<Home {tag} />
