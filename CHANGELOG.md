@@ -21,6 +21,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 - More than 200 flippers that reached their stops in one step took the rest of this step away from all balls. In a world without a ball, that was a `TypeError`.
 - The height of a ball above the axis point of a sensor that turns made the search for the moment of an event much slower, and could change that moment.
+- A slow ball that goes to and fro in one place is brought to rest in the same way everywhere. Before, a new ball within 2 mm of the origin was watched one step longer than elsewhere, and a ball that `place` put less than 2 mm away kept the watch of its old place.
 
 ## 0.12.0
 
