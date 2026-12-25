@@ -7,6 +7,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 `behavior` is 7: saves and recordings of older versions do not fit any more. Only games with moving solids play in another way: when a ball touches one, the last digits of the balls can differ, and such digits can grow with the hits that follow.
 
 - Many balls on or beside a moving solid cost less: they look at it again only when its speed changed, and not each time that one of them touches it. On a PC, a step of 100 balls on a disc that turns takes about half the time.
+- Many hits between balls in one step cost less: a new one does not copy the list of all others any more.
 
 ## 0.14.0
 

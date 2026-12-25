@@ -9,7 +9,8 @@ export class BallHits {
   private readonly balls: Balls
   private readonly touching: Mm
   private readonly none = new EmptyList()
-  private found: readonly BallHit[] = []
+  /** By pair, because a pile has very many of them in one step. */
+  private readonly found = new Map<string, BallHit>()
 
   constructor(balls: Balls, touching: Mm) {
     this.balls = balls
@@ -17,17 +18,18 @@ export class BallHits {
   }
 
   start(): void {
-    if (this.found.length > 0) this.found = []
+    if (this.found.size > 0) this.found.clear()
   }
 
   /** Two places of the solver met with this speed. `away` points from the second one to the first. */
   add(first: number, second: number, speed: number, at: Seconds, away: XYZ): void {
-    const [a, b] = [this.balls.at(first), this.balls.at(second)]
-    const place = plus([a.x, a.y, a.z], away, -a.radius)
-    const hit = { ball: Math.min(a.id, b.id), other: Math.max(a.id, b.id), speed, after: at, place }
-    const same = this.found.findIndex(({ ball, other }) => ball === hit.ball && other === hit.other)
-    if (same < 0) this.found = [...this.found, hit]
-    else if (speed > this.found[same]!.speed) this.found = this.found.map((old, i) => (i === same ? hit : old))
+    const [ball, other] = [this.balls.idAt(first), this.balls.idAt(second)]
+    const pair = pairOf(ball, other)
+    const known = this.found.get(pair)
+    if (known && !(speed > known.speed)) return
+    const { x, y, z, radius } = this.balls.at(first)
+    const place = plus([x, y, z], away, -radius)
+    this.found.set(pair, { ball: Math.min(ball, other), other: Math.max(ball, other), speed, after: at, place })
   }
 
   /** The pairs that touch now and of which one ball is squeezed. If it still is after the step, they met nothing new. */
@@ -42,11 +44,11 @@ export class BallHits {
   }
 
   finish(jammedBefore: readonly string[]): readonly BallHit[] {
-    if (this.found.length === 0) return this.none.get()
+    if (this.found.size === 0) return this.none.get()
     const jammedNow = this.balls.jammed()
     const isNew = ({ ball, other }: BallHit): boolean =>
       !(jammedBefore.includes(pairOf(ball, other)) && (jammedNow.includes(ball) || jammedNow.includes(other)))
-    return this.found.filter(isNew).sort((a, b) => a.after - b.after || a.ball - b.ball || a.other - b.other)
+    return [...this.found.values()].filter(isNew).sort((a, b) => a.after - b.after || a.ball - b.ball || a.other - b.other)
   }
 }
 
