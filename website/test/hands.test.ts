@@ -493,7 +493,7 @@ test('a click brings ten balls, a button that is held brings more and more, and 
   assert.match(said('balls-result'), /^10 balls take/)
   click('balls-go')
   wait(48)
-  assert.equal(said('balls-result'), '20 balls. The page measures their time while they move.', 'the old time says nothing about them')
+  assert.equal(said('balls-result'), '20 balls. The page measures how long the engine takes for them.', 'the old time says nothing about them')
   wait(600)
   assert.equal(balls(), 20)
   assert.match(said('balls-result'), /^20 balls take (less than 0\.1|\d+\.\d)\u00a0ms of a frame of 16\.7\u00a0ms\. \d\d% is left/)
@@ -527,7 +527,7 @@ test('a click brings ten balls, a button that is held brings more and more, and 
   wait(600)
   assert.equal(balls(), 50, 'ten at once, and twenty more while it stays')
   fire(go, 'pointercancel', { pointerType: 'touch' })
-  assert.equal(said('balls-result'), '20 balls. The page measures their time while they move.')
+  assert.equal(said('balls-result'), '20 balls. The page measures how long the engine takes for them.')
   wait(600)
   assert.equal(balls(), 20, 'a swipe takes back what it began')
 })
@@ -569,7 +569,7 @@ test('a button that is held brings nothing while nobody sees the table, or when 
 
 test('the show stops at 50 balls, and the balls of a visitor are not taken away', () => {
   const { station } = pageWith(crowdStation)
-  assert.equal(said('balls-result'), '10 balls. The page measures their time while they move.')
+  assert.equal(said('balls-result'), '10 balls. The page measures how long the engine takes for them.')
   station.next()
   wait(18_000)
   assert.equal(balls(), 50)

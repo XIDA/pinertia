@@ -21,7 +21,7 @@
     "examples": "Exemples",
     "github": "Pinertia sur GitHub",
     "languages": "Langue",
-    "theme": "Passer du clair au sombre"
+    "theme": "Basculer entre clair et sombre"
   },
   "hero": {
     "line": "Moteur physique 3D open source pour le flipper <span>et d’autres jeux de balle rapides</span>",
@@ -68,10 +68,10 @@
   },
   "shot": {
     "title": "Une milliseconde change le tir",
-    "text": "La plupart des écrans affichent une nouvelle image toutes les {frame} ms, mais un doigt n’attend pas. Pinertia prend l’instant exact de l’appui et calcule le tir à l’intérieur du pas. Les lignes fines sont la même bille, chaque fois avec un appui 1 ms plus tard.",
-    "press": "Délai avant l’appui",
+    "text": "La plupart des écrans affichent une nouvelle image toutes les {frame} ms, mais un doigt n’attend pas. Pinertia prend l’instant exact de l’appui et calcule le tir à l’intérieur du pas. Les lignes fines sont les trajets de la même bille, chacun avec un appui 1 ms plus tard.",
+    "press": "Du lancer à l’appui",
     "own": "Cet appui",
-    "later": "Après le mur du fond",
+    "later": "Après le rebond sur le mur du fond",
     "fan": "Des appuis espacés de 1 ms, dans une même image",
     "next": "Cet appui, s’il ne comptait qu’à l’image suivante",
     "table": "Une bille descend un couloir vers un batteur. Des lignes montrent où elle part selon l’instant de l’appui. Elles s’ouvrent en éventail, et chacune arrive à un autre endroit."
@@ -89,17 +89,17 @@
     "ends": "La bille à la fin d’un pas",
     "hit": "Le choc, à l’intérieur d’un pas",
     "blind": "Où elle serait sans cette vérification",
-    "played": "Le moteur les a toutes jouées avant que la première ligne n’apparaisse. Elles sont dessinées peu à peu, pour qu’on les voie.",
+    "played": "Le moteur a calculé tous les tirs avant que la première ligne n’apparaisse. Ils sont dessinés peu à peu, pour qu’on les voie.",
     "slower": "Montré <span id=\"wall-slower\">{slower}</span> fois plus lentement qu’en vrai, avec une paroi {thicker} fois plus épaisse. Ici, rien n’accroche la bille : elle glisse."
   },
   "tape": {
     "title": "Revenez en arrière, et la même partie se rejoue",
-    "text": "Le moteur est déterministe : les mêmes appels donnent la même partie, au bit près. La ligne fine est une partie entière. Lancez-la, et c’est encore la même. Une sauvegarde contient chaque bille et chaque pièce mobile, vous pouvez donc revenir à n’importe quel instant. Actionnez-y un batteur, et c’est une autre partie qui commence.",
+    "text": "Le moteur est déterministe : les mêmes appels donnent la même partie, au bit près. La ligne fine montre une partie entière. Lancez-la, et c’est encore la même. Une sauvegarde contient chaque bille et chaque pièce mobile, vous pouvez donc revenir à n’importe quel instant. Actionnez alors un batteur, et la suite de la partie change.",
     "time": "Temps",
     "result": "La ligne montre une partie entière de {seconds} secondes. Elle a été jouée à la création de cette page.",
-    "last": "La dernière seconde",
-    "way": "La partie entière, autant qu’on la connaît",
-    "old": "La suite, avant que vous n’appuyiez",
+    "last": "La seconde qui précède cet instant",
+    "way": "Le trajet déjà calculé de la bille",
+    "old": "La suite, si vous n’aviez pas appuyé",
     "table": "Une petite table de flipper avec une rampe, trois bumpers et deux batteurs. Une ligne montre le trajet de la bille."
   },
   "loop": {
@@ -112,14 +112,14 @@
     "leaves": "Là où elle quitte le sol"
   },
   "balls": {
-    "title": "L’essentiel de chaque image reste à votre jeu",
-    "text": "À 60 images par seconde, une image dure {frame} ms. Pendant ce temps, le moteur fait {steps} pas, et votre jeu fait le reste et dessine le tout. <span class=\"needs-stage\">La règle représente une image, et la ligne corail le temps de ces pas, mesuré ici et maintenant. Maintenez « {button} » jusqu’à ce qu’elle atteigne le milieu.</span>",
+    "title": "À chaque image, l’essentiel du temps reste à votre jeu",
+    "text": "À 60 images par seconde, une image dure {frame} ms. Pendant ce temps, le moteur fait {steps} pas, et votre jeu fait le reste et dessine le tout. <span class=\"needs-stage\">La règle représente une image, et la ligne corail le temps de ces pas, mesuré ici et maintenant. Maintenez « {button} » appuyé jusqu’à ce que la ligne atteigne le milieu.</span>",
     "half": "une demi-image",
     "result": "Sur un PC de bureau, 100 billes qui volent en tous sens en prennent environ {time} ms.",
     "back": "Revenir à 10",
     "mean": "Le moteur, en moyenne sur la dernière seconde",
-    "slowest": "Les {steps} pas les plus lents de cette seconde",
-    "hint": "Sur un autre appareil, le nombre est différent. Beaucoup de billes entassées, c’est encore lent aujourd’hui.",
+    "slowest": "Les {steps} pas consécutifs les plus lents de la dernière seconde",
+    "hint": "Sur un autre appareil, le nombre est différent. Un tas de nombreuses billes est encore long à calculer.",
     "table": "Une table inclinée avec trois bumpers et beaucoup de petites billes. Son mur du bas peut les renvoyer vers le haut ou les laisser s’entasser."
   },
   "code": {
@@ -150,7 +150,7 @@
   },
   "get": {
     "title": "Installer",
-    "text": "Pour JavaScript et TypeScript, dans le navigateur et dans Node. {size} ko dans un bundle avec gzip, sans dépendance. C’est une version précoce, et son API peut encore changer : le <a>journal des modifications</a> cite chaque changement.",
+    "text": "Pour JavaScript et TypeScript, dans le navigateur et dans Node. {size} ko dans un bundle avec gzip, sans dépendance. Pinertia en est à ses débuts, et son API peut encore changer : le <a>journal des modifications</a> cite chaque changement.",
     "newest": "Ce site décrit l’état le plus récent, qui peut avoir un peu d’avance sur npm. Il s’installe <a>depuis GitHub</a>.",
     "examples": "Exemples"
   },
@@ -166,7 +166,7 @@
   "table": {
     "pause": "Mettre en pause tout ce qui bouge",
     "go": "Laisser les tables jouer",
-    "goal": "Touchez les huit lettres.",
+    "goal": "Frappez les huit lettres.",
     "won": "Les huit y sont !",
     "wonAgain": "Les huit y sont ! ×{times}",
     "hit": "{hit} sur 8.",
@@ -217,8 +217,8 @@
       "inside": "En ne regardant qu’à la fin de chaque pas, on la trouverait déjà dans la paroi.",
       "behind": "En ne regardant qu’à la fin de chaque pas, on la trouverait {far} mm derrière la paroi.",
       "far": "Sans cette vérification : {far} mm",
-      "many": "{balls} billes, l’une après l’autre, chacune avec une autre vitesse ({least} à {most} m/s), une autre position et une autre direction : {hits} arrêtées, {through} de l’autre côté.",
-      "spent": "Cela fait {game} secondes de jeu, et votre appareil a mis {seconds} secondes à les calculer."
+      "many": "{balls} billes, l’une après l’autre, chacune avec une autre vitesse ({least} à {most} m/s), une autre position et une autre direction. Chocs : {hits}. Passées à travers : {through}.",
+      "spent": "Votre appareil a calculé {game} s de jeu en {seconds} s."
     },
     "tape": {
       "play": "Lire",
@@ -228,29 +228,29 @@
       "right": "Batteur droit",
       "first": "Chaque pas rejoué est comparé à la première fois, bit par bit.",
       "back": "Retour au début, et encore la même chose :",
-      "changed": "Vous avez changé la partie. La nouvelle n’est connue que jusqu’ici.",
+      "changed": "Vous avez changé la partie. La nouvelle n’est calculée que jusqu’ici.",
       "same": {
         "one": "{steps} pas rejoué. Il était identique, au bit près.",
         "other": "{steps} pas rejoués. Tous étaient identiques, au bit près."
       },
-      "differ": "{steps} pas rejoués. {same} étaient identiques, au bit près.",
+      "differ": "Pas rejoués : {steps}. Identiques, au bit près : {same}.",
       "label": "La table. A et D, ou les flèches, actionnent ses batteurs, et la barre d’espace actionne les deux."
     },
     "loop": {
-      "showAround": "Lâchée de {height} mm, la bille fait le tour.",
-      "showFalls": "Lâchée de {height} mm, la bille tombe du looping.",
-      "around": "Lâchée de {height} mm, la bille fait le tour. Tout en haut, elle a encore {speed} m/s. Sur l’autre rampe, elle ne monte qu’à {other} mm, elle tombe donc au retour.",
-      "falls": "Lâchée de {height} mm, la bille est trop lente. Elle quitte le sol avant le sommet, et tombe.",
-      "lands": "Lâchée de {height} mm, la bille est un peu trop lente. Elle quitte le sol avant le sommet, s’en écarte jusqu’à {falls} mm, puis y retombe.",
-      "almost": "Lâchée de {height} mm, la bille est presque assez rapide. Près du sommet, elle s’écarte du sol de moins de 1 mm."
+      "showAround": "Lâchée de {height} mm de haut, la bille fait le tour.",
+      "showFalls": "Lâchée de {height} mm de haut, la bille tombe du looping.",
+      "around": "Lâchée de {height} mm de haut, la bille fait le tour. Tout en haut, elle a encore {speed} m/s. Sur l’autre rampe, elle ne monte qu’à {other} mm, elle tombe donc au retour.",
+      "falls": "Lâchée de {height} mm de haut, la bille est trop lente. Elle quitte le sol avant le sommet, et tombe.",
+      "lands": "Lâchée de {height} mm de haut, la bille est un peu trop lente. Elle quitte le sol avant le sommet, s’en écarte jusqu’à {falls} mm, puis y retombe.",
+      "almost": "Lâchée de {height} mm de haut, la bille est presque assez rapide. Près du sommet, elle s’écarte du sol de moins de 1 mm."
     },
     "balls": {
       "add": "Ajouter 10 billes",
       "again": "Recommencer",
       "pile": "Les laisser s’entasser",
       "kick": "Les renvoyer en l’air",
-      "coarse": "{balls} billes. L’horloge de ce navigateur est trop grossière pour les mesurer.",
-      "soon": "{balls} billes. La page mesure leur temps pendant qu’elles bougent.",
+      "coarse": "{balls} billes. L’horloge de ce navigateur est trop imprécise pour mesurer leur temps de calcul.",
+      "soon": "{balls} billes. La page mesure leur temps de calcul.",
       "take": "{balls} billes prennent {ms} ms d’une image de {frame} ms. Il reste {left} % pour le dessin et votre jeu.",
       "takeLess": "{balls} billes prennent moins de {ms} ms d’une image de {frame} ms. Il reste {left} % pour le dessin et votre jeu.",
       "full": "{balls} billes prennent maintenant {ms} ms, et une image n’en a que {frame}.",

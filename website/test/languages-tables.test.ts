@@ -83,7 +83,7 @@ test('every station says everything in the language of the page', () => {
   click('balls-go')
   wait(2000)
   isGerman()
-  assert.match(said('balls-result'), /^20 Kugeln brauchen .*\u00a0ms von den 16,7\u00a0ms eines Bildes\. \d\d\u00a0% bleiben/)
+  assert.match(said('balls-result'), /^20 Kugeln brauchen .*\u00a0ms von den 16,7\u00a0ms eines Bildes\. Übrig für das Zeichnen und dein Spiel: \d\d\u00a0%\.$/)
   click('balls-pile')
   isGerman()
   assert.equal(said('balls-pile'), words.t('table.balls.kick'))

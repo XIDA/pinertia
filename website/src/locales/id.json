@@ -1,7 +1,7 @@
 {
   "page": {
-    "title": "Pinertia: mesin fisika 3D sumber terbuka untuk pinball dan permainan bola cepat lainnya",
-    "description": "Mesin fisika 3D sumber terbuka untuk pinball dan permainan bola cepat lainnya. Presisi, ringan, dan ditulis dalam TypeScript.",
+    "title": "Pinertia: mesin fisika 3D sumber terbuka untuk pinball dan game lain dengan bola cepat",
+    "description": "Mesin fisika 3D sumber terbuka untuk pinball dan game lain dengan bola cepat. Presisi, ringan, dan ditulis dalam TypeScript.",
     "picture": "Logo Pinertia berupa benda padat di atas meja pinball, dengan bola warna koral sebagai titik pada huruf i terakhir",
     "skip": "Lewati meja",
     "newTab": "(terbuka di tab baru)"
@@ -10,7 +10,7 @@
     "main": "Utama",
     "home": "Pinertia, kembali ke atas",
     "top": "Kembali ke atas",
-    "shot": "Ketepatan",
+    "shot": "Timing",
     "wall": "Dinding",
     "tape": "Replay",
     "loop": "Loop",
@@ -24,11 +24,11 @@
     "theme": "Ganti antara terang dan gelap"
   },
   "hero": {
-    "line": "Mesin fisika 3D sumber terbuka untuk pinball <span>dan permainan bola cepat lainnya</span>",
+    "line": "Mesin fisika 3D sumber terbuka untuk pinball <span>dan game lain dengan bola cepat</span>",
     "slogan": "Bola yang bergerak tetap dalam permainan.",
     "why": "Presisi, ringan, dan ditulis dalam TypeScript. {size} kB setelah gzip, tanpa dependensi. Gratis, dengan Lisensi MIT.",
     "whyShort": "{size} kB, tanpa dependensi, Lisensi MIT.",
-    "start": "Langkah pertama",
+    "start": "Mulai",
     "controls": "Kontrol",
     "left": "Flipper kiri",
     "right": "Flipper kanan",
@@ -45,8 +45,8 @@
   },
   "features": {
     "title": "Dibuat untuk bola, dan hanya untuk bola",
-    "press": "Tekanan pada saat yang tepat",
-    "pressValue": "1 ms bisa menggeser bola {far} mm",
+    "press": "Waktu tekan yang persis",
+    "pressValue": "Selisih 1 ms bisa menggeser bola {far} mm",
     "wall": "Dinding tipis menahan bola cepat",
     "wallValue": "{thick} mm pada {speed} m/s",
     "same": "Permainan yang sama, hingga bit terakhir",
@@ -68,13 +68,13 @@
   },
   "shot": {
     "title": "Satu milidetik mengubah pukulan",
-    "text": "Kebanyakan layar menampilkan frame baru setiap {frame} ms, tetapi jari tidak menunggunya. Pinertia memakai saat tekanan yang tepat dan menghitung pukulan di dalam langkah itu. Garis-garis tipis adalah bola yang sama, masing-masing dengan tekanan 1 ms lebih lambat.",
-    "press": "Waktu hingga ditekan",
-    "own": "Tekanan ini",
-    "later": "Setelah dinding belakang",
-    "fan": "Tekanan tiap 1 ms, dalam satu frame",
-    "next": "Tekanan ini, jika baru dihitung pada frame berikutnya",
-    "table": "Bola menggelinding di jalur menuju flipper. Garis-garis menunjukkan ke mana bola terbang untuk saat tekanan yang berbeda. Garis itu menyebar seperti kipas, dan masing-masing tiba di tempat lain."
+    "text": "Kebanyakan layar menampilkan frame baru setiap {frame} ms, tetapi jari tidak menunggunya. Pinertia memakai waktu persis saat Anda menekan, dan menghitung pukulan di dalam langkah itu. Garis-garis tipis adalah lintasan bola yang sama, masing-masing ditekan 1 ms lebih lambat.",
+    "press": "Sejak bola bergulir hingga ditekan",
+    "own": "Pukulan ini",
+    "later": "Setelah memantul dari dinding belakang",
+    "fan": "Ditekan berselisih 1 ms, dalam satu frame",
+    "next": "Pukulan ini, jika baru dihitung pada frame berikutnya",
+    "table": "Bola menggelinding di jalur menuju flipper. Garis-garis menunjukkan ke mana bola terbang jika ditekan pada saat yang berbeda. Garis itu menyebar seperti kipas, dan masing-masing tiba di tempat lain."
   },
   "wall": {
     "title": "Dinding {thick} mm menahan bola pada {speed} m/s",
@@ -85,7 +85,7 @@
     "go": "Tembak",
     "goLabel": "Tembak ke dinding",
     "many": "Tembakkan {balls} bola",
-    "ways": "Jalur titik tengah setiap bola, sampai benturannya",
+    "ways": "Lintasan titik tengah setiap bola, sampai benturannya",
     "ends": "Bola di akhir satu langkah",
     "hit": "Benturan, di dalam satu langkah",
     "blind": "Letaknya tanpa pemeriksaan ini",
@@ -93,33 +93,33 @@
     "slower": "Ditampilkan <span id=\"wall-slower\">{slower}</span> kali lebih lambat dari aslinya, dan dindingnya {thicker} kali lebih tebal. Di sini tidak ada gesekan pada bola, jadi bola meluncur."
   },
   "tape": {
-    "title": "Mundurlah, dan permainan yang sama terulang",
-    "text": "Mesin ini deterministik: panggilan yang sama menghasilkan permainan yang sama, hingga bit terakhir. Garis tipis adalah satu permainan utuh. Putarlah, dan hasilnya sama lagi. Data simpanan memuat setiap bola dan setiap bagian yang bergerak, jadi Anda bisa kembali ke saat mana pun. Tekan flipper di sana, dan jadilah permainan lain.",
+    "title": "Putar mundur, dan permainan yang sama terulang",
+    "text": "Mesin ini deterministik: panggilan yang sama menghasilkan permainan yang sama, hingga bit terakhir. Garis tipis menunjukkan satu permainan utuh. Putarlah, dan hasilnya sama lagi. Data simpanan memuat setiap bola dan setiap bagian yang bergerak, jadi Anda bisa kembali ke saat mana pun. Tekan flipper di sana, dan jadilah permainan lain.",
     "time": "Waktu",
     "result": "Garis ini menunjukkan satu permainan utuh selama {seconds} detik. Permainan itu dimainkan saat halaman ini dibuat.",
-    "last": "Detik terakhir",
-    "way": "Seluruh permainan, sejauh yang diketahui",
-    "old": "Kelanjutannya sebelum Anda menekan flipper",
-    "table": "Meja pinball kecil dengan satu ramp, tiga bumper, dan dua flipper. Sebuah garis menunjukkan jalur bola."
+    "last": "Satu detik sebelum saat ini",
+    "way": "Lintasan bola, sejauh yang sudah dihitung",
+    "old": "Kelanjutannya jika Anda tidak menekan",
+    "table": "Meja pinball kecil dengan satu ramp, tiga bumper, dan dua flipper. Sebuah garis menunjukkan lintasan bola."
   },
   "loop": {
     "title": "Mulai terlalu rendah, dan bola jatuh dari loop",
-    "text": "Jalan bisa melengkung ke atas dan ke bawah, bulat sempurna: ramp, bukit, half pipe, dan loop. Tidak ada yang memegangi bola di loop ini. Bola hanya bertahan di jalan selama cukup cepat, jadi harus mulai dari ketinggian sekitar {least} mm. Tanpa kehilangan apa pun, {ideal} mm sudah cukup: {times} kali jari-jari lintasan bola. Bola ini kehilangan sedikit energi saat menggelinding dan bergesekan dengan dinding samping.",
-    "table": "Dari samping: sebuah ramp, sebuah loop, dan satu ramp lagi. Sebuah garis menunjukkan jalur bola.",
+    "text": "Trek bisa melengkung ke atas dan ke bawah, dalam busur yang persis: ramp, bukit, half pipe, dan loop. Tidak ada yang memegangi bola di loop ini. Bola hanya bertahan di trek selama cukup cepat, jadi harus mulai dari ketinggian sekitar {least} mm. Tanpa kehilangan energi, {ideal} mm sudah cukup: {times} kali jari-jari lintasan bola. Bola ini kehilangan sedikit energi saat menggelinding dan bergesekan dengan dinding samping.",
+    "table": "Dari samping: sebuah ramp, sebuah loop, dan satu ramp lagi. Sebuah garis menunjukkan lintasan bola.",
     "height": "Ketinggian awal",
     "go": "Lepaskan bola",
     "path": "Lintasan, dihitung sebelum mulai",
     "leaves": "Tempat bola lepas dari lantai"
   },
   "balls": {
-    "title": "Sebagian besar frame tersisa untuk game Anda",
+    "title": "Sebagian besar waktu tiap frame untuk game Anda",
     "text": "Pada 60 frame per detik, satu frame berlangsung {frame} ms. Dalam waktu ini, mesin menjalankan {steps} langkah, lalu game Anda mengerjakan sisanya dan menggambarnya. <span class=\"needs-stage\">Panjang penggaris adalah satu frame, dan garis koral adalah waktu langkah-langkah ini, diukur di sini dan saat ini. Tahan “{button}” sampai garisnya mencapai tengah.</span>",
     "half": "setengah frame",
-    "result": "Di PC desktop, 100 bola yang beterbangan memakai sekitar {time} ms darinya.",
+    "result": "Di PC desktop, 100 bola yang beterbangan memakai sekitar {time} ms per frame.",
     "back": "Kembali ke 10",
     "mean": "Mesin, rata-rata selama satu detik terakhir",
-    "slowest": "{steps} langkah paling lambat dalam detik ini",
-    "hint": "Perangkat lain memberi angka lain. Banyak bola yang bertumpuk saat ini masih lambat.",
+    "slowest": "{steps} langkah berturut-turut paling lambat dalam satu detik terakhir",
+    "hint": "Perangkat lain memberi angka lain. Tumpukan banyak bola masih lama dihitung.",
     "table": "Meja miring dengan tiga bumper dan banyak bola kecil. Dinding bawahnya bisa melontarkan bola ke atas lagi, atau membiarkannya bertumpuk."
   },
   "code": {
@@ -133,7 +133,7 @@
     "go": "Pukul",
     "goLabel": "Pukul dengan flipper ini",
     "hint": "Kemiringan, lantai, dan jalur ada sebelumnya. Semuanya ada di kode <a>pukulan di atas</a>.",
-    "table": "Flipper dari kode itu, dengan jalur pukulannya."
+    "table": "Flipper dari kode itu, dengan lintasan pukulannya."
   },
   "use": {
     "title": "Cocokkah untuk game Anda?",
@@ -172,7 +172,7 @@
     "hit": "{hit} dari 8 kena.",
     "copied": "Tersalin",
     "notCopied": "Tidak tersalin, hanya ditandai. Salin secara manual.",
-    "liveBalls": "10 memakai {percent}% dari satu frame",
+    "liveBalls": "10 bola memakai {percent}% dari satu frame",
     "liveGame": "{game} s dimainkan dalam {time} s",
     "liveHit": "huruf {letter}, {speed} m/s",
     "ms": "{ms} ms",
@@ -191,8 +191,8 @@
       "none": "Anda tidak menekan, jadi bolanya hilang. Gelindingkan satu lagi.",
       "stood": "Halaman sempat berhenti sejenak, jadi percobaan ini tidak dihitung.",
       "pressed": "Anda menekan setelah {ms} ms.",
-      "showHits": "Tekanan setelah {ms} ms mengenai sasaran.",
-      "showMisses": "Tekanan setelah {ms} ms meleset dari sasaran.",
+      "showHits": "Jika ditekan setelah {ms} ms, bola mengenai sasaran.",
+      "showMisses": "Jika ditekan setelah {ms} ms, bola meleset dari sasaran.",
       "early": "Terlalu cepat: flipper sudah naik sebelum bola datang.",
       "late": "Terlambat: bola tidak mencapai dinding belakang.",
       "gone": "Terlalu lambat: bolanya sudah hilang.",
@@ -226,9 +226,9 @@
       "again": "Putar lagi",
       "left": "Flipper kiri",
       "right": "Flipper kanan",
-      "first": "Setiap langkah yang diputar ulang dibandingkan dengan yang pertama, bit demi bit.",
-      "back": "Kembali ke awal, dan yang sama sekali lagi:",
-      "changed": "Anda mengubah permainan. Yang baru hanya diketahui sampai di sini.",
+      "first": "Setiap langkah yang diputar ulang dibandingkan bit demi bit dengan langkah yang sama pada kali pertama.",
+      "back": "Kembali ke awal, lalu permainan yang sama lagi:",
+      "changed": "Anda mengubah permainan. Permainan yang baru hanya dihitung sampai di sini.",
       "same": {
         "other": "{steps} langkah diputar ulang. Setiap bitnya sama."
       },
@@ -248,10 +248,10 @@
       "again": "Mulai lagi",
       "pile": "Biarkan bertumpuk",
       "kick": "Lontarkan ke atas",
-      "coarse": "{balls} bola. Jam browser ini terlalu kasar untuk mengukurnya.",
-      "soon": "{balls} bola. Halaman ini mengukur waktunya selagi bola bergerak.",
-      "take": "{balls} bola memakai {ms} ms dari frame {frame} ms. Sisa {left}% untuk gambar dan game Anda.",
-      "takeLess": "{balls} bola memakai kurang dari {ms} ms dari frame {frame} ms. Sisa {left}% untuk gambar dan game Anda.",
+      "coarse": "{balls} bola. Jam browser ini kurang presisi untuk mengukur waktu hitungnya.",
+      "soon": "{balls} bola. Halaman ini mengukur berapa lama mesin menghitungnya.",
+      "take": "{balls} bola memakai {ms} ms dari frame {frame} ms. Sisa {left}% untuk menggambar dan game Anda.",
+      "takeLess": "{balls} bola memakai kurang dari {ms} ms dari frame {frame} ms. Sisa {left}% untuk menggambar dan game Anda.",
       "full": "{balls} bola kini memakai {ms} ms, padahal satu frame hanya {frame} ms.",
       "slow": "Dengan {balls} bola, perangkat ini menggambar kurang dari 20 frame per detik. Jadi percobaan berakhir di sini.",
       "slowPile": "Dengan {balls} bola bertumpuk, perangkat ini menggambar kurang dari 20 frame per detik. Jadi percobaan berakhir di sini.",

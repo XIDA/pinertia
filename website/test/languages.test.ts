@@ -27,7 +27,7 @@ const SAME: Partial<Record<Tag, readonly string[]>> = {
   de: ['bar.shot', 'bar.tape'],
   fr: ['bar.shot', 'bar.tape', 'bar.docs'],
   tr: ['bar.code'],
-  id: ['bar.tape', 'bar.loop', 'bar.code'],
+  id: ['bar.shot', 'bar.tape', 'bar.loop', 'bar.code'],
 }
 
 test('no text is still in English, and none is left over or missing', () => {

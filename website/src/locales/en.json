@@ -68,10 +68,10 @@
   },
   "shot": {
     "title": "One millisecond changes the shot",
-    "text": "Most screens show a new frame every {frame}\u00a0ms, but a finger does not wait for it. Pinertia takes the exact time of a press and works out the shot inside of the step. The thin lines are the same ball, each with the press 1\u00a0ms later.",
+    "text": "Most screens show a new frame every {frame} ms, but a finger does not wait for it. Pinertia takes the exact time of a press and works out the shot inside of the step. The thin lines are the paths of the same ball, each with the press 1 ms later.",
     "press": "Time from roll to flip",
     "own": "This press",
-    "later": "After the back wall",
+    "later": "After the bounce off the back wall",
     "fan": "Presses 1 ms apart, within one frame of a screen",
     "next": "This press, if it counted only at the next frame",
     "table": "A ball rolls down a lane to a flipper. Lines show where it flies for different moments of the press. They spread out like a fan, and each one arrives at another place."
@@ -97,9 +97,9 @@
     "text": "The engine is deterministic: the same calls give the same game, to the last bit. The thin line is a whole game. Let it play, and it is the same again. A save holds every ball and each moving part, so you can go back to any moment. Press a flipper there, and it becomes another game.",
     "time": "Time",
     "result": "The line shows a whole game of {seconds} seconds. It was played when this page was made.",
-    "last": "The last second",
-    "way": "The whole game, as far as it is known",
-    "old": "How it went on before you pressed a flipper",
+    "last": "The second before this moment",
+    "way": "The path of the ball, as far as it is worked out",
+    "old": "How it would have gone on without your press",
     "table": "A small pinball table with a ramp, three bumpers, and two flippers. A line shows the way of the ball."
   },
   "loop": {
@@ -118,8 +118,8 @@
     "result": "On a desktop PC, 100 balls that fly around take about {time} ms of it.",
     "back": "Back to 10",
     "mean": "The engine, on average over the last second",
-    "slowest": "The slowest {steps} steps in this second",
-    "hint": "Another device gives another number. Many balls that lie on each other are slow today.",
+    "slowest": "The slowest {steps} steps in a row, in the last second",
+    "hint": "Another device gives another number. A pile of many balls still takes long to work out.",
     "table": "A table that leans, with three bumpers and many small balls. Its lower wall can kick them up again, or let them pile up."
   },
   "code": {
@@ -228,7 +228,7 @@
       "right": "Right flipper",
       "first": "Each step that plays again is compared with the first time, bit by bit.",
       "back": "Back to the start, and the same again:",
-      "changed": "You changed the game. The new one is known only up to here.",
+      "changed": "You changed the game. The new one is worked out only up to here.",
       "same": {
         "one": "{steps} step played again. It was the same in every bit.",
         "other": "{steps} steps played again. All of them were the same in every bit."
@@ -249,8 +249,8 @@
       "again": "Start again",
       "pile": "Let them pile up",
       "kick": "Kick them up",
-      "coarse": "{balls} balls. The clock of this browser is too coarse to measure them.",
-      "soon": "{balls} balls. The page measures their time while they move.",
+      "coarse": "{balls} balls. The clock of this browser is too coarse to measure how long they take.",
+      "soon": "{balls} balls. The page measures how long the engine takes for them.",
       "take": "{balls} balls take {ms} ms of a frame of {frame} ms. {left}% is left for the drawing and your game.",
       "takeLess": "{balls} balls take less than {ms} ms of a frame of {frame} ms. {left}% is left for the drawing and your game.",
       "full": "{balls} balls take {ms} ms now, and a frame has only {frame} ms.",

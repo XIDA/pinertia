@@ -1,7 +1,7 @@
 {
   "page": {
-    "title": "Pinertia: motor de física 3D de código abierto para pinball y otros juegos de bolas rápidos",
-    "description": "Motor de física 3D de código abierto para pinball y otros juegos de bolas rápidos. Preciso, ligero y escrito en TypeScript.",
+    "title": "Pinertia: motor de física 3D de código abierto para pinball y otros juegos rápidos con bolas",
+    "description": "Motor de física 3D de código abierto para pinball y otros juegos rápidos con bolas. Preciso, ligero y escrito en TypeScript.",
     "picture": "El logotipo de Pinertia como piezas sólidas sobre una mesa de pinball, con una bola coral como punto de la última i",
     "skip": "Saltar la mesa",
     "newTab": "(se abre en una pestaña nueva)"
@@ -24,11 +24,11 @@
     "theme": "Cambiar entre claro y oscuro"
   },
   "hero": {
-    "line": "Motor de física 3D de código abierto para pinball <span>y otros juegos de bolas rápidos</span>",
+    "line": "Motor de física 3D de código abierto para pinball <span>y otros juegos rápidos con bolas</span>",
     "slogan": "Una bola en movimiento permanece en juego.",
     "why": "Preciso, ligero y escrito en TypeScript. {size} kB con gzip, sin dependencias. Gratis, con licencia MIT.",
     "whyShort": "{size} kB, sin dependencias, licencia MIT.",
-    "start": "Primeros pasos",
+    "start": "Empezar",
     "controls": "Controles",
     "left": "Flipper izquierdo",
     "right": "Flipper derecho",
@@ -47,7 +47,7 @@
     "title": "Hecho para bolas, y solo para bolas",
     "press": "Pulsaciones exactas",
     "pressValue": "1 ms puede desviar el tiro {far} mm",
-    "wall": "Las paredes finas paran bolas rápidas",
+    "wall": "Las paredes finas detienen bolas rápidas",
     "wallValue": "{thick} mm a {speed} m/s",
     "same": "La misma partida, hasta el último bit",
     "sameValue": "{steps} pasos, 0 diferencias",
@@ -68,16 +68,16 @@
   },
   "shot": {
     "title": "Un milisegundo cambia el tiro",
-    "text": "La mayoría de las pantallas muestra un fotograma nuevo cada {frame} ms, pero un dedo no espera tanto. Pinertia toma el momento exacto de la pulsación y calcula el tiro dentro del paso. Las líneas finas son la misma bola, cada una con la pulsación 1 ms más tarde.",
-    "press": "Tiempo hasta pulsar",
+    "text": "La mayoría de las pantallas muestra un fotograma nuevo cada {frame} ms, pero un dedo no espera tanto. Pinertia toma el momento exacto de la pulsación y calcula el tiro dentro del paso. Las líneas finas son los recorridos de la misma bola, cada uno con la pulsación 1 ms más tarde.",
+    "press": "Del lanzamiento a la pulsación",
     "own": "Esta pulsación",
-    "later": "Después de la pared del fondo",
+    "later": "Tras rebotar en la pared del fondo",
     "fan": "Pulsaciones cada 1 ms, dentro de un fotograma",
     "next": "Esta pulsación, si contara solo en el siguiente fotograma",
     "table": "Una bola baja por un carril hasta un flipper. Unas líneas muestran adónde vuela según el momento de la pulsación. Se abren como un abanico, y cada una llega a un lugar distinto."
   },
   "wall": {
-    "title": "Una pared de {thick} mm para una bola a {speed} m/s",
+    "title": "Una pared de {thick} mm detiene una bola a {speed} m/s",
     "text": "El motor avanza en pasos de 1/{steps} de segundo. Entre dos pasos, una bola rápida podría atravesar una pared fina. Por eso Pinertia calcula el momento del choque dentro del paso. Esto se llama detección continua de colisiones.",
     "table": "Una bola vuela hacia una pared fina y rebota. Los círculos muestran dónde está al final de cada paso.",
     "speed": "Velocidad",
@@ -89,17 +89,17 @@
     "ends": "La bola al final de un paso",
     "hit": "El choque, dentro de un paso",
     "blind": "Dónde estaría sin esta comprobación",
-    "played": "El motor ya las ha jugado todas antes de que aparezca la primera línea. Se dibujan poco a poco para que se puedan ver.",
+    "played": "El motor ya ha calculado todos los tiros antes de que aparezca la primera línea. Se dibujan poco a poco para que se puedan ver.",
     "slower": "Se muestra <span id=\"wall-slower\">{slower}</span> veces más lento de lo que es, y la pared, {thicker} veces más gruesa. Aquí nada agarra la bola, así que se desliza."
   },
   "tape": {
     "title": "Vuelve atrás y se repite la misma partida",
-    "text": "El motor es determinista: las mismas llamadas dan la misma partida, hasta el último bit. La línea fina es una partida entera. Reprodúcela y será la misma otra vez. Un guardado contiene todas las bolas y piezas móviles, así que puedes volver a cualquier momento. Pulsa allí un flipper y será otra partida.",
+    "text": "El motor es determinista: las mismas llamadas dan la misma partida, hasta el último bit. La línea fina muestra una partida entera. Reprodúcela y será la misma otra vez. Un guardado contiene todas las bolas y piezas móviles, así que puedes volver a cualquier momento. Pulsa allí un flipper y será otra partida.",
     "time": "Tiempo",
     "result": "La línea muestra una partida entera de {seconds} segundos. Se jugó cuando se creó esta página.",
-    "last": "El último segundo",
-    "way": "La partida entera, hasta donde se conoce",
-    "old": "Cómo seguía antes de que pulsaras un flipper",
+    "last": "El segundo anterior a este momento",
+    "way": "El recorrido de la bola, hasta donde está calculado",
+    "old": "Cómo habría seguido sin tu pulsación",
     "table": "Una pequeña mesa de pinball con una rampa, tres bumpers y dos flippers. Una línea muestra el recorrido de la bola."
   },
   "loop": {
@@ -112,18 +112,18 @@
     "leaves": "Donde se despega del suelo"
   },
   "balls": {
-    "title": "Casi todo el fotograma queda para tu juego",
+    "title": "La mayor parte de cada fotograma queda para tu juego",
     "text": "A 60 fotogramas por segundo, un fotograma dura {frame} ms. En ese tiempo, el motor da {steps} pasos, y tu juego hace el resto y lo dibuja. <span class=\"needs-stage\">La regla mide un fotograma, y la línea coral es el tiempo de esos pasos, medido aquí y ahora. Mantén pulsado «{button}» hasta que llegue al centro.</span>",
     "half": "medio fotograma",
     "result": "En un PC de escritorio, 100 bolas que vuelan de un lado a otro ocupan unos {time} ms.",
     "back": "Volver a 10",
     "mean": "El motor, de media en el último segundo",
-    "slowest": "Los {steps} pasos más lentos de este segundo",
-    "hint": "Otro dispositivo da otro número. Muchas bolas amontonadas todavía van lentas.",
+    "slowest": "Los {steps} pasos seguidos más lentos del último segundo",
+    "hint": "Otro dispositivo da otro número. Calcular muchas bolas amontonadas todavía lleva mucho tiempo.",
     "table": "Una mesa inclinada con tres bumpers y muchas bolas pequeñas. La pared de abajo puede lanzarlas otra vez hacia arriba o dejar que se amontonen."
   },
   "code": {
-    "title": "Un flipper son simples datos",
+    "title": "Un flipper se define solo con datos",
     "text": "Esto es todo lo que define el flipper de los tiros de arriba: un nombre, una forma, un material y cómo se mueve. Cambia los números y la misma bola volará de otra manera.",
     "speed": "Velocidad",
     "speedOfFlipper": "Velocidad del flipper",
@@ -166,7 +166,7 @@
   "table": {
     "pause": "Parar todo lo que se mueve",
     "go": "Dejar que las mesas jueguen",
-    "goal": "Dale a las ocho letras.",
+    "goal": "Golpea las ocho letras.",
     "won": "¡Las ocho!",
     "wonAgain": "¡Las ocho! ×{times}",
     "hit": "Llevas {hit} de 8.",
@@ -198,11 +198,11 @@
       "gone": "Demasiado tarde: la bola se ha ido.",
       "hits": "Da en el blanco.",
       "misses": "No da en el blanco.",
-      "nextNever": "Si contara solo en el siguiente fotograma, la bola ni siquiera llegaría a la pared del fondo.",
-      "nextLeft": "Si contara solo en el siguiente fotograma, la bola llegaría {far} mm más a la izquierda.",
-      "nextRight": "Si contara solo en el siguiente fotograma, la bola llegaría {far} mm más a la derecha.",
-      "nextHardlyLeft": "Si contara solo en el siguiente fotograma, la bola llegaría menos de {far} mm más a la izquierda.",
-      "nextHardlyRight": "Si contara solo en el siguiente fotograma, la bola llegaría menos de {far} mm más a la derecha.",
+      "nextNever": "Si la pulsación contara solo en el siguiente fotograma, la bola ni siquiera llegaría a la pared del fondo.",
+      "nextLeft": "Si la pulsación contara solo en el siguiente fotograma, la bola llegaría {far} mm más a la izquierda.",
+      "nextRight": "Si la pulsación contara solo en el siguiente fotograma, la bola llegaría {far} mm más a la derecha.",
+      "nextHardlyLeft": "Si la pulsación contara solo en el siguiente fotograma, la bola llegaría menos de {far} mm más a la izquierda.",
+      "nextHardlyRight": "Si la pulsación contara solo en el siguiente fotograma, la bola llegaría menos de {far} mm más a la derecha.",
       "laterLeft": "Un milisegundo después: {far} mm más a la izquierda.",
       "laterRight": "Un milisegundo después: {far} mm más a la derecha.",
       "laterHardlyLeft": "Un milisegundo después: menos de {far} mm más a la izquierda.",
@@ -212,12 +212,12 @@
       "arrivesRight": "La bola llega {far} mm a la derecha del centro."
     },
     "wall": {
-      "stops": "A {speed} m/s, la pared para la bola.",
-      "flight": "En un paso, esta bola vuela {each} mm. La pared la para a los {ms} ms.",
+      "stops": "A {speed} m/s, la pared detiene la bola.",
+      "flight": "En un paso, esta bola vuela {each} mm. La pared la detiene a los {ms} ms.",
       "inside": "Si solo se mirara al final de cada paso, ya estaría dentro de la pared.",
       "behind": "Si solo se mirara al final de cada paso, ya estaría {far} mm detrás de la pared.",
       "far": "Sin esta comprobación: {far} mm",
-      "many": "{balls} bolas, una tras otra, cada una con otra velocidad (de {least} a {most} m/s), otro lugar y otra dirección: {hits} choques, {through} atraviesan la pared.",
+      "many": "{balls} bolas, una tras otra, cada una con otra velocidad (de {least} a {most} m/s), otro lugar y otra dirección. Choques: {hits}. Atraviesan la pared: {through}.",
       "spent": "Han sido {game} segundos de juego, y tu dispositivo ha necesitado {seconds} segundos."
     },
     "tape": {
@@ -228,12 +228,12 @@
       "right": "Flipper derecho",
       "first": "Cada paso que se repite se compara con la primera vez, bit a bit.",
       "back": "De vuelta al principio, y otra vez lo mismo:",
-      "changed": "Has cambiado la partida. La nueva solo se conoce hasta aquí.",
+      "changed": "Has cambiado la partida. La nueva solo está calculada hasta aquí.",
       "same": {
         "one": "{steps} paso repetido. Fue igual en cada bit.",
         "other": "{steps} pasos repetidos. Todos fueron iguales en cada bit."
       },
-      "differ": "{steps} pasos repetidos. {same} fueron iguales en cada bit.",
+      "differ": "Pasos repetidos: {steps}. Iguales en cada bit: {same}.",
       "label": "La mesa. A y D, o las flechas, mueven los flippers, y la barra espaciadora mueve los dos."
     },
     "loop": {
@@ -249,8 +249,8 @@
       "again": "Empezar de nuevo",
       "pile": "Dejar que se amontonen",
       "kick": "Lanzarlas hacia arriba",
-      "coarse": "{balls} bolas. El reloj de este navegador es demasiado impreciso para medirlas.",
-      "soon": "{balls} bolas. La página mide su tiempo mientras se mueven.",
+      "coarse": "{balls} bolas. El reloj de este navegador es demasiado impreciso para medir el tiempo de cálculo.",
+      "soon": "{balls} bolas. La página mide cuánto tarda el motor en calcularlas.",
       "take": "{balls} bolas ocupan {ms} ms de un fotograma de {frame} ms. Queda el {left} % para el dibujo y tu juego.",
       "takeLess": "{balls} bolas ocupan menos de {ms} ms de un fotograma de {frame} ms. Queda el {left} % para el dibujo y tu juego.",
       "full": "{balls} bolas ocupan ahora {ms} ms, y un fotograma solo tiene {frame} ms.",
