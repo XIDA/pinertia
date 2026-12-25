@@ -19,6 +19,7 @@ export const PASS = -2
 const HAS_LEFT = 1e-4
 /** The search for the moment when a ball leaves a part goes on at least so far. Pieces that are closer together count as one. */
 const SHORTEST_LOOK = 1e-4
+const NO_PARTS: readonly Part[] = []
 
 /**
  * Asks the game. speed: true speed toward the surface. After PASS, the ball is free already. The game may ask the solver something meanwhile,
@@ -106,8 +107,8 @@ function timeToLeave(world: SolverWorld, owner: number, ball: Ball): number {
 /** No point that the ball can touch on its next `way` moves faster with a part of this owner. A turning part is faster farther out. */
 function fastestPart(world: SolverWorld, owner: number, ball: Ball, way: number): number {
   let fastest = 0
-  for (const part of world.parts) {
-    if (part.owner !== owner || part.mover < 0) continue
+  for (const part of world.partsOf[owner] ?? NO_PARTS) {
+    if (part.mover < 0) continue
     const mover = world.movers[part.mover]!
     if (mover.waiting) continue
     leverAt(mover, ball.x, ball.y, ball.z)
@@ -130,8 +131,8 @@ function wayToLeave(world: SolverWorld, owner: number, ball: Ball, time: number)
   const y = ball.y + ball.vy * flown
   const z = ball.z + ball.vz * flown
   let way = 0
-  for (const part of world.parts) {
-    if (part.owner !== owner || part.role !== 'solid') continue
+  for (const part of world.partsOf[owner] ?? NO_PARTS) {
+    if (part.role !== 'solid') continue
     const { side } = part
     // A round wall is made of two parts, its inner and its outer side. Each one only sees balls on its own side.
     // As 'solid', it sees both: above 0 is farther from the axis than this side.
