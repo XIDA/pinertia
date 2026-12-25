@@ -588,7 +588,7 @@ const table = [
 ]
 ```
 
-And its rules. The page calls `stepTable` for each step, for example from [`play.go`](#draw-between-two-steps), and sets `game.isPulled` while the player pulls the plunger:
+And its rules. A page gives `stepTable` to [`play.go`](#draw-between-two-steps), and sets `game.isPulled` while the player pulls the plunger:
 
 ```js
 const arcade = createWorld()
@@ -600,13 +600,13 @@ const game = { ball: arcade.add(start), balls: 3, points: 0, isPulled: false, sp
 const targets = ['target 1', 'target 2', 'target 3']
 const POINTS = { 'bumper 1': 10, 'bumper 2': 10, 'bumper 3': 10, 'left slingshot': 5, 'right slingshot': 5, 'ramp top': 200, drain: 0 }
 
-function stepTable() {
+function stepTable(step = () => arcade.step()) {
   // It goes back by 60 mm in half a second. From there, it shoots with 3.3 m/s, and from half of the way with half of that.
   const moved = arcade.moved('plunger')
   if (game.isPulled) game.speed = (3.3 * moved) / -60
   arcade.aim('plunger', game.isPulled ? Math.max(-60, moved - 0.5) : Math.min(0, moved + (game.speed * 1000) / STEPS_PER_SECOND))
 
-  arcade.step()
+  step()
   for (const { solid } of arcade.hits) {
     game.points += POINTS[solid] ?? 0
     if (targets.includes(solid)) arcade.switch(solid, false)
@@ -623,7 +623,7 @@ function stepTable() {
 }
 
 for (let step = 0; step < 4 * STEPS_PER_SECOND; step++) {
-  game.isPulled = step < 100
+  game.isPulled = step < 120
   stepTable()
 }
 console.log(game.points)
