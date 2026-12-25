@@ -8,14 +8,14 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 - Many balls that come to rest in a pile cost much less. Counted in three games in which 40 balls fall into a box, a frame needs about a third of the work, and the slowest 1 of 100 frames a quarter to a half. On a PC, 100 balls that fall into one pile take half as long.
 - More than six balls that touch each other are a pile. Each pile is solved alone, and only as exactly as its speed needs.
-- A pile or a jam far away changes nothing any more for a ball, not even the last digit. Before, a jam could move a pile far away by up to 0.2 mm. A flipper or another solid that moves far away still changes last digits, because all motors work in the same ticks.
+- A pile or a jam far away changes nothing any more for a ball, not even the last digit. Before, a jam could move a pile far away by up to 0.2 mm. A flipper or another solid that moves far away still changes last digits, because all motors work in the same ticks. Such digits can grow with the hits that follow: in 200 shots, the largest difference after 0.75 seconds was 0.7 mm.
 - Two balls that lie on one flipper always feel each other through it. Before, a ball on another flipper could hide that.
 - One to six balls cost as much as before: in 22 timed cases, a step took from 4% less to 2% more time.
-- A pile of balls of very different sizes could tremble without end. Now such piles came to rest in all games that were tried.
+- A pile of balls of very different sizes could tremble without end. Now nearly all of them come to rest. A few still tremble by about a millimeter, such as many small balls under a large one.
 - How high a flipper or another solid that turns is changes nothing any more for a ball that rolls against its side. Before, two tables that differed only in such a height played two games after a while.
 - In a pile, two hits a few microseconds apart can change their order, and then the balls behind them go another way than before.
 - A ball that stays inside of a wide sensor made of walls costs almost nothing. On a PC, a step with one ball in an area of 40 walls takes about 43% less time, and with 100 balls about 49% less. Without any sensor, a step with 100 balls that are spread out takes about 23% less.
-- Calls with the `id` of a ball, such as `place` and `push`, take the same time with 10 and with 1000 balls.
+- Calls with the `id` of a ball find it at once. With 1000 balls, `push` takes as long as with 10, and `place`, which also looks for other balls in its way, about 30 microseconds in place of 3 milliseconds.
 
 **Repaired**
 
