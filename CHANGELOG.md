@@ -10,7 +10,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - More than six balls that touch each other are a pile. Each pile is solved alone, and only as exactly as its speed needs.
 - A pile or a jam far away changes nothing any more for a ball, not even the last digit. Before, a jam could move a pile far away by up to 0.2 mm. A flipper or another solid that moves far away still changes last digits, because all motors work in the same ticks.
 - Two balls that lie on one flipper always feel each other through it. Before, a ball on another flipper could hide that.
-- One to six balls cost as much as before: at most 2% more or less in each case that was timed, and a ball that flies alone 3% less.
+- One to six balls cost as much as before: in 22 timed cases, a step took from 4% less to 2% more time.
 - A pile of balls of very different sizes could tremble without end. Now such piles came to rest in all games that were tried.
 - How high a flipper or another solid that turns is changes nothing any more for a ball that rolls against its side. Before, two tables that differed only in such a height played two games after a while.
 - In a pile, two hits a few microseconds apart can change their order, and then the balls behind them go another way than before.
