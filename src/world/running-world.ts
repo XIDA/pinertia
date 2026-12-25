@@ -631,7 +631,7 @@ export class RunningWorld implements World {
         'use the solids of the save, or `{ solidsMayDiffer: true }` to go on in a table that you have changed',
       )
     }
-    this.pushed.check(data)
+    this.pushed.check(data.solids, data.pushed, data.engine)
     loadGame(this.solver, data.engine, () => this.solidList.arrange(data.solids))
     this.pushed.load(data.pushed)
     listAgain(this.solver)

@@ -5,8 +5,7 @@ import { REST_SPEED } from '../base/limits.ts'
 import { checkWithin } from './check.ts'
 import { heightsOf, type Block } from './geometry.ts'
 import { BALL_KG } from './movement.ts'
-import type { Saved } from './saved.ts'
-import { NEAR, type PlacedSolid, type Solids } from './solids.ts'
+import { NEAR, type PlacedSolid, type SavedSolids, type Solids } from './solids.ts'
 import { forgetContactsOf } from '../solver/contacts.ts'
 import { largestShare, lossOf } from '../base/rubber.ts'
 import { cornersOf, growsLike, type Outline } from '../solver/outline.ts'
@@ -14,7 +13,7 @@ import { passes } from '../solver/shape-room.ts'
 import { roomBetween } from '../solver/shape-overlap.ts'
 import { canTouchWith, meet, meeting } from '../solver/shape-touch.ts'
 import { emptyPlace, takePlace } from '../solver/places.ts'
-import { ballIn, noSave } from '../solver/save.ts'
+import { ballIn, noSave, type SavedGame } from '../solver/save.ts'
 import { Ball, type Part, type SolverWorld } from '../solver/world.ts'
 import { dot, times } from '../base/vectors.ts'
 
@@ -251,7 +250,7 @@ export class Pushed {
   }
 
   /** Before a load of the same solids. An error if the save has another size of one, or touches of it that its outline cannot have. */
-  check({ solids, pushed, engine }: Saved): void {
+  check(solids: SavedSolids, pushed: SavedPushed, engine: SavedGame): void {
     if (!this.hasAny) return
     const parts = new Map<number, Part>()
     for (const [id, , , , , partIds] of solids.solids)
