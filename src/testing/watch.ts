@@ -257,14 +257,15 @@ export class Watch<W extends World | World2D = World> {
 
   /** A ball turns only where it touches something. Otherwise the solver told a way that is not true. */
   private turnsAlone(ball: Ball, near: readonly Watched[], trail: readonly MomentInStep[], force: XYZ): string | undefined {
-    // A press cuts the step in two, and gravity and the force of the game work again in the second piece.
-    const most = Math.hypot(...(ball.gravity ?? this.world.gravity).map((pull, i) => pull + force[i]!)) * 1000 * STEP + TURNS
+    // A press cuts the step in two, and gravity, the force of the game, and the drag work again in the second piece.
+    const still = Math.hypot(...(ball.gravity ?? this.world.gravity).map((pull, i) => pull + force[i]!)) * 1000 * STEP + TURNS
     let last: MomentInStep | undefined
     for (const [i, moment] of trail.entries()) {
       // Without time, nothing moves, and the speed says nothing.
       if (i === 0 || moment.after - trail[i - 1]!.after <= ROUNDED) continue
       const from = last && trail[i - 1]!
       const turn: XYZ = last ? minus(moment.velocities.get(ball.id)!, last.velocities.get(ball.id)!) : [0, 0, 0]
+      const most = still + (last ? Math.hypot(...last.velocities.get(ball.id)!) * this.world.drag * STEP : 0)
       last = moment
       if (!from || Math.hypot(...turn) <= most) continue
       const { balls, q, middles } = from

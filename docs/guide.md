@@ -554,6 +554,8 @@ function holeStep() {
 }
 ```
 
+**`world.drag = 0.6`** is air, or the cloth of a table seen from above: each ball loses 0.6 times its speed in each second. That leaves 55% after one second and 30% after two. A free ball with 2 m/s comes 2 / 0.6 = 3.3 m far, and one that falls gets no faster than gravity / `drag`. It does not slow the spin, and nothing `pushed`. In a 3D world, a ball that rolls on a floor feels 5/7 of it, because its spin drives it on. An engine that takes 1% of the speed in each of 60 steps a second has a `drag` of 0.6. For the air of one area or one ball, use `force`.
+
 `force` is asked for each ball that is not held in each step, and its answer in m/s² comes on top of gravity. This is a magnet that catches a ball. Without its `brake`, the ball swings around it for a long time:
 
 ```js
@@ -760,7 +762,7 @@ screen.ball(one).y // more than 400: it went over the street
 - **What needs a height is not there**, and an error says so: `floor`, `road`, `bottom`, `top`, `axis`, `hang`, and `spinBrake`. Everything turns around the axis that points out of the picture, so a spinner over a lane, whose axis lies level, is a sensor here that your game counts and draws. Neither is the `brake` of something `pushed`, because it slides on nothing. Slow it with `pull`, against its `velocity` in `where`. The `brake` of a solid slows a ball that rolls along it, as on the ground in a view from the side.
 - **A ball of another size** needs its own mass, because `mass` is 1 without it: `mass: (radius / 13.5) ** 3` is the same steel. The smallest radius is 0.5 mm. If `change` gives a ball twice the radius, its edge keeps its speed, so it turns half as fast.
 - **A sensor asks for the middle of a ball**, not for its edge. Make it larger by one radius if the edge shall count.
-- **Air** that slows the balls down is a `force`: `screen.force = ({ vx, vy }) => [-0.3 * vx, -0.3 * vy]`.
+- **Without gravity**, seen from above, a ball never stops by itself: nothing presses it on the table. `screen.drag = 0.3` slows all balls, as air does.
 - **A save** fits only a world of its own kind.
 - **In TypeScript**, `Play`, `Watch`, and `Stuck` find out the kind by themselves in `new Play(screen)`. Where you write the type, it is `Play<World2D>`. The types of what goes in and comes out are called `Solid2D`, `Ball2D`, `Hit2D`, and so on.
 

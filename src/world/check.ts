@@ -227,6 +227,10 @@ export function checkBallHits(name: 'ballBounce' | 'ballGrip', share: number): v
   if (!isBetween(share, 0, 1)) no('bad-input', name, `it is ${shown(share)}`, 'use a share from 0 to 1')
 }
 
+export function checkDrag(drag: number): void {
+  if (!(isNormal(drag) && drag >= 0)) no('bad-input', 'drag', `it is ${shown(drag)}`, 'use 0 or more, in 1/s, and 0 for none')
+}
+
 /** What every solid has, in 3D and in 2D. Returns its id. */
 export function checkBasics(solid: { readonly id: string; readonly shapes: readonly unknown[] }): string {
   const who = solid?.id

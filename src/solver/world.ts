@@ -471,6 +471,8 @@ export class SolverWorld {
   gravityX = 0
   gravityY = 0
   gravityZ = -9.81
+  /** In 1/s, for all balls, see applyForces(). */
+  drag = 0
   /** Slower impacts do not bounce. */
   noBounceSpeed = REST_SPEED
   ballBounce = BALL_BOUNCE

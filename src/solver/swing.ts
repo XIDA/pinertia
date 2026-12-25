@@ -16,9 +16,10 @@ const FASTEST = 0.2
 const LEFT = 0.9
 
 /** Call it once in each step, before the forces. */
-export function calmSwinging({ stepLength }: SolverWorld, ball: Ball): void {
+export function calmSwinging({ stepLength, drag }: SolverWorld, ball: Ball): void {
   const speed = lengthOf(ball.vx, ball.vy, ball.vz)
-  ball.swingWay += speed * stepLength
+  // So far it comes in this step. Without the drag, a ball that strong air stops would count as one that swings.
+  ball.swingWay += (speed * stepLength) / (1 + drag * stepLength)
   ball.swingTime += stepLength
   if (lengthOf(ball.x - ball.swingX, ball.y - ball.swingY, ball.z - ball.swingZ) > PLACE) {
     watchAnew(ball)

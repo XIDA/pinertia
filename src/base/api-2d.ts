@@ -273,7 +273,7 @@ export interface World2D extends Omit<World, Other> {
   } | null
   /** For the whole world. Set both numbers at once: the list that it gives is frozen. */
   gravity: readonly [Acceleration, Acceleration]
-  /** Extra acceleration for one ball: magnets, wind, air. See `World.force`. */
+  /** Extra acceleration for one ball: magnets, wind. See `World.force`. */
   force: ((ball: Ball2D) => XY | null) | null
   /**
    * Adds a solid or a sensor, or replaces the one with the same id, see `World.put`.

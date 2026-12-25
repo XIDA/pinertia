@@ -87,6 +87,7 @@ test('every member of a 2D world answers without a height, and none is unknown',
     gravity: () => look(world.gravity, 'gravity'),
     force: () => assert.equal(typeof world.force, 'function'),
     ballBounce: () => (world.ballBounce = world.ballBounce),
+    drag: () => (world.drag = 0.1),
     ballGrip: () => (world.ballGrip = world.ballGrip),
     put: () => world.put({ id: 'new', shapes: [wall([-150, -150])], ...stuff, layer: 5 }),
     remove: () => world.remove('new'),
@@ -236,6 +237,7 @@ test('no refusal of a 2D world speaks of a height, except to say that there is n
     () => world.load({} as never),
     () => (world.force = 5 as never),
     () => (world.ballBounce = 5),
+    () => (world.drag = -1),
     () => (world.step as (much: number) => void)(0.1),
   ]
   const before = [world.save(), world.solids]

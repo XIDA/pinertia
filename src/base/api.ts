@@ -539,11 +539,13 @@ export interface World {
   } | null
   /** For the whole world. At the start [0, 0, -9.81], as on a level floor. `slope(6.5)` is that of a table that leans by 6.5 degrees. Set all three at once: the list that it gives is frozen. */
   gravity: readonly [Acceleration, Acceleration, Acceleration]
+  /** Air: how fast all balls lose their speed, 0 or more, in 1/s. Normally 0, which is none. A free ball comes `speed / drag` far, and one that falls gets no faster than `gravity / drag`. It does not slow the spin, and nothing 'pushed'. */
+  drag: number
   /** The share of the speed toward each other with which two balls leave each other, 0 to 1. It is multiplied by the own `bounce` of both. Normally 0.92, as measured with steel balls. */
   ballBounce: number
   /** How well two balls grip each other, 0 to 1. Normally 0.15, as measured with steel balls. */
   ballGrip: number
-  /** Extra acceleration for one ball: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count. Nobody asks it for a ball that the game holds. */
+  /** Extra acceleration for one ball: magnets, wind. For air that slows all balls, use `drag`. It is asked at least once in each step, so it may only ask the world, and not count. Nobody asks it for a ball that the game holds. */
   force: ((ball: Ball) => XYZ | null) | null
   /**
    * Adds a solid or a sensor, or replaces the one with the same id. For a solid that comes and goes during the game, use `switch`, and for one that moves, `aim` or `carry`:
@@ -651,7 +653,7 @@ export interface World {
    */
   save(): SavedWorld
   /**
-   * Goes back to a save, in a world with the same solids, in any order. Gravity, `ballBounce`, and `ballGrip` come from the save, too. The events of the last step are gone afterwards. A tool that changes a
+   * Goes back to a save, in a world with the same solids, in any order. Gravity, `drag`, `ballBounce`, and `ballGrip` come from the save, too. The events of the last step are gone afterwards. A tool that changes a
    * table while it runs sets `solidsMayDiffer`.
    * @throws `wrong-save` if a solid differs, or if the save is broken or of another `behavior`, `too-many-balls` if it has more balls than `maxBalls`, and `place-taken` if a changed solid is where a ball is. Then nothing changes.
    */

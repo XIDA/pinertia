@@ -124,6 +124,12 @@ export class RunningWorld2D implements World2D {
     checkPair('gravity', 'it', gravity)
     this.world.gravity = up(gravity)
   }
+  get drag(): number {
+    return this.world.drag
+  }
+  set drag(drag: number) {
+    this.world.drag = drag
+  }
   get force(): World2D['force'] {
     return this.ownForce
   }

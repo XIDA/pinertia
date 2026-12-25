@@ -1,4 +1,4 @@
-// Gravity of the world or of the ball, and the force of the game. For a shape that balls push, also its brake, and the same for a mover without a motor.
+// Gravity of the world or of the ball, the force of the game, and the drag of the air. For a shape that balls push, also its brake, and the same for a mover without a motor.
 
 import { angle, dot, sinCos } from './math.ts'
 import { heldOf } from './moving.ts'
@@ -33,6 +33,25 @@ export function applyForces(world: SolverWorld, ball: Ball): void {
   ball.vx += ball.pushedX
   ball.vy += ball.pushedY
   ball.vz += ball.pushedZ
+  if (world.drag > 0) slowDown(ball, world.drag * time)
+}
+
+/**
+ * The air takes a share of the speed. The implicit Euler method, so by the speed that is left at the end: a ball never turns around, however strong it is.
+ * A free one comes exactly speed / drag far, and one that falls ends at gravity / drag. Together with gravity it is one push: what the ball lies on
+ * holds it against the air as well, and a ball that a lift takes along makes no hits.
+ */
+function slowDown(ball: Ball, amount: number): void {
+  const lost = 1 / (1 + amount) - 1
+  const x = ball.vx * lost
+  const y = ball.vy * lost
+  const z = ball.vz * lost
+  ball.vx += x
+  ball.vy += y
+  ball.vz += z
+  ball.pushedX += x
+  ball.pushedY += y
+  ball.pushedZ += z
 }
 
 /**

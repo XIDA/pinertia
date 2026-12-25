@@ -28,6 +28,7 @@ import { Balls, STEEL_RADIUS, type Shown } from './balls.ts'
 import {
   checkBall,
   checkBallHits,
+  checkDrag,
   checkBends,
   checkChange,
   checkFields,
@@ -74,7 +75,7 @@ const M = 0.001
 const TOUCHING: Mm = 0.5
 
 /** The form of `SavedWorld`. */
-const FORMAT = 2
+const FORMAT = 3
 
 /** What a goal may ask for: a little more than the limit, because sums are not exact. */
 const MOST_SPEED: Speed = limits.solidSpeed * 1.001
@@ -216,6 +217,14 @@ export class RunningWorld implements World {
     checkVector('gravity', 'it', gravity)
     const [gravityX, gravityY, gravityZ] = gravity
     Object.assign(this.solver, { gravityX, gravityY, gravityZ })
+  }
+  get drag(): number {
+    return this.solver.drag
+  }
+  set drag(drag: number) {
+    this.mayChange('drag')
+    checkDrag(drag)
+    this.solver.drag = drag
   }
   get force(): World['force'] {
     return this.ownForce

@@ -26,6 +26,7 @@ const WORLD_FIELDS = [
   'overlaps',
   'lastPushLength',
   'lastLength',
+  'drag',
 ] as const
 const MOVER_FIELDS = [
   'on',
@@ -155,6 +156,7 @@ const RANGES: Readonly<Record<string, (value: number, field: string) => boolean>
   ...{ noBounceSpeed: isFresh, maxEvents: isFresh },
   ...{ ballBounce: isShare, ballFriction: isShare, bounce: isShare, grip: isShare, slowed: isShare },
   lastLength: isLength,
+  drag: (value) => value >= 0 && canUse(value),
   lastPushLength: (value) => value === FRESH.lastPushLength || isLength(value),
   owed: (value) => value === 0 || isLength(value * 2),
   position: (value) => Math.abs(value) <= FAR,
