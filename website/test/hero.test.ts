@@ -58,7 +58,7 @@ test('while everything stands, each press gives one ball, and then the table res
   const hero = new Hero(layoutAt(1440, 900), {}, chanceOf(3))
   hero.rest()
   let balls = 0
-  /** Plays until it rests, and counts the balls that start. The button goes down once more while the first of them is in play. */
+  /** Plays until it rests, and counts the balls that start. The hand lets go after a quarter of a second, or a ball could lie on the raised flipper for ever. `isTwice`: another button goes down while the first ball is in play. */
   const play = (isTwice: boolean): number => {
     balls = 0
     hero.isOneByOne = true
@@ -66,6 +66,7 @@ test('while everything stands, each press gives one ball, and then the table res
     hero.begin()
     for (let step = 0, last = hero.phase; step < 90 * STEPS_PER_SECOND && !hero.isAsleep; step++) {
       hero.step()
+      if (step === STEPS_PER_SECOND / 4) hero.press('left', false)
       if (hero.phase === 'play' && last !== 'play') balls++
       if (isTwice && hero.phase === 'play') hero.press('right', step % 60 < 10)
       last = hero.phase
