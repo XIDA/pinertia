@@ -67,3 +67,26 @@ test('every other turn near a flipper is a fault', () => {
   }
   for (const [name, fault] of Object.entries(wrong)) assert.match(fault ?? '', /turned at .* where nothing is/, name)
 })
+
+test('a ball that slides off while the flipper comes to its stop gets its last push there, and not later in the air', () => {
+  // The flipper hardly turns, so the ball is still near it when the last motor rests. It matters where in the way of the flipper the ball slides off.
+  let stopped = 0
+  for (let game = 0; game < 1500; game++) {
+    const d = dice(game)
+    const stop = -25 + d.between(0.2, 1)
+    const world = open([flipper('bat', 0, 0, 1, { stops: [-25, stop], tipSpeed: { up: 5 }, tipWeight: 0.3 })])
+    // Beside the round tip.
+    const x = d.between(60, 63.5)
+    const id = world.add({ at: [x, 31.91 - 0.4663 * x, R], velocity: [-6.8, -4.8, 0], bounce: 0, grip: 0 })
+    for (let step = 0; step < 3; step++) world.step()
+    world.power('bat', true, d.between(0, STEP))
+    world.step()
+    if (world.moved('bat') !== stop) continue
+    stopped++
+    const { vx, vy } = world.ball(id)!
+    for (let step = 0; step < 3; step++) world.step()
+    const later = world.ball(id)!
+    assert.ok(Math.hypot(later.vx - vx, later.vy - vy) < 1e-9, `game ${game}: ${later.vx - vx}, ${later.vy - vy} m/s later`)
+  }
+  assert.ok(stopped > 500, `only ${stopped} stops`)
+})
