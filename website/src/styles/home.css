@@ -124,7 +124,7 @@ code, .value { font-family: var(--values); }
 /* On a low screen, what stands further down on the page anyway goes first. */
 @media (max-height: 30rem) and (min-aspect-ratio: 115/100) { .card { font-size: 0.875rem; } .more { display: none; } }
 /* Beside the flippers, there may be room only for less text. If that is still too much, all of it stands below the table. */
-.hero[data-text='short'] .more, .hero[data-text='shorter'] :is(.why, dl + p) { display: none; }
+.hero:is([data-text='short'], [data-text='shorter']) .more, .hero[data-text='shorter'] dl + p { display: none; }
 .hero:is([data-text='line'], [data-text='below']) .field { height: calc(var(--screen) + var(--extra)); }
 .hero:is([data-text='line'], [data-text='below']) .cards { position: static; padding-block: 1.5rem; flex-wrap: wrap; gap: 1.5rem 2rem; }
 .hero:is([data-text='line'], [data-text='below']) .card { width: auto; flex: 1 1 11em; }
@@ -300,6 +300,7 @@ footer p + p { margin-top: 0.6em; }
   /* The table and its show change the words again and again. So they have room from the start, and the page below stays where it is. */
   .tries > .result { min-height: 4.65em; }
   .columns > .result { min-height: 3.1em; }
+  #wall-result { min-height: 4.65em; }
   /* The ball flies on for a while below its table. */
   :is(#shot, #code) > .table { margin-block-end: 1.5rem; }
 }

@@ -2,8 +2,8 @@
 
 /** What it has to know of a table. */
 export interface Leader {
-  /** It moves. If `isOver`, the round has shown everything already, so the next one does not wait until it stands still. Its result may stay for longer than others: `rest` in ms. */
-  readonly part: { readonly isAwake: boolean; readonly isOver?: boolean; readonly rest?: number | undefined }
+  /** It moves. If `isOver`, the round has shown everything already, so the next one does not wait until it stands still. Its result may stay for longer than those of the others: `stays` in ms. */
+  readonly part: { readonly isAwake: boolean; readonly isOver?: boolean; readonly stays?: number | undefined }
   /** Plays its next round by itself. */
   next(): void
   /** It has to stand still now. */
@@ -147,7 +147,7 @@ export class Lead<T extends Leader> {
     }
     const now = this.sight.now()
     if (this.sight.isBusy || !this.rests.has(table)) this.rests.set(table, now)
-    const wait = this.rests.get(table)! + (table.part.rest ?? REST) - now
+    const wait = this.rests.get(table)! + (table.part.stays ?? REST) - now
     if (wait <= 0) {
       if (this.isAway) return
       this.rests.set(table, now)

@@ -7,7 +7,7 @@ class Table implements Leader {
   rounds = 0
   stops = 0
   left = 0
-  readonly part: { isAwake: boolean; isOver: boolean; rest?: number } = { isAwake: false, isOver: false }
+  readonly part: { isAwake: boolean; isOver: boolean; stays?: number } = { isAwake: false, isOver: false }
   readonly long: number
   constructor(long = 2000) {
     this.long = long
@@ -254,7 +254,7 @@ test('a table may ask for a longer rest', () => {
   const a = new Table()
   const { wait } = page([a])
   wait(500)
-  a.part.rest = 6000
+  a.part.stays = 6000
   wait(2000 + 5800)
   assert.equal(a.rounds, 1)
   wait(400)

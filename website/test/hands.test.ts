@@ -8,14 +8,16 @@ const { shotStation } = await import('../src/table/shot-station.ts')
 const { codeStation } = await import('../src/table/code-station.ts')
 const { tapeStation } = await import('../src/table/tape-station.ts')
 const { wallStation } = await import('../src/table/wall-station.ts')
+const { loopStation } = await import('../src/table/loop-station.ts')
+const { LoopTable } = await import('../src/table/loop.ts')
 const { Slider } = await import('../src/table/page.ts')
 const { onKeys } = await import('../src/table/keys.ts')
 const { Lead } = await import('../src/table/lead.ts')
 const { Tape, LENGTH } = await import('../src/table/tape.ts')
 const { inMs } = await import('../src/table/shot.ts')
 type Station = import('../src/table/page.ts').Station
+type Page = import('../src/table/page.ts').Page
 type ShotView = import('../src/table/shot-view.ts').ShotView
-type ThinView = import('../src/table/thin-view.ts').ThinView
 
 const said = (id: string): string => byId(id).textContent
 /** Presses and lets go. */
@@ -173,7 +175,7 @@ test('while a ball of the visitor rolls, the page says nothing about the last on
   click('shot-go')
   wait(6000)
   assert.equal(said('shot-go'), 'Roll your ball')
-  assert.match(said('shot-result'), /1,038\.0 ms hits/)
+  assert.equal(said('shot-result'), 'You did not press, so the ball is gone. Roll another one.')
 })
 
 test('a button that is held with the keyboard counts from the moment when it goes down', () => {
@@ -231,9 +233,9 @@ test('the many shots give way to a newer one', () => {
   wait(4000)
   assert.match(said('wall-result'), /^1,000 balls.* 1,000 hits, 0 through\. That was/, 'a round of the show waits for them')
   assert.ok(!station.part.isAwake, 'nothing is drawn while they only stay')
-  assert.ok((station.part as ThinView).rest! >= 5000, 'but the next round waits longer')
+  assert.ok(station.part.stays! >= 5000, 'but the next round waits longer')
   station.next()
-  assert.match(said('wall-result'), /^At \d+ m\/s, the wall stops the ball/)
+  assert.match(said('wall-result'), /^At \d+ m\/s, the wall stops the ball\. A look only at the end of each step would find it [\d,]+ mm behind the wall\.$/)
   assert.equal(byId('wall').dataset['many'], undefined)
 })
 
@@ -443,5 +445,26 @@ test('on the first screen, the space bar moves both flippers, but not from a lin
     fire(target, 'keydown', { key: ' ', code: 'Space' })
     fire(target, 'keyup', { key: ' ', code: 'Space' })
     assert.equal(presses.length, all, target.tag)
+  }
+})
+
+test('each station plays round after round by itself', () => {
+  played.return(known)
+  for (const make of [shotStation, wallStation, codeStation, (page: Page) => tapeStation(page, played), (page: Page) => ((byId('loop-slider').value = '209'), loopStation(page, new LoopTable()))]) {
+    const { station } = pageWith(make)
+    const lead = new Lead<Station>({ now: () => now, scrolled: 0, height: 600, isBusy: false, see: () => ({ from: 0, to: 600, high: 600 }), later() {} }, false)
+    lead.add(station)
+    let rounds = 0
+    const { next } = station
+    station.next = () => {
+      rounds++
+      next()
+      assert.ok(station.part.isAwake, `round ${rounds}`)
+    }
+    for (const end = now + 40_000; rounds < 3 && now < end; ) {
+      lead.look()
+      wait(16)
+    }
+    assert.equal(rounds, 3, String(make))
   }
 })

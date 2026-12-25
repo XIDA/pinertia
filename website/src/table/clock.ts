@@ -16,6 +16,8 @@ export interface Part {
   show(seconds: number): void
   /** It has something to do. */
   readonly isAwake: boolean
+  /** Its result stays for so many ms before the next round, and not as long as those of the others. */
+  readonly stays?: number | undefined
 }
 
 /** Works until `isLate`, and returns true when all is done. */

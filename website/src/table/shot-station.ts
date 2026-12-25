@@ -66,7 +66,10 @@ export function shotStation(page: Page): Station {
   }
   view.onEnd = () => {
     // A press counts when the finger goes up, also after the end.
-    if (started !== undefined && pressed === undefined) stop()
+    if (started === undefined || pressed !== undefined) return
+    stop()
+    result.ariaLive = 'polite'
+    say(result, 'You did not press, so the ball is gone. Roll another one.')
   }
 
   const roll = (event: Event): void => {

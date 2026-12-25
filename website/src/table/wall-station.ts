@@ -23,7 +23,7 @@ export function wallStation(page: Page): Station {
     game = undefined
     const flight = wall.shoot(slider.value, isShown)
     delete station.dataset['many']
-    say(result, show.isChosen ? wordsOf(slider.value, flight, wall.size.wall) : shortWordsOf(slider.value, flight))
+    say(result, (show.isChosen ? wordsOf : shortWordsOf)(slider.value, flight, wall.size.wall))
     clock.wake()
   }
   const act = (): void => {

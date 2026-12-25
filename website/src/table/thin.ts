@@ -68,14 +68,16 @@ export const circlesOf = ({ ends, blind, hit }: Flight, wall: number) =>
 /** When the ball that nobody looks at would be there, in seconds after the shot. */
 export const blindTime = ({ blind }: Flight): number => (blind.length - 1) / STEPS_PER_SECOND
 
+const inMm = (mm: number): string => `${Math.round(mm).toLocaleString('en-US')} mm`
+/** What nobody wants. */
+const blindWords = ({ isSeen, blind }: Flight, wall: number): string => `A look only at the end of each step would find it ${isSeen ? 'already in the wall' : `${inMm(blind.at(-1)! - wall)} behind the wall`}.`
+
 /** What there is to say about a flight, in short. */
-export const shortWordsOf = (speed: number, { hit }: Flight): string => `At ${speed} m/s, the wall stops the ball after ${(hit.time * 1000).toFixed(2)} ms.`
+export const shortWordsOf = (speed: number, flight: Flight, wall: number): string => `At ${speed} m/s, the wall stops the ball. ${blindWords(flight, wall)}`
 
 /** What there is to say about a flight. */
-export function wordsOf(speed: number, { hit, isSeen, blind }: Flight, wall: number): string {
-  const inMm = (mm: number): string => `${Math.round(mm).toLocaleString('en-US')} mm`
-  return `In one step, this ball flies ${inMm((speed * 1000) / STEPS_PER_SECOND)}. The wall stops it after ${(hit.time * 1000).toFixed(2)} ms. A look only at the end of each step would find it ${isSeen ? 'already in the wall' : `${inMm(blind.at(-1)! - wall)} behind the wall`}.`
-}
+export const wordsOf = (speed: number, flight: Flight, wall: number): string =>
+  `In one step, this ball flies ${inMm((speed * 1000) / STEPS_PER_SECOND)}. The wall stops it after ${(flight.hit.time * 1000).toFixed(2)} ms. ${blindWords(flight, wall)}`
 
 /** Where the wall and the start are, in a picture that is so many mm wide. */
 export const wallAt = (width: number): number => width * 0.62

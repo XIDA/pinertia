@@ -113,7 +113,7 @@ export class ThinView implements Part {
     return this.shown !== null || (this.many !== undefined && this.many.time < DRAWN)
   }
 
-  get rest(): number | undefined {
+  get stays(): number | undefined {
     return this.many && STAY
   }
 
