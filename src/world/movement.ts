@@ -132,13 +132,26 @@ function farEndOf(solid: Solid | Sensor, at: XYZ, axis: XYZ): Mm {
   return Math.max(...farthest)
 }
 
-/** Farthest distance of its parts from the mover, in meters. The solver needs it to find hits early enough. */
-export function reachOf(parts: readonly Part[]): number {
-  const far = parts.map((part) => {
-    const x = Math.max(Math.abs(part.minX), Math.abs(part.maxX))
-    const y = Math.max(Math.abs(part.minY), Math.abs(part.maxY))
-    const z = Math.max(Math.abs(part.minZ), Math.abs(part.maxZ))
-    return Math.sqrt(x * x + y * y + z * z)
-  })
-  return Math.max(0, ...far)
+/** More than rounding can move a corner, in meters. */
+const SPARE = 1e-6
+
+/** The box that its parts need, seen from above: the middle at position 0, from (ox, oy), and half of its sides. If it turns, for all positions. */
+export function boxFromAbove(mover: Mover, parts: readonly Part[]): Pick<Mover, 'midX' | 'midY' | 'halfX' | 'halfY'> {
+  const low = [FAR, FAR, FAR]
+  const high = [-FAR, -FAR, -FAR]
+  let around = 0
+  for (const { minX, minY, minZ, maxX, maxY, maxZ } of parts) {
+    ;[minX, minY, minZ].forEach((value, i) => (low[i] = Math.min(low[i]!, value)))
+    ;[maxX, maxY, maxZ].forEach((value, i) => (high[i] = Math.max(high[i]!, value)))
+    around = Math.max(around, lengthOf([Math.max(-minX, maxX), Math.max(-minY, maxY), 0]))
+  }
+  const [x, y, z] = low.map((value, i) => [(value + high[i]!) / 2, (high[i]! - value) / 2] as const)
+  /** Along a side of the world. (ofX, ofY, ofZ): how much the axes of the mover go along it. */
+  const along = (ofX: number, ofY: number, ofZ: number): readonly [number, number] =>
+    mover.kind === 'turn'
+      ? [ofZ * z![0], around * lengthOf([ofX, ofY, 0]) + Math.abs(ofZ) * z![1] + SPARE]
+      : [ofX * x![0] + ofY * y![0] + ofZ * z![0], Math.abs(ofX) * x![1] + Math.abs(ofY) * y![1] + Math.abs(ofZ) * z![1] + SPARE]
+  const [midX, halfX] = along(mover.xx, mover.yx, mover.zx)
+  const [midY, halfY] = along(mover.xy, mover.yy, mover.zy)
+  return { midX, midY, halfX, halfY }
 }

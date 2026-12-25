@@ -128,8 +128,16 @@ export class Mover extends Frame {
   /** The motor pushes with pushOn while on, else with pushOff. */
   on = false
   parts: number[] = []
-  /** Distance from the frame to the farthest point of all parts. */
-  reach = 0
+  /** The box of its parts, see boxFromAbove(). */
+  midX = 0
+  midY = 0
+  halfX = 0
+  halfY = 0
+  /** The box that it does not leave, see near-movers.ts. The empty one touches nothing. */
+  minX = FAR
+  minY = FAR
+  maxX = -FAR
+  maxY = -FAR
 
   /** Speed of its middle (ox, oy) across the world. Only the game sets it, see the motion 'carried'. Always 0 for all others. */
   middleVx = 0
@@ -331,6 +339,9 @@ export class Ball {
   nearMaxX = -1
   nearMaxY = -1
   near: number[] = []
+  /** The movers whose boxes this box reaches, and what SolverWorld.boxesOfMovers was then. -1: list them again. */
+  readonly nearMovers: number[] = []
+  boxesSeen = -1
 }
 
 /** A contact that lasts: rolling, resting, a corner, a pinch, a pile. Solved together with the others. */
@@ -469,6 +480,8 @@ export class SolverWorld {
   sharesPart = false
   motorsIdle = false
   moversChanged = true
+  /** Grows with each new box of a mover. */
+  boxesOfMovers = 0
   /** How long the last step was, or the piece of one. */
   lastLength = STEP
   /** For how long gravity had pushed when each contact got its `lastPush`. Never 0. */

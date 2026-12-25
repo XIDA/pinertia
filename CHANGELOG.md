@@ -2,6 +2,11 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## Not released yet
+
+- Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
+- How high a moving solid is costs nothing any more. A few very high hinges between many balls took up to 15 times as long.
+
 ## 0.13.0
 
 `behavior` is 5: saves and recordings of older versions do not fit any more. A game with up to six balls that touch each other plays the same as before, except for the last digits of its numbers.

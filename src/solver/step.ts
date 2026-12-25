@@ -26,6 +26,7 @@ import { blockMover, calmHeldBalls, giveUp, holdBall, holdBusiest } from './hold
 import { solveAround, solveAtStart, solveCarried } from './joint-solve.ts'
 import { aMotorWorks, arriveAtStop, chooseTickLength, letGoAtRest, runMotor } from './motor.ts'
 import { moveOn, standsStill } from './moving.ts'
+import { boxMovers } from './near-movers.ts'
 import { isSqueezed } from './push-limit.ts'
 import { findNextEvent, finishSearch, next } from './next-event.ts'
 import { hitShape } from './hit-shape.ts'
@@ -93,7 +94,7 @@ function startStep(world: SolverWorld, time: number): void {
   world.nextMotorTick = 0
   world.motorsIdle = false
   world.strained = null
-  world.moversChanged = true
+  boxMovers(world)
   // It keeps its room, because it would leave garbage in each step to grow again.
   let there = 0
   for (let id = 0; id < world.balls.length; id++) {

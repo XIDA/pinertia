@@ -7,7 +7,7 @@ import { distancesTo, distanceTo, type DistanceTo } from './distance.ts'
 import { around, heightsOf, isGround, type Block } from './geometry.ts'
 import { limits } from '../base/limits.ts'
 import { no } from '../base/errors.ts'
-import { movementOf, reachOf, seenBy, type Movement } from './movement.ts'
+import { boxFromAbove, movementOf, seenBy, type Movement } from './movement.ts'
 import { partsOf, WORLD_AXES } from './shapes.ts'
 import { minus, plus } from '../base/vectors.ts'
 import { FAR } from '../solver/constants.ts'
@@ -254,7 +254,6 @@ export class Solids {
     if (!solid.sensor) this.addParts(placed, parts ?? partsFor(placed))
     this.limitThrows()
     this.layGrounds()
-    this.world.moversChanged = true
     this.world.gridReady = false
   }
 
@@ -271,7 +270,7 @@ export class Solids {
     placed.partIds = parts.map((part) =>
       take(this.world.parts, this.freeParts, Object.assign(part, { mover: moverId, owner: number })),
     )
-    if (movement) Object.assign(movement.mover, { parts: [...placed.partIds], reach: reachOf(parts) })
+    if (movement) Object.assign(movement.mover, { parts: [...placed.partIds], ...boxFromAbove(movement.mover, parts) })
   }
 
   remove(id: string): void {
@@ -291,7 +290,6 @@ export class Solids {
     this.sort()
     this.limitThrows()
     this.layGrounds()
-    world.moversChanged = true
     world.gridReady = false
   }
 
