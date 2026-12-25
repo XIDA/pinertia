@@ -1,6 +1,6 @@
 // Every error that the engine throws on purpose. This is the only file that throws, so none can miss its code.
 
-/** Each reason for an error, for a program that reacts to it. A name never gets another meaning. */
+/** Each reason for an error, for a program that reacts to it. */
 export const ERROR_CODES = [
   /** A field has a wrong name, is missing, or holds something that does not work. */
   'bad-input',
@@ -28,7 +28,7 @@ export const ERROR_CODES = [
   'lost-number',
 ] as const
 
-/** Why the engine refused a call, or stopped a step. A code never gets another meaning. */
+/** Why the engine refused a call, or stopped a step. */
 export type ErrorCode = (typeof ERROR_CODES)[number]
 
 /** Every error that the engine throws on purpose. Its `message` names the solid or the ball, and ends with a line that starts with `Fix:`. */

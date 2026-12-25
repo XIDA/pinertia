@@ -3,7 +3,7 @@
 
 import { STEP } from '../base/limits.ts'
 import { brakeInSolve, brakeSpin, turnTo } from './brake.ts'
-import { TOUCH } from './constants.ts'
+import { IN_LINE, TOUCH } from './constants.ts'
 import { clearLastPush } from './contacts.ts'
 import { brakeOnTable, pushLength } from './forces.ts'
 import { dot, lengthOf } from './math.ts'
@@ -28,9 +28,6 @@ const GOOD_FOR_PILE = 1e-3
 const MOST_LEFT = 1e-4
 /** A pile gets at least so many rounds. With 20, too much speed is left over, and each rest of it is a touch that starts another solve. */
 const ROUNDS_FOR_PILE = 60
-
-/** Two sides whose directions have at least this cosine carry the ball one after the other. Chosen: 20 rounds solve larger angles well. */
-const IN_LINE = 0.9
 
 /**
  * A press cuts a step into pieces, and only the pushes of a piece that is at least so long are the first guess for the next one. A push has

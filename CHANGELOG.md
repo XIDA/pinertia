@@ -4,17 +4,20 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## 0.14.0
 
-`behavior` is 6: saves and recordings of older versions do not fit any more. Most games play the same as in 0.13.0, to the last digit. Four kinds play in another way: with `pushed` solids, with piles of more than six balls that jam, with a ball that rolls over a corner of a wall, and those in which one of the repairs below counts, from that moment on, such as a solid that goes back after a squeeze, a refused `put`, or another mass of a ball that touches something. Beside an `arc` that slides or turns, the last digits can differ, too: in 3 of 1400 games with a fast one.
+`behavior` is 6: saves and recordings of older versions do not fit any more. Most games play the same as in 0.13.0, to the last digit. Four kinds play in another way: with `pushed` solids, with piles of more than six balls that jam, with a ball that rolls over a corner of a wall less than 25 degrees out of line (with the full 9.81 m/s², its speed there changes by less than 0.005 m/s), and those in which one of the repairs below counts, from that moment on, such as a solid that goes back after a squeeze, a refused `put`, or another mass of a ball that touches something. Beside an `arc` that slides or turns, the last digits can differ, too: in 3 of 1400 games with a fast one.
 
 - Two `pushed` solids that were pressed together do not creep apart any more some seconds later. Before, one of two rows of crates did so after a press. And none stays deeper than 0.008 mm in another one or in a wall: they come apart without a speed, however strong their brakes are.
 - Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
 - A pile of very different balls that lies still is cheap. Before, a heavy ball that was wedged could cost 24 solves in each step without end. Counted in 120 random piles of 28 balls after 6 s, the most expensive one needed 86 events and 43 solves in each step, and now 6 and 4.
 - How high a moving solid is costs nothing any more. A few very high hinges between many balls took up to 15 times as long.
 
+**Gone:** the errors that knew the names from before 0.11.0. `world.touches` is `undefined` now: use `pushedHits`. `brake` and `tipWeight` of a `hinge` and `weight` of a `pushed` solid stop like every other wrong field, with a list of the right ones: `tipBrake`, `tipMass`, and `mass`.
+
 **Repaired**
 
 - A slow ball got speed from nothing where a wall has a corner on a straight side: 0.05 m/s became 0.13 in 40 seconds with a corner in every mm. A ball laid down beside such a corner rolled off, and a small fast one could be kicked there by a wall with a `kick`. Now it only feels the side. At the end of a wall, nothing has changed. Over an outer corner, a ball goes another way by less than 0.003 mm.
 - In a bowl made of many straight sides, a ball climbed by up to 1.9 mm in a minute. The side that it had just left still carried a part of its weight.
+- In a bowl made of straight sides, a small swing over the lowest corner grew: with 90 sides for a half circle of 300 mm, from 0.3 to more than 2 mm to a side in a minute. A ball that rolled over a corner inside of a step kept a part of the speed of the old slope, too much or too little by up to half a step of the difference. Now it has the same speed at whatever moment it passes the corner.
 - A `put` that is refused with `place-taken` leaves nothing behind. Before, the parts of later solids got other numbers, and a ball that met two solids at the same moment could hear the other one.
 - `change` with another mass, or with the same size, does not make a ball forget what it touches. Before, a ball that rolled along an `arc` was heard as a new hit after it, and an `arc` with a `kick` shot it away.
 - A ball waits (`strained`) only after 200 contacts of its own in one step. Before, all balls of a table shared these 200, so two balls in two narrow channels stopped each other. In jams of 40 balls under a press, 6 steps are `strained` in place of 199, and they take as long as before; only the very fullest step has up to three times as many contacts.
