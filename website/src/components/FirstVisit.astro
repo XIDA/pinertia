@@ -1,0 +1,32 @@
+---
+// The language follows the browser, as light and dark follow the system. Only the root address does that, before one sees anything of it.
+// Every other address says its language itself. A choice in the menu (src/table/menu.ts) comes first, also if it is English.
+import { LANGUAGES, partOf, pathOf } from '../languages.ts'
+
+/** The first part of each language tag, and where its page is. The language `zh` reads all Chinese, and `pt` all Portuguese, as `matchLocale` of whisper-i18n decides it. */
+const parts = Object.fromEntries(LANGUAGES.map(({ tag }) => [tag.split('-')[0]!, partOf(tag)]))
+---
+
+<script is:inline define:vars={{ parts, home: pathOf('en') }}>
+  const root = document.documentElement
+  // From another language of this page, somebody wants to read English, also if nothing can be stored. From the documentation, it is a first visit like any other.
+  // Some browsers say only the server.
+  const from = document.referrer.startsWith(location.origin + '/') ? document.referrer.slice(location.origin.length).split(/[?#]/)[0] : undefined
+  const isChosen = from === '/' || Object.values(parts).some((part) => from === home + part)
+  let part
+  try {
+    part = Object.values(parts).find((one) => (one || 'en/') === localStorage.getItem('pinertia-language'))
+  } catch {}
+  for (const tag of navigator.languages ?? []) {
+    if (part !== undefined) break
+    try {
+      part = parts[new Intl.Locale(tag).language]
+    } catch {}
+  }
+  if (part && !isChosen) {
+    // Nobody sees the English page for a moment. If the other one does not come, this one is there again.
+    root.style.display = 'none'
+    setTimeout(() => (root.style.display = ''), 3000)
+    location.replace(home + part + location.search + location.hash)
+  }
+</script>

@@ -45,6 +45,7 @@ One canvas lies above the whole page, and the page is the floor of the table. Th
 | `src/words.ts`, `src/rich.ts` | A text with its values, as the language writes numbers, and the same with a link in it |
 | `src/table/words.ts` | The texts that the tables need, in the language of the page. The build puts them into the page |
 | `src/table/menu.ts`, `src/components/Languages.astro` | The menu of languages |
+| `src/components/FirstVisit.astro` | The root address leads a new visitor to their language |
 | `build/homepages.ts` | Looks at the finished page in all languages |
 | `src/table/hero.ts`, `shot.ts`, `thin.ts`, `tape.ts`, `loop.ts`, `crowd.ts` | The tables and their rules, without a picture. They name what to say, and have no words of their own. The tests play these |
 | `src/table/*-view.ts` | Their pictures |

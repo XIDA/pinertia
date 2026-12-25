@@ -153,6 +153,9 @@ The homepage is there in ten languages: English, Spanish, Simplified Chinese, Br
 
 - **Why only the homepage.** It is where somebody decides whether to stay. The reference is made from the comments of the code, and changes with each version. Ten old copies of it would be worse than one that is right. A link that leads to an English page says so with a small `EN`.
 - **Each language has an address of its own,** made at the build, and complete without a script. So a search engine finds it, and a link that somebody shares shows the same words to everybody. Each page names all the others for search engines (`hreflang`), and so does the map of the site.
+- **The root is English, and leads a new visitor on.** Before anything is drawn, a small script looks at the languages that the browser prefers, as light and dark follow the system. A search engine asks for no language, so it reads English there. Every other address stays as it is, whatever the browser prefers.
+- **A choice counts more than the browser.** It is stored only when somebody chooses in the menu, English too. If the browser stores nothing, whoever comes to the root from another language of the page stays there, because they have just asked for English. Who comes from the documentation gets their own language again.
+- **All Chinese leads to Simplified Chinese, and all Portuguese to that of Brazil.** Somebody from Taiwan or Portugal reads them more easily than English, and the menu is one click away.
 - **The menu shows each language by its own name,** in the order of how many people here will need it. No flags: a flag is a country, and Spanish has twenty. The links keep the part of the page that one sees.
 - **The tables give the name of a sentence and its values,** not the sentence. So the rules are the same in each language, and a test can read them. Whole sentences are translated, never pieces of them, because the order of words changes.
 - **The slogan is not translated word for word.** Each language says Newton's law in its own way and ends in pinball. What each word of pinball is called, and how the page speaks to its reader, stands in `src/locales/TRANSLATING.md`.
@@ -185,6 +188,7 @@ The homepage is there in ten languages: English, Spanish, Simplified Chinese, Br
 | A seventh station | Each more makes the others weaker, and the page heavier | A proof that no other station gives |
 | A button that floats over the page and leads back to the top | The bar is there all the time, except in a very low window, and the mark in it does it | Nothing known |
 | A switch for light and dark or the menu of languages in the bar of a phone, below the first screen | There, the names of the parts need the room. Both are on the first screen, and the languages are in the footer, too | A shorter list of parts |
+| A line that offers the other language, in place of leading there | One more thing to read and to close, on a page whose first screen is a game | Visitors who are led to a language that they do not want |
 | Languages that change without a new page | The build could not make them, so nobody would find them, and each visitor would load a script first | Nothing known |
 | The documentation in other languages | See [Languages](#languages) | Somebody who keeps one of them up to date |
 | 300 m/s as the first speed at the wall | A slower ball shows more of its steps | Nothing known |

@@ -6,6 +6,7 @@ import logo from '../../../docs/logo-light.svg?raw'
 import icon from '../../public/favicon.svg?raw'
 import facts from '../made/facts.json'
 import Command from './Command.astro'
+import FirstVisit from './FirstVisit.astro'
 import Languages from './Languages.astro'
 import Legal from './Legal.astro'
 import Slider from './Slider.astro'
@@ -120,6 +121,7 @@ const frame = exact(FRAME, 1)
 <html lang={tag}>
   <head>
     <meta charset="utf-8" />
+    {tag === 'en' && <FirstVisit />}
     <meta name="viewport" content="width=device-width" />
     <title>{t('page.title')}</title>
     <meta name="description" content={t('page.description')} />

@@ -1,4 +1,4 @@
-// The menu of languages: it closes like any other menu, and a link keeps the part of the page that one sees.
+// The menu of languages: it closes like any other menu, a link keeps the part of the page that one sees, and a choice is kept for the next visit.
 const menu = document.querySelector<HTMLDetailsElement>('#languages')!
 
 addEventListener('keydown', ({ key }) => {
@@ -18,4 +18,10 @@ const partNow = (): string => [...document.querySelectorAll<HTMLElement>('main >
 for (const link of document.querySelectorAll<HTMLAnchorElement>('.languages a, .languages-list a')) {
   // Before the browser follows it, also into a new tab.
   for (const type of ['pointerdown', 'click']) link.addEventListener(type, () => (link.hash = partNow()))
+  link.addEventListener('click', () => {
+    try {
+      // As the address says it. FirstVisit.astro reads it.
+      localStorage.setItem('pinertia-language', `${link.hreflang.toLowerCase()}/`)
+    } catch {}
+  })
 }

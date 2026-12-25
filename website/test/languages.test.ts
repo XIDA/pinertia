@@ -1,11 +1,12 @@
-// The homepage in its languages: each text is there, is used, and keeps its values, its markup, and its numbers.
+// The homepage in its languages: each text is there, is used, and keeps its values, its markup, and its numbers. Whoever comes for the first time gets their language.
 import assert from 'node:assert/strict'
 import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { matchLocale } from 'whisper-i18n'
 import { faultsOf, fileOf, piecesOf } from '../build/homepages.ts'
 import { withNewTabs } from '../build/outside.ts'
-import { ALTERNATES, LANGUAGES, wordsIn, type Tag } from '../src/languages.ts'
+import { ALTERNATES, LANGUAGES, partOf, wordsIn, type Tag } from '../src/languages.ts'
 import { exact } from '../src/words.ts'
 
 const SRC = join(import.meta.dirname, '../src')
@@ -117,4 +118,47 @@ test('the check of the finished site finds a page that is not complete', () => {
   assert.match(change('fr', tiny('en', '')), /does not say that it is in fr/)
   assert.match(change('zh-Hans', good.get('zh-hans/index.html')!.replace(/<link rel="alternate" hreflang="ko"[^>]*>/, '')), /the link to the page in ko is not there/)
   assert.deepEqual([...piecesOf('<p title="One">Two&nbsp;<b>three</b></p><pre>code</pre>')].sort(), ['One', 'Two', 'three'])
+})
+
+/* The first visit. The small script of the page runs here with a browser that is not there. */
+const HOME = '/pinertia/'
+const parts = Object.fromEntries(LANGUAGES.map(({ tag }) => [tag.split('-')[0]!, partOf(tag)]))
+const [, script] = /<script is:inline [^>]*>([^]*?)<\/script>/.exec(read('components/FirstVisit.astro'))!
+/** Where it leads somebody with these languages. Nowhere is undefined. */
+function visit({ languages = ['en-US'], from = '', stored, rest = '' }: { languages?: readonly string[]; from?: string; stored?: string | null; rest?: string }): string | undefined {
+  let to: string | undefined
+  const page = { documentElement: { style: {} }, referrer: from }
+  const [, search, hash] = /^(\?[^#]*)?(#.*)?$/.exec(rest)!
+  const location = { origin: 'https://xida.github.io', search: search ?? '', hash: hash ?? '', replace: (address: string) => (to = address) }
+  const storage = {
+    getItem: (name: string) => {
+      if (stored === null) throw new Error('This browser stores nothing.')
+      return name === 'pinertia-language' ? (stored ?? null) : null
+    },
+  }
+  new Function('parts', 'home', 'document', 'location', 'navigator', 'localStorage', 'setTimeout', script!)(parts, HOME, page, location, { languages }, storage, () => {})
+  return to
+}
+
+test('a first visit leads to the language of the browser, as the library would choose it', () => {
+  const tags = LANGUAGES.map(({ tag }) => tag)
+  for (const languages of [['de-AT', 'en'], ['en-GB', 'de'], ['pt-PT'], ['pt-BR'], ['zh-CN'], ['zh-Hans-SG'], ['es-419', 'es'], ['ja'], ['ko-KR'], ['tr'], ['id-ID'], ['fr-CA', 'en-CA'], ['nl', 'fr'], ['nl'], ['xx', 'it']]) {
+    const best = (matchLocale(languages, tags) || 'en') as Tag
+    assert.equal(visit({ languages }), best === 'en' ? undefined : `${HOME}${partOf(best)}`, languages.join())
+  }
+  assert.equal(visit({ languages: ['zh-TW', 'en'] }), `${HOME}zh-hans/`, 'nearer than English, see DESIGN.md')
+  assert.equal(visit({ languages: ['not a language', 'de'] }), `${HOME}de/`)
+  assert.equal(visit({ languages: ['de'], rest: '?a=1#balls' }), `${HOME}de/?a=1#balls`, 'nothing of the address is lost')
+})
+
+test('a choice comes before the language of the browser, English too', () => {
+  assert.equal(visit({ languages: ['de'], stored: 'en/' }), undefined)
+  assert.equal(visit({ languages: ['de'], stored: 'fr/' }), `${HOME}fr/`)
+  assert.equal(visit({ languages: ['de'], stored: 'nonsense' }), `${HOME}de/`)
+  // Whoever comes from another language of the page has asked for English, also if the browser stores nothing.
+  assert.equal(visit({ languages: ['de'], stored: null }), `${HOME}de/`)
+  assert.equal(visit({ languages: ['de'], stored: null, from: 'https://xida.github.io/pinertia/de/' }), undefined)
+  assert.equal(visit({ languages: ['de'], stored: null, from: 'https://xida.github.io/' }), undefined, 'some browsers say only the server')
+  assert.equal(visit({ languages: ['de'], from: 'https://xida.github.io/pinertia/start/' }), `${HOME}de/`)
+  assert.equal(visit({ languages: ['de'], from: 'https://example.com/pinertia/de/' }), `${HOME}de/`)
 })
