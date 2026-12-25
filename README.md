@@ -67,7 +67,7 @@ It prints:
 - **Flippers.** A turning flipper is followed inside of a step, too. A press can have its exact time, also between two steps, and it changes the shot.
 - **The same press gives the same shot.** The same calls give the same game, to the last bit. So you can record a game as a list of presses, and test a table without a screen.
 - **Made for tables.** Walls, arcs, ramps, floors, flippers, gates, sensors, one-way walls, and bumpers are a few lines each.
-- **Light.** About 61 kB after gzip in a bundle, with all shapes. No dependencies and no WebAssembly.
+- **Light.** About 62 kB after gzip in a bundle, with all shapes. No dependencies and no WebAssembly.
 - **Clear about mistakes.** A wrong value is an error that names the solid and says how to repair it.
 
 ## When to use it

@@ -347,10 +347,10 @@ Numbers to start with. They are chosen, not measured, so change them until it fe
 
 | Material | `bounce` | `grip` |
 | --- | --- | --- |
-| Plastic, such as a wall | 0.5, chosen | 0.2, chosen |
-| Rubber, such as a flipper or a slingshot | `{ slow: 0.8, fast: 0.5 }`, chosen | 0.4, chosen |
-| Metal, such as a rail | 0.4, chosen | 0.2, chosen |
-| Wood, such as the floor | 0.3, chosen | 0.2, chosen |
+| Plastic, such as a wall | 0.5 | 0.2 |
+| Rubber, such as a flipper or a slingshot | `{ slow: 0.8, fast: 0.5 }` | 0.4 |
+| Metal, such as a rail | 0.4 | 0.2 |
+| Wood, such as the floor | 0.3 | 0.2 |
 
 Two balls that hit each other keep the share `world.ballBounce` of their speed, and grip each other with `world.ballGrip`. The normal values, 0.92 and 0.15, were measured with steel balls. Set your own if your balls should feel duller:
 
@@ -459,7 +459,7 @@ world.step()
 world.hold(ball, false)
 
 world.change(ball, { radius: 10, mass: 0.5 }) // another size and weight
-world.change(ball, { radius: 13.5, mass: 1 })
+world.change(ball, { radius: 13.5, mass: 1, tag: 'silver' }) // also another tag
 
 const other = world.add({ at: [150, 600, 13.5], tag: 'ghost', gravity: [0, 0, -9.81] })
 world.change(ball, { ignores: ['ghost'] }) // the two go through each other
@@ -675,9 +675,9 @@ try {
 | Code | What happened | Repair |
 | --- | --- | --- |
 | `bad-input` | A field has a wrong name, is missing, or holds something that does not work | The message names the field and what fits |
-| `unknown-id` | No ball or solid has this id | Use an id that `add` returned, or that a solid has. A ball that was taken is gone |
+| `unknown-id` | No ball or solid has this id | Use an id that `add` returned, or that a solid has. One that was removed is gone |
 | `place-taken` | A solid or a ball is in this place | Choose another place, or ask `isFree` until it is free |
-| `too-many-balls` | The world has as many balls as `maxBalls` allows | Take one out, or raise `maxBalls` |
+| `too-many-balls` | The world has as many balls as `maxBalls` allows | Remove one, or raise `maxBalls` |
 | `too-fast` | `aim` or `carry` goes too far for one step | Go in smaller pieces, and start from `moved` or `where` each time |
 | `wrong-motion` | The solid has another motion than this call needs | `power` is for a `hinge` with `tipSpeed`, `aim` for `turn` and `slide`, `carry` for `carried`, `pull` for `pushed` |
 | `not-off` | `jump` was called while the solid is on | Switch it off, let it jump, and switch it on |
