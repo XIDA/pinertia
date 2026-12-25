@@ -253,6 +253,7 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 | A test said that nobody can win, but its player had stopped to count as one | A player in a test does all that a press on the page does |
 | The flippers lay flat in the first picture, and jumped to their rest | A table is put in its place before it is drawn for the first time, and not only when the browser says that one sees it |
 | The way of a ball bends in the open field, and it looked like a fault of the engine. It rolls, and after a wall its old spin grips the floor. An own calculation, with nothing but sliding and rolling, gave the same way within 0.05 mm in 18 pieces of 6 shots | What is right but surprising needs a sentence beside it |
+| In windows that are nearly square, the line under the logo had 10 px. The script had measured the box of the words, which is as wide as the page | Look at sizes between those of a phone, a tablet, and a screen, too |
 | Nobody noticed a win | What the visitor has reached must stay to be seen |
 | The speed of the ball at the wall was a slider that seemed to do nothing, because each flight was stretched to the same time | One scale of time for all values, and the page names it |
 | 1,000 shots changed only a sentence | Whatever a button starts must be seen on the table |

@@ -150,7 +150,8 @@ code, .value { font-family: var(--values); }
 @media (max-aspect-ratio: 115/100) {
   .hero { --screen: max(100svh, 30rem); --mm: min(100vw / 400, var(--screen) / 620); --logo: min(472.5 * var(--mm), 100vw - 64 * var(--mm)); }
   .hero .line { top: calc(var(--menu) + 57 * var(--mm) + var(--logo) * 110 / 315); font-size: calc(19 * var(--mm)); }
-  .hero .line span { display: block; }
+  /* As wide as its words, because the script measures them. */
+  .hero .line span { display: block; width: fit-content; margin-inline: auto; }
   .hero .slogan { top: calc(var(--menu) + 89 * var(--mm) + var(--logo) * 110 / 315); font-size: calc(15 * var(--mm)); }
   .goal { font-size: max(11px, 10 * var(--mm)); }
   .goal.below { position: static; order: 1; transform: none; padding: 0 1.25rem 0.5rem; text-align: start; color: var(--ink); font-size: 1rem; font-weight: 700; }
