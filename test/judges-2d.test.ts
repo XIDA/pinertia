@@ -24,6 +24,12 @@ test('`gapTo` measures a 2D solid in all its motions, and refuses a point with a
   assert.equal(gapTo(post('it', [3, 4]))([3, 4]), -5)
   assert.equal(gapTo(post('it', [0, 0], 6_000_000))([0, 0]), -3_000_000)
   assert.equal(gapTo(post('it', [0, 0], 10, 2))([15, 0]), 10, 'layers are for who asks')
+  const missing = { ...post('it', [0, 0]), shapes: [{ is: 'wall', path: [[0, 0]], thick: 10, bottom: undefined, top: undefined }] } as const // prettier-ignore
+  assert.equal(gapTo(missing)([15, 0]), 10, 'a height that is undefined counts as missing')
+  const seen = open([missing])
+  seen.add({ at: [0, 30], velocity: [0, -1] })
+  const judge = new Watch(seen)
+  for (let i = 0; i < 9; i++) assert.equal(judge.step(), undefined)
   const block: Solid2D = { ...post('it', [0, 0]), shapes: [{ is: 'block', corners: [[0, 0], [90, 0], [90, 30], [30, 30], [30, 90], [0, 90]], round: 2 }] } // prettier-ignore
   assert.ok(near(gapTo(block)([10, 10]), -12, 1e-9))
   assert.ok(near(gapTo(block)([50, 50]), 18, 1e-9), 'in its dent')

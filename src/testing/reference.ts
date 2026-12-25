@@ -93,8 +93,9 @@ export function seenFrom(motion: Motion | undefined, point: XYZ, q: number, midd
 /** Chosen: how far a solid of a 2D world goes up and down here, in mm. Its balls are at the height 0, so nobody sees its ends. */
 const TALL = 1e9
 
+/** A height that is undefined counts as missing, as in `put`. */
 const isOf2D = ({ shapes }: AnySolid | AnySolid2D): boolean =>
-  shapes.some((shape) => (shape.is === 'wall' || shape.is === 'arc' || shape.is === 'block') && !('top' in shape))
+  shapes.some((shape) => (shape.is === 'wall' || shape.is === 'arc' || shape.is === 'block') && shape.top === undefined)
 
 /** A solid of a 2D world as one that stands up high, and any other as it is. Says nothing of its layers. */
 export function standing(solid: AnySolid | AnySolid2D): AnySolid {
