@@ -2,13 +2,14 @@
 // The words stay as they are. Only what a page needs from the ones before it is added.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import ts from 'typescript'
 import type { Page } from './api.ts'
 import { DRAWINGS } from './drawings.ts'
 import { firstSentence, slugOf, withLinks } from './links.ts'
 import { BASE } from '../site.ts'
 
 /** The parts of a document, each from one `##` to the next. */
-function partsOf(text: string): Map<string, string> {
+export function partsOf(text: string): Map<string, string> {
   const parts = text.split(/^## /m).slice(1)
   return new Map(parts.map((part) => [part.slice(0, part.indexOf('\n')).trim(), part.slice(part.indexOf('\n') + 1).trim()]))
 }
@@ -19,18 +20,33 @@ const madeIn = (code: string): string[] => [
   ...[...code.matchAll(/^(?:const|let|function) (\w+)/gm)].map(([, name]) => name!),
   ...[...code.matchAll(/^world\.put\(\{\s*id: ('\w+')/gm)].map(([, id]) => id!),
 ]
-const uses = (code: string, name: string): boolean =>
-  name.startsWith("'") ? new RegExp(`world\\.\\w+\\(${name}`).test(code) : new RegExp(`(?<![.\\w'])${name}(?![\\w':])`).test(code.replace(/\/\/.*$/gm, ''))
+
+/** The names that a program uses but does not make itself, and the solids that it asks the world for. TypeScript knows which name belongs to which function. As a file of JavaScript, `world.force = null` would count as making `world`. */
+function usedIn(code: string): Set<string> {
+  const file = ts.createSourceFile('part.ts', code, ts.ScriptTarget.Latest, true)
+  const host = { ...ts.createCompilerHost({}), getSourceFile: (name: string) => (name === file.fileName ? file : undefined) }
+  const checker = ts.createProgram([file.fileName], { noLib: true, noResolve: true, types: [] }, host).getTypeChecker()
+  const used = new Set([...code.matchAll(/^[^/]*\bworld\.\w+\(('\w+')/gm)].map(([, id]) => id!))
+  const look = (node: ts.Node): void => {
+    const { parent } = node
+    const isName = parent && ((ts.isPropertyAccessExpression(parent) && parent.name === node) || (ts.isPropertyAssignment(parent) && parent.name === node) || (ts.isBindingElement(parent) && parent.propertyName === node))
+    if (ts.isIdentifier(node) && !isName && !checker.resolveName(node.text, node, ts.SymbolFlags.Value, false)) used.add(node.text)
+    ts.forEachChild(node, look)
+  }
+  look(file)
+  return used
+}
 
 /** All code of the guide is one program. So each page says what it uses from the ones before it. */
-function needsOf(parts: ReadonlyMap<string, string>): Map<string, string> {
+export function needsOf(parts: ReadonlyMap<string, string>): Map<string, string> {
   const madeBy = new Map<string, string>()
   const needs = new Map<string, string>()
   for (const [title, text] of parts) {
     const code = [...text.matchAll(/^```js\n([^]*?)^```/gm)].map(([, one]) => one!).join('\n')
     const own = madeIn(code)
+    const used = usedIn(code)
     const from = new Map<string, string[]>()
-    for (const [name, maker] of madeBy) if (!own.includes(name) && uses(code, name)) from.set(maker, [...(from.get(maker) ?? []), `\`${name.replaceAll("'", '')}\``])
+    for (const [name, maker] of madeBy) if (!own.includes(name) && used.has(name)) from.set(maker, [...(from.get(maker) ?? []), `\`${name.replaceAll("'", '')}\``])
     const each = [...from].map(([maker, names]) => `${new Intl.ListFormat('en-US').format(names)} from [${maker}](${BASE}/guide/${slugOf(maker)}/)`)
     if (each.length > 0) needs.set(title, `*All code of this guide is one program. This part uses ${new Intl.ListFormat('en-US').format(each)}.*`)
     for (const name of own) if (!madeBy.has(name)) madeBy.set(name, title)
