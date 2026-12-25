@@ -302,6 +302,33 @@ test('`decide` may be a method of a class, and is asked as such, also when the s
   }
 })
 
+test('in `decide`, a game may keep something in its solid and its ball, in both kinds of world', () => {
+  for (const world of [createWorld(), createWorld({ is2D: true })]) {
+    const v = (x: number, y: number): never => (world.is2D ? [x, y] : [x, y, 0]) as never
+    const notes: unknown[] = []
+    const gate = {
+      id: 'gate',
+      shapes: [{ is: 'wall', path: [[0, 0]], thick: 10, ...(!world.is2D && { bottom: -20, top: 20 }) }],
+      ...stuff,
+      count: undefined as number | undefined,
+      decide(ball: object, at: object) {
+        this.count = (this.count ?? 0) + 1
+        Object.assign(ball, { points: 5 })
+        Object.assign(at, { seen: true })
+        notes.push(this.count)
+        return 'bounce'
+      },
+    }
+    world.put(gate as never)
+    world.put({ ...gate, id: 'other', shapes: [{ ...gate.shapes[0]!, path: [[100, 0]] }], decide: undefined } as never)
+    world.add({ at: v(50, 0), velocity: v(3, 0), radius: 13.5 })
+    for (let i = 0; i < 120; i++) world.step()
+    assert.ok(notes.length >= 2, `${notes.length}`)
+    assert.deepEqual(notes, notes.map((_, i) => i + 1)) // prettier-ignore
+    assert.ok(Object.isFrozen(world.solids[0]) && Object.isFrozen(world.balls[0]), 'what the world shows stays as it is')
+  }
+})
+
 test('a wrong `layer` has its own error', () => {
   const says = (more: object, what: RegExp): void =>
     assert.throws(() => open([post('it', 0, more as More)]), { code: 'bad-input', message: what }, JSON.stringify(more))

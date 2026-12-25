@@ -45,7 +45,7 @@ const frozen = (pair: XYZ | XY): XY => Object.freeze(cut(pair))
 
 const ballIn2D = ({ id, tag, x, y, z, vx, vy, sz, radius, mass, held, gravity, bounce, grip, ignores }: Ball): Ball2D =>
   // One by one, as in Balls, because a spread leaves garbage.
-  Object.freeze({
+  ({
     id,
     tag,
     x,
@@ -184,7 +184,9 @@ export class RunningWorld2D implements World2D {
     const own = copyOfSolid(given, Object.freeze) as Solid2D
     // Read from the copy, because it may be a method of a class. What is no function is for the check.
     const { decide } = own
-    const asks: Solid['decide'] = (hit, ball) => own.decide!(toldIn2D(hit), ballIn2D(ball))
+    // Not the frozen one, because a game may count in its solid.
+    const asked = copyOfSolid(given) as Solid2D
+    const asks: Solid['decide'] = (hit, ball) => asked.decide!(toldIn2D(hit), ballIn2D(ball))
     this.world.put(decide ? { ...solid, decide: typeof decide === 'function' ? asks : decide } : solid)
     this.given.set(own.id, own)
     this.shown = null
