@@ -14,6 +14,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - In a pile, two hits a few microseconds apart can change their order, and then the balls behind them go another way than before.
 - Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
 - How high a moving solid is costs nothing any more. A few very high hinges between many balls took up to 15 times as long.
+- A sensor may be a `block`: one shape covers a whole area. Before, it took walls side by side.
 - Calls with the `id` of a ball, such as `place` and `push`, take the same time with 10 and with 1000 balls.
 
 **Repaired**

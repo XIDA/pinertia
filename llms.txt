@@ -25,7 +25,7 @@ npm install git+https://github.com/XIDA/pinertia.git#main
 - `aim` and `carry` count for one step only. Call them before each step, and start from `world.moved(id)` or `world.where(id)`.
 - A solid needs `bounce` and `grip`. One with `sensor: true` has neither: it stops nothing, and only reports `enter` and `leave` in `world.crossings`.
 - The `thick` of a wall is its whole thickness, so a post of `thick: 50` has a radius of 25.
-- A `pushed` solid has exactly one shape, a `block`, and its `round` is more than 0. No other solid may have a `block`.
+- A `pushed` solid has exactly one shape, a `block`, and its `round` is more than 0. A sensor may have blocks, too, and no other solid.
 - A drop target sinks with `world.switch(id, false)`, called after `step()`, and comes back with `world.switch(id, true)`.
 - A `path` that bends to a side needs a point at least every 15 degrees, or a ball loses much speed there. For a round wall, use `arc`.
 - `kick: 2.5` makes a bumper. `decide` is for other rules, such as one-way gates. A solid without `decide` is plain data.

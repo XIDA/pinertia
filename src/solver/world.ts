@@ -2,6 +2,7 @@
 // Balls, parts, and movers are named by their place in the lists of SolverWorld ("id"). -1 means "none".
 
 import { REST_SPEED, STEP } from '../base/limits.ts'
+import type { XY } from '../base/units.ts'
 import { BALL_BOUNCE, BALL_FRICTION, FAR } from './constants.ts'
 import { Meetings } from './meetings.ts'
 import type { Outline } from './outline.ts'
@@ -43,6 +44,7 @@ export interface Ground {
 export const NO_GROUNDS: readonly Ground[] = []
 
 const NO_NEIGHBORS: Part['beside'] = []
+const NOT_FILLED: Part['filled'] = []
 
 /** One simple shape. shapes.ts explains the sizes that each kind uses; the others stay 0. */
 export class Part extends Frame {
@@ -112,6 +114,9 @@ export class Part extends Frame {
   /** It lies between these heights along the z axis of its mover, and stays there while it turns. Exact, unlike the box. */
   layerLow = 0
   layerHigh = 0
+
+  /** Only of the first side of a filled solid: the corners of its area in the world while its mover is at 0. A ball that may pass is not out while it is in there. */
+  filled: readonly XY[] = NOT_FILLED
 
   /** Used by the grid, so that a part in several cells is listed once. */
   lastSearch = 0

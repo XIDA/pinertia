@@ -110,6 +110,7 @@ export class RunningWorld implements World {
   private ownForce: World['force'] = null
   private seenGravity: XYZ = Object.freeze([0, 0, 0] as const)
   private readonly solver = new SolverWorld()
+  private readonly hasHeights: boolean
   private readonly solidList: Solids
   private readonly ballList: Balls
   private readonly pushed: Pushed
@@ -136,7 +137,9 @@ export class RunningWorld implements World {
   /** Time in this step before the piece that the solver runs now. */
   private before: Seconds = 0
 
-  constructor(options: WorldOptions) {
+  /** `hasHeights`: a ball may come from above, so what is filled needs a lid, and only a solid that balls push has one. */
+  constructor(options: WorldOptions, hasHeights = true) {
+    this.hasHeights = hasHeights
     checkObject('A world', '"createWorld"', options)
     const { maxBalls = Infinity, ...others } = options
     checkFields('A world', 'createWorld', others)
@@ -224,7 +227,7 @@ export class RunningWorld implements World {
 
   put(given: Solid | Sensor): void {
     this.mayChange('put')
-    checkSolid(given)
+    checkSolid(given, this.hasHeights)
     const solid = withExactDirection(copyOfSolid(given))
     const others = [...this.solidList.all].map((placed) => placed.solid).filter(({ id }) => id !== solid.id)
     checkGrounds(solid, others)
@@ -669,7 +672,7 @@ export class RunningWorld implements World {
 
   private loadChanged(saved: SavedWorld, data: Saved, changed: readonly string[]): void {
     // First in another world, because this one must stay as it is if something does not fit.
-    const trial = new RunningWorld({ maxBalls: this.ballList.most })
+    const trial = new RunningWorld({ maxBalls: this.ballList.most }, this.hasHeights)
     for (const { solid } of this.solidList.all) trial.enter(new PlacedSolid(solid))
     trial.load({ ...saved, data: carryOver(data, this.now(), this.solidList) })
     trial.checkChanged(changed)

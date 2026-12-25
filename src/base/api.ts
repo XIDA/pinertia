@@ -87,7 +87,7 @@ export type Shape =
       /** Only of a level floor. */
       readonly z?: undefined
     }
-  /** Upright and filled: everything nearer than `round` to the area between the `corners`, which has no dent. Only for the motion 'pushed', which has exactly one block. */
+  /** Upright and filled: everything nearer than `round` to the area between the `corners`, which has no dent. For the motion 'pushed', which has exactly one, and for a sensor. */
   | {
       readonly is: 'block'
       /** One or more points, at least 0.01 mm apart, in the order of the edge. */
@@ -294,7 +294,7 @@ export interface Sensor {
   readonly id: string
   /** Always true. */
   readonly sensor: true
-  /** One or more. Only 'wall' and 'arc', or for a ground, only 'floor'. */
+  /** One or more. Only 'wall', 'arc', and 'block', or for a ground, only 'floor'. */
   readonly shapes: readonly Shape[]
   /** Only 'turn' and 'slide'. Without it, the sensor never moves. Not for a ground. */
   readonly motion?: Motion

@@ -2,6 +2,7 @@
 // A ball that may pass is free of all parts with the same owner until it has left all of them.
 
 import { no } from '../base/errors.ts'
+import { isInside } from '../base/math.ts'
 import { FAR } from './constants.ts'
 import { impact } from './impact.ts'
 import { lengthOf } from './math.ts'
@@ -124,7 +125,7 @@ function fastestPart(world: SolverWorld, owner: number, ball: Ball, way: number)
 
 /**
  * The ball is still in or at the parts of this owner after `time`, and must go at least so far to leave them. 0: it has left them.
- * Also between the two sides of a round wall it has not.
+ * Also between the two sides of a round wall, or inside of a filled solid, it has not.
  */
 function wayToLeave(world: SolverWorld, owner: number, ball: Ball, time: number): number {
   const flown = ball.held ? 0 : time
@@ -143,6 +144,7 @@ function wayToLeave(world: SolverWorld, owner: number, ball: Ball, time: number)
     if (!surface.onPart) continue
     // The outer side alone knows the whole wall. An owner may have several round walls, and the space between two of them is free.
     if (side === 'outside' && d < 0 && d > part.innerRadius - part.radius) way = Math.max(way, ball.radius)
+    if (part.filled.length > 0 && isInFilled(world, part, x, y, time)) way = Math.max(way, ball.radius)
     const away = part.kind === 'cylinder' && side !== 'solid' ? Math.abs(d) : d
     way = Math.max(way, ball.radius + HAS_LEFT - away)
   }
@@ -152,6 +154,14 @@ function wayToLeave(world: SolverWorld, owner: number, ball: Ball, time: number)
     way = Math.max(way, ball.radius + HAS_LEFT - toBody(other, x - other.vx * moves, y - other.vy * moves, z))
   }
   return way
+}
+
+/** Is this place in the area of a filled solid after `time`? Such a solid stands still or slides, so its area never turns. */
+function isInFilled(world: SolverWorld, part: Part, x: number, y: number, time: number): boolean {
+  if (part.mover < 0) return isInside(part.filled, x, y)
+  const { xx, xy, position, speed, waiting } = world.movers[part.mover]!
+  const way = waiting ? position : position + speed * time
+  return isInside(part.filled, x - xx * way, y - xy * way)
 }
 
 /** The distance from this place to the part, when its mover went on like now for `time`. */

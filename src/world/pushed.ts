@@ -8,6 +8,7 @@ import { BALL_KG } from './movement.ts'
 import { NEAR, type PlacedSolid, type SavedSolids, type Solids } from './solids.ts'
 import { forgetContactsOf, meetAnew } from '../solver/contacts.ts'
 import { largestShare, lossOf } from '../base/rubber.ts'
+import { levelWith } from '../solver/obstacle.ts'
 import { cornersOf, growsLike, type Outline } from '../solver/outline.ts'
 import { passes } from '../solver/shape-room.ts'
 import { roomBetween } from '../solver/shape-overlap.ts'
@@ -132,7 +133,21 @@ export class Pushed {
     const { body, parts } = a.body ? { body: a.body, parts: b.partIds } : { body: b.body!, parts: a.partIds }
     // Only a 'carried' solid lets one pass, see letting-go.ts.
     if (body.passing.includes((a.body ? b : a).number)) return false
-    return parts.some((id) => roomBetween(this.world, body, this.world.parts[id]!) < -NEAR * M)
+    return (
+      parts.some((id) => roomBetween(this.world, body, this.world.parts[id]!) < -NEAR * M) ||
+      this.isFilledAround(body, a.body ? b : a)
+    )
+  }
+
+  /** A filled solid has parts only along its outline. So if none of them is in the way, one corner tells if the whole shape is inside. */
+  private isFilledAround({ x, y, outline }: Ball, placed: PlacedSolid): boolean {
+    const { xs, ys } = outline!
+    return placed.solid.shapes.some((shape) => {
+      if (shape.is !== 'block') return false
+      const [low, high] = heightsOf(shape)
+      const level = levelWith(outline!, low * M, high * M)
+      return !Number.isNaN(level) && placed.isFilledAt(times([x + xs[0]!, y + ys[0]!, level], 1 / M))
+    })
   }
 
   private isFar(a: Ball, b: Ball): boolean {

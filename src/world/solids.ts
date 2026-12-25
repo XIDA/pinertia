@@ -1,5 +1,5 @@
 // The solids of a world: their parts in the solver, their names, and how far away they are.
-import type { Sensor, Solid } from '../base/api.ts'
+import type { Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 import { boxAround, leastDistance, type Box } from './box.ts'
 import { copyOfSolid } from './copy.ts'
@@ -44,6 +44,9 @@ export interface SavedSolids {
 
 /** The same for the same solid. */
 const markOf = ([, mark, motion, , , partIds]: SavedSolid): string => `${mark} ${motion} ${partIds.length}`
+
+/** Its pieces have no dent, in a sensor. */
+const isStraight = ({ is }: Shape): boolean => is === 'wall' || is === 'block'
 
 const offPart = (): Part => Object.assign(new Part(), { role: 'off' })
 const offMover = (): Mover => Object.assign(new Mover(), { drivenByCode: true })
@@ -125,13 +128,17 @@ export class PlacedSolid {
   leastDistance(point: XYZ): Mm {
     return this.box === null ? -Infinity : leastDistance(this.box, point) - ROUNDING
   }
-  /** The straight pieces of its walls, each one without a dent. None for a solid that moves. */
+  /** The straight pieces of its walls, and its blocks, each one without a dent. None for a solid that moves. Only for a sensor, whose blocks have no dent. */
   get bars(): readonly DistanceTo[] {
-    return (this.ownBars ??= this.solid.motion ? [] : distancesTo(this.solid.shapes.filter(({ is }) => is === 'wall')))
+    return (this.ownBars ??= this.solid.motion ? [] : distancesTo(this.solid.shapes.filter(isStraight)))
   }
   /** From a point to its surface. Below 0 is inside. */
   gap(point: XYZ, q = this.q): Mm {
     return this.distance(seenBy(this.solid.motion, point, q, this.middle))
+  }
+  /** Is this place inside of one that is filled? Its sides are parts, and from there they would look like walls around the place. */
+  isFilledAt(point: XYZ): boolean {
+    return this.solid.shapes.some(({ is }) => is === 'block') && this.gap(point) < 0
   }
   /** The same as `gap` for points that are at most `reach` away from this one, as the solid stands now. */
   gapNear(point: XYZ, reach: Mm): DistanceTo {
@@ -142,11 +149,11 @@ export class PlacedSolid {
     return (there) => near.reduce((nearest, gap) => Math.min(nearest, gap(there)), Infinity)
   }
   /**
-   * True only if the whole straight way between two places is nearer than this gap, or farther away if not `isInside`. A piece of a wall has no dent, so on a straight way the
+   * Only for a sensor. True only if the whole straight way between two places is nearer than this gap, or farther away if not `isInside`. A piece of a wall has no dent, so on a straight way the
    * distance to it has none either: it is nowhere larger than at the worse end, and nowhere below a line that touches it at an end.
    */
   stays(isInside: boolean, from: XYZ, to: XYZ, gap: Mm): boolean {
-    if (this.solid.shapes.some(({ is }) => is !== 'wall')) return false
+    if (!this.solid.shapes.every(isStraight)) return false
     const way = minus(to, from)
     const pieces = this.gaps().map(
       (distance) =>

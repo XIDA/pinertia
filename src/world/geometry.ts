@@ -38,6 +38,15 @@ export function barsOf(shape: Wall | Block): Bar[] {
   return path.slice(1).map((b, i) => bar(path[i]!, b, r, i === last - 1 ? rEnd : r))
 }
 
+/** Does its outline turn to both sides? */
+export function hasDent({ corners }: Block): boolean {
+  const turns = corners.map(([x, y], i) => {
+    const [[a, b], [c, d]] = [corners[(i + 1) % corners.length]!, corners[(i + 2) % corners.length]!]
+    return (a - x) * (d - b) - (b - y) * (c - a)
+  })
+  return turns.some((turn) => turn > 0) && turns.some((turn) => turn < 0)
+}
+
 /** The corners in their order, and back to the first one. One and two corners have no way back. */
 export const around = (corners: readonly XY[]): readonly XY[] => (corners.length > 2 ? [...corners, corners[0]!] : corners)
 

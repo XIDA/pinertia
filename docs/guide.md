@@ -161,7 +161,7 @@ world.put({
 | `arc` | Upright and exactly round. It starts at the angle `start` and goes on to the left for `sweep` degrees. 360 is a ring |
 | `road` | A ramp or bridge. It is level across and has side walls that are `side` high. It goes along a `path` of points with heights, or in `pieces` that also bend up and down, exactly round: loops, half pipes, hills, see [below](#loops-half-pipes-and-round-hills) |
 | `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors. Without `z`, each corner is `[x, y, z]`, and the floor leans. Several around a hole are a funnel |
-| `block` | Filled, with rounded corners. Only for a solid that balls push around, see [Moving solids](#moving-solids) |
+| `block` | Filled, with rounded corners and without a dent. For a solid that balls push around, see [Moving solids](#moving-solids), and for a [sensor](#what-happened) that covers a whole area |
 
 **`side` is measured square to the floor along the center line.** In a bend that climbs, the wall on the inside is a little lower: 3% on a road that is 45 mm wide and climbs with 20 degrees around a radius of 120 mm, and 37% in a bend that is as tight as the road is wide and climbs with 45 degrees. Take a wider bend or a higher `side` there. On a `path` steeper than 60 degrees, both walls get lower: at 75 degrees, they have half of their height. A road in `pieces` has no such end.
 

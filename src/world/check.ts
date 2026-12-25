@@ -174,7 +174,8 @@ export function checkBallHits(name: 'ballBounce' | 'ballGrip', share: number): v
   if (!isBetween(share, 0, 1)) no('bad-input', name, `it is ${shown(share)}`, 'use a share from 0 to 1')
 }
 
-export function checkSolid(solid: Solid | Sensor): void {
+/** `hasHeights`: a ball can come from above, see `checkBlocks`. */
+export function checkSolid(solid: Solid | Sensor, hasHeights = true): void {
   const who = solid?.id
   if (typeof who !== 'string' || !who) no('bad-input', 'A solid', 'it has no id', 'give it a unique name')
   if (!Array.isArray(solid.shapes) || solid.shapes.length === 0)
@@ -198,10 +199,13 @@ export function checkSolid(solid: Solid | Sensor): void {
         name === 'brake' ? 'write it as `motion.brake`, which slows the solid itself' : 'leave it out',
       )
   }
-  for (const shape of solid.shapes) checkShape(who, shape)
+  const isPushed = solid.motion?.is === 'pushed'
+  if (!isPushed && solid.shapes.some((shape) => shape?.is === 'block')) checkBlocks(solid, hasHeights)
+  const ifDent = isPushed ? IF_DENT : solid.sensor ? 'build it from several blocks' : null
+  for (const shape of solid.shapes) checkShape(who, shape, ifDent)
   if (solid.sensor) checkSensor(solid)
   if (solid.motion) checkMotion(who, solid.motion)
-  if (solid.motion?.is === 'pushed' || solid.shapes.some(({ is }) => is === 'block')) checkPushed(solid)
+  if (isPushed) checkPushed(solid)
   const other = solid.motion?.is === 'carried' && solid.shapes.find(({ is }) => is !== 'wall')
   if (other) no('bad-input', who, `a carried solid cannot have the shape ${other.is}`, "build its outline from the shape 'wall'")
 }
@@ -279,22 +283,23 @@ function checkGround(id: string, shapes: readonly Shape[], motion: unknown): voi
   if (motion) no('bad-input', id, 'a ground cannot move', 'remove `motion`')
 }
 
-function checkShape(who: string, shape: Shape): void {
+/** `ifDent`: how to repair a block with a dent, or null if it may have one. */
+function checkShape(who: string, shape: Shape, ifDent: string | null): void {
   if (!['wall', 'arc', 'road', 'floor', 'block'].includes(shape?.is))
     no('bad-input', who, `nobody knows the shape "${shape?.is}"`, 'use wall, arc, road, floor, or block')
   if (shape.is === 'road') return checkRoad(who, shape)
   checkFields(who, shape.is, shape)
   if (shape.is === 'floor') checkFloor(who, shape)
-  else checkUpright(who, shape)
+  else checkUpright(who, shape, ifDent)
 }
 
-function checkUpright(who: string, shape: Wall | Arc | Block): void {
+function checkUpright(who: string, shape: Wall | Arc | Block, ifDent: string | null): void {
   const [name, size] = shape.is === 'block' ? ['round', shape.round] : ['thick', shape.thick]
   if (size <= 0) no('bad-input', who, `${name} of the ${shape.is} is ${size}`, 'use more than 0')
   const [low, high] = heightsOf(shape)
   if (high <= low)
     no('bad-input', who, `the ${shape.is} ends at height ${high} and starts at ${low}`, 'make `top` larger than `bottom`')
-  if (shape.is === 'block') return checkCorners(who, shape)
+  if (shape.is === 'block') return checkCorners(who, shape, ifDent)
   if (shape.is === 'wall') {
     if ((shape.thickEnd ?? 1) <= 0) no('bad-input', who, `thickEnd of the wall is ${shape.thickEnd}`, 'use more than 0')
     shape.path.forEach((point) => checkLength(who, 'path', point, 2))
@@ -475,8 +480,8 @@ function checkFloor(who: string, floor: Floor): void {
 const noArea = (who: string, what: string): never =>
   no('bad-input', who, `${what} has no area`, 'give at least three points that are not on one line')
 
-/** An outline must turn to the same side at every point, and only once around. */
-function checkOutline(who: string, field: string, what: string, outline: readonly XY[], ifDent: string): void {
+/** An outline must turn to the same side at every point, and only once around. With `ifDent` null, it may have dents, and then no two of its sides may meet. */
+function checkOutline(who: string, field: string, what: string, outline: readonly XY[], ifDent: string | null): void {
   outline.forEach((point) => checkLength(who, field, point, 2))
   const ways = outline.map(([x, y], i): XYZ => {
     const next = outline[(i + 1) % outline.length]!
@@ -484,23 +489,54 @@ function checkOutline(who: string, field: string, what: string, outline: readonl
   })
   let side = 0
   let rounds = 0
+  let hasDents = false
   ways.forEach((way, i) => {
     const next = ways[(i + 1) % ways.length]!
     const turn = Math.sign(cross(way, next)[2])
     if (turn === 0 && dot(way, next) <= 0)
       no('bad-input', who, `${what} turns back on itself`, 'remove the point on the way back')
-    if (side && turn && turn !== side) no('bad-input', who, `${what} has a dent`, ifDent)
+    if (side && turn && turn !== side) {
+      if (ifDent !== null) no('bad-input', who, `${what} has a dent`, ifDent)
+      hasDents = true
+    }
     side ||= turn
     if (way[1] <= 0 !== next[1] <= 0) rounds++
   })
   if (side === 0) noArea(who, what)
-  if (rounds > 2) no('bad-input', who, `${what} crosses itself`, 'give the points in the order of the edge')
+  if (hasDents ? doSidesMeet(outline) : rounds > 2)
+    no(
+      'bad-input',
+      who,
+      `${what} crosses itself${hasDents ? ' or touches itself' : ''}`,
+      'give the points in the order of the edge',
+    )
+}
+
+/** Do two sides of this outline that are no neighbors have a place in common? */
+function doSidesMeet(outline: readonly XY[]): boolean {
+  const count = outline.length
+  /** On which side of the line from a to b is this point? */
+  const sideOf = ([ax, ay]: XY, [bx, by]: XY, [x, y]: XY): number => Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax))
+  const isApart = (a: XY, b: XY, c: XY, d: XY, axis: 0 | 1): boolean =>
+    Math.max(a[axis], b[axis]) < Math.min(c[axis], d[axis]) || Math.max(c[axis], d[axis]) < Math.min(a[axis], b[axis])
+  return outline.some((a, i) => {
+    const b = outline[(i + 1) % count]!
+    // The last side is a neighbor of the first one.
+    for (let k = i + 2; k < count - (i === 0 ? 1 : 0); k++) {
+      const [c, d] = [outline[k]!, outline[(k + 1) % count]!]
+      if (isApart(a, b, c, d, 0) || isApart(a, b, c, d, 1)) continue
+      if (sideOf(a, b, c) * sideOf(a, b, d) <= 0 && sideOf(c, d, a) * sideOf(c, d, b) <= 0) return true
+    }
+    return false
+  })
 }
 
 /** In mm. Corners that are closer together are one corner, given twice. */
 const LEAST_SIDE = 0.01
 
-function checkCorners(who: string, { corners, round: r }: Block): void {
+const IF_DENT = 'leave out the corner in the dent: its body has none, and only its picture may'
+
+function checkCorners(who: string, { corners, round: r }: Block, ifDent: string | null): void {
   corners.forEach((point) => checkLength(who, 'corners', point, 2))
   // At the tip of a corner without rounding, no direction is the right one.
   if (r <= 0) no('bad-input', who, `round of the block is ${r}`, 'use more than 0: 0.05 mm looks sharp')
@@ -509,19 +545,24 @@ function checkCorners(who: string, { corners, round: r }: Block): void {
     if (corners.length > 1 && lengthOf([nextX - x, nextY - y, 0]) < LEAST_SIDE)
       no('bad-input', who, `corner ${i} of the block and the next one are at the same place`, 'remove one of them')
   })
-  if (corners.length > 2)
-    checkOutline(
-      who,
-      'corners',
-      'the block',
-      corners,
-      'leave out the corner in the dent: its body has none, and only its picture may',
+  if (corners.length > 2) checkOutline(who, 'corners', 'the block', corners, ifDent)
+}
+
+/** A block of a solid that no ball pushes has only its sides, and no lid. So where there are heights, a ball could fall into it from above. */
+function checkBlocks({ id, motion, sensor }: Solid | Sensor, hasHeights: boolean): void {
+  if (hasHeights && !sensor)
+    no('bad-input', id, "a block is only for the motion 'pushed'", "build other solids from the shape 'wall'")
+  if (motion && motion.is !== 'slide')
+    no(
+      'bad-input',
+      id,
+      `a block cannot have the motion '${motion.is}'`,
+      "let it stand still or slide, or build it from the shape 'wall'",
     )
 }
 
 function checkPushed({ id, shapes, motion, sensor }: Solid | Sensor): void {
-  if (motion?.is !== 'pushed')
-    return no('bad-input', id, "a block is only for the motion 'pushed'", "build other solids from the shape 'wall'")
+  if (motion?.is !== 'pushed') return
   if (sensor) no('bad-input', id, 'a sensor cannot be pushed', "use 'turn' or 'slide'")
   const [block] = shapes
   if (shapes.length !== 1 || block?.is !== 'block')

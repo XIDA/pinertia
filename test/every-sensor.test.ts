@@ -127,17 +127,17 @@ function randomShapes(d: Dice, [x, y]: XY): Shape[] {
     () => [wall([[x, y], near(), near(), near()], r, 0, high)],
     () => [{ ...wall([[x, y], near(), near()], r, 0, high), thickEnd: d.pick([1, 60]) } as Shape],
     () => Array.from({ length: Math.min(rows, 30) }, (_, i) => wall([[x - 150, y + i * r * 1.5], [x + 150, y + i * r * 1.5]], r, 0, high)), // prettier-ignore
+    () => [{ is: 'block', corners: [[x, y], [x + r * 2, y], [x + r * 3, y + 90], [x - r, y + 60]], round: d.pick([1, 20]), bottom: 0, top: high }], // prettier-ignore
     () => [{ is: 'arc', at: [x, y], radius: d.between(40, 120), start: d.between(0, 360), sweep: d.pick([90, 250, 360]), thick: d.pick([4, 60]), bottom: 0, top: high }], // prettier-ignore
   ])()
 }
 
 function randomSensor(d: Dice, id: string): Sensor {
   const at: XY = [d.between(-150, 150), d.between(50, 550)]
-  const motion = d.pick<Motion>([
-    { is: 'slide', along: d.pick<XYZ>([[1, 0, 0], [0, 0, 1]]) }, // prettier-ignore
-    { is: 'turn', at: [...at, d.pick([0, 500])], axis: d.pick<XYZ>([[0, 0, 1], [0, 1, 0], [0.6, 0, 0.8]]) }, // prettier-ignore
-  ])
   const shapes = d.next() < 0.2 ? [...randomShapes(d, at), ...randomShapes(d, at)] : randomShapes(d, at)
+  const slide: Motion = { is: 'slide', along: d.pick<XYZ>([[1, 0, 0], [0, 0, 1]]) } // prettier-ignore
+  const turn: Motion = { is: 'turn', at: [...at, d.pick([0, 500])], axis: d.pick<XYZ>([[0, 0, 1], [0, 1, 0], [0.6, 0, 0.8]]) } // prettier-ignore
+  const motion = shapes.some(({ is }) => is === 'block') ? slide : d.pick([slide, turn])
   return sensor(id, shapes, d.next() < 0.1 ? { motion } : {})
 }
 

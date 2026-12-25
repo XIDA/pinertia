@@ -43,7 +43,7 @@ export function lookAhead(
   let solid: PlacedSolid | null = null
   let other: number | null = null
   for (const placed of solids.all) {
-    if (!placed.isObstacle || passes.includes(placed.number)) continue
+    if (!placed.isObstacle || passes.includes(placed.number) || placed.isFilledAt(from)) continue
     // A pushed solid has a body in the place of parts.
     const { body, partIds } = placed
     for (let i = 0; i < (body ? 1 : partIds.length); i++) {
