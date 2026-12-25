@@ -1,5 +1,5 @@
 // An older version knows some fields by another name. So that it can play the same games as this one, its worlds take the names of this version, too.
-import type { Solid, World } from '../src/index.ts'
+import type { Solid, Touch, World } from '../src/index.ts'
 import type { Create } from './scenes.ts'
 
 /** For `createWorld` of any version. Does nothing if it knows the names. */
@@ -7,9 +7,15 @@ export function withItsNames(create: Create): void {
   const world = create()
   if (knows(world, { is: 'hinge', at: [0, 0, 0], tipBrake: 0.1 })) return
   const { prototype } = world.constructor as { prototype: World }
-  const { put } = prototype
+  const { put, step } = prototype
   prototype.put = function (solid) {
     return put.call(this, solid.motion ? ({ ...solid, motion: inOldNames(solid.motion) } as Solid) : solid)
+  }
+  prototype.step = function () {
+    step.call(this)
+    const touches = this.touches as readonly (Touch & { readonly by: string })[]
+    // Most steps have none, and then it costs nothing.
+    if (touches.length > 0) Object.assign(this, { touches: touches.map(({ by: otherTag, ...touch }) => ({ ...touch, otherTag })) })
   }
 }
 

@@ -218,8 +218,8 @@ export class Pushed {
     return heard.flatMap(({ solid: a, other: b, speed, at, place, away }): Touch[] => {
       const told = { speed, after: at, place }
       return [
-        { ...told, solid: a.solid.id, other: b.solid.id, by: b.solid.tag ?? '', away },
-        { ...told, solid: b.solid.id, other: a.solid.id, by: a.solid.tag ?? '', away: times(away, -1) },
+        { ...told, solid: a.solid.id, other: b.solid.id, otherTag: b.solid.tag ?? '', away },
+        { ...told, solid: b.solid.id, other: a.solid.id, otherTag: a.solid.tag ?? '', away: times(away, -1) },
       ]
     })
   }

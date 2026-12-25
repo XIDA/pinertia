@@ -14,7 +14,7 @@ const heard = (physics: World, steps: number, before?: (step: number) => void): 
   for (let i = 0; i < steps; i++) {
     before?.(i)
     physics.step()
-    seen.push(...physics.touches.map(({ solid, other, by }) => `${i} ${solid} ${other} ${by}`))
+    seen.push(...physics.touches.map(({ solid, other, otherTag }) => `${i} ${solid} ${other} ${otherTag}`))
   }
   return seen
 }

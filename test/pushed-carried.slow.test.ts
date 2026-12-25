@@ -50,7 +50,7 @@ test('a carried solid that hunts and turns never gets into a pushed one', () => 
       const share = far > speed ? speed / far : 0
       physics.carry('hunter', { at: [at[0] + (x - at[0]) * share, at[1] + (y - at[1]) * share], angle: angle + turn })
       assert.equal(watch.step(), undefined, `seed ${seed}, step ${k}`)
-      touches += physics.touches.filter(({ by }) => by === 'hunter').length
+      touches += physics.touches.filter(({ otherTag }) => otherTag === 'hunter').length
     }
   }
   assert.ok(touches > 20, `${touches} touches`)
@@ -124,7 +124,7 @@ test('a carried solid that squeezes one at a wall goes through it after a quarte
   const seen: string[] = []
   for (let k = 0; k < 240; k++) {
     physics.step()
-    seen.push(...physics.touches.filter(({ solid }) => solid === 'it').map(({ by }) => by))
+    seen.push(...physics.touches.filter(({ solid }) => solid === 'it').map(({ otherTag }) => otherTag))
   }
   assert.ok(seen.includes('hunter'), 'they meet again')
 })
@@ -139,7 +139,7 @@ test('ramps and raised floors stop it, and it slides under what is higher', () =
   const by: string[] = []
   for (let k = 0; k < 60; k++) {
     physics.step()
-    by.push(...physics.touches.filter(({ solid }) => solid === 'it').map((touch) => touch.by))
+    by.push(...physics.touches.filter(({ solid }) => solid === 'it').map(({ otherTag }) => otherTag))
   }
   assert.deepEqual(by, ['ramp'])
   assert.ok(physics.where('it').at[0] < -45)

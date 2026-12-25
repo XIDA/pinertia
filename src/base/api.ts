@@ -426,7 +426,7 @@ export interface Touch {
   /** The id of the other one. */
   readonly other: string
   /** The `tag` of the other one, or ''. */
-  readonly by: string
+  readonly otherTag: string
   /** Speed toward each other just before the touch. */
   readonly speed: Speed
   /** Time since the start of the step. */
