@@ -68,6 +68,7 @@
 .drawing .body { fill: var(--sl-color-gray-6); }
 .drawing .middle { stroke: var(--sl-color-accent); stroke-width: 2; stroke-dasharray: 6 4; }
 .drawing .size { stroke: var(--sl-color-gray-3); stroke-width: 1; }
+.drawing .across { stroke: var(--sl-color-gray-4); stroke-width: 1; }
 .drawing .ground { stroke: var(--sl-color-gray-4); stroke-width: 1; stroke-dasharray: 2 4; }
 .drawing .ghost { stroke: var(--sl-color-gray-4); stroke-dasharray: 4 3; }
 .drawing .dot { fill: var(--sl-color-accent); }
