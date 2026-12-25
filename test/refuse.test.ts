@@ -5,7 +5,6 @@ import {
   type BallSize,
   type BallState,
   type LoadOptions,
-  type Motion,
   type NewBall,
   type OwnValues,
   type Sensor,
@@ -19,7 +18,6 @@ import type { SolverWorld } from '../src/solver/world.ts'
 import { box, pushed } from './pushed-shapes.ts'
 import { ballOf, flipper, open, post, R, run, solid, state, STILL, wall } from './support.ts'
 
-type Pushed = Extract<Motion, { is: 'pushed' }>
 const it = solid('it', post(50, 50))
 const shape = (fields: object): Solid => solid('it', fields as Shape)
 const road = (path: readonly unknown[], fields: object = {}): Solid => shape({ is: 'road', path, width: 50, side: 10, ...fields })
@@ -353,18 +351,12 @@ test('an error about a wrong name lists all names that the types have', () => {
   for (const [call, fields] of cases) assert.deepEqual(named(call), fields)
 })
 
-test('a field with its old name stops with the new one', () => {
-  const physics = open()
+test('a brake where a hinge has none stops with the fields that it has', () => {
   const gate = bat({ tipSpeed: undefined as never })
   assert.throws(
-    () => physics.put({ ...gate, motion: { ...gate.motion, brake: 0.1 } as never }),
-    /no field "brake"[^]*Fix: it is called `tipBrake`/,
+    () => open().put({ ...gate, motion: { ...gate.motion, brake: 0.1 } as never }),
+    /no field "brake"[^]*Fix: use only is, at, [^]*tipBrake/,
   )
-  const heavy = { ...gate, motion: { ...gate.motion, tipWeight: 0.1 } }
-  assert.throws(() => physics.put(heavy as never), /no field "tipWeight"[^]*Fix: it is called `tipMass`/)
-  const { mass: weight, ...others } = pushed('crate', [0, 0], box(-10, -10, 10, 10), { mass: 2 }).motion as Pushed
-  const crate = { ...pushed('crate', [0, 0], box(-10, -10, 10, 10)), motion: { ...others, weight } }
-  assert.throws(() => physics.put(crate as never), /no field "weight"[^]*Fix: it is called `mass`/)
 })
 
 test('a ball that the world gave, a save as text, and a text as a list say how to give them', () => {
@@ -379,7 +371,6 @@ test('a ball that the world gave, a save as text, and a text as a list say how t
     assert.throws(call, /Fix: give { at: \[x, y, z\], velocity/)
   assert.throws(() => world.load(JSON.stringify(world.save()) as never), /it is a text[^]*Fix: load\(JSON.parse\(text\)\)/)
   assert.throws(() => world.fit([0, 0, 0], 5, 5, 'gate' as never), /`except` is not a list[^]*Fix: give a list/)
-  assert.throws(() => (world as unknown as { touches: unknown }).touches, /Fix: it is called `pushedHits`/)
 })
 
 test('an error of a wrong call names the right one', () => {
