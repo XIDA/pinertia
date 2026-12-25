@@ -1,8 +1,9 @@
-// Balls fly into hinges without a coil, from ten thousand times lighter than a ball to heavier. Ball and hinge together never get energy from it. LONG=1 plays more games.
+// Balls fly into hinges without a coil, or with one that is off, from ten thousand times lighter than a ball to heavier. Ball and hinge together never get energy from it. LONG=1 plays more games.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Motion, Shape, Solid, World, XY, XYZ } from '../src/index.ts'
 import { createWorld } from '../src/index.ts'
+import type { RunningWorld } from '../src/world/running-world.ts'
 import { dice, energyOfAll, solid, STEP, wall } from './support.ts'
 
 const GAMES = process.env['LONG'] ? 30_000 : 1500
@@ -80,3 +81,55 @@ test('balls get no energy from a hinge without a coil, however light it is', () 
   assert.deepEqual(faults.slice(0, 5), [], `${faults.length} of ${GAMES} games`)
   assert.ok(met > GAMES * 0.6, `only ${met} of ${GAMES} games had a hit`)
 })
+
+/** With the energy of a coil that is off: it pushes back evenly, so it stores the way to its stop. In a tick, the hinge has the speed of its middle. */
+function energyWithCoil(world: World): number {
+  const { movers } = (world as RunningWorld)['solver']
+  let sum = energyOfAll(world)
+  for (const { speed, speedToCome, inverseInertia, position, pushOff } of movers)
+    if (inverseInertia > 0) sum += (speedToCome * (2 * speed + speedToCome)) / inverseInertia / 2 - position * pushOff
+  return sum
+}
+
+/** Up to 4 balls fly at a short, thick hinge at once, and a wall stands near it. So many touch two things in one moment. */
+function crowdOf(d: ReturnType<typeof dice>, coil: boolean): World {
+  const world = createWorld({ maxBalls: 4 })
+  world.gravity = [0, 0, 0]
+  const long = d.pick([10, 15, 25])
+  const material = { bounce: d.pick([0, 0.3, 0.8]), grip: d.pick([0, 0, 0.3]) }
+  const motion: Motion = {
+    is: 'hinge',
+    at: [0, 0, 0],
+    tipWeight: d.pick([0.002, 0.01, 0.05]),
+    ...(coil && { stops: [-40, 40], tipSpeed: { up: d.pick([0.5, 2]) } }),
+  }
+  world.put(solid('gate', wall([[0, 0], [long, 0]], d.pick([2, 6, 9])), { motion, ...material })) // prettier-ignore
+  const [angle, far] = [d.between(0, 2 * Math.PI), long + d.between(5, 33)]
+  const [x, y] = [Math.cos(angle), Math.sin(angle)]
+  world.put(solid('wall', wall([[x * far - y * 200, y * far + x * 200], [x * far + y * 200, y * far - x * 200]], 1), material)) // prettier-ignore
+  for (let i = d.pick([1, 3, 4]); i > 0; i--) {
+    const [from, way, speed] = [d.between(0, 2 * Math.PI), d.between(14, long + 40), d.between(0.3, 1.5)]
+    const to = from + Math.PI + d.between(-0.4, 0.4)
+    const at: XYZ = [way * Math.cos(from), way * Math.sin(from), 13.5]
+    if (world.isFree(at, 13.5))
+      world.add({ at, velocity: [speed * Math.cos(to), speed * Math.sin(to), 0], bounce: d.pick([0, 1]) })
+  }
+  return world
+}
+
+for (const coil of [false, true])
+  test(`some balls at once get no energy from a hinge ${coil ? 'whose coil is off' : 'without a coil'}`, () => {
+    // Balls that several things press at once overlap by some rounding, and are pushed apart. The most in 80,000 games was 0.05%.
+    const room = 1e-3
+    for (let game = 0; game < 3 * GAMES; game++) {
+      const world = crowdOf(dice(game), coil)
+      const start = energyOfAll(world)
+      let last = energyWithCoil(world)
+      for (let step = 0; step < 0.25 / STEP; step++) {
+        world.step()
+        const now = energyWithCoil(world)
+        assert.ok(now - last <= room * start, `game ${game}, step ${step}: ${(100 * (now - last)) / start}% more`)
+        last = now
+      }
+    }
+  })

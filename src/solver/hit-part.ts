@@ -220,7 +220,7 @@ function pushMover(
     if ((restsHigh(mover) && turn > 0 && speed > 0) || (restsLow(mover) && turn < 0 && speed < 0)) return false
     mover.speed = speed
   }
-  if (hops && (mover.pushOn === 0 || energyBefore === 0)) payForHop(ball, mover, energyBefore, radius)
+  if (hops && (!mover.on || energyBefore === 0)) payForHop(ball, mover, energyBefore, radius)
   ball.rolls = push.a * push.a + push.b * push.b < 0.999 * grip * push.n * grip * push.n
   ball.vx += (push.n * nx + push.a * ax + push.b * bx) * ball.inverseMass
   ball.vy += (push.n * ny + push.a * ay + push.b * by) * ball.inverseMass
@@ -232,7 +232,7 @@ function pushMover(
 /**
  * A hop off a turning part is only a way to follow it, see curve.ts, and must not bring energy from nothing. The push of a hop off the round
  * end of a gate goes through its axis, so it does not slow the gate, and a real one gets slower only when it has turned on a little. So
- * here the gate pays at once with its own speed. If that is not enough, the ball gets all of it. A coil pays for the hops off a flipper that it turns.
+ * here the gate pays at once with its own speed. If that is not enough, the ball gets all of it. A coil that is on pays for the hops off its flipper.
  * had: twice the energy that the part had before the push.
  */
 function payForHop(ball: Ball, mover: Mover, had: number, radius: number): void {

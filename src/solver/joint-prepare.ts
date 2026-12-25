@@ -87,8 +87,8 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
   contact.oldCurveSpeed = Math.max(0, Math.min(curveSpeedFrom(world, ball, contact), -vn))
   onCurve.speed = 0
   let hop = contact.nest > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, rx, ry, rz)
-  // Off a hinge without a coil, a ball leaves no faster than it came, because nobody pays for more. See payForHop() in hit-part.ts.
-  if (inverseInertia > 0 && world.movers[part.mover]!.pushOn === 0) hop = Math.min(hop, Math.max(0, -vn))
+  // Off a hinge without a coil, or with one that is off, a ball leaves no faster than it came, because nobody pays for more. See payForHop() in hit-part.ts.
+  if (inverseInertia > 0 && !world.movers[part.mover]!.on) hop = Math.min(hop, Math.max(0, -vn))
   contact.wantedSpeed = Math.max(hop, answer)
   // What the game throws away does not follow the curve, and comes back with an impact.
   let curveSpeed = hop > answer ? hop : 0
