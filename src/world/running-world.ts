@@ -16,7 +16,7 @@ import type {
   SavedWorld,
   Sensor,
   Solid,
-  Touch,
+  PushedHit,
   WorldOptions,
 } from '../base/api.ts'
 import type { Mm, Seconds, Speed, XYZ } from '../base/units.ts'
@@ -89,7 +89,7 @@ function oncePerSide(hits: Hit[]): Hit[] {
   if (hits.length < 2) return hits
   const kept: Hit[] = []
   // The fastest first: so no slower hit can hide another one and then disappear itself.
-  for (const hit of hits.toSorted((a, b) => b.speed - a.speed)) {
+  for (const hit of [...hits].sort((a, b) => b.speed - a.speed)) {
     const isSame = ({ ball, solid, away }: Hit): boolean =>
       ball === hit.ball && solid === hit.solid && dot(away, hit.away) > SAME_SIDE
     if (!kept.some(isSame)) kept.push(hit)
@@ -100,7 +100,7 @@ function oncePerSide(hits: Hit[]): Hit[] {
 export class RunningWorld implements World {
   hits: readonly Hit[] = []
   crossings: readonly Crossing[] = []
-  touches: readonly Touch[] = []
+  pushedHits: readonly PushedHit[] = []
   ballHits: World['ballHits'] = []
   strained: World['strained'] = null
   freed: World['freed'] = []
@@ -397,6 +397,11 @@ export class RunningWorld implements World {
     return this.ballList.seen.find((ball) => ball.id === id) ?? null
   }
 
+  /** The old name of `pushedHits`. Without it, a game would read undefined. */
+  get touches(): never {
+    return no('bad-input', 'world', 'it has no `touches`', 'it is called `pushedHits` now')
+  }
+
   add(ball: NewBall): number {
     this.mayChange('add')
     checkBall('A new ball', ball)
@@ -512,6 +517,7 @@ export class RunningWorld implements World {
     checkVector(who, 'the place', at)
     checkRadius(who, radius)
     checkRadius(who, from)
+    if (!Array.isArray(except)) no('bad-input', who, '`except` is not a list of solids', "give a list such as ['gate']")
     for (const id of except) this.solidList.get(id)
     // A copy, because the answer may be this place itself.
     return this.roomToGrow([...at], from, radius, ({ solid }) => solid.motion !== undefined || except.includes(solid.id))
@@ -568,8 +574,8 @@ export class RunningWorld implements World {
     this.hits = this.newHits.sort(byTime)
     this.crossings = this.newCrossings.sort(byTime)
     this.ballHits = this.metBalls.finish(jammedPairs)
-    this.touches = this.pushed
-      .touches()
+    this.pushedHits = this.pushed
+      .hits()
       .sort((a, b) => a.after - b.after || compare(a.solid, b.solid) || compare(a.other, b.other))
     this.ballList.look()
     this.checkNumbers()
@@ -603,6 +609,7 @@ export class RunningWorld implements World {
     checkFields('This load', 'load', options)
     const who = 'This saved game'
     if (!saved) no('wrong-save', who, `it is ${saved}`, 'look whether there is one before you load it')
+    if (typeof saved === 'string') no('wrong-save', who, 'it is a text', 'load(JSON.parse(text))')
     if (saved.behavior !== behavior) {
       no(
         'wrong-save',
@@ -644,7 +651,7 @@ export class RunningWorld implements World {
     this.solidList.switchAll((id) => !data.off.includes(id))
     this.hits = []
     this.crossings = []
-    this.touches = []
+    this.pushedHits = []
     this.ballHits = []
     this.freed = []
     this.strained = null

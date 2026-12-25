@@ -8,6 +8,8 @@ await build({
   bundle: true,
   minify: true,
   format: 'esm',
+  // As in tsconfig.build.json. Without it, a shorter but newer syntax comes back.
+  target: 'es2020',
   // Without a map: it would be larger than the code. Who looks for a fault loads dist/index.js.
   banner: { js: `/*! Pinertia ${version}, MIT license, https://github.com/XIDA/pinertia */` },
   outfile: 'dist/pinertia.min.js',

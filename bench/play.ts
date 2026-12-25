@@ -39,7 +39,7 @@ export class Bits {
     for (const { ball, speed, after: at, place, away } of [...world.hits, ...world.crossings])
       this.add(ball, speed, at, ...place, ...away)
     for (const { ball, other, speed, after: at, place } of world.ballHits) this.add(ball, other, speed, at, ...place)
-    for (const { speed, after: at, place, away } of world.touches) this.add(speed, at, ...place, ...away)
+    for (const { speed, after: at, place, away } of world.pushedHits) this.add(speed, at, ...place, ...away)
     if (world.strained) this.add(...world.strained.at)
   }
 

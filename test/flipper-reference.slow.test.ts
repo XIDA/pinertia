@@ -7,7 +7,7 @@ const DEGREE = Math.PI / 180
 /** Radius of the ball in m. The second solver works in m, radians, and the weight of one ball. */
 const BALL = 0.0135
 /** Chosen, close to the flippers of the guide. `half` is half of its thickness. */
-const FLIPPER = { length: 0.07, half: 0.009, rest: -25 * DEGREE, end: 25 * DEGREE, tipSpeed: 8, tipWeight: 0.2, bounce: 0.5, grip: 0.4 } // prettier-ignore
+const FLIPPER = { length: 0.07, half: 0.009, rest: -25 * DEGREE, end: 25 * DEGREE, tipSpeed: 8, tipMass: 0.2, bounce: 0.5, grip: 0.4 } // prettier-ignore
 
 /**
  * So far may both be apart: this share of the speed, and as much to a side, which is 0.29 degrees. Calculated: nothing else pulls here, so a flipper
@@ -46,12 +46,12 @@ const shotOf = (vx: number, vy: number) => ({ speed: Math.hypot(vx, vy), directi
 type Shot = ReturnType<typeof shotOf>
 
 /** The shot of the engine, only through its public interface. Nothing pulls, and the ball stays at half of the height of the flipper. */
-function played(scene: Scene, { length, half, rest, end, tipSpeed, tipWeight, bounce, grip } = FLIPPER): Shot {
+function played(scene: Scene, { length, half, rest, end, tipSpeed, tipMass, bounce, grip } = FLIPPER): Shot {
   const world = createWorld()
   world.gravity = [0, 0, 0]
   const shape = { is: 'wall', path: [[0, 0], [length * 1000, 0]], thick: half * 2000, top: BALL * 2000 } as const // prettier-ignore
   const stops = [rest / DEGREE, end / DEGREE] as const
-  const motion = { is: 'hinge', at: [0, 0, 0], stops, tipSpeed: { up: tipSpeed }, tipWeight } as const
+  const motion = { is: 'hinge', at: [0, 0, 0], stops, tipSpeed: { up: tipSpeed }, tipMass } as const
   world.put({ id: 'flipper', shapes: [shape], motion, bounce, grip })
   const { x, y, vx, vy, spin } = startOf(scene)
   const id = world.add({ at: [x * 1000, y * 1000, BALL * 1000], velocity: [vx, vy, 0], spin: [0, 0, spin / DEGREE] })
@@ -63,10 +63,10 @@ function played(scene: Scene, { length, half, rest, end, tipSpeed, tipWeight, bo
 
 /** The shot of the second solver: very short pieces of time, each with at most one push between the ball and the flipper. */
 function reckoned(scene: Scene, piece = PIECE): Shot {
-  const { length, half, rest, end, tipSpeed, tipWeight, bounce, grip } = FLIPPER
+  const { length, half, rest, end, tipSpeed, tipMass, bounce, grip } = FLIPPER
   const reach = length + half
   // Its weight counts as if all of it were at its far end. Its coil pushes evenly, and its work on the whole way is the energy at the stop.
-  const inertia = tipWeight * reach ** 2
+  const inertia = tipMass * reach ** 2
   const speedUp = (tipSpeed / reach) ** 2 / (2 * (end - rest))
   let { x, y, vx, vy, spin } = startOf(scene)
   let [angle, turning] = [rest, 0]

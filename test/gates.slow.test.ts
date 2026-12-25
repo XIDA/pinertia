@@ -44,7 +44,7 @@ function play(seed: number, isSlow: boolean, cheat: boolean): Outcome {
       ? { is: 'slide', along: [1, 0, 0] }
       : how === 'turn'
         ? { is: 'turn', at }
-        : { is: 'hinge', at, stops: [-110, 0], axis: [0, 0, 1], tipSpeed: { up, down }, tipWeight: d.pick([0.1, 0.2, 1]) }
+        : { is: 'hinge', at, stops: [-110, 0], axis: [0, 0, 1], tipSpeed: { up, down }, tipMass: d.pick([0.1, 0.2, 1]) }
   const end = rotate([0, 70, 0], [0, 0, 0], [0, 0, 1], lean)
   const solids = [
     floor(-900, -900, 900, 900),

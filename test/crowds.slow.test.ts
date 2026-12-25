@@ -67,7 +67,7 @@ const KINDS: Record<string, (d: Dice) => Jam> = {
   },
   'on a raised flipper': (d) => {
     const lane = solid('gate', line([[-180, 102], [-5, 7]], 5)) // prettier-ignore
-    const bat = flipper('bat', 0, 0, 1, { tipWeight: d.pick([0.1, 0.2, 1]), tipSpeed: { up: d.between(4, 11), down: 3 } })
+    const bat = flipper('bat', 0, 0, 1, { tipMass: d.pick([0.1, 0.2, 1]), tipSpeed: { up: d.between(4, 11), down: 3 } })
     const act: Jam['act'] = (physics, step, dd) => {
       if (step === 0) physics.power('bat', true)
       else if (step > 140 && step % 10 === 0 && dd.next() < 0.5) physics.power('bat', dd.next() < 0.5)

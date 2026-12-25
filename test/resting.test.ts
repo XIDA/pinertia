@@ -83,7 +83,7 @@ const KINDS: Record<string, (d: Dice) => Place> = {
     const lane = solid('lane', wall([[-100, 77], [-5, 7]], 5)) // prettier-ignore
     const up = {
       tipSpeed: { up: d.between(3, 11), down: 3 },
-      tipWeight: d.between(0.1, 0.6),
+      tipMass: d.between(0.1, 0.6),
       stops: [-25, d.between(15, 40)] as const,
     }
     return { solids: [floor(), lane, flipper('bat', 0, 0, 1, up)], at: [[d.between(10, 40), 65, R]], holds: 'bat' }

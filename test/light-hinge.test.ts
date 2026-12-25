@@ -38,7 +38,7 @@ function sceneOf(d: ReturnType<typeof dice>): World {
   const motion: Extract<Motion, { is: 'hinge' }> = {
     is: 'hinge',
     at: [0, 0, 0],
-    tipWeight: 10 ** d.between(-4, 0.5) * mass,
+    tipMass: 10 ** d.between(-4, 0.5) * mass,
     ...d.pick([{}, {}, { tipBrake: d.between(0.01, 1) }, { hang: d.between(0.01, 1), axis: [1, 0, 0] }]),
     ...d.pick([{}, {}, { stops: [0, d.between(20, 170)] }]),
   }

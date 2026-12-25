@@ -131,7 +131,7 @@ function randomMotion(d: ReturnType<typeof dice>): Motion | undefined {
     axis,
     stops: d.pick([[-30, 35] as const, [30, -35] as const]),
     tipSpeed: { up: d.between(1, 12), down: d.between(1, 12) },
-    tipWeight: 0.3,
+    tipMass: 0.3,
   }
 }
 

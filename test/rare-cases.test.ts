@@ -20,7 +20,7 @@ test('a raised flipper that is hit gives way as far as its motor allows, at any 
   const wanted = ((turning * turning) / (2 * motor)) * (180 / Math.PI)
 
   for (let k = 0; k < 8; k++) {
-    const bat = { ...flipper('bat', 0, 0, 1, { tipWeight: 1, tipSpeed: { up: tipSpeed, down: 3 } }), bounce, grip: 0 }
+    const bat = { ...flipper('bat', 0, 0, 1, { tipMass: 1, tipSpeed: { up: tipSpeed, down: 3 } }), bounce, grip: 0 }
     const physics = open([bat])
     physics.power('bat', true)
     for (let i = 0; i < 60; i++) physics.step()
@@ -115,7 +115,7 @@ test('a ball that waits in a jam gets no spin', () => {
   const lane = solid('lane', wall([[0, 70], [90, 70]]), { grip: 0.8 }) // prettier-ignore
   let waits = 0
   for (let x = 30; x < 70; x += 2.5) {
-    const physics = open([{ ...flipper('bat', 0, 0, 1, { tipWeight: 1 }), grip: 0.8 }, lane, { ...floor(), grip: 0.8 }], SLOPE)
+    const physics = open([{ ...flipper('bat', 0, 0, 1, { tipMass: 1 }), grip: 0.8 }, lane, { ...floor(), grip: 0.8 }], SLOPE)
     physics.add(state([x, 45, R]))
     const world = worldOf(physics)
     // So few contacts for a step that the ball often waits while the flipper presses it against the wall.

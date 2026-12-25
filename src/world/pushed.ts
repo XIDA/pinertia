@@ -1,5 +1,5 @@
 // The solids that balls push. In the solver, each one is a ball with an outline, in the same list as the balls.
-import type { PoseNow, Sensor, Solid, Touch } from '../base/api.ts'
+import type { PoseNow, Sensor, Solid, PushedHit } from '../base/api.ts'
 import type { Mm, Speed, XY, XYZ } from '../base/units.ts'
 import { REST_SPEED } from '../base/limits.ts'
 import { checkWithin } from './check.ts'
@@ -213,11 +213,11 @@ export class Pushed {
   }
 
   /** After each step, one for each of the two. None for those that are squeezed for longer than a step. */
-  touches(): Touch[] {
+  hits(): PushedHit[] {
     if (this.pairs.length === 0) return []
     const isJammed = ({ body }: PlacedSolid): boolean => body !== null && isSqueezed(body) && this.jammed.includes(body)
     const heard = this.pairs.filter(({ solid, other }) => !isJammed(solid) && !isJammed(other))
-    return heard.flatMap(({ solid: a, other: b, speed, at, place, away }): Touch[] => {
+    return heard.flatMap(({ solid: a, other: b, speed, at, place, away }): PushedHit[] => {
       const told = { speed, after: at, place }
       return [
         { ...told, solid: a.solid.id, other: b.solid.id, otherTag: b.solid.tag ?? '', away },

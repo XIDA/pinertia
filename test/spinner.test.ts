@@ -36,9 +36,9 @@ function hitOnce(world: World, speed = 2): void {
 
 test('its far end loses `tipBrake` x 9.81 m/s in each second, whatever its weight and the gravity are, and then it rests', () => {
   for (const tipBrake of [0.05, 0.2, 1])
-    for (const tipWeight of [0.05, 0.2, 3])
+    for (const tipMass of [0.05, 0.2, 3])
       for (const gravity of [[0, 0, 0], SLOPE] as XYZ[]) {
-        const world = open([spinner({ tipBrake, tipWeight })], gravity)
+        const world = open([spinner({ tipBrake, tipMass })], gravity)
         hitOnce(world, 1)
         const [first, ...others] = speeds(world, 2 + Math.ceil(2.5 / (tipBrake * EARTH * STEP)))
         const lost = tipBrake * EARTH * STEP
@@ -99,25 +99,25 @@ test('between two stops, a gate with a brake rests on its way, and also at a sto
   }
 })
 
-test('at rest, it holds a ball that leans on its far end with up to `tipBrake` x `tipWeight` of its weight, and gives way to more', () => {
+test('at rest, it holds a ball that leans on its far end with up to `tipBrake` x `tipMass` of its weight, and gives way to more', () => {
   const near39: XYZ = [FAR_END - 1, 1 + R, R]
   for (const tipBrake of [0.1, 0.5])
-    for (const tipWeight of [0.2, 1])
+    for (const tipMass of [0.2, 1])
       for (const share of [0.5, 0.97, 1.03, 2])
         for (const withFloor of [false, true])
           for (const withFlipper of [false, true]) {
-            const most = (tipBrake * tipWeight * EARTH * FAR_END) / (FAR_END - 1)
+            const most = (tipBrake * tipMass * EARTH * FAR_END) / (FAR_END - 1)
             const pull = share * most
-            const solids = [spinner({ tipBrake, tipWeight }, { grip: 0 }), flipper('bat', 300, 0, 1)]
+            const solids = [spinner({ tipBrake, tipMass }, { grip: 0 }), flipper('bat', 300, 0, 1)]
             const world = open(withFloor ? [{ ...floor(), grip: 0 }, ...solids] : solids, [0, -pull, withFloor ? -EARTH : 0])
             world.add(state(near39))
             const seen = speeds(world, 12, (step) => withFlipper && world.power('bat', step % 8 < 4, 0.001))
-            const text = `tipBrake ${tipBrake}, weight ${tipWeight}, share ${share}, floor ${withFloor}, flipper ${withFlipper}`
+            const text = `tipBrake ${tipBrake}, weight ${tipMass}, share ${share}, floor ${withFloor}, flipper ${withFlipper}`
             const tip = seen.at(-1)!
             if (share < 1) assert.ok(Math.abs(tip) < 1e-6 && Math.abs(world.moved('spinner')) < 1e-4, `${text}: ${tip} m/s`)
             else {
               // The ball and the plate get faster together by what is left of the push.
-              const wanted = ((pull - most) / (1 + tipWeight)) * 12 * STEP
+              const wanted = ((pull - most) / (1 + tipMass)) * 12 * STEP
               assert.ok(near(-tip, wanted, 0.1 * wanted), `${text}: ${-tip} instead of ${wanted} m/s`)
             }
           }
@@ -125,7 +125,7 @@ test('at rest, it holds a ball that leans on its far end with up to `tipBrake` x
 
 test('friction turns a disc at rest only if it is stronger than the brake', () => {
   const turned = (tipBrake: number): number => {
-    const disc = solid('spinner', { is: 'floor', z: 0, outline: [[-60, -60], [60, -60], [60, 60], [-60, 60]] }, { grip: 0.2, motion: { is: 'hinge', at: [0, 0, 0], tipBrake, tipWeight: 0.5 } }) // prettier-ignore
+    const disc = solid('spinner', { is: 'floor', z: 0, outline: [[-60, -60], [60, -60], [60, 60], [-60, 60]] }, { grip: 0.2, motion: { is: 'hinge', at: [0, 0, 0], tipBrake, tipMass: 0.5 } }) // prettier-ignore
     const world = open([disc], [0, 0, -EARTH])
     world.add(state([50, -10, R], [0, 0.3, 0]))
     speeds(world, 20)
@@ -138,8 +138,8 @@ test('friction turns a disc at rest only if it is stronger than the brake', () =
 test('no hit and no brake gives energy, and no ball gets into its plate', () => {
   for (let seed = 0; seed < GAMES; seed++) {
     const d = dice(seed)
-    const [tipBrake, tipWeight] = [d.pick([0.03, 0.2, 1]), d.pick([0.05, 0.2, 2])]
-    const plate = spinner({ tipBrake, tipWeight, ...(d.next() < 0.3 && { stops: [0, d.pick([-70, 70])] as const }) }, { bounce: d.pick([0, 0.5, 1]), grip: d.pick([0, 0.2, 1]) }) // prettier-ignore
+    const [tipBrake, tipMass] = [d.pick([0.03, 0.2, 1]), d.pick([0.05, 0.2, 2])]
+    const plate = spinner({ tipBrake, tipMass, ...(d.next() < 0.3 && { stops: [0, d.pick([-70, 70])] as const }) }, { bounce: d.pick([0, 0.5, 1]), grip: d.pick([0, 0.2, 1]) }) // prettier-ignore
     const solids = [solid('room', wall([[-90, -90], [90, -90], [90, 90], [-90, 90], [-90, -90]], 5, 0, 60)), plate, solid('post', post(0, 60))] // prettier-ignore
     // Without gravity, the energy of the balls and the plate is exact.
     const world = open(solids, STILL, 3)
@@ -176,9 +176,9 @@ test('it swings as long as the formula of a pendulum says, also far, and never g
   const meanOf = (a: number, b: number): number => (Math.abs(a - b) < 1e-15 ? a : meanOf((a + b) / 2, Math.sqrt(a * b)))
   const length = (FAR_END ** 2 + 1) ** 0.5 / 1000
   for (const hang of [0.1, 1])
-    for (const tipWeight of [0.05, 2])
+    for (const tipMass of [0.05, 2])
       for (const speed of [30, 400, 700]) {
-        const world = hanging(hang, { tipWeight })
+        const world = hanging(hang, { tipMass })
         turn(world, speed * Math.sqrt(hang))
         const seen = angles(world, 40)
         const crossings = seen.flatMap((now, i) =>
@@ -240,11 +240,11 @@ test('a flap between two stops falls back, and holds a ball with its weight and 
   const seen = angles(back, 4)
   assert.ok(Math.max(...seen) > 20 && seen.at(-1) === 0, `${seen.at(-1)} degrees`)
   // The table leans, so the flap presses on its stop. A ball with its own gravity pushes it away.
-  const [hang, tipBrake, tipWeight] = [1, 0.05, 0.5]
+  const [hang, tipBrake, tipMass] = [1, 0.05, 0.5]
   const gravity = slope(20)
-  const most = tipWeight * (hang * -gravity[1] + tipBrake * EARTH) * (Math.hypot(FAR_END, 1) / (FAR_END - R))
+  const most = tipMass * (hang * -gravity[1] + tipBrake * EARTH) * (Math.hypot(FAR_END, 1) / (FAR_END - R))
   for (const share of [0.9, 1.1]) {
-    const flap = hanging(hang, { tipBrake, tipWeight, stops: [0, 80] }, gravity)
+    const flap = hanging(hang, { tipBrake, tipMass, stops: [0, 80] }, gravity)
     flap.add({ at: [0, -1 - R, 100 - FAR_END + R], gravity: [0, share * most, 0] })
     const moved = angles(flap, 0.1).at(-1)!
     assert.ok(share < 1 ? Math.abs(moved) < 1e-3 : moved > 0.02, `share ${share}: ${moved} degrees`)
@@ -259,7 +259,7 @@ test('a ball that leans on a plate that hangs comes to rest with it', () => {
   ] as const)
     for (const pull of [2, 9]) {
       const gravity: XYZ = [0, -pull, -EARTH]
-      const plate = solid('spinner', wall([[-15, 0], [15, 0]], 1, 5, 45), { bounce, grip, motion: { is: 'hinge', at: [0, 0, 45], axis: [1, 0, 0], hang: 1, tipBrake: 0.1, tipWeight: 5 } }) // prettier-ignore
+      const plate = solid('spinner', wall([[-15, 0], [15, 0]], 1, 5, 45), { bounce, grip, motion: { is: 'hinge', at: [0, 0, 45], axis: [1, 0, 0], hang: 1, tipBrake: 0.1, tipMass: 5 } }) // prettier-ignore
       const solids = [floor(), plate, solid('wall', wall([[-40, -30], [40, -30]], 3))] // prettier-ignore
       const world = open(solids, gravity)
       const watch = new Watch(world)
@@ -278,10 +278,10 @@ test('a ball that leans on a plate that hangs comes to rest with it', () => {
 test('a plate that hangs gives no energy to balls that bounce for ever', () => {
   for (let seed = 0; seed < GAMES / 3; seed++) {
     const d = dice(seed)
-    const [hang, tipWeight, tipBrake] = [d.pick([0.2, 1]), d.pick([0.02, 0.2, 4]), d.pick([0, 0, 0.1])]
+    const [hang, tipMass, tipBrake] = [d.pick([0.2, 1]), d.pick([0.02, 0.2, 4]), d.pick([0, 0, 0.1])]
     const gravity = d.pick<XYZ>([[0, 0, -EARTH], SLOPE, [0, -6, -8]]) // prettier-ignore
     const lively = { bounce: 1, grip: d.pick([0, 0.2]) }
-    const plate = solid('spinner', wall([[-39, 0], [39, 0]], 1, 5, 85), { bounce: d.pick([0.5, 1]), grip: d.pick([0, 0.2, 1]), motion: { is: 'hinge', at: [0, 0, 45], axis: [1, 0, 0], tipWeight, tipBrake, hang } }) // prettier-ignore
+    const plate = solid('spinner', wall([[-39, 0], [39, 0]], 1, 5, 85), { bounce: d.pick([0.5, 1]), grip: d.pick([0, 0.2, 1]), motion: { is: 'hinge', at: [0, 0, 45], axis: [1, 0, 0], tipMass, tipBrake, hang } }) // prettier-ignore
     const room = solid(
       'room',
       wall(
@@ -303,7 +303,7 @@ test('a plate that hangs gives no energy to balls that bounce for ever', () => {
     const mover = (world as RunningWorld)['solver'].movers[0]!
     const energyNow = (): number => {
       const { speed, inverseInertia, position } = mover
-      const height = -(hang * tipWeight * Math.hypot(FAR_END, 1)) / 1000
+      const height = -(hang * tipMass * Math.hypot(FAR_END, 1)) / 1000
       const pull = gravity[1] * Math.sin(position) - gravity[2] * Math.cos(position)
       return energyOf(world, gravity) + (speed * speed) / inverseInertia / 2 / BALL_KG + height * pull
     }
@@ -320,7 +320,7 @@ test('a plate that hangs gives no energy to balls that bounce for ever', () => {
 })
 
 test('each ball turns a spinner in a lane, however it came to rest before', () => {
-  const plate = solid('spinner', wall([[-18, 0], [18, 0]], 1, 6, 54), { bounce: 0.3, grip: 0.1, motion: { is: 'hinge', at: [0, 0, 30], axis: [1, 0, 0], tipWeight: 0.1, tipBrake: 0.1, hang: 0.5 } }) // prettier-ignore
+  const plate = solid('spinner', wall([[-18, 0], [18, 0]], 1, 6, 54), { bounce: 0.3, grip: 0.1, motion: { is: 'hinge', at: [0, 0, 30], axis: [1, 0, 0], tipMass: 0.1, tipBrake: 0.1, hang: 0.5 } }) // prettier-ignore
   const world = open([floor(-500, -9000, 500, 9000), plate], slope(6.5))
   for (let i = 0; i < 60; i++) {
     const speed = [1, 2, 0.6, 3, 5][i % 5]! * (i % 3 ? 1 : -1)

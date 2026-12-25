@@ -68,8 +68,8 @@ export const API_PAGES: readonly ApiPage[] = [
     title: 'Events and answers',
     description: 'What a step reports, and what the questions of a world return.',
     words:
-      'What [`hits`](%BASE%/api/world/#hits), [`crossings`](%BASE%/api/world/#crossings), [`ballHits`](%BASE%/api/world/#ballhits), [`touches`](%BASE%/api/world/#touches), [`ahead`](%BASE%/api/world/#ahead), and [`save`](%BASE%/api/world/#save) give you.',
-    names: ['Hit', 'Crossing', 'BallHit', 'Touch', 'Ahead', 'SavedWorld', 'LoadOptions'],
+      'What [`hits`](%BASE%/api/world/#hits), [`crossings`](%BASE%/api/world/#crossings), [`ballHits`](%BASE%/api/world/#ballhits), [`pushedHits`](%BASE%/api/world/#pushedhits), [`ahead`](%BASE%/api/world/#ahead), and [`save`](%BASE%/api/world/#save) give you.',
+    names: ['Hit', 'Crossing', 'BallHit', 'PushedHit', 'Ahead', 'SavedWorld', 'LoadOptions'],
   },
   {
     path: 'api/units',
@@ -103,7 +103,7 @@ export const WORLD_PARTS: readonly { readonly title: string; readonly words: str
   {
     title: 'What happened in the last step',
     words: '',
-    names: ['hits', 'crossings', 'ballHits', 'touches', 'freed', 'strained'],
+    names: ['hits', 'crossings', 'ballHits', 'pushedHits', 'freed', 'strained'],
   },
   {
     title: 'Questions',

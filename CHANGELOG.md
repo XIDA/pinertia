@@ -1,5 +1,25 @@
 # Changelog
 
+What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
+
+## 0.11.0
+
+Nothing moves in another way, so `behavior` stays 3: recordings of 0.10.0 go on with the same bits, and so do its saves, except of solids that name `tipWeight`. These load with `{ solidsMayDiffer: true }` and go on from the same places, but not always with the same bits.
+
+**Another name:** `tipMass` in place of `tipWeight` for a `hinge`, with the same number. The old one is an error that says the new one.
+
+**Another name:** `world.pushedHits` in place of `world.touches`, and the type `PushedHit` in place of `Touch`. The old one is an error that says the new one.
+
+- The package needs nothing newer than ES2020, so it no longer needs a polyfill in Chrome and Edge from 80, Firefox from 74, and Safari from 13.1 (iOS 13.4). Before, it needed Chrome 110, Firefox 115, or Safari 16. A step takes as long as before.
+- The guide says how `tipSpeed` follows from the time of a swing, why a speed in `decide` needs an upper limit, why `aim` needs a new value before each step, and why `put` is not for every frame.
+- The guide has a part about flat tables seen from above, a hole that holds a ball, and a magnet that catches one. It says where a ball gets stuck, what a crate meets, and how to put it back.
+- The guide has one list of the known limits.
+- `place` and `add` with a ball that the world gave, `load` with a save as text, and `fit` with a text in place of a list say what to write.
+
+**Repaired**
+
+- An arc whose `start` is an angle of 1e13 degrees or more was not where it should be, and a ball could go out of a full circle. `put` now refuses a `start` of more than 159 million turns, and `slope` more than 1e9 degrees.
+
 ## 0.10.0
 
 `behavior` is 3: saves and recordings of older versions do not fit any more.

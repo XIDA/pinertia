@@ -80,7 +80,7 @@ function play(spoils: boolean): string[] {
     look(world.ball(other))
     look(world.hits)
     look(world.ballHits)
-    look(world.touches)
+    look(world.pushedHits)
     look(world.freed)
     look(world.gravity)
     look(world.where('ghost'))
@@ -140,12 +140,12 @@ test('each world without such an event gives an empty list that nobody else has 
   const [one, two] = [open(), open()]
   one.step()
   two.step()
-  for (const name of ['hits', 'ballHits', 'touches', 'freed'] as const) {
+  for (const name of ['hits', 'ballHits', 'pushedHits', 'freed'] as const) {
     Reflect.set(one[name], 0, 'something')
     assert.equal(two[name].length, 0, name)
   }
   one.step()
-  for (const name of ['hits', 'ballHits', 'touches', 'freed'] as const) assert.equal(one[name].length, 0, name)
+  for (const name of ['hits', 'ballHits', 'pushedHits', 'freed'] as const) assert.equal(one[name].length, 0, name)
 })
 
 test('a list of balls that the game changed is right again at the next question', () => {

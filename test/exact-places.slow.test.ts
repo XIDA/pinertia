@@ -144,7 +144,7 @@ test('a slider that starts at the ball, against a wall, and turns back at every 
 test('a button is mashed at every step while balls lie exactly on the flipper', () => {
   const { run, finish } = cases()
   const angle = (-25 * Math.PI) / 180
-  for (const [up, tipWeight] of [
+  for (const [up, tipMass] of [
     [11, 0.2],
     [6, 0.2],
     [6, 7],
@@ -158,8 +158,8 @@ test('a button is mashed at every step while balls lie exactly on the flipper', 
           const before = (physics: World, k: number): void => {
             if (k % every === 0) physics.power('bat', (k / every) % 2 === 0)
           }
-          const bat = flipper('bat', 0, 0, 1, { tipSpeed: { up, down: up / 3 }, tipWeight })
-          run(`tip ${up} m/s, weight ${tipWeight}, every ${every}, ${n} balls at ${along}`, [floor(), room(-50, 150, -100, 500), bat], Array.from({ length: n }, (_, i) => lie(i)), { gravity: SLOPE, before }) // prettier-ignore
+          const bat = flipper('bat', 0, 0, 1, { tipSpeed: { up, down: up / 3 }, tipMass })
+          run(`tip ${up} m/s, weight ${tipMass}, every ${every}, ${n} balls at ${along}`, [floor(), room(-50, 150, -100, 500), bat], Array.from({ length: n }, (_, i) => lie(i)), { gravity: SLOPE, before }) // prettier-ignore
         }
       }
     }

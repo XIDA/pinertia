@@ -2,6 +2,9 @@
   // Without the types of Node and of the browser: code that uses one of them does not build.
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    // What a browser of 2020 knows, in syntax and in functions. The tests and tools of this repository run in Node and may use more.
+    "target": "ES2020",
+    "lib": ["ES2020"],
     "noEmit": false,
     "allowImportingTsExtensions": false,
     "rewriteRelativeImportExtensions": true,
