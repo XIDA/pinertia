@@ -351,16 +351,19 @@ function judgePassing(world: SolverWorld, ball: Ball, id: number, say: (fault: s
 function judgePairs(world: SolverWorld, say: (fault: string) => void): void {
   const { there, balls, meetings } = world
   const known = new Map<string, number>()
+  const kindOf = (ball: Ball): number => (ball.active ? 1 : ball.parked ? 2 : 0)
   for (let i = 0; i < meetings.pairs; i++) known.set(`${meetings.higher[i]} ${meetings.lower[i]}`, meetings.times[i]!)
-  const isOpen = (ball: Ball, id: number): boolean =>
-    ball.search || ball.searchMeetings || meetings.kinds[id] !== (ball.active ? 1 : ball.parked ? 2 : 0)
+  const isOpen = (ball: Ball): boolean => ball.search || ball.searchMeetings
   for (const id of there) {
     const ball = balls[id]!
-    if (isOpen(ball, id)) continue
+    if (isOpen(ball)) continue
+    // One ball alone does not look for others.
+    if (there.length > 1 && meetings.kinds[id] !== kindOf(ball))
+      say(`ball ${id} is free, held, or gone now, and does not look for the others`)
     for (const otherId of there) {
       if (otherId >= id) break
       const other = balls[otherId]!
-      if (isOpen(other, otherId) || goesThrough(ball, otherId)) continue
+      if (isOpen(other) || goesThrough(ball, otherId)) continue
       if (!((ball.active && isThere(other)) || (other.active && ball.parked))) continue
       search.gaveUp = false
       const time =

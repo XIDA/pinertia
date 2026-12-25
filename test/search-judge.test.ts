@@ -8,7 +8,7 @@ import { createWorld, type Solid, type World, type XY, type XYZ } from '../src/i
 import { MANY } from './pushed-shapes.ts'
 import { randomGame } from './random-game.ts'
 import { judgeSearch } from './search-judge.ts'
-import { flipper, open, sensor, solid, state, STILL, wall } from './support.ts'
+import { dice, flipper, open, R, sensor, solid, state, STILL, wall } from './support.ts'
 
 /** Walls that take nothing from the speed of a ball. */
 const plain = (id: string, path: readonly XY[], more: Partial<Solid> = {}): Solid =>
@@ -216,6 +216,44 @@ function looksAtFigures(count: number): number {
   }
   return looks / 40
 }
+
+test('of many balls, a hit costs only those beside the two in the list', () => {
+  const lane = [plain('left', [[-50, -20], [-50, 20]]), plain('right', [[50, -20], [50, 20]])] // prettier-ignore
+  const world = open(lane, STILL, 400)
+  world.add(state([0, 0, 0], [14, 0, 0]))
+  for (let i = 0; i < 399; i++) world.add(state([(i % 20) * 40, 200 + 40 * Math.floor(i / 20), 0]))
+  for (let i = 0; i < 20; i++) step(world)
+  const { solver } = world as RunningWorld as unknown as { solver: SolverWorld }
+  solver.onMoved = null
+  let looks = 0
+  for (const ball of solver.balls) {
+    let time = ball.partTime
+    Object.defineProperty(ball, 'partTime', { get: () => (looks++, time), set: (value: number) => (time = value) })
+  }
+  const { events } = solver
+  for (let i = 0; i < 20; i++) world.step()
+  const hits = solver.events - events
+  assert.ok(hits > 10, `${hits} hits`)
+  // In each step, all of them look once.
+  assert.ok(looks < 20 * 400 * 3 + hits * 100, `${looks} looks for ${hits} hits`)
+})
+
+/** So many balls are more than one row of them, see `Row` in world.ts. */
+test('a hundred balls that roll and hit each other: the solver forgets nothing', () => {
+  const d = dice(5)
+  const room = plain('room', [[-20, -20], [420, -20], [420, 420], [-20, 420], [-20, -20]]) // prettier-ignore
+  const world = open([room, plain('arm', [[150, 200], [250, 200]], { motion: { is: 'turn', at: [200, 200, 0] } })], STILL, 100) // prettier-ignore
+  for (let i = 0; i < 100; i++) {
+    const at = [(i % 10) * 40 + 10, Math.floor(i / 10) * 40 + 10, 0] as const
+    if (world.isFree(at, R)) world.add(state(at, [d.between(-3, 3), d.between(-3, 3), 0]))
+  }
+  const faults = judgeSearch(world)
+  for (let i = 0; i < 30; i++) {
+    world.aim('arm', i)
+    world.step()
+  }
+  assert.deepEqual(faults, [])
+})
 
 test('solids that stand still cost a step nothing, however many there are', () => {
   const few = looksAtFigures(40)

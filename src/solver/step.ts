@@ -28,7 +28,7 @@ import { aMotorWorks, arriveAtStop, chooseTickLength, letGoAtRest, runMotor } fr
 import { moveOn, standsStill } from './moving.ts'
 import { boxMovers, tellBalls } from './near-movers.ts'
 import { isSqueezed } from './push-limit.ts'
-import { findNextEvent, finishSearch, next } from './next-event.ts'
+import { findNextEvent, finishSearch, listBall, next } from './next-event.ts'
 import { hitShape } from './hit-shape.ts'
 import { gapToPart, standAt, standBack } from './shape-touch.ts'
 import { calmSwinging } from './swing.ts'
@@ -99,8 +99,7 @@ function startStep(world: SolverWorld, time: number): void {
     ball.stepContacts = 0
     ball.touched = ball.inPile = false
     if (!isThere(ball)) continue
-    world.there[there++] = id
-    ball.search = true
+    listBall(world, there++, id)
     ball.pressLimit = 1e-9
     ball.momentContacts = 0
     ball.momentRests = 0
