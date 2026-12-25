@@ -255,7 +255,7 @@ The last point is where the next road starts: `const { at, angle, slope, width }
 
 | `motion` | What moves it | For |
 | --- | --- | --- |
-| `hinge` | A coil, and balls push it back | Flippers, swinging gates |
+| `hinge` | A coil, and balls push it back | Flippers, swinging gates, spinners |
 | `turn` | Your game, with `aim` | Spinning discs, lifting ramps |
 | `slide` | Your game, with `aim` | Plungers, doors, elevators |
 | `carried` | Your game, with `carry`: anywhere, also while it turns | Things that hunt or patrol |
@@ -263,18 +263,45 @@ The last point is where the next road starts: `const { at, angle, slope, width }
 
 **A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. Real flippers differ, so try numbers from 5 to 10 until the shot reaches as far as your table needs. Normally, it goes back half as fast (`tipSpeed.down`), and a ball at its far end feels it like a fifth of a ball (`tipWeight` 0.2). Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
 
+**A spinner** is a `hinge` without `tipSpeed` and without `stops`: a ball turns it, both ways, round and round. Its `brake` lets it come to rest. Its far end loses `brake * 9.81` m/s in each second, so with 0.1 it rests about a second after a push that gave it 1 m/s, and three seconds after one with 3 m/s. Half of the `brake` gives twice the time and twice the turns, and twice the speed gives four times the turns.
+
+```js
+const spinner = {
+  id: 'spinner',
+  shapes: [{ is: 'wall', path: [[-18, 700], [18, 700]], thick: 2, bottom: 6, top: 54 }],
+  motion: { is: 'hinge', at: [0, 700, 30], axis: [1, 0, 0], tipWeight: 0.1, brake: 0.15 },
+  bounce: 0.3,
+  grip: 0.1,
+}
+world.put(spinner)
+const halfTurns = () => Math.floor(world.moved('spinner') / 180 + 0.5) // the plate hangs in the middle of each one
+let spins = 0
+function spin() {
+  const [angle, before] = [world.moved('spinner'), halfTurns()]
+  world.step()
+  spins += Math.abs(halfTurns() - before) // points, and a tick for each one
+  const isFree = world.balls.every(({ x, y }) => Math.hypot(x, y - 700) > 60)
+  if (angle !== 0 && angle === world.moved('spinner') && isFree) world.put(spinner)
+}
+world.add({ at: [5, 600, 13.5], velocity: [0, 2, 0] })
+for (let step = 0; step < 5 * STEPS_PER_SECOND; step++) spin()
+console.log(spins)
+```
+
+The last line of `spin` hangs the plate up again when it rests. Gravity does not pull a `hinge`, so the plate stops at any angle, and under one that lies flat the next ball would roll through without a touch. `put` with the same `id` begins at 0 again. In the picture, let it swing down over some frames. A lighter plate (`tipWeight`) takes less speed from the ball. A `brake` also works for a gate between two `stops`, but not with a coil: `tipSpeed` already says how fast a flipper arrives.
+
 **`turn` and `slide`** go where `aim` says, by the end of the next step. An `aim` counts for one step only, so call it before each step, and start from `world.moved(id)`: a solid that would squeeze a ball waits instead, and then `world.blocked(id)` is true. If it starts at once under a ball that lies on it, that is a hit, and its `bounce` counts: a plunger at 2 m/s with `bounce: 0.3` shoots the ball with 2.6 m/s. For a lift, raise its speed little by little, and the ball stays on it.
 
 ```js
 world.put({
-  id: 'spinner',
+  id: 'disc',
   shapes: [{ is: 'wall', path: [[60, 700], [140, 700]], thick: 8, top: 40 }],
   motion: { is: 'turn', at: [100, 700, 0] },
   bounce: 0.5,
   grip: 0.2,
 })
 for (let step = 0; step < 60; step++) {
-  world.aim('spinner', world.moved('spinner') + 180 / STEPS_PER_SECOND) // 180 degrees in a second
+  world.aim('disc', world.moved('disc') + 180 / STEPS_PER_SECOND) // 180 degrees in a second
   world.step()
 }
 ```

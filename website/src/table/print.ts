@@ -8,7 +8,7 @@ export function printOf(solids: readonly Solid[], skip: readonly string[] = ['fl
     .filter(({ id, sensor }) => !skip.includes(id) && !sensor)
     .flatMap(({ shapes, motion, tag }) => {
       const at = motion && 'at' in motion ? motion.at : undefined
-      const angle = motion?.is === 'hinge' ? motion.stops[0] : 0
+      const angle = motion?.is === 'hinge' ? (motion.stops?.[0] ?? 0) : 0
       const turn = at && angle ? ` transform="rotate(${-angle} ${at[0]} ${-at[1]})"` : ''
       const kind = motion ? 'moves' : tag === 'bumper' ? 'moves' : 'stands'
       return shapes.map((shape) => {

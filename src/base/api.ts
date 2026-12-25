@@ -192,15 +192,15 @@ export type Motion =
       /** Corners of an area without a dent that it never leaves. */
       readonly within: readonly XY[]
     }
-  /** Its coil and balls move it, never gravity: flippers and swinging gates. */
+  /** Its coil and balls move it, never gravity: flippers, swinging gates, and spinners. */
   | {
       readonly is: 'hinge'
       /** A point of its axis. */
       readonly at: XYZ
       /** Direction of the axis, of length 1. Normally [0, 0, 1], straight up. */
       readonly axis?: XYZ
-      /** Rest and end position, never the same. */
-      readonly stops: readonly [rest: Degrees, end: Degrees]
+      /** Rest and end position, never the same. It begins at its rest. Without `stops`, it begins at 0 and turns round and round, as a spinner, and it has no coil. */
+      readonly stops?: readonly [rest: Degrees, end: Degrees]
       /** Speed of its far end when it reaches the stop without a ball, with the coil on (`up`) and off (`down`). Without `tipSpeed` there is no coil. */
       readonly tipSpeed?: {
         /** Toward the end, with the coil on. More than 0, up to `limits.solidSpeed`. */
@@ -210,6 +210,12 @@ export type Motion =
       }
       /** How hard it is to push back, felt at its far end, in normal balls. More than 0. Normally 0.2, a chosen value for a flipper. */
       readonly tipWeight?: number
+      /**
+       * How strongly it slows down by itself, 0 to 1: its far end loses `brake` x 9.81 m/s in each second, whatever the gravity is. So it rests after
+       * (speed of its far end) / (`brake` x 9.81) seconds. Then it also holds a push up to `brake` x `tipWeight` of the weight of a normal ball at its far end.
+       * Normally 0: it turns for ever. Only without `tipSpeed`.
+       */
+      readonly brake?: number
     }
 
 /** What a solid answers at the moment of a hit: a normal bounce, let the ball through, or the speed with which the ball leaves, straight away from the surface. After 'pass', the ball is free of the whole solid until it has left all of its shapes. */

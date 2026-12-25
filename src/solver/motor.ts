@@ -1,6 +1,6 @@
 // The motor and stops of a mover.
 
-import { FINEST_MOTOR_TICK } from './constants.ts'
+import { FAR, FINEST_MOTOR_TICK } from './constants.ts'
 import { along, rub } from './hit-part.ts'
 import { clamp, dot } from './math.ts'
 import { lever, leverAt } from './moving.ts'
@@ -17,6 +17,8 @@ const TOUCHES_AGAIN = 5e-6
 export function aMotorWorks(world: SolverWorld): boolean {
   for (const mover of world.movers) {
     if (mover.waiting || mover.drivenByCode) continue
+    // With a brake or without stops, it rests wherever it is.
+    if (mover.speed === 0 && (mover.brake > 0 || mover.low === -FAR)) continue
     const wayLeft = mover.on ? mover.position < mover.high : mover.position > mover.low
     if (mover.speed !== 0 || wayLeft) return true
   }
@@ -92,7 +94,7 @@ export function runMotor(world: SolverWorld, moverId: number, time: number): voi
   if ((mover.position >= mover.high && middle >= 0) || (mover.position <= mover.low && middle <= 0)) {
     mover.speed = mover.speedToCome = mover.acceleration = 0
     mover.atStop = true
-    mover.holdImpulse = Math.abs(force) * time
+    if (mover.brake === 0) mover.holdImpulse = Math.abs(force) * time
     return
   }
   mover.speed = middle
@@ -115,7 +117,7 @@ export function arriveAtStop(world: SolverWorld, moverId: number): void {
   mover.speed = mover.speedToCome = mover.acceleration = 0
   if (!mover.drivenByCode) {
     mover.atStop = true
-    mover.holdImpulse = Math.abs(forceOf(mover)) * timeLeft
+    if (mover.brake === 0) mover.holdImpulse = Math.abs(forceOf(mover)) * timeLeft
   }
   world.moversChanged = true
 }

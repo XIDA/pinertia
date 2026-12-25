@@ -74,6 +74,22 @@ function applyOwnForces(ball: Ball, brake: number, time: number): void {
 }
 
 /**
+ * A bearing rubs with the same force at each speed (Coulomb's law of friction). So it takes the same speed away in each second, and in the end the
+ * rest of it: a drag that gets weaker with the speed would never stop a part. As with a shape, it is one push at the start of the step, and only
+ * against the way that the part turns. What is left of it holds a part at rest against the balls that lean on it.
+ */
+export function brakeMovers(world: SolverWorld): void {
+  for (const mover of world.movers) {
+    if (mover.brake === 0) continue
+    // As long as gravity presses the balls that lean on it, also if a press cuts the step.
+    const most = mover.brake * pushLength(world)
+    const taken = Math.min(Math.abs(mover.speed), most)
+    mover.speed -= mover.speed > 0 ? taken : -taken
+    mover.holdImpulse = (most - taken) / mover.inverseInertia
+  }
+}
+
+/**
  * The table also holds a shape against what a joint solve gives it. Without this, a ball that leans on a crate pushes it on in each step,
  * however strong its brake is. All that the table takes in a step is one sum, so it is never more than the brake of one step.
  * Returns the change of the speed.

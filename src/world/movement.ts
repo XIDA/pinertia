@@ -2,6 +2,7 @@
 import type { Motion, Sensor, Solid } from '../base/api.ts'
 import type { Mm, Speed, XY, XYZ } from '../base/units.ts'
 import { cos, sin, RADIANS } from '../base/math.ts'
+import { EARTH } from '../base/slope.ts'
 import { barsOf, heightsOf, trianglesOf } from './geometry.ts'
 import type { Axes } from './shapes.ts'
 import { pointsOf } from './pieces.ts'
@@ -43,8 +44,8 @@ export function movementOf(solid: Solid | Sensor, motion: Exclude<Motion, { is: 
   if (motion.is === 'turn') return driven('turn', axesOf(motion.at, unit(cross(sideOf(axis), axis)), axis), RADIANS, lever)
 
   // The solver wants the end position above the rest position. Otherwise its axis points the other way.
-  const [rest, end] = motion.stops
-  const way = end > rest ? 1 : -1
+  const { stops: [rest, end] = [0, 0], brake = 0 } = motion
+  const way = end < rest ? -1 : 1
   const z = times(axis, way)
   const movement = driven('turn', axesOf(motion.at, unit(cross(sideOf(z), z)), z), way * RADIANS, lever)
   const { mover } = movement
@@ -57,8 +58,13 @@ export function movementOf(solid: Solid | Sensor, motion: Exclude<Motion, { is: 
     return (inertia * (turning * turning)) / (2 * angle)
   }
   mover.drivenByCode = false
-  mover.low = mover.position = rest * way * RADIANS
-  mover.high = end * way * RADIANS
+  mover.position = rest * way * RADIANS
+  // Without stops, it turns round and round.
+  if (motion.stops) {
+    mover.low = mover.position
+    mover.high = end * way * RADIANS
+  }
+  mover.brake = (brake * EARTH) / lever
   mover.inverseInertia = 1 / inertia
   mover.pushOn = tipSpeed ? push(tipSpeed.up) : 0
   mover.pushOff = tipSpeed ? -push(tipSpeed.down ?? tipSpeed.up * DOWN) : 0

@@ -42,7 +42,7 @@ function randomBend(d: Dice, at: XY): Shape {
   ])
 }
 
-function randomSolid(d: Dice, id: string, hasBends: boolean): Solid | Sensor {
+function randomSolid(d: Dice, id: string, hasBends: boolean, hasSpinners: boolean): Solid | Sensor {
   const at: XY = [d.between(-HALF, HALF), d.between(-HALF, HALF)]
   if (hasBends && d.next() < 0.3) return solid(id, randomBend(d, at), { bounce: d.pick([0, 0.5]), grip: d.pick([0, 0.2, 0.8]) })
   const near = (): XY => [at[0] + d.between(-70, 70), at[1] + d.between(-70, 70)]
@@ -69,7 +69,8 @@ function randomSolid(d: Dice, id: string, hasBends: boolean): Solid | Sensor {
     brake: d.pick([0, 0, 0.05]),
     ...(d.next() < 0.3 && { decide: ({ away }) => (away[0] > 0 ? answer : 'bounce') }),
   }
-  const kind = d.pick(['still', 'still', 'still', 'turn', 'slide', 'carried', 'hinge', 'sensor', 'pushed'])
+  const kinds = ['still', 'still', 'still', 'turn', 'slide', 'carried', 'hinge', 'sensor', 'pushed']
+  const kind = d.pick(hasSpinners ? [...kinds, 'spinner'] : kinds)
   const middle: XYZ = [...at, 0]
   if (kind === 'pushed') {
     const { corners, r } = randomOutline(d)
@@ -83,6 +84,7 @@ function randomSolid(d: Dice, id: string, hasBends: boolean): Solid | Sensor {
     turn: { is: 'turn', at: middle, axis: d.pick<XYZ>([[0, 0, 1], [1, 0, 0]]) }, // prettier-ignore
     slide: { is: 'slide', along: d.pick<XYZ>([[0, 0, 1], [1, 0, 0]]) }, // prettier-ignore
     hinge: { is: 'hinge', at: middle, stops: [-40, 40], tipWeight: 0.2, ...(d.next() < 0.5 && { tipSpeed: { up: 9, down: 3 } }) },
+    spinner: { is: 'hinge', at: middle, axis: d.pick<XYZ>([[0, 0, 1], [1, 0, 0]]), tipWeight: 0.1, brake: d.pick([0.05, 0.3]) }, // prettier-ignore
   }
   return solid(id, d.pick(shapes.slice(0, 3)), { ...more, motion: motions[kind]! })
 }
@@ -107,9 +109,16 @@ function answerOf(ask: () => unknown): unknown {
 
 /**
  * The same game for two worlds. `both` gives each call to both of them, and compares what comes back. False if an error ended it, in both.
- * `before` each step, a test may put another world into the list. Without `hasBends`, all solids are such that also older versions know them.
+ * `before` each step, a test may put another world into the list. Without `hasBends` and `hasSpinners`, all solids are such that also older
+ * versions know them.
  */
-export function randomGame(seed: number, worlds: World[], before: (step: number) => void = () => {}, hasBends = true): boolean {
+export function randomGame(
+  seed: number,
+  worlds: World[],
+  before: (step: number) => void = () => {},
+  hasBends = true,
+  hasSpinners = true,
+): boolean {
   const d = diceOf(seed)
   let step = -1
   const both = <T>(what: string, ask: (world: World) => T): T => {
@@ -127,7 +136,7 @@ export function randomGame(seed: number, worlds: World[], before: (step: number)
     flipper('right', 90, -200, -1),
   ]
   const count = Math.floor(d.between(0, 25))
-  for (let i = 0; i < count; i++) solids.push(randomSolid(d, `s${i}`, hasBends))
+  for (let i = 0; i < count; i++) solids.push(randomSolid(d, `s${i}`, hasBends, hasSpinners))
   const placed = solids.filter((one) => both('put', (world) => void world.put(one)) === undefined)
   const moving = placed.filter(({ motion }) => motion)
   const balls = Math.floor(d.pick([d.between(1, 8), d.between(1, 8), d.between(8, 60)]))

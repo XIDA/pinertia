@@ -33,10 +33,22 @@ function compareSaves(worlds: readonly World[], step: number): void {
   })
 }
 
+/** Does the older version know a hinge without stops, with a brake? */
+function knowsSpinners(): boolean {
+  const motion = { is: 'hinge', at: [0, 0, 0], brake: 0.1 } as const
+  try {
+    old.createWorld().put({ id: 'it', shapes: [{ is: 'wall', path: [[0, 0], [9, 0]], thick: 2, top: 9 }], motion, bounce: 0, grip: 0 }) // prettier-ignore
+    return true
+  } catch {
+    return false
+  }
+}
+const hasSpinners = knowsSpinners()
+
 let whole = 0
 for (let i = 0; i < Number(games); i++) {
   const worlds = [createWorld(), old.createWorld()]
-  // An older version may not know roads that bend up. Then the games have none.
-  if (randomGame(Number(seeds) + i, worlds, (step) => compareSaves(worlds, step), 'lineOf' in old)) whole++
+  // An older version may not know roads that bend up, or spinners. Then the games have none.
+  if (randomGame(Number(seeds) + i, worlds, (step) => compareSaves(worlds, step), 'lineOf' in old, hasSpinners)) whole++
 }
 console.log(`${games} games from seed ${seeds} on are the same, and ${whole} of them went to the end.`)

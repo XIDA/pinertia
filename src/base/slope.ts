@@ -4,7 +4,7 @@ import { cos, sin } from './math.ts'
 import type { Acceleration, Degrees } from './units.ts'
 
 /** Standard gravity is 9.80665 m/s². Two digits are chosen. */
-const EARTH: Acceleration = 9.81
+export const EARTH: Acceleration = 9.81
 
 /**
  * The gravity of a table that leans by so many degrees toward the player, for `world.gravity`. A pinball table has about 6.5, and 0 is a level floor.

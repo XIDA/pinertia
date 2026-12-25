@@ -42,11 +42,12 @@ function turnBySolve(mover: Mover): void {
   mover.holdImpulse = mover.holdBefore
   if ((mover.position >= mover.high && mover.speed > 0) || (mover.position <= mover.low && mover.speed < 0)) {
     mover.speed = 0
-  } else if (mover.atStop && mover.holdImpulse > 0) {
-    // The motor presses the part against its stop. The ball must first overcome that.
+  } else if ((mover.atStop || (mover.brake > 0 && mover.speedBefore === 0)) && mover.holdImpulse > 0) {
+    // The motor presses the part against its stop, or its bearing holds it. The ball must first overcome that.
     const resisting = Math.min(Math.abs(mover.speed) / mover.inverseInertia, mover.holdImpulse)
     mover.holdImpulse -= resisting
-    mover.speed += (mover.position >= mover.high ? resisting : -resisting) * mover.inverseInertia
+    const isUp = mover.brake > 0 ? mover.speed < 0 : mover.position >= mover.high
+    mover.speed += (isUp ? resisting : -resisting) * mover.inverseInertia
   }
 }
 

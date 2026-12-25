@@ -31,7 +31,7 @@ export function reachOf({ motion, shapes }: Solid): number {
  * at whose end the tip has its `tipSpeed`.
  */
 export function portionOf({ motion, shapes }: Solid): number {
-  if (motion?.is !== 'hinge' || !motion.tipSpeed) return 0
+  if (motion?.is !== 'hinge' || !motion.tipSpeed || !motion.stops) return 0
   const [x, y, z] = motion.at
   const [u, v, w] = motion.axis ?? [0, 0, 1]
   // Its middle line, so that the tip is a little nearer and the push a little stronger than they are.

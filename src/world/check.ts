@@ -52,7 +52,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   slide: 'is along',
   carried: 'is at letsGo?',
   pushed: 'is at weight brake within',
-  hinge: 'is at axis? stops tipSpeed? tipWeight?',
+  hinge: 'is at axis? stops? tipSpeed? tipWeight? brake?',
   tipSpeed: 'up down?',
   size: 'radius? mass? gravity?',
   ball: 'at velocity? spin? radius? mass? tag? gravity?',
@@ -463,6 +463,12 @@ const ROUNDED = 1e-6
 /** As a block without rounding, an area can say how far a point is from its edge. */
 const areaOf = (corners: readonly XY[]): Block => ({ is: 'block', corners, round: 0, bottom: -Infinity, top: Infinity })
 
+/** Of a solid that balls push or turn. */
+function checkBrake(who: string, brake: number): void {
+  if (!(brake >= 0 && brake <= 1))
+    no('bad-input', who, `brake is ${brake}`, 'use 0 to 1: it is a share of its weight, and 0.1 stops it from 1 m/s in a second')
+}
+
 function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
   if (!['turn', 'slide', 'hinge', 'carried', 'pushed'].includes(motion.is))
     no('bad-input', who, `nobody knows the motion "${motion.is}"`, 'use turn, slide, hinge, carried, or pushed')
@@ -472,13 +478,7 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
     const { at, weight, brake, within } = motion
     checkVector(who, 'its middle', at)
     if (weight <= 0) no('bad-input', who, `it weighs as much as ${weight} balls`, 'use more than 0')
-    if (brake < 0 || brake > 1)
-      no(
-        'bad-input',
-        who,
-        `brake is ${brake}`,
-        'use 0 to 1: it is a share of its weight, and 0.1 stops it from 1 m/s in a second',
-      )
+    checkBrake(who, brake)
     return checkOutline(who, 'within', 'the area `within`', within, 'take a smaller area without one')
   }
   const direction = motion.is === 'slide' ? motion.along : motion.axis
@@ -491,11 +491,19 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
   if (motion.is === 'slide') return
   checkVector(who, 'the place of its axis', motion.at)
   if (motion.is !== 'hinge') return
-  const { stops, tipSpeed, tipWeight = 1 } = motion
-  if (stops.length !== 2 || stops[0] === stops[1])
+  const { stops, tipSpeed, tipWeight = 1, brake } = motion
+  if (stops ? stops.length !== 2 || stops[0] === stops[1] : tipSpeed)
     no('bad-input', who, 'its two stops are the same or missing', 'give a rest and an end in degrees')
+  if (brake !== undefined) checkBrake(who, brake)
   if (tipWeight <= 0) no('bad-input', who, `tipWeight is ${tipWeight}`, 'use more than 0, or leave it out: 0.2 is normal')
   if (!tipSpeed) return
+  if (brake)
+    no(
+      'bad-input',
+      who,
+      'it has a coil and a `brake`',
+      'leave out `brake`: `tipSpeed` already says how fast it arrives, or leave out `tipSpeed`',
+    )
   checkFields(who, 'tipSpeed', tipSpeed)
   for (const name of ['up', 'down'] as const) {
     const speed = tipSpeed[name] ?? tipSpeed.up

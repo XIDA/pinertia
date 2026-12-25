@@ -77,9 +77,12 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
   if (vn > out) return
 
   let inverseInertia = 0
+  let canHold = false
   if (isGivingWay) {
     const realImpact = out > 0 && incoming < -world.noBounceSpeed
-    inverseInertia = realImpact ? mover.inverseInertia : yieldNow(mover, (out - vn) / ball.inverseMass, leverNormal)
+    canHold = !realImpact && mover.brake > 0 && mover.speed === 0
+    const yields = realImpact || mover.brake > 0
+    inverseInertia = yields ? mover.inverseInertia : yieldNow(mover, (out - vn) / ball.inverseMass, leverNormal)
   }
   if (mover) {
     ball.carrierPart = partId
@@ -97,7 +100,7 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
     ball.curvePart = partId
     ball.curveSpeed = curveSpeed
   }
-  if (mover && inverseInertia > 0 && pushMover(ball, mover, inverseInertia, rx, ry, rz, vn, out, grip, radius)) return
+  if (mover && inverseInertia > 0 && pushMover(ball, mover, inverseInertia, rx, ry, rz, vn, out, grip, radius, canHold)) return
 
   const push = (out - vn) / ball.inverseMass
   along.x = rx - vn * nx
@@ -134,7 +137,8 @@ export function mostOut(ball: Ball, vn: number, most: number): number {
 
 /**
  * A hit on a part that gives way. (rx, ry, rz) is the speed of the ball seen from the touched point, vn its share across the surface.
- * False if friction would press the part into its stop: then the stop holds it, and it acts like a wall.
+ * False if friction would press the part into its stop: then the stop holds it, and it acts like a wall. canHold: its bearing holds it if the whole
+ * push, with its friction, turns it with no more than the bearing can take.
  */
 function pushMover(
   ball: Ball,
@@ -147,6 +151,7 @@ function pushMover(
   out: number,
   grip: number,
   radius: number,
+  canHold: boolean,
 ): boolean {
   const { nx, ny, nz } = surface
   chooseAlong(nx, ny, nz)
@@ -155,19 +160,39 @@ function pushMover(
   const leverA = dot(lever.x, lever.y, lever.z, ax, ay, az)
   const leverB = dot(lever.x, lever.y, lever.z, bx, by, bz)
   const easyAlong = ball.inverseMass + radius * radius * ball.inverseInertia
-  answerTo.nn = ball.inverseMass + leverN * leverN * inverseInertia
-  answerTo.na = leverN * leverA * inverseInertia
-  answerTo.nb = leverN * leverB * inverseInertia
-  answerTo.aa = easyAlong + leverA * leverA * inverseInertia
-  answerTo.ab = leverA * leverB * inverseInertia
-  answerTo.bb = easyAlong + leverB * leverB * inverseInertia
-  const va = dot(rx, ry, rz, ax, ay, az) - radius * dot(ball.wx, ball.wy, ball.wz, bx, by, bz)
-  const vb = dot(rx, ry, rz, bx, by, bz) + radius * dot(ball.wx, ball.wy, ball.wz, ax, ay, az)
-  solvePush(vn, va, vb, out, grip)
-  const turn = -(push.n * leverN + push.a * leverA + push.b * leverB) * inverseInertia
-  const speed = mover.speed + turn
-  if ((restsHigh(mover) && turn > 0 && speed > 0) || (restsLow(mover) && turn < 0 && speed < 0)) return false
-  mover.speed = speed
+  let va = dot(rx, ry, rz, ax, ay, az) - radius * dot(ball.wx, ball.wy, ball.wz, bx, by, bz)
+  let vb = dot(rx, ry, rz, bx, by, bz) + radius * dot(ball.wx, ball.wy, ball.wz, ax, ay, az)
+  let needed = 0
+  if (canHold) {
+    // As if it stood firm.
+    answerTo.nn = ball.inverseMass
+    answerTo.na = answerTo.nb = answerTo.ab = 0
+    answerTo.aa = answerTo.bb = easyAlong
+    solvePush(vn, va, vb, out, grip)
+    needed = push.n * leverN + push.a * leverA + push.b * leverB
+  }
+  if (canHold && Math.abs(needed) <= mover.holdImpulse) mover.holdImpulse -= Math.abs(needed)
+  else {
+    // The bearing takes its share of the push. That is the same as a part which turns against the push with so much.
+    const against = canHold ? (needed > 0 ? mover.holdImpulse : -mover.holdImpulse) * inverseInertia : 0
+    if (canHold) {
+      vn -= against * leverN
+      va -= against * leverA
+      vb -= against * leverB
+      mover.holdImpulse = 0
+    }
+    answerTo.nn = ball.inverseMass + leverN * leverN * inverseInertia
+    answerTo.na = leverN * leverA * inverseInertia
+    answerTo.nb = leverN * leverB * inverseInertia
+    answerTo.aa = easyAlong + leverA * leverA * inverseInertia
+    answerTo.ab = leverA * leverB * inverseInertia
+    answerTo.bb = easyAlong + leverB * leverB * inverseInertia
+    solvePush(vn, va, vb, out, grip)
+    const turn = -(push.n * leverN + push.a * leverA + push.b * leverB) * inverseInertia
+    const speed = mover.speed + turn + against
+    if ((restsHigh(mover) && turn > 0 && speed > 0) || (restsLow(mover) && turn < 0 && speed < 0)) return false
+    mover.speed = speed
+  }
   ball.rolls = push.a * push.a + push.b * push.b < 0.999 * grip * push.n * grip * push.n
   ball.vx += (push.n * nx + push.a * ax + push.b * bx) * ball.inverseMass
   ball.vy += (push.n * ny + push.a * ay + push.b * by) * ball.inverseMass

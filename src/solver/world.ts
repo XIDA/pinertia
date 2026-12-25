@@ -144,7 +144,13 @@ export class Mover extends Frame {
   speedTime = 0
   speedToCome = 0
 
-  /** Rests on one of its stops. holdImpulse is the push that the motor can still take before the part leaves the stop. */
+  /** The speed that its bearing takes in each second, in rad/s². Only for a mover without a motor. See brakeMovers(). */
+  brake = 0
+
+  /**
+   * Rests on one of its stops. holdImpulse is the push that the motor can still take before the part leaves the stop. With a `brake`, it is what the
+   * bearing can still take in this step before the part begins to turn, wherever it rests.
+   */
   atStop = false
   holdImpulse = 0
   /** Speed and holdImpulse when a joint solve begins, and the turning push of all its contacts together. */

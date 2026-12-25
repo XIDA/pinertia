@@ -266,7 +266,10 @@ const roams = ({ solid: { motion } }: Watched): boolean => motion?.is === 'carri
 
 /** Does a flipper reach one of its stops between these two places? */
 const arrives = ({ motion }: Solid, before: number | undefined, now = 0): boolean =>
-  motion?.is === 'hinge' && before !== undefined && before !== now && motion.stops.some((stop) => Math.abs(now - stop) < 1e-6)
+  motion?.is === 'hinge' &&
+  before !== undefined &&
+  before !== now &&
+  (motion.stops ?? []).some((stop) => Math.abs(now - stop) < 1e-6)
 
 /** Runs the world and returns the first fault. */
 export function watchFor(watch: Watch, seconds: number, before?: (step: number) => void): string | undefined {
