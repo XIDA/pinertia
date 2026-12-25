@@ -115,27 +115,30 @@ export function checkVector(who: string, what: string, v: XYZ, code: ErrorCode =
   if (!isVector) no(code, who, `${what} is not three normal numbers`, 'give x, y, z')
 }
 
+/** A text that looks like a number is wrong only because it is a text. */
+const shown = (value: unknown): string => (typeof value === 'string' ? `the text "${value}"` : `${value}`)
+
 /** A text such as 'false' would count as true. */
 export function checkSwitch(who: string, what: string, on: boolean): void {
-  if (typeof on !== 'boolean') no('bad-input', who, `${what} is ${on}`, 'use true or false')
+  if (typeof on !== 'boolean') no('bad-input', who, `${what} is ${shown(on)}`, 'use true or false')
 }
 
 /** A question about a place: 0 asks for a point. */
 export function checkQuestion(who: string, at: XYZ, radius: Mm): void {
   checkVector(who, 'the place', at)
-  if (!isBetween(radius, 0, FARTHEST)) no('bad-input', who, `the radius is ${radius}`, 'use a number from 0 on')
+  if (!isBetween(radius, 0, FARTHEST)) no('bad-input', who, `the radius is ${shown(radius)}`, 'use a number from 0 on')
 }
 
 /** In mm. Rounding would eat the size of a ball long before the numbers end. */
 export const FARTHEST: Mm = 1e9
 
 export function checkRadius(who: string, radius: Mm): void {
-  if (!isBetween(radius, Number.MIN_VALUE, FARTHEST)) no('bad-input', who, `the radius is ${radius}`, 'use more than 0')
+  if (!isBetween(radius, Number.MIN_VALUE, FARTHEST)) no('bad-input', who, `the radius is ${shown(radius)}`, 'use more than 0')
 }
 
 /** What two balls do when they hit each other. */
 export function checkBallHits(name: 'ballBounce' | 'ballGrip', share: number): void {
-  if (!isBetween(share, 0, 1)) no('bad-input', name, `it is ${share}`, 'use a share from 0 to 1')
+  if (!isBetween(share, 0, 1)) no('bad-input', name, `it is ${shown(share)}`, 'use a share from 0 to 1')
 }
 
 export function checkSolid(solid: Solid | Sensor): void {
@@ -542,7 +545,9 @@ export function checkBall(who: string, ball: NewBall): void {
   checkSize(who, ball)
 }
 
-export function checkChange(who: string, { gravity, bounce, grip, ignores, ...size }: BallSize & OwnValues): void {
+export function checkChange(who: string, to: BallSize & OwnValues): void {
+  if (!to) no('bad-input', who, `its change is ${to}`, 'give an object such as { radius: 10 }')
+  const { gravity, bounce, grip, ignores, ...size } = to
   checkOwn(who, { gravity, bounce, grip, ignores })
   checkFields(who, 'change', size)
   checkSize(who, size)

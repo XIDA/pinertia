@@ -152,6 +152,7 @@ test('a wrong call stops with a repair', () => {
     'press after a text': () => physics.power('bat', true, '0.1' as never),
     'room for no number': () => physics.room([0, 0, 50], false as never),
     'free place for a text': () => physics.isFree([0, 0, 50], '2' as never),
+    'nothing to change': () => physics.change(id, undefined as never),
     'way of a ball without an end': () => physics.ahead([-60, 0, 15], [80, 0, 0], Infinity),
     'fit without an end': () => physics.fit([0, 0, 50], Infinity),
     'unknown option of a load': () => physics.load(physics.save(), { solidMayDiffer: true } as never),
@@ -182,6 +183,9 @@ test('a wrong call stops with a repair', () => {
   }
   for (const [name, call] of Object.entries(calls)) assert.throws(call, /^PinertiaError: [^\n]+\.\nFix: .+\.$/, name)
   assert.throws(() => physics.add({ ...state(STILL), radius: 0 }), /radius[\s\S]*Fix:/)
+  // "It is 0.5, use a share from 0 to 1" would not say what is wrong.
+  assert.throws(calls['text for two balls']!, /it is the text "0\.5"/)
+  assert.throws(calls['free place for a text']!, /the radius is the text "2"/)
   // A radius in meters is the usual mistake with units.
   assert.throws(() => physics.add({ ...state(STILL), radius: 0.0135 }), /radius is 0.0135 mm[\s\S]*Fix: use at least 0.5/)
   assert.throws(() => createWorld({ maxBalls: 0 }), /Fix:/)
