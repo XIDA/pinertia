@@ -14,6 +14,7 @@ All pieces of code of this page, one after the other, are one program that runs 
 - [Rules of a solid](#rules-of-a-solid)
 - [Balls](#balls)
 - [Ask the world](#ask-the-world)
+- [A whole table](#a-whole-table)
 - [What says no, and how](#what-says-no-and-how)
 - [Save, load, and record](#save-load-and-record)
 - [Errors](#errors)
@@ -24,7 +25,7 @@ All pieces of code of this page, one after the other, are one program that runs 
 | What | Unit |
 | --- | --- |
 | Length | mm. A steel ball has a radius of 13.5 |
-| Speed | m/s. 1 m/s moves a ball by 1 mm in 1 ms |
+| Speed | m/s. 1 m/s moves a ball by 1 mm in 1 ms. A hard shot has 3 m/s, so 2000 is meant in mm/s |
 | Acceleration | m/s² |
 | Angle | Degrees. 0 points right, 90 up the table, and turning to the left is positive |
 | Turning speed of a ball | Degrees per second |
@@ -143,7 +144,10 @@ world.put({
 })
 world.put({
   id: 'ramp',
-  shapes: [{ is: 'road', path: [[-180, 350, 0], [-180, 550, 60], [-180, 700, 60]], width: 45, side: 25 }],
+  shapes: [
+    { is: 'road', path: [[-180, 350, 0], [-180, 550, 60], [-180, 700, 60]], width: 45, side: 25 },
+    { is: 'wall', path: [[-204, 460], [-180, 484], [-156, 460]], thick: 6, top: 34 }, // under it, see below
+  ],
   bounce: 0.3,
   grip: 0.2,
 })
@@ -173,6 +177,8 @@ In TypeScript, give a helper such as `at` its type, `(points: XY[]): Shape`, and
 - **A bend that is not too tight.** `put` refuses a road that folds over itself: the middle line needs a radius of more than half the width. A turn of 90 degrees with a radius of 1 ball leaves about half of the speed, with 3 balls about two thirds.
 - **A slope everywhere.** With a `spinBrake` of 0.002, a ball that leans on the side wall lies still where the corner of floor and wall falls by less than 0.2 degrees. In a bend, that corner can be more level than the middle of the road. So give each piece at least 1 degree, also at its highest place, and seen on the tilted table.
 
+**The space under a road** is a trap where it is lower than a ball, 27 mm for a steel ball: one that rolls down the table from behind gets wedged there. So close it with a wall that stands a little higher up the table, where the road is higher, and has its tip there. A ball rolls off from it to both sides, as in `ramp` above.
+
 Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back.
 
 `put` replaces a solid with the same name. If a ball is in the way, it is an error and nothing changes. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place. `world.isOn(id)` says which of the two it is.
@@ -193,15 +199,16 @@ world.put({
       angle: 90, // to larger y
       width: 40,
       side: 20,
-      pieces: [{ go: 60 }, { up: 360, radius: 80, shift: 60 }, { go: 100 }],
+      pieces: [{ go: 60 }, { up: 280, radius: 80, shift: 60 }, { up: 70, radius: 35 }],
     },
+    { is: 'wall', path: [[80, 215], [110, 245], [140, 215]], thick: 6, top: 26 }, // under it, as with a ramp
   ],
   bounce: 0.3,
   grip: 0.2,
 })
 ```
 
-- **A loop** needs a `shift` to one side, at least as wide as the road, or it comes down on its own start. If it is made of several bends, give the `shift` to the one at the top: the two ways must be beside each other already where they cross. A ball that rolls already gets around if it is faster than `sqrt(27 / 7 * 9.81 * r)`, with `r = (radius - 13.5) / 1000` for a steel ball: 1.6 m/s here. One that only got a `velocity` slides first and needs 1.4 times as much. Below that, it falls off as a real one does. The side walls lead it to the side, and rubbing on them costs speed, so shoot a little harder or give them a low `grip`.
+- **A loop** needs a `shift` to one side, at least as wide as the road, or it comes down on its own start. If it is made of several bends, give the `shift` to the one at the top: the two ways must be beside each other already where they cross. A ball that rolls already gets around if it is faster than `sqrt(27 / 7 * 9.81 * r)`, with `r = (radius - 13.5) / 1000` for a steel ball: 1.6 m/s here. One that only got a `velocity` slides first and needs 1.4 times as much. Below that, it falls off as a real one does. The side walls lead it to the side, and rubbing on them costs speed, so shoot a little harder or give them a low `grip`. **End it with a bend that still falls**, as here. An end that is level goes uphill on a table that leans, so a slow ball rolls back into the loop and stays there.
 - **A ramp** without a kink is `[{ up: 20, radius: 300 }, { go: 200 }, { up: -20, radius: 300 }]`.
 - **A half pipe** starts with `slope: -90` and has `{ up: 180, radius }`, or a `go` between two bends of 90. Its `at` is its upper edge, so for the lowest place at height 0 it is `[x, y, radius]`.
 - **A hill** is a bend up, one down of twice as much, and one up. On its top, a ball that is faster than `sqrt(9.81 * r)` flies off, with `r = (radius + 13.5) / 1000`.
@@ -247,6 +254,8 @@ const edges = lineOf({ is: 'road', at: [120, 100, 0], angle: 90, width: 40, side
 )
 ```
 
+Draw a road that lies on a floor 0.5 mm higher, or the two flicker. For a scene in Three.js, [this file](https://github.com/XIDA/pinertia/blob/main/website/src/table/mesh.ts) makes a mesh of each shape.
+
 The last point is where the next road starts: `const { at, angle, slope, width } = lineOf(first).at(-1)`, and then `{ is: 'road', at, angle, slope, width, side, pieces }`.
 
 ## Moving solids
@@ -259,7 +268,14 @@ The last point is where the next road starts: `const { at, angle, slope, width }
 | `carried` | Your game, with `carry`: anywhere, also while it turns | Things that hunt or patrol |
 | `pushed` | Balls and moving solids | A puck, a crate |
 
-**A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. Real flippers differ, so try numbers from 5 to 10 until the shot reaches as far as your table needs. Normally, it goes back half as fast (`tipSpeed.down`), and a ball at its far end feels it like a fifth of a ball (`tipWeight` 0.2). Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
+**A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. Normally, it goes back half as fast (`tipSpeed.down`), and a ball at its far end feels it like a fifth of a ball (`tipWeight` 0.2). Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
+
+The best shot of a ball that rolls along a flipper leaves it with about 0.4 times `tipSpeed`, and half of all shots stay below 0.3 times. Its length and its swing hardly count. So far does the best shot go up a table that leans by 6.5 degrees:
+
+| `tipSpeed.up` | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- |
+| `tipWeight` 0.2 | 1.3 m | 1.9 m | 2.6 m | 3.3 m |
+| `tipWeight` 0.5 | 2.7 m | 3.8 m | 4.8 m | 5.9 m |
 
 **`turn` and `slide`** go where `aim` says, by the end of the next step. An `aim` counts for one step only, so call it before each step, and start from `world.moved(id)`: a solid that would squeeze a ball waits instead, and then `world.blocked(id)` is true.
 
@@ -277,7 +293,7 @@ for (let step = 0; step < 60; step++) {
 }
 ```
 
-A coil, `aim`, and `carry` move no solid faster than `limits.solidSpeed`, which is 12 m/s. That is 50 mm in one step.
+A solid that moves goes through all others, and only meets balls and what is `pushed`. A coil, `aim`, and `carry` move no solid faster than `limits.solidSpeed`, which is 12 m/s. That is 50 mm in one step.
 
 **`carried`** is for something that goes anywhere. `world.where(id)` says where it is, and `carry` where it shall be after the next step:
 
@@ -357,7 +373,7 @@ world.put({
 After each step, `world.hits` says what the balls bounced from, in the order of time. Use it for points, lights, and sounds:
 
 ```js
-const ball = world.add({ at: [100, 250, 13.5] })
+const ball = world.add({ at: [24, 250, 13.5] })
 let points = 0
 for (let step = 0; step < STEPS_PER_SECOND; step++) {
   world.step()
@@ -380,7 +396,7 @@ world.step()
 for (const { what, solid } of world.crossings) if (what === 'enter' && solid === 'drain') console.log('The ball is lost.')
 ```
 
-`what` is `'enter'` or `'leave'` for a sensor, and `'pass'` for a ball that went through a solid because its [`decide`](#rules-of-a-solid) let it. Crossings are reported at any speed, and none of them is in `hits`. If your game needs both lists in one order of time, for example because a hole takes the ball away and nothing after that counts:
+`what` is `'enter'` or `'leave'` for a sensor, and `'pass'` for a ball that went through a solid because its [`decide`](#rules-of-a-solid) let it. A ball that you `remove` inside of a sensor gives no `leave`, and neither does a sensor that you switch off. Crossings are reported at any speed, and none of them is in `hits`. If your game needs both lists in one order of time, for example because a hole takes the ball away and nothing after that counts:
 
 ```js
 const met = [...world.hits, ...world.crossings].sort((a, b) => a.after - b.after) // at the same moment, hits come first
@@ -478,6 +494,119 @@ world.touching(ball) // the solids that a ball touches now
 world.ahead([0, 300, 13.5], [0, 400, 0], 13.5) // what a ball hits first on a straight way, or null
 world.fit([-240, 600, 13.5], 13.5, 5) // the nearest free place for a ball that grew there from a radius of 5
 ```
+
+## A whole table
+
+A small table as it stands on the floor of an arcade: two flippers, slingshots, lanes on both sides, bumpers, drop targets, a ramp, and a plunger. All of it is plain data, so copy it, and change it piece by piece. In a test, a simple player plays hundreds of games on it: no ball gets into a wall, and none gets stuck.
+
+```js
+const plastic = { bounce: 0.5, grip: 0.2 }
+const rubber = { bounce: { slow: 0.8, fast: 0.5 }, grip: 0.4 }
+const wall = (path, thick = 6, top = 40) => ({ is: 'wall', path, thick, top })
+const bumper = (id, x, y) => ({ id, shapes: [wall([[x, y]], 50)], ...plastic, kick: 2 })
+const target = (id, y) => ({ id, shapes: [wall([[-236, y], [-236, y + 30]], 8)], ...plastic })
+
+/** What is at the bottom of the left side (-1) and of the right side (1). */
+const bottom = (name, side) => {
+  const at = (points) => points.map(([x, y]) => [x * side, y])
+  return [
+    {
+      id: `${name} flipper`,
+      shapes: [{ is: 'wall', path: at([[95, 90], [25, 90]]), thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
+      motion: { is: 'hinge', at: [95 * side, 90, 0], stops: [25 * side, -25 * side], tipSpeed: { up: 7 } },
+      ...rubber,
+    },
+    // Between the outlane and the inlane. It ends a little higher than the flipper, or a ball lies still between the two.
+    { id: `${name} rail`, shapes: [wall(at([[205, 260], [205, 152], [107, 106]]), 4)], ...plastic },
+    // Only the side to the middle kicks.
+    { id: `${name} post`, shapes: [wall(at([[160, 255], [160, 182], [112, 159]]))], ...plastic },
+    { id: `${name} slingshot`, shapes: [wall(at([[156, 245], [116, 170]]))], ...rubber, kick: { speed: 2, above: 0.3 } },
+  ]
+}
+
+const table = [
+  { id: 'floor', shapes: [{ is: 'floor', outline: [[-250, -60], [294, -60], [294, 980], [-250, 980]], z: 0 }], bounce: 0.3, grip: 0.2 },
+  {
+    id: 'sides',
+    shapes: [
+      wall([[-250, -60], [-250, 700]], 10),
+      wall([[294, -60], [294, 700]], 10),
+      { is: 'arc', at: [22, 700], radius: 272, start: 0, sweep: 180, thick: 10, top: 40 },
+      wall([[250, -60], [250, 640]], 10), // the plunger is on the right of it
+      wall([[-250, 580], [-215, 510], [-250, 440]]), // these two keep balls away from the outlanes
+      wall([[250, 360], [222, 300], [250, 240]]),
+    ],
+    ...plastic,
+  },
+  { id: 'plunger', shapes: [wall([[262, 40], [282, 40]], 10)], motion: { is: 'slide', along: [0, 1, 0] }, bounce: 0, grip: 0.2 },
+  ...bottom('left', -1),
+  ...bottom('right', 1),
+  ...[bumper('bumper 1', -70, 700), bumper('bumper 2', 70, 700), bumper('bumper 3', 0, 600)],
+  ...[target('target 1', 320), target('target 2', 360), target('target 3', 400)],
+  {
+    id: 'ramp',
+    shapes: [
+      { is: 'road', path: [[130, 400, 0], [195, 570, 60], [222, 640, 60]], width: 50, side: 20 },
+      wall([[245, 560], [139, 507], [126, 472]], 6, 34), // closes the space under it where a ball does not fit
+    ],
+    ...plastic,
+  },
+  { id: 'ramp top', shapes: [{ is: 'wall', path: [[185, 625], [240, 605]], thick: 6, bottom: 60, top: 100 }], sensor: true },
+  { id: 'drain', shapes: [wall([[-245, -20], [245, -20]])], sensor: true },
+]
+```
+
+And its rules. The page calls `stepTable` for each step, for example from [`play.go`](#draw-between-two-steps), and sets `game.isPulled` while the player pulls the plunger:
+
+```js
+const arcade = createWorld()
+arcade.gravity = slope(6.5)
+for (const solid of table) arcade.put(solid)
+
+const start = { at: [272, 58.5, 13.5] } // on the plunger
+const game = { ball: arcade.add(start), balls: 3, points: 0, isPulled: false, speed: 0 }
+const targets = ['target 1', 'target 2', 'target 3']
+const POINTS = { 'bumper 1': 10, 'bumper 2': 10, 'bumper 3': 10, 'left slingshot': 5, 'right slingshot': 5, 'ramp top': 200, drain: 0 }
+
+function stepTable() {
+  // It goes back by 60 mm in half a second. From there, it shoots with 3.3 m/s, and from half of the way with half of that.
+  const moved = arcade.moved('plunger')
+  if (game.isPulled) game.speed = (3.3 * moved) / -60
+  arcade.aim('plunger', game.isPulled ? Math.max(-60, moved - 0.5) : Math.min(0, moved + (game.speed * 1000) / STEPS_PER_SECOND))
+
+  arcade.step()
+  for (const { solid } of arcade.hits) {
+    game.points += POINTS[solid] ?? 0
+    if (targets.includes(solid)) arcade.switch(solid, false)
+  }
+  if (targets.every((id) => !arcade.isOn(id))) {
+    game.points += 100
+    for (const id of targets) arcade.switch(id, true)
+  }
+  for (const { what, solid } of arcade.crossings) {
+    if (what !== 'enter') continue
+    game.points += POINTS[solid]
+    if (solid === 'drain' && --game.balls > 0) arcade.place(game.ball, start)
+  }
+}
+
+for (let step = 0; step < 4 * STEPS_PER_SECOND; step++) {
+  game.isPulled = step < 100
+  stepTable()
+}
+console.log(game.points)
+```
+
+Its sizes fit a steel ball, which is 27 mm wide:
+
+| What | Size here |
+| --- | --- |
+| Outlane, inlane, and the lane of the plunger | 34 to 40 mm between the walls. Below 27, no ball gets in |
+| Flipper | 76 mm from its axis to its end. Its swing is 50 degrees |
+| Between the two flippers | 51 mm while both are down. A wider gap is harder |
+| Slingshot | 85 mm long, and kicks with 2 m/s |
+| Bumper | 50 mm wide, and at least 70 mm from the next one |
+| Ramp | 50 mm wide, and 60 mm high, so a ball fits under its upper end |
 
 ## What says no, and how
 

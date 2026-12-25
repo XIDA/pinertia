@@ -515,7 +515,7 @@ export interface World {
   force: ((ball: Ball) => XYZ | null) | null
   /** Adds a solid or a sensor, or replaces the one with the same id. An error, and nothing changes, if a ball or a 'pushed' solid is in its place. For a solid that comes and goes during the game, use `switch`. */
   put(solid: Solid | Sensor): void
-  /** Takes a solid or a ball out of the world. The id of a solid is a text, and that of a ball is a number. */
+  /** Takes a solid or a ball out of the world. The id of a solid is a text, and that of a ball is a number. A ball that is taken out of a sensor gives no 'leave'. */
   remove(id: string | number): void
   /** Switches a solid. Returns false, and it stays off, while something is in its place. */
   switch(id: string, on: boolean): boolean

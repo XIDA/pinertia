@@ -33,8 +33,8 @@ world.put({ id: 'floor', shapes: [{ is: 'floor', outline: [[-250, 0], [250, 0], 
 world.put({
   id: 'sides',
   shapes: [
-    wall([[-105, 100], [-250, 190], [-250, 750]]),
-    wall([[105, 100], [250, 190], [250, 750]]),
+    wall([[-105, 105], [-250, 190], [-250, 750]]),
+    wall([[105, 105], [250, 190], [250, 750]]),
     { is: 'arc', at: [0, 750], radius: 250, start: 0, sweep: 180, thick: 10, top: 40 },
   ],
   ...steel,
