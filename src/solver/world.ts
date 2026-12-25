@@ -332,6 +332,8 @@ export class Ball {
   swingY = 0
   swingZ = 0
   swingWay = 0
+  /** Has it touched anything in this time? In the air, only the game can hold it. */
+  swingsOnIt = false
   swingTime = 0
 
   /** Speed at its last row in SolverWorld.ways. */

@@ -4,11 +4,12 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## Next
 
-`behavior` is 7: saves and recordings of older versions do not fit any more. Most games play the same as in 0.14.0, to the last digit. The ones that differ have a ball that runs over the edge between the straight side and a round end of a flipper while its coil moves it.
+`behavior` is 7: saves and recordings of older versions do not fit any more. Most games play the same as in 0.14.0, to the last digit. Two kinds play in another way: with a ball that runs over the edge between the straight side and a round end of a flipper while its coil moves it, and with one that a `push` in each step holds in its place. The numbers of a ball that swings in a hollow can change, too, because it gets slower at the end of a step and not at the start of the next one.
 
 **Repaired**
 
 - A ball that runs over the edge to a round end of a flipper while its coil moves it gets the push until it is there. Before, it left with the speed that it had when the tick of the motor began, up to half a millisecond too early. Compared with ticks 64 times as short, half of the balls that lost more than 0.12 m/s by that were more than 0.12 m/s wrong, and now 0.008. A ball that is shot from rest, rolls slowly, or is thrown onto the flipper flies as before, to the last digit.
+- A ball that a `push` in each step holds in the air, under a ceiling, or on a steep slope stays there. Before, the engine took it for a ball that swings in a hollow, and took a tenth of its speed in each step to calm it: it sank by 70 mm in four seconds. Now it calms only a ball that touches something, and it looks at the speed after the step, where the push is used up.
 
 ## 0.14.0
 

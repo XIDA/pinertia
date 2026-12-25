@@ -92,6 +92,7 @@ const BALL_FIELDS = [
   'swingY',
   'swingZ',
   'swingWay',
+  'swingsOnIt',
   'swingTime',
   // The place of the list of near parts decides its order, and the order decides ties.
   'nearMinX',

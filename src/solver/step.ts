@@ -65,6 +65,7 @@ export function step(world: SolverWorld, time: number): void {
     else handleContact(world)
   }
   finishForces(world)
+  for (const id of world.there) calmSwinging(world, world.balls[id]!)
   if (calmHeldBalls(world)) forgetPushesOfHeldBalls(world)
   world.time += time
   settleContacts(world)
@@ -109,7 +110,6 @@ function startStep(world: SolverWorld, time: number): void {
     ball.startSpeedSquared = ball.startSpinSquared = 0
     if (ball.passing.length > 0) endPassing(world, ball)
     if (!ball.active) continue
-    if (!ball.outline) calmSwinging(world, ball)
     ball.line.vx = NaN
     ball.startSpeedSquared = ball.vx * ball.vx + ball.vy * ball.vy + ball.vz * ball.vz
     ball.startSpinSquared = ball.wx * ball.wx + ball.wy * ball.wy + ball.wz * ball.wz
