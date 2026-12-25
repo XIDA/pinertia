@@ -97,6 +97,23 @@ test('a table goes on while one sees only its buttons, and rests when both are o
   }
 })
 
+test('a table is drawn as it stands from its first picture on, also before the browser says that it is on the screen', () => {
+  frames = []
+  const shown: string[] = []
+  const pictures: string[] = []
+  const clock = new Clock({ ...stage, draw: () => pictures.push(shown.join(' ')) } as unknown as Stage)
+  const part = (name: string) => ({ element: hidden as HTMLElement, isAwake: false, go() {}, show: () => void shown.push(name) })
+  clock.add(part('first'))
+  clock.wake()
+  draw(16)
+  assert.deepEqual(pictures, ['first'])
+  // Another size builds the first table again, and nobody has shown that one yet.
+  clock.add(part('second'))
+  shown.length = 0
+  clock.redraw()
+  assert.equal(pictures.at(-1), 'first second')
+})
+
 test('when the page stands still, the ball waits, too, and the station can tell it from the two times', () => {
   frames = []
   const clock = new Clock(stage)
