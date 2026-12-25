@@ -92,4 +92,6 @@ What the engine can do:
   is exact. One that lay on a solid and is set free is faster by as much.
 - A `push` toward a wall that the ball already touches is lost if the ball also lies on a floor: it does not bounce. From 0.01 mm away, it does.
 - While a `force` pulls a ball, the ball moves with the speed at the end of the step. So with 1 m/s² it is 2 mm too far after a second.
+- A push against rows of loose solids with brakes can, in about one of a hundred random worlds, add a very small energy (0.00007 J measured) or leave
+  one of them creeping with 0.13 mm/s.
 - Balls that jam at one end of a table can move a pile that lies still at the other end, by up to 0.2 mm.
