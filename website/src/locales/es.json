@@ -2,7 +2,7 @@
   "page": {
     "title": "Pinertia: motor de física 3D de código abierto para pinball y otros juegos rápidos con bolas",
     "description": "Motor de física 3D de código abierto para pinball y otros juegos rápidos con bolas. Preciso, ligero y escrito en TypeScript.",
-    "picture": "El logotipo de Pinertia como piezas sólidas sobre una mesa de pinball, con una bola coral como punto de la última i",
+    "picture": "El logotipo de Pinertia como piezas sólidas sobre una mesa de pinball, con una bola coral dentro de la P",
     "skip": "Saltar la mesa",
     "newTab": "(se abre en una pestaña nueva)"
   },
@@ -19,8 +19,10 @@
     "get": "Instalar",
     "docs": "Docs",
     "examples": "Ejemplos",
+    "npm": "Pinertia en npm",
     "github": "Pinertia en GitHub",
     "languages": "Idioma",
+    "auto": "Automático ({language})",
     "theme": "Cambiar entre claro y oscuro"
   },
   "hero": {
@@ -44,7 +46,9 @@
     "copyTitle": "Copiar el comando"
   },
   "features": {
-    "title": "Hecho para bolas, y solo para bolas",
+    "header": "Características",
+    "title": "Para bolas de acero, canicas, pelotas de goma y más",
+    "text": "Cada bola tiene su propio tamaño, peso, rebote y agarre.",
     "press": "Pulsaciones exactas",
     "pressValue": "1 ms puede desviar el tiro {far} mm",
     "wall": "Las paredes finas detienen bolas rápidas",
@@ -64,7 +68,11 @@
     "tests": "Mesas que se prueban solas",
     "testsValue": "en Node, sin pantalla",
     "errors": "Errores que dicen cómo arreglarlos",
-    "errorsValue": "«{repair}»"
+    "errorsValue": "«{repair}»",
+    "agents": "Listo para agentes de IA y LLM",
+    "agentsValue": "la API en {size} kB de texto plano",
+    "flat": "Juegos de bolas en 2D",
+    "flatValue": "posibles hoy, pronto más fáciles de escribir"
   },
   "shot": {
     "title": "Un milisegundo cambia el tiro",
@@ -161,12 +169,14 @@
     "agents": "llms.txt para agentes de IA",
     "imprint": "Aviso legal",
     "privacy": "Privacidad",
+    "brand": "Marca",
     "licenses": "Licencias de este sitio"
   },
   "table": {
     "pause": "Parar todo lo que se mueve",
     "go": "Dejar que las mesas jueguen",
     "goal": "Golpea las ocho letras.",
+    "demo": "Demo. ¡Te toca!",
     "won": "¡Las ocho!",
     "wonAgain": "¡Las ocho! ×{times}",
     "hit": "Llevas {hit} de 8.",

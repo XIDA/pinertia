@@ -71,10 +71,10 @@ test('the accent is the same everywhere', () => {
 })
 
 test('the stations of the design are those of the page, in the same order', () => {
-  const [overview, ...stations] = [...page.matchAll(/<h2[^>]*>\{t\('(\w+)\.title'/g)].map(([, name]) =>
-    english.t(`${name as 'wall'}.title`, { thick: THICK, speed: SPEEDS.most }).replaceAll('\u00a0', ' '),
+  const [overview, ...stations] = [...page.matchAll(/<h2[^>]*>\{t\('(\w+\.(?:header|title))'/g)].map(([, name]) =>
+    english.t(name as 'wall.title', { thick: THICK, speed: SPEEDS.most }).replaceAll('\u00a0', ' '),
   )
-  assert.ok(design.includes(`"${overview}"`))
+  assert.ok(design.includes(`"${overview}"`) && design.includes(`"${en.features.title}"`))
   const rows = design.split('\n## The stations\n')[1]!.trim().split('\n\n')[0]!.split('\n').slice(2).map((row) => row.split('|')[1]!.trim())
   assert.deepEqual(rows, stations.slice(0, rows.length))
   assert.deepEqual(stations.slice(rows.length), ['Is it for your game?', 'Get it'])

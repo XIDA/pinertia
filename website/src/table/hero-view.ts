@@ -21,7 +21,7 @@ export class HeroView {
   /** How high something still jumps after a kick, down to 0. */
   private readonly kicks = new Map<string, number>()
 
-  /** `onLetters` hears it when other letters are down. The game of `old` goes on. */
+  /** `onLetters` hears it when other letters are down, and when somebody else plays. The game of `old` goes on. */
   constructor(stage: Stage, layout: HeroLayout, onLetters: () => void, old?: HeroView) {
     this.hero = new Hero(layout, {
       onLetters: () => {
@@ -29,6 +29,7 @@ export class HeroView {
         if (this.hero.down.size === LETTERS.length) for (const id of this.parts.keys()) this.kicks.set(id, 2)
         onLetters()
       },
+      onTurn: onLetters,
       onHit: sayHit,
       onKick: (id) => this.kicks.set(id, 1),
     })
@@ -63,7 +64,7 @@ export class HeroView {
         mesh.scale.set(1, 1, 1 + kick * 0.35)
       }
       if (!LETTERS.includes(id as Letter)) continue
-      const goal = hero.down.has(id as Letter) ? 0 : 1
+      const goal = hero.down.has(id as Letter) || (id === 'P' && hero.isOpen) ? 0 : 1
       const now = this.heights.get(id)!
       const next = goal > now ? Math.min(goal, now + SINKS * seconds) : Math.max(goal, now - SINKS * seconds)
       this.heights.set(id, next)

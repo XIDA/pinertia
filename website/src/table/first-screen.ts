@@ -4,7 +4,7 @@ import { drawn } from './lines.ts'
 import { extraOf, freeAt, GOAL, heroLayout, outsideAt, pixelsOf, type HeroLayout, type HeroScreen, type Side } from './hero.ts'
 import { HeroView } from './hero-view.ts'
 import { Holds } from './holds.ts'
-import { LETTERS } from './logo.ts'
+import { LETTERS, LOGO } from './logo.ts'
 import { forget } from './mesh.ts'
 import { find, onSides, type Page, type Station } from './page.ts'
 import { words } from './words.ts'
@@ -20,6 +20,7 @@ export function firstScreen(page: Page): Station {
   const lights = document.querySelector<SVGSVGElement>('#lights')!
   const keys = hero.querySelector<HTMLElement>('.keys')!
   const command = hero.querySelector<HTMLElement>('.command')!
+  const rows = (['left', 'right'] as const).map((side) => [side, hero.querySelector<HTMLElement>(`[data-side='${side}']`)!] as const)
   const narrow = matchMedia('(max-aspect-ratio: 115/100)')
   let view: HeroView
   let layout: HeroLayout
@@ -33,7 +34,7 @@ export function firstScreen(page: Page): Station {
     const { down, wins, isPlayed } = view.hero
     const isWon = down.size === LETTERS.length
     // One sees the lights, and a reader for the screen says the number, but only to somebody who plays: what the ball hits alone does not count.
-    const text = wins > 1 ? words.t('table.wonAgain', { times: wins }) : words.t(wins > 0 ? 'table.won' : 'table.goal')
+    const text = !isPlayed && !page.isStill ? words.t('table.demo') : wins > 1 ? words.t('table.wonAgain', { times: wins }) : words.t(wins > 0 ? 'table.won' : 'table.goal')
     const now = isPlayed && down.size > 0 && !isWon ? `${text}<span class="sr-only"> ${words.t('table.hit', { hit: down.size })}</span>` : text
     // Only something new, because the reader says whatever is written here.
     if (now !== said) goal.innerHTML = said = now
@@ -81,8 +82,9 @@ export function firstScreen(page: Page): Station {
     goal.classList.remove('beside', 'below')
     hero.querySelector('.field')!.before(goal)
     const old = view as HeroView | undefined
-    // How wide the words of the goal are depends on the language. They stand in front of what only a reader for the screen says.
-    if (!old?.hero.wins) half = (boxOf(goal.firstChild!).width / 2 / parseFloat(getComputedStyle(goal).fontSize)) * GOAL.size
+    // How wide the words of the goal are depends on the language. They stand in front of what only a reader for the screen says. While the table plays itself, other words stand there, and no reader says those.
+    if (!old?.hero.isPlayed) goal.innerHTML = said = words.t('table.goal')
+    if (!old?.hero.isPlayed || !old.hero.wins) half = (boxOf(goal.firstChild!).width / 2 / parseFloat(getComputedStyle(goal).fontSize)) * GOAL.size
     const layoutOf = (text: number): HeroLayout => heroLayout({ ...screen, text, goal: half } satisfies HeroScreen)
     // On a phone, there may be no room for the goal between the flippers. The words below the table take some of it. Then the goal stands with the other words.
     const isElsewhere = layoutOf(screen.isWide ? 0 : cards.offsetHeight).goal === undefined
@@ -95,7 +97,7 @@ export function firstScreen(page: Page): Station {
       if (screen.isWide && (hero.dataset['text'] === 'line' ? keys.offsetHeight > room * 0.75 : cards.offsetHeight > room)) hero.dataset['text'] = text
     layout = isElsewhere ? { ...layoutOf(cards.offsetHeight + (screen.isWide ? 0 : goal.offsetHeight)), goal: undefined } : layoutOf(cards.offsetHeight)
     const { pixels, logo, height } = layout
-    hero.style.setProperty('--logo', `${304 * logo.scale * pixels}px`)
+    hero.style.setProperty('--logo', `${LOGO.width * logo.scale * pixels}px`)
     texts.forEach(fitText)
     // On a phone on its side, the command stays on the table, too, if it does not reach the walls.
     if (hero.dataset['text'] === 'line') {
@@ -121,7 +123,11 @@ export function firstScreen(page: Page): Station {
     element: hero,
     group,
     go: (seconds: number) => view.go(seconds),
-    show: (seconds: number) => view.show(seconds),
+    show: (seconds: number) => {
+      view.show(seconds)
+      // The names of the keys show which one is down, also while the table plays itself. So one sees how to play.
+      for (const [side, row] of rows) row.classList.toggle('down', view.hero.isUp(side))
+    },
     get isAwake() {
       return view.isMoving
     },

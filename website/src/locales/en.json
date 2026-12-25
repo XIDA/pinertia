@@ -2,7 +2,7 @@
   "page": {
     "title": "Pinertia: Open-source 3D physics engine for pinball and other fast-paced ball games",
     "description": "Open-source 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.",
-    "picture": "The logo of Pinertia as solids on a pinball table, with a coral ball as the dot of its last i",
+    "picture": "The logo of Pinertia as solids on a pinball table, with a coral ball in its P",
     "skip": "Skip the table",
     "newTab": "(opens in a new tab)"
   },
@@ -19,8 +19,10 @@
     "get": "Get it",
     "docs": "Docs",
     "examples": "Examples",
+    "npm": "Pinertia on npm",
     "github": "Pinertia on GitHub",
     "languages": "Language",
+    "auto": "Auto ({language})",
     "theme": "Change between light and dark"
   },
   "hero": {
@@ -44,7 +46,9 @@
     "copyTitle": "Copy the command"
   },
   "features": {
-    "title": "Made for balls, and only for balls",
+    "header": "Features",
+    "title": "For steel balls, marbles, rubber balls, and more",
+    "text": "Each ball has its own size, weight, bounce, and grip.",
     "press": "Exact presses",
     "pressValue": "1 ms can move a shot {far} mm",
     "wall": "Thin walls stop fast balls",
@@ -64,7 +68,11 @@
     "tests": "Tables that test themselves",
     "testsValue": "in Node, without a screen",
     "errors": "Errors that name the repair",
-    "errorsValue": "“{repair}”"
+    "errorsValue": "“{repair}”",
+    "agents": "Ready for AI agents and LLMs",
+    "agentsValue": "the API in {size} kB of plain text",
+    "flat": "2D ball games",
+    "flatValue": "possible today, soon easier to write"
   },
   "shot": {
     "title": "One millisecond changes the shot",
@@ -161,12 +169,14 @@
     "agents": "llms.txt for AI agents",
     "imprint": "Imprint",
     "privacy": "Privacy",
+    "brand": "Brand",
     "licenses": "Licenses of this site"
   },
   "table": {
     "pause": "Pause everything that moves",
     "go": "Let the tables play",
     "goal": "Hit all eight letters.",
+    "demo": "Demo. Your turn!",
     "won": "All eight!",
     "wonAgain": "All eight! ×{times}",
     "hit": "{hit} of 8 hit.",

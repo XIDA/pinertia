@@ -2,7 +2,7 @@
   "page": {
     "title": "Pinertia: mesin fisika 3D sumber terbuka untuk pinball dan game lain dengan bola cepat",
     "description": "Mesin fisika 3D sumber terbuka untuk pinball dan game lain dengan bola cepat. Presisi, ringan, dan ditulis dalam TypeScript.",
-    "picture": "Logo Pinertia berupa benda padat di atas meja pinball, dengan bola warna koral sebagai titik pada huruf i terakhir",
+    "picture": "Logo Pinertia berupa benda padat di atas meja pinball, dengan bola warna koral di dalam huruf P",
     "skip": "Lewati meja",
     "newTab": "(terbuka di tab baru)"
   },
@@ -19,8 +19,10 @@
     "get": "Pasang",
     "docs": "Dokumen",
     "examples": "Contoh",
+    "npm": "Pinertia di npm",
     "github": "Pinertia di GitHub",
     "languages": "Bahasa",
+    "auto": "Otomatis ({language})",
     "theme": "Ganti antara terang dan gelap"
   },
   "hero": {
@@ -44,7 +46,9 @@
     "copyTitle": "Salin perintah"
   },
   "features": {
-    "title": "Dibuat untuk bola, dan hanya untuk bola",
+    "header": "Fitur",
+    "title": "Untuk bola baja, kelereng, bola karet, dan lainnya",
+    "text": "Setiap bola punya ukuran, berat, pantulan, dan cengkeraman sendiri.",
     "press": "Waktu tekan yang persis",
     "pressValue": "Selisih 1 ms bisa menggeser bola {far} mm",
     "wall": "Dinding tipis menahan bola cepat",
@@ -64,7 +68,11 @@
     "tests": "Meja yang menguji dirinya",
     "testsValue": "di Node, tanpa layar",
     "errors": "Pesan error yang menyebut solusinya",
-    "errorsValue": "“{repair}”"
+    "errorsValue": "“{repair}”",
+    "agents": "Siap untuk agen AI dan LLM",
+    "agentsValue": "API dalam {size} kB teks biasa",
+    "flat": "Game 2D dengan bola",
+    "flatValue": "bisa hari ini, segera lebih mudah ditulis"
   },
   "shot": {
     "title": "Satu milidetik mengubah pukulan",
@@ -161,12 +169,14 @@
     "agents": "llms.txt untuk agen AI",
     "imprint": "Tentang pengelola",
     "privacy": "Privasi",
+    "brand": "Merek",
     "licenses": "Lisensi situs ini"
   },
   "table": {
     "pause": "Jeda semua yang bergerak",
     "go": "Jalankan lagi semua meja",
     "goal": "Kenai kedelapan huruf.",
+    "demo": "Demo. Giliran Anda!",
     "won": "Kedelapannya kena!",
     "wonAgain": "Kedelapannya kena! ×{times}",
     "hit": "{hit} dari 8 kena.",

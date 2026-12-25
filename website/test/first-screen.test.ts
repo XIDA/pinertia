@@ -1,11 +1,12 @@
 // Where the words of the first screen stand. The sizes of the texts are those of a real browser, rounded.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import en from '../src/locales/en.json' with { type: 'json' }
 import { byId, Fake, pageWith } from './fake-page.ts'
 
 const { firstScreen } = await import('../src/table/first-screen.ts')
 
-/** A window of this size, with cards that are so high. The place of the goal, its distance from the top of the first screen in pixels, and how often something is written into it when the window gets wider. */
+/** A window of this size, with cards that are so high. The place of the goal, its distance from the top of the first screen in pixels, and how often something is written into it when the window gets wider while somebody plays. */
 function goalIn(width: number, height: number, cards: number): { readonly place: string; readonly top: number; readonly written: number } {
   let place = ''
   Object.assign(globalThis, {
@@ -28,6 +29,11 @@ function goalIn(width: number, height: number, cards: number): { readonly place:
     return firstScreen(page)
   })
   const [goal, top] = [byId('goal'), parseFloat(String(byId('goal').style['top']))]
+  // While the table plays itself, no reader for the screen says what stands there.
+  assert.deepEqual([goal.innerHTML, goal.ariaLive], [en.table.demo, 'off'])
+  station.press!('left', true, { type: 'keydown', timeStamp: 0 } as Event)
+  station.press!('left', false, { type: 'keyup', timeStamp: 0 } as Event)
+  assert.deepEqual([goal.innerHTML, goal.ariaLive], [en.table.goal, 'polite'])
   let written = 0
   for (const name of ['textContent', 'innerHTML']) Object.defineProperty(goal, name, { set: () => written++ })
   byId('hero').clientWidth = width + 100

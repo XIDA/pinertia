@@ -2,7 +2,7 @@
   "page": {
     "title": "Pinertia : moteur physique 3D open source pour le flipper et d’autres jeux de balle rapides",
     "description": "Moteur physique 3D open source pour le flipper et d’autres jeux de balle rapides. Précis, léger et écrit en TypeScript.",
-    "picture": "Le logo de Pinertia en relief sur une table de flipper, avec une bille corail comme point du dernier i",
+    "picture": "Le logo de Pinertia en relief sur une table de flipper, avec une bille corail dans le P",
     "skip": "Passer la table",
     "newTab": "(s’ouvre dans un nouvel onglet)"
   },
@@ -19,8 +19,10 @@
     "get": "Installer",
     "docs": "Docs",
     "examples": "Exemples",
+    "npm": "Pinertia sur npm",
     "github": "Pinertia sur GitHub",
     "languages": "Langue",
+    "auto": "Automatique ({language})",
     "theme": "Basculer entre clair et sombre"
   },
   "hero": {
@@ -44,7 +46,9 @@
     "copyTitle": "Copier la commande"
   },
   "features": {
-    "title": "Fait pour les billes, et rien que pour elles",
+    "header": "Fonctionnalités",
+    "title": "Pour billes d’acier, billes de verre, balles en caoutchouc et plus",
+    "text": "Chaque bille a sa taille, son poids, son rebond et son adhérence.",
     "press": "Des appuis exacts",
     "pressValue": "1 ms peut décaler le tir de {far} mm",
     "wall": "Une paroi fine arrête une bille rapide",
@@ -64,7 +68,11 @@
     "tests": "Des tables qui se testent seules",
     "testsValue": "dans Node, sans écran",
     "errors": "Des erreurs qui donnent la solution",
-    "errorsValue": "« {repair} »"
+    "errorsValue": "« {repair} »",
+    "agents": "Prêt pour les agents IA et les LLM",
+    "agentsValue": "l’API en {size} ko de texte brut",
+    "flat": "Jeux de balle en 2D",
+    "flatValue": "possibles aujourd’hui, bientôt plus simples à écrire"
   },
   "shot": {
     "title": "Une milliseconde change le tir",
@@ -161,12 +169,14 @@
     "agents": "llms.txt pour les agents IA",
     "imprint": "Mentions légales",
     "privacy": "Confidentialité",
+    "brand": "Marque",
     "licenses": "Licences de ce site"
   },
   "table": {
     "pause": "Mettre en pause tout ce qui bouge",
     "go": "Laisser les tables jouer",
     "goal": "Frappez les huit lettres.",
+    "demo": "Démo. À vous !",
     "won": "Les huit y sont !",
     "wonAgain": "Les huit y sont ! ×{times}",
     "hit": "{hit} sur 8.",

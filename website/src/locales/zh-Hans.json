@@ -2,7 +2,7 @@
   "page": {
     "title": "Pinertia：面向弹球及其他快节奏球类游戏的开源 3D 物理引擎",
     "description": "面向弹球及其他快节奏球类游戏的开源 3D 物理引擎。精确、轻量，用 TypeScript 编写。",
-    "picture": "Pinertia 的标志立在弹球台上，最后一个 i 的点是一颗珊瑚色的球",
+    "picture": "Pinertia 的标志立在弹球台上，字母 P 里有一颗珊瑚色的球",
     "skip": "跳过球台",
     "newTab": "（在新标签页中打开）"
   },
@@ -19,8 +19,10 @@
     "get": "安装",
     "docs": "文档",
     "examples": "示例",
+    "npm": "npm 上的 Pinertia",
     "github": "GitHub 上的 Pinertia",
     "languages": "语言",
+    "auto": "自动（{language}）",
     "theme": "切换浅色和深色"
   },
   "hero": {
@@ -44,7 +46,9 @@
     "copyTitle": "复制命令"
   },
   "features": {
-    "title": "为球而生，只为球而生",
+    "header": "功能",
+    "title": "钢球、玻璃弹珠、橡胶球等，都适用",
+    "text": "每个球都有自己的大小、重量、弹性和抓地。",
     "press": "准确的按键时刻",
     "pressValue": "按键差 1 ms，落点可差 {far} mm",
     "wall": "薄墙挡得住快球",
@@ -64,7 +68,11 @@
     "tests": "能自己测试的球台",
     "testsValue": "在 Node 中，无需屏幕",
     "errors": "报错会告诉你怎么改",
-    "errorsValue": "“{repair}”"
+    "errorsValue": "“{repair}”",
+    "agents": "可供 AI 智能体和 LLM 使用",
+    "agentsValue": "{size} kB 纯文本讲清 API",
+    "flat": "2D 球类游戏",
+    "flatValue": "现在就能做，很快会更容易写"
   },
   "shot": {
     "title": "一毫秒就能改变击球",
@@ -161,12 +169,14 @@
     "agents": "供 AI 智能体阅读的 llms.txt",
     "imprint": "网站信息",
     "privacy": "隐私",
+    "brand": "品牌",
     "licenses": "本站使用的许可证"
   },
   "table": {
     "pause": "暂停所有动画",
     "go": "让球台动起来",
     "goal": "击中全部八个字母。",
+    "demo": "演示中，轮到你了！",
     "won": "八个全中！",
     "wonAgain": "八个全中！×{times}",
     "hit": "已击中 {hit}/8。",

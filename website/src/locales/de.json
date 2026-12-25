@@ -2,7 +2,7 @@
   "page": {
     "title": "Pinertia: Open-Source-3D-Physik-Engine für Flipper und andere schnelle Kugelspiele",
     "description": "Open-Source-3D-Physik-Engine für Flipper und andere schnelle Kugelspiele. Präzise, klein und in TypeScript geschrieben.",
-    "picture": "Das Logo von Pinertia als feste Körper auf einem Flippertisch, mit einer korallenroten Kugel als Punkt auf dem letzten i",
+    "picture": "Das Logo von Pinertia als feste Körper auf einem Flippertisch, mit einer korallenroten Kugel im P",
     "skip": "Tisch überspringen",
     "newTab": "(öffnet einen neuen Tab)"
   },
@@ -19,8 +19,10 @@
     "get": "Loslegen",
     "docs": "Doku",
     "examples": "Beispiele",
+    "npm": "Pinertia auf npm",
     "github": "Pinertia auf GitHub",
     "languages": "Sprache",
+    "auto": "Automatisch ({language})",
     "theme": "Zwischen Hell und Dunkel wechseln"
   },
   "hero": {
@@ -44,7 +46,9 @@
     "copyTitle": "Befehl kopieren"
   },
   "features": {
-    "title": "Für Kugeln gemacht, und nur für Kugeln",
+    "header": "Funktionen",
+    "title": "Für Stahlkugeln, Murmeln, Gummibälle und mehr",
+    "text": "Jede Kugel hat eigene Werte für Größe, Gewicht, Abprall und Haftung.",
     "press": "Exakte Tastendrücke",
     "pressValue": "1 ms kann {far} mm ausmachen",
     "wall": "Dünne Wände halten schnelle Kugeln auf",
@@ -64,7 +68,11 @@
     "tests": "Tische, die sich selbst testen",
     "testsValue": "in Node, ohne Bildschirm",
     "errors": "Fehler, die ihre Lösung nennen",
-    "errorsValue": "„{repair}“"
+    "errorsValue": "„{repair}“",
+    "agents": "Bereit für KI-Agenten und LLMs",
+    "agentsValue": "die API in {size} kB reinem Text",
+    "flat": "2D-Kugelspiele",
+    "flatValue": "heute möglich, bald einfacher zu schreiben"
   },
   "shot": {
     "title": "Eine Millisekunde verändert den Schuss",
@@ -161,12 +169,14 @@
     "agents": "llms.txt für KI-Agenten",
     "imprint": "Impressum",
     "privacy": "Datenschutz",
+    "brand": "Marke",
     "licenses": "Lizenzen dieser Seite"
   },
   "table": {
     "pause": "Alles anhalten, was sich bewegt",
     "go": "Die Tische spielen lassen",
     "goal": "Triff alle 8 Buchstaben.",
+    "demo": "Demo. Du bist dran!",
     "won": "Alle 8!",
     "wonAgain": "Alle 8! ×{times}",
     "hit": "{hit} von 8 getroffen.",

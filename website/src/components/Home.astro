@@ -4,12 +4,14 @@ import '../styles/fonts.css'
 import '../styles/home.css'
 import logo from '../../../docs/logo-light.svg?raw'
 import icon from '../../public/favicon.svg?raw'
+import agentText from '../../../llms.txt?raw'
 import facts from '../made/facts.json'
 import Command from './Command.astro'
 import FirstVisit from './FirstVisit.astro'
 import Languages from './Languages.astro'
 import Legal from './Legal.astro'
 import Slider from './Slider.astro'
+import Sites from './Sites.astro'
 import Source from './Source.astro'
 import Table from './Table.astro'
 import Theme from './Theme.astro'
@@ -20,7 +22,7 @@ import loopText from '../table/loop.ts?raw'
 import shotText from '../table/shot.ts?raw'
 import tapeText from '../table/tape.ts?raw'
 import thinText from '../table/thin.ts?raw'
-import { BASE, COMMIT, REPOSITORY, SITE } from '../../site.ts'
+import { BASE, COMMIT, REPOSITORY, SHARE, SITE } from '../../site.ts'
 import { ALTERNATES, LANGUAGES, pathOf as pageOf, wordsIn, type Tag } from '../languages.ts'
 import { rich, to } from '../rich.ts'
 import { exact } from '../words.ts'
@@ -48,7 +50,7 @@ const drawn = logo
   .replace(/<title>.*?<\/title>/, '')
   .replaceAll('#17202b', 'var(--ink)')
   .replaceAll('#e2492f', 'var(--coral)')
-  .replace('<circle cx="247"', '<circle class="last-dot" cx="247"')
+  .replace('<circle cx="29"', '<circle class="logo-ball" cx="29"')
 
 /** The icon in the colors of the page. */
 const mark = icon.replace(/<style>.*?<\/style>/, '')
@@ -113,6 +115,9 @@ const features: readonly { readonly what: string; readonly value: string; readon
   { what: t('features.tests'), value: t('features.testsValue'), to: `${BASE}/guide/test-your-game/`, id: 'live-game' },
   // The engine speaks English.
   { what: t('features.errors'), value: t('features.errorsValue', { repair }), to: `${BASE}/guide/errors/`, lang: 'en' },
+  { what: t('features.agents'), value: t('features.agentsValue', { size: Math.ceil(Buffer.byteLength(agentText) / 1000) }), to: `${BASE}/start/#for-ai-agents` },
+  // Not a result yet, and the only line that says what comes. It leads to what works today.
+  { what: t('features.flat'), value: t('features.flatValue'), to: `${BASE}/guide/a-flat-table-seen-from-above/` },
 ]
 const frame = exact(FRAME, 1)
 ---
@@ -128,12 +133,16 @@ const frame = exact(FRAME, 1)
     <link rel="canonical" href={address} />
     {ALTERNATES.map(({ lang, url }) => <link rel="alternate" hreflang={lang} href={url} />)}
     <link rel="icon" href={`${BASE}/favicon.svg`} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={`${BASE}/brand/apple-touch-icon.png`} />
     <meta property="og:title" content={t('page.title')} />
     <meta property="og:description" content={t('page.description')} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Pinertia" />
     <meta property="og:url" content={address} />
     <meta property="og:locale" content={place} />
     <meta property="og:image" content={`${SITE}${BASE}/share.png`} />
+    <meta property="og:image:width" content={String(SHARE.width)} />
+    <meta property="og:image:height" content={String(SHARE.height)} />
     <meta property="og:image:alt" content={t('page.picture')} />
     <meta name="twitter:card" content="summary_large_image" />
     <ThemeStart />
@@ -156,11 +165,13 @@ const frame = exact(FRAME, 1)
         <a {...to(`${BASE}/start/`)}>{t('bar.docs')}</a>
         <a {...to(`${BASE}/api/`)}>API</a>
         <a {...to(`${BASE}/examples/`)}>{t('bar.examples')}</a>
-        <a class="icon" {...to(REPOSITORY)} aria-label={t('bar.github')} title={t('bar.github')}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a>
+        <span class="cut"></span>
+        <Sites {words} />
       </div>
       <Languages here={tag} isMenu />
-      <button type="button" class="icon needs-stage" id="pause" aria-label={t('table.pause')} title={t('table.pause')}><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8.5 6V18M15.5 6V18" /><path class="play" d="M8 5.5V18.5L18.5 12Z" /></svg></button>
       <Theme label={t('bar.theme')} />
+      <span class="cut needs-stage"></span>
+      <button type="button" class="icon needs-stage" id="pause" aria-label={t('table.pause')} title={t('table.pause')}><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8.5 6V18M15.5 6V18" /><path class="play" d="M8 5.5V18.5L18.5 12Z" /></svg></button>
     </nav>
     <header class="hero" id="hero">
       <h1 aria-label="Pinertia" set:html={drawn} />
@@ -179,8 +190,8 @@ const frame = exact(FRAME, 1)
           <div class="keys">
             <p class="title">{t('hero.controls')}</p>
             <dl class="with-keys">
-              <div><dt><kbd>←</kbd> <kbd class="letter">A</kbd></dt><dd>{t('hero.left')}</dd></div>
-              <div><dt><kbd>→</kbd> <kbd class="letter">D</kbd></dt><dd>{t('hero.right')}</dd></div>
+              <div data-side="left"><dt><kbd>←</kbd> <kbd class="letter">A</kbd></dt><dd>{t('hero.left')}</dd></div>
+              <div data-side="right"><dt><kbd>→</kbd> <kbd class="letter">D</kbd></dt><dd>{t('hero.right')}</dd></div>
               <div class="letter"><dt><kbd>Space</kbd></dt><dd>{t('hero.both')}</dd></div>
             </dl>
             <p class="with-keys">{t('hero.click')}</p>
@@ -193,7 +204,9 @@ const frame = exact(FRAME, 1)
     <main>
       <Source file="hero.ts" text={heroText} id="hero-code" {words} />
       <section class="station plainly overview" id="features">
-        <h2>{t('features.title')}</h2>
+        <h2>{t('features.header')}</h2>
+        <p class="whom">{t('features.title')}</p>
+        <p>{t('features.text')}</p>
         <ul>{features.map(({ what, value, id, lang, ...one }) => <li><a {...to(one.to)}><span class="what">{what}</span> <span class="proof" id={id} lang={lang}>{value}</span></a></li>)}</ul>
       </section>
 
