@@ -4,8 +4,6 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## 0.14.0
 
-`behavior` stays 5: saves and recordings of 0.13.0 fit.
-
 `behavior` is 6: saves and recordings of older versions do not fit any more. Only games with `pushed` solids play in another way.
 
 - Two `pushed` solids that were pressed together do not creep apart any more some seconds later. Before, one of two rows of crates did so after a press. And none stays deeper than 0.008 mm in another one or in a wall: they come apart without a speed, however strong their brakes are.
