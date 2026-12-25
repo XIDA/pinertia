@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.10.0
+
+`behavior` is 3: saves and recordings of older versions do not fit any more.
+
+**Other names.** They move nothing in another way. The old ones are errors that say the new one, except `by`: TypeScript finds it, but plain JavaScript only gets `undefined`.
+
+- `tipBrake` in place of `brake` for a `hinge`, with the same number.
+- `mass` in place of `weight` for a `pushed` solid, as that of a ball, with the same number.
+- `otherTag` in place of `by` in `world.touches`.
+- The type of `format` in a save is `number`.
+
+**Warning: `world.isPowered(id)` says whether the coil is on now.** A call of `power` counts from the next step on, so right after `power(id, true)` it is still false. For a button that switches a flipper on and off, keep in your game what you ordered.
+
+**Repaired**
+
+- A ball could fall through a floor with a point on a straight side, or with points very close together. Now a very narrow piece holds a ball like any other.
+- A light `hinge` without a coil could give a ball energy from nothing, up to 4.5 times its own with a `tipWeight` of 0.001 balls. Now the hinge pays for it with its speed. A shot at a gate of 0.1 balls or more hardly changes.
+- A hit on the round end of a moving flipper depended on the exact moment by up to 0.54% of the speed. Now it is about 0.1% at most in the measured scenes.
+- A ball that gets a new speed toward a wall that it touches, from `push` or `place`, bounces off it, and so does a pushed solid.
+- When a ball knocked a flipper off its stop while another flipper moved, its coil could push it the wrong way for a moment.
+
+### Known limits
+
+- A press that comes 0.1 ms later should move the shot of a flipper by about 0.4 mm, and still moves it by -1.5 to +2.0 mm, as 0.9.1 says.
+- A `floor` or `road` that moves, and what rises, sinks, or swings up, goes through a `pushed` solid. `Watch` tells it.
+- A `hinge` with a `hang` that is very short for its gravity turns without end: a plate of 10 mm at 2000 m/s², and one of 0.5 mm from somewhere between 60 and 300 m/s² on.
+
 ## 0.9.3
 
 Nothing moves in another way, so `behavior` stays 2: saves and recordings of 0.9.0 and later go on with the same bits.
