@@ -767,7 +767,7 @@ next.load(world.save(), { solidsMayDiffer: true })
 next.gravity = slope(7) // the save brings its own, so a new one comes after `load`
 ```
 
-A changed solid with the same id and the same kind of motion goes on as it was: where it stands, how fast, its coil, and the presses that wait. Its shapes, pivot, stops, and bounce are the new ones. All other new solids start as after `put`. A ball that is now a little inside of a solid comes out of it in the next steps. If the middle of a ball is inside, nobody knows on which side it belongs: `load` throws `place-taken`, and `next` stays as it was. The same goes for a `pushed` solid that is inside of another solid now, or outside of its new `within`. Then go on with the old world.
+A changed solid with the same id and the same kind of motion goes on as it was: where it stands, how fast, its coil, and the presses that wait. Its shapes, pivot, stops, and bounce are the new ones. The game goes on from there, but not always with the same bits, also if only the `tag` has changed. All other new solids start as after `put`. A ball that is now a little inside of a solid comes out of it in the next steps. If the middle of a ball is inside, nobody knows on which side it belongs: `load` throws `place-taken`, and `next` stays as it was. The same goes for a `pushed` solid that is inside of another solid now, or outside of its new `within`. Then go on with the old world.
 
 `load` does not know the way from the old to the new place. A wall that jumps over a ball leaves it on the other side, and a floor that rises above the middle of a ball lets it fall. So this is for tools, not a way to bring the save of a player into a new version of your game. Gravity, `ballBounce`, and `ballGrip` always come from the save.
 
