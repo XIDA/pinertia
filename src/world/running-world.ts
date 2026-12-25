@@ -428,11 +428,6 @@ export class RunningWorld implements World {
     this.pushed.push(placed, by)
   }
 
-  tag(ball: number, tag: string): void {
-    this.mayChange('tag')
-    this.change(ball, { tag })
-  }
-
   change(ball: number, to: BallSize & OwnValues): boolean {
     this.mayChange('change')
     checkChange(`Ball ${ball}`, to)

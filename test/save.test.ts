@@ -161,7 +161,7 @@ test('a saved game shares nothing with the running one', () => {
   linesOf(first, 0, 200)
   // Something in every list: a held and a named ball, a goal, and a press that waits for a later step.
   first.hold(first.balls[0]!.id, true)
-  first.tag(first.balls[1]!.id, 'blue')
+  first.change(first.balls[1]!.id, { tag: 'blue' })
   first.aim('arm', first.moved('arm') + 1)
   first.power('left', true, 0.02)
   const saved = first.save()
@@ -172,7 +172,7 @@ test('a saved game shares nothing with the running one', () => {
   for (const part of before) Object.freeze(part)
   second.load(saved)
   for (const physics of [first, second]) {
-    physics.tag(physics.balls[1]!.id, 'green')
+    physics.change(physics.balls[1]!.id, { tag: 'green' })
     physics.power('right', true, 0.01)
     physics.remove(physics.balls[2]!.id)
     physics.add({ ...state([0, 800, R]), tag: 'new' })
