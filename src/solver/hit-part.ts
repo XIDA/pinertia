@@ -104,7 +104,7 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
     // After a bounce it does not lie on the part, even while it is still very close.
     ball.leftCarrier = impact.bounced
     const share = ball.inverseMass / (ball.inverseMass + leverNormal * leverNormal * inverseInertia)
-    const rest = impact.bounced || mover.pushOn === 0 ? 0 : share * (leverNormal * missing - curveSpeed)
+    const rest = mover.on ? share * (leverNormal * missing - curveSpeed) : 0
     ball.restX = rest * nx
     ball.restY = rest * ny
     ball.restZ = rest * nz
