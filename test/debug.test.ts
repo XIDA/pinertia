@@ -6,7 +6,7 @@ import { debugLines, type DebugKind, type DebugItem } from '../src/debug.ts'
 import { Play } from '../src/play.ts'
 import type { RunningWorld } from '../src/world/running-world.ts'
 import { play as playSmall, small } from './small-game.ts'
-import { box, pushed } from './pushed-shapes.ts'
+import { box, LEVEL, pushed } from './pushed-shapes.ts'
 import { flipper, floor, open, post, R, sensor, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
 
 const only = (from: Parameters<typeof debugLines>[0], ...kinds: DebugKind[]): readonly DebugItem[] => debugLines(from, kinds)
@@ -58,18 +58,52 @@ test('each kind is there, and only those that somebody wants', () => {
 
 test('a kind that nobody knows is refused, and the error names the known ones', () => {
   const world = open()
-  for (const wrong of [['hits'], 'hit', [undefined], { kinds: ['hit'] }, null])
+  const circle: Record<string, unknown> = {}
+  circle['self'] = circle
+  // A hole, and then what has no text of its own or a very long one.
+  const odd = [[, 'hit'], [1n], [circle], circle, [Object.create(null)], Object.create(null), [Symbol('hit')], world, createWorld({ is2D: true }), 0] // prettier-ignore
+  for (const [i, wrong] of [['hits'], 'hit', [undefined], { kinds: ['hit'] }, null, new Set(['hit']), ...odd].entries())
     assert.throws(
       () => debugLines(world, wrong as unknown as DebugKind[]),
-      { code: 'bad-input', message: /still, moving, off, sensor, axis, ball, held, strained, speed, contact, hit/ },
-      JSON.stringify(wrong),
+      ({ code, message }: { code: string; message: string }) => {
+        assert.equal(code, 'bad-input', message)
+        assert.match(message, /still, moving, off, sensor, axis, ball, held, strained, speed, contact, hit/)
+        return message.length < 250
+      },
+      `wrong kinds ${i}`,
     )
+  assert.throws(() => debugLines(world, ['ball', 'hits' as DebugKind]), /"hits"/)
   for (const wrong of [undefined, null, {}, { balls: [] }, { ...world }, 'world', { go: () => {} }])
     assert.throws(
       () => debugLines(wrong as unknown as World),
       { code: 'bad-input', message: /createWorld/ },
       JSON.stringify(wrong),
     )
+})
+
+test('a world or a `Play` of another version, or with shortened names, is refused with a sentence', () => {
+  const refused = (from: unknown, why: string): void =>
+    assert.throws(() => debugLines(from as World), { code: 'bad-input', message: /both files of the same version/ }, why)
+  for (const is2D of [false, true]) {
+    const create = (): World => createWorld({ is2D } as { is2D: false })
+    // The oldest ones do not say their version.
+    for (const version of [undefined, '0.0.1']) {
+      const world = create()
+      const engine = is2D ? (world as unknown as { world: RunningWorld }).world : world
+      const other = Object.create(engine, { version: { value: version } }) as World
+      const from = is2D ? (Object.create(world, { world: { value: other } }) as World) : other
+      refused(from, `a world of version ${version}`)
+      refused(new Play(from), `a Play of a world of version ${version}`)
+    }
+    // What a build has shortened is not there under its name.
+    for (const name of ['due', 'looks', 'tracks']) {
+      const play = new Play(create()) as unknown as Record<string, unknown>
+      debugLines(play as unknown as Play)
+      delete play[name]
+      refused(play, `a Play without ${name}`)
+    }
+    refused({ go: () => {}, world: create() }, 'an object that is no Play')
+  }
 })
 
 test('of a ball that is held and squeezed, there is one entry, and `strained` wins', () => {
@@ -239,6 +273,65 @@ test('a hit begins at its place and goes away from the solid, 20 mm for each m/s
   near(start(one), met.place)
   const way = [-Math.sqrt(27 ** 2 - 10 ** 2), -10, 0].map((side) => (side / 27) * met.speed * 20)
   near(end(one), met.place.map((side, axis) => side + way[axis]!), 0.05) // prettier-ignore
+})
+
+/** What the events of the last step promise: each hit with a ball, each hit of two solids once, and from its place away from the other one. */
+function promised({ hits, pushedHits, ballHits }: World, crates: readonly string[]): (readonly [string, number[]])[] {
+  // Of two pushed solids, the one with the smaller id.
+  const once = pushedHits.filter(({ solid: id, other }) => crates.includes(id) && !(crates.includes(other) && other < id))
+  const all = [
+    ...hits.map((hit) => ({ ...hit, name: `${hit.solid} ${hit.ball}` })),
+    ...once.map((hit) => ({ ...hit, name: `${hit.solid} undefined` })),
+    ...ballHits.map((hit) => ({ ...hit, name: `undefined ${hit.ball}` })),
+  ]
+  return all.map(({ name, place, away, speed }) => [name, [...place, ...place.map((x, i) => x + away[i]! * speed * 20)]])
+}
+
+test('the line of each hit is the one of its event, also between balls and between solids', () => {
+  const crates = ['big crate', 'crate']
+  const room = wall([[-150, -150], [150, -150], [150, 150], [-150, 150], [-150, -150]]) // prettier-ignore
+  const world = open(
+    [
+      floor(),
+      solid('room', room, { bounce: 0.9 }),
+      pushed('crate', [-80, 80], box(-20, -20, 20, 20), { brake: 0.01 }),
+      pushed('big crate', [80, 80], box(-30, -20, 30, 20), { brake: 0.01 }),
+    ],
+    LEVEL,
+    6,
+  )
+  for (let i = 0; i < 6; i++) world.add(state([-100 + i * 40, -60 + (i % 2) * 50, R], [1.5 - i * 0.6, 1 - (i % 3), 0]))
+  debugLines(world)
+  const count = { 'between balls': 0, 'of a crate at the room': 0, 'of both crates': 0 }
+  for (let k = 0; k < 6000; k++) {
+    if (k % 100 === 0) for (const [i, id] of crates.entries()) world.push(id, [Math.cos(k + i * 3), Math.sin(k + i * 3), 0])
+    if (k % 300 === 0) for (const { id } of world.balls) world.push(id, [Math.cos(k + id), Math.sin(k + id), 0])
+    world.step()
+    const now = promised(world, crates)
+    const shown = now.length > 0 ? only(world, 'hit').slice(-now.length) : (debugLines(world, []), [])
+    assert.deepEqual(shown.map(({ solid: id, ball }) => `${id} ${ball}`), now.map(([name]) => name)) // prettier-ignore
+    for (const [i, { points }] of shown.entries()) near([...points], now[i]![1])
+    count['between balls'] += world.ballHits.length
+    for (const { solid: id, other } of world.pushedHits) {
+      if (other === 'room') count['of a crate at the room']++
+      if (id === 'big crate' && other === 'crate') count['of both crates']++
+    }
+    // Between two frames with a hit, all of it is noted: nothing more and nothing less.
+    if (k === 0) assert.equal(only(world, 'hit').length, now.length)
+  }
+  for (const [what, many] of Object.entries(count)) assert.ok(many > 20, `only ${many} hits ${what}`)
+})
+
+test('a hit from before the first question keeps its line, also if the game has moved its ball since then', () => {
+  const world = open([], STILL, 2)
+  world.add(state([0, 0, 0], [4, 0, 0]))
+  world.add(state([40, 10, 0]))
+  while (world.ballHits.length === 0) world.step()
+  const [[, line]] = promised(world, []) as [[string, number[]]]
+  world.place(world.ballHits[0]!.ball, state([300, -200, 50]))
+  const [hit, ...more] = only(world, 'hit') as [DebugItem]
+  assert.deepEqual(more, [])
+  near([...hit.points], line)
 })
 
 test('no hit is lost between two pictures, and each one goes after 0.25 s of the world', () => {

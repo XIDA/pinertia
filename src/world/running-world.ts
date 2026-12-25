@@ -53,7 +53,7 @@ import { Sensors } from './sensors.ts'
 import { LettingGo } from './letting-go.ts'
 import { limits, REST_SPEED, STEP, STEPS_PER_SECOND } from '../base/limits.ts'
 import { isNormal } from '../base/math.ts'
-import { behavior } from '../base/version.ts'
+import { behavior, version } from '../base/version.ts'
 import { no } from '../base/errors.ts'
 import type { Movement } from './movement.ts'
 import { Pushed, SAME_SIDE } from './pushed.ts'
@@ -145,6 +145,8 @@ export class RunningWorld implements World {
   private isInStep = false
   /** Time in this step before the piece that the solver runs now. */
   private before: Seconds = 0
+  /** For `debugLines`, which reads these fields from another file. */
+  protected readonly version = version
   /** Only while somebody asks for `debugLines`: it looks at each step, and forgets the time before a load. */
   private notes: { add(isNew?: boolean): void } | null = null
 

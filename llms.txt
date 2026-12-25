@@ -102,7 +102,7 @@ Without a screen, call `world.step()` yourself, `STEPS_PER_SECOND` times for eac
 
 For tests in Node, `pinertia/testing` has two judges. `const watch = new Watch(world)`, then `watch.step()` in place of `world.step()`, returns a text if a ball got into something. `const stuck = new Stuck(world)`, then `stuck.look()` after each step, returns one if a ball stayed at one place for 10 s. Use one of each for the whole game.
 
-To see what the engine has, draw the lines of `debugLines(play)` from `pinertia/debug`: `points` has x, y, z of both ends of each line, and in 2D x and y.
+To see what the engine has, draw the lines of `debugLines(play)` from `pinertia/debug`: `points` has x, y, z of both ends of each line, and in 2D x and y. The next call fills the same list, so draw it at once.
 
 ## Names and types
 

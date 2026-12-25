@@ -10,7 +10,7 @@ import type { PlacedSolid } from './world/solids.ts'
 import { no } from './base/errors.ts'
 import { STEP, STEPS_PER_SECOND } from './base/limits.ts'
 import { RADIANS } from './base/math.ts'
-import { minus, plus, times, unit } from './base/vectors.ts'
+import { version } from './base/version.ts'
 import { REMEMBER } from './solver/constants.ts'
 import { gapToBall } from './solver/contacts.ts'
 import { gapThere, meeting, standAt, standBack } from './solver/shape-touch.ts'
@@ -35,8 +35,9 @@ export interface DebugItem {
   /**
    * Two points for each line, in mm: x, y, z of its start and of its end. In a 2D world, x and y.
    *
-   * A `speed`, a `contact`, and a `hit` have one line. Its first point is the place, and the second one its end. A `contact` goes toward its `ball`, or without
-   * one, toward its `solid`, and a `hit` goes away from what was hit.
+   * A `speed`, a `contact`, and a `hit` have one line. Its first point is the place, and the second one its end. A `contact` and a `hit` go toward their
+   * `ball`, or without one, toward their `solid`. Two solids that hit each other give one line: `solid` is the 'pushed' one, and of two the one whose id is
+   * sorted first.
    *
    * The first 24 lines of a ball are always its circle as seen from above: 144 numbers in 3D, and 96 in 2D. Then two more circles of 24 lines follow in 3D, and in
    * 2D one line from its middle. They turn with the ball.
@@ -56,6 +57,8 @@ const KINDS: readonly DebugKind[] = [
   'still', 'moving', 'off', 'sensor', 'axis', 'ball', 'held', 'strained', 'speed', 'contact', 'hit',
 ] // prettier-ignore
 
+const FIX_KINDS = `give a list with some of ${KINDS.join(', ')}`
+
 const M = 0.001
 const MM = 1000
 /** Chosen: a quarter of a second, long enough for an eye. In steps. */
@@ -71,19 +74,15 @@ type Lines = { -readonly [Name in keyof DebugItem]: DebugItem[Name] }
 /** Its other fields come when it is shown. */
 const linesOf = (numbers: number, moves = true): Lines => ({ points: new Float32Array(numbers), moves }) as Lines
 
-/** What the three kinds of hits have. */
-type Met = Partial<Hit> & Pick<Hit, 'place' | 'speed' | 'after'>
-
 /** What happened in the last steps, because a frame has several of them. It hangs on its world, and leaves it when nobody asks for a second. */
 class Notes {
   now = 0
   asked = 0
   readonly hits: {
-    step: number
-    place: XYZ
-    way: readonly number[]
-    solid: PlacedSolid | undefined
-    ball: number | undefined
+    readonly step: number
+    readonly hit: Pick<Hit, 'place' | 'away' | 'speed'>
+    readonly solid: PlacedSolid | undefined
+    readonly ball: number | undefined
   }[] = []
   /** Solids and balls, and in which step it was. */
   readonly strained = new Map<PlacedSolid | number, number>()
@@ -94,32 +93,34 @@ class Notes {
     this.add()
   }
 
-  /** After each step. `isNew`: after a load, so all before is over. */
+  /** After each step. `isNew`: after a load, so all before is over. Most steps have nothing to note, and a loop over nothing would leave garbage, too. */
   add(isNew = false): void {
     const { engine, strained, hits } = this
-    const solids = engine['solidList']['byId']
-    const balls = engine['ballList']
+    const { hits: met, pushedHits, ballHits } = engine
     const now = ++this.now
     if (now - this.asked > STEPS_PER_SECOND) engine['notes'] = null
-    const isOver = (step: number): boolean => isNew || now - step >= SHOWN
-    while (hits[0] && isOver(hits[0].step)) hits.shift()
-    for (const [what, step] of strained) if (isOver(step)) strained.delete(what)
-    for (const list of [engine.hits, engine.pushedHits, engine.ballHits] as (readonly Met[])[])
-      for (const { place, away, speed, after, solid: id, ball } of list) {
-        const solid = solids.get(id!)
-        // At the first question, what the last step names may be gone.
-        if (id === undefined ? !balls['places'].has(ball!) : !solid) continue
-        let way = away
-        if (!way) {
-          // Two balls tell no direction. The first one flew straight from there to where it is now.
-          const { x, y, z, vx, vy, vz } = balls.get(ball!)
-          way = unit(minus(plus([x, y, z], [vx, vy, vz], (after - STEP) * MM), place))
-        }
-        hits.push({ step: now, place, way: [0, 0, 0, ...times(way, speed)], solid, ball })
+    const over = isNew ? now : now - SHOWN
+    while (hits.length > 0 && hits[0]!.step <= over) hits.shift()
+    if (strained.size > 0) for (const [what, step] of strained) if (step <= over) strained.delete(what)
+    // At the first question, what the last step names may be gone.
+    const solids = engine['solidList']['byId']
+    const places = engine['ballList']['places']
+    if (met.length > 0)
+      for (const hit of met)
+        if (solids.has(hit.solid)) hits.push({ step: now, hit, solid: solids.get(hit.solid), ball: hit.ball })
+    if (pushedHits.length > 0)
+      for (const hit of pushedHits) {
+        // Both of them hear it. Only a pushed one tells it here, and of two the one with the smaller id.
+        const [solid, other] = [solids.get(hit.solid), solids.get(hit.other)]
+        if (solid?.body && !(other?.body && hit.other < hit.solid)) hits.push({ step: now, hit, solid, ball: undefined })
       }
-    for (const id of balls.jammed()) strained.set(id, now)
+    if (ballHits.length > 0)
+      for (const hit of ballHits) if (places.has(hit.ball)) hits.push({ step: now, hit, solid: undefined, ball: hit.ball })
+    const jammed = engine['ballList'].jammed()
+    if (jammed.length > 0) for (const id of jammed) strained.set(id, now)
     if (engine.strained?.ball) strained.set(engine.strained.ball, now)
-    for (const id of engine['waited']) if (solids.has(id)) strained.set(solids.get(id)!, now)
+    const waited = engine['waited']
+    if (waited.size > 0) for (const id of waited) if (solids.has(id)) strained.set(solids.get(id)!, now)
   }
 }
 
@@ -321,12 +322,15 @@ class Picture {
     const { contacts } = engine['solver']
     if (kinds.includes('contact')) for (let i = 0; i < contacts.length; i++) this.contact(contacts[i]!)
     for (let i = 0; i < notes.hits.length; i++) {
-      const { place, way, solid, ball } = notes.hits[i]!
+      const { hit, solid, ball } = notes.hits[i]!
       // Not of something that is gone, or that another one with the same id has replaced.
       if (solid && engine['solidList']['byId'].get(solid.solid.id) !== solid) continue
       if (ball !== undefined && !engine['ballList']['places'].has(ball)) continue
-      pen.at = place
-      this.arrow('hit', way, LONG, solid?.solid.id, ball)
+      pen.at = hit.place
+      line[3] = hit.away[0] * hit.speed
+      line[4] = hit.away[1] * hit.speed
+      line[5] = hit.away[2] * hit.speed
+      this.arrow('hit', LONG, solid?.solid.id, ball)
     }
     if (list.length > this.count) list.length = this.count
     return list
@@ -342,11 +346,12 @@ class Picture {
     this.list[this.count++] = lines
   }
 
-  private arrow(kind: DebugKind, way: readonly number[], size: number, solid?: string, ball?: number): void {
+  /** The line, from the pen on and so many times longer. */
+  private arrow(kind: DebugKind, size: number, solid?: string, ball?: number): void {
     const lines = (this.arrows[this.used++] ??= linesOf(this.flat ? 4 : 6))
     pen.angle = 0
     pen.size = size
-    bring(way, lines.points, WORLD)
+    bring(line, lines.points, WORLD)
     this.show(lines, kind, solid, ball)
   }
 
@@ -451,7 +456,7 @@ class Picture {
     line[3] = body.vx
     line[4] = body.vy
     line[5] = body.vz
-    this.arrow('speed', line, LONG, undefined, id)
+    this.arrow('speed', LONG, undefined, id)
   }
 
   private contact({ ball: place, part, other, corner }: Contact): void {
@@ -481,7 +486,7 @@ class Picture {
     line[5] = surface.nz
     // It goes to `place`. If that is no ball, but the other one is, the ball counts.
     const ball = names[place] ?? names[other]
-    this.arrow('contact', line, ball && !names[place] ? -NORMAL : NORMAL, owner?.solid.id, ball?.id)
+    this.arrow('contact', ball && !names[place] ? -NORMAL : NORMAL, owner?.solid.id, ball?.id)
   }
 }
 const pictures = new WeakMap<object, Picture>()
@@ -499,8 +504,13 @@ export function debugLines(
   from: World | World2D | Play | Play<World2D>,
   kinds: readonly DebugKind[] = KINDS,
 ): readonly DebugItem[] {
-  if (kinds !== KINDS && !(Array.isArray(kinds) && kinds.every((kind) => KINDS.includes(kind))))
-    no('bad-input', 'debugLines', `its kinds are ${JSON.stringify(kinds)}`, `give a list with some of ${KINDS.join(', ')}`)
+  if (kinds !== KINDS) {
+    if (!Array.isArray(kinds)) no('bad-input', 'debugLines', 'its kinds are no list', FIX_KINDS)
+    // Not `every`, which jumps over a hole.
+    const wrong = kinds.findIndex((kind) => !KINDS.includes(kind))
+    if (wrong >= 0)
+      no('bad-input', 'debugLines', typeof kinds[wrong] === 'string' ? `it knows no kind "${kinds[wrong]}"` : 'one of its kinds is no text', FIX_KINDS) // prettier-ignore
+  }
   const play = typeof (from as Play | undefined)?.go === 'function' ? (from as Play) : null
   const world = (play ? play['world'] : from) as World
   const flat = world?.is2D ? (world as unknown as RunningWorld2D) : null
@@ -508,6 +518,9 @@ export function debugLines(
   // By its field and not by its class, because a page may have the engine as one short file and this one beside it.
   if (!engine?.['mayChange'])
     no('bad-input', 'debugLines', 'it got no world of this engine', 'give what `createWorld` returned, or a `Play` of it')
+  const isSame = engine['version'] === version && (!play || (play['tracks'] && play['due'] + play['looks'] >= 0))
+  if (!isSame)
+    no('bad-input', 'debugLines', 'the world or the `Play` does not fit this file', 'use both files of the same version, and let no build shorten the names of their fields') // prettier-ignore
   engine['mayChange']('debugLines')
   let picture = pictures.get(from)
   if (!picture) pictures.set(from, (picture = new Picture(engine, flat, play)))

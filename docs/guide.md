@@ -1010,21 +1010,38 @@ Each entry of the list is one solid, ball, contact, or hit. `solid` and `ball` a
 | `ball` | A ball, and how it is turned. `held` in its place while the game holds it |
 | `strained` | In place of `ball` or `moving`, for 0.25 s: a ball that was squeezed or gave the engine trouble, or a solid that had to wait for something in its way |
 | `speed` | How a ball flies, 20 mm long for each m/s |
-| `contact` | Where a ball or something `pushed` touches something now, 10 mm long, toward the ball |
-| `hit` | A hit of the last 0.25 s, from its place away from what was hit, 20 mm long for each m/s |
+| `contact` | Where a ball or something `pushed` touches something now, 10 mm long, toward the ball, or without one, toward its `solid` |
+| `hit` | A hit of the last 0.25 s, 20 mm long for each m/s. As `away` of its event, it goes from its place away from what was hit |
 
 - **Give it your `Play`**, and the lines stand where your picture does. If you give it the world, they stand where everything is after its last step.
 - **Call it once after you have built the table.** The first call makes the lines of all solids, and takes much longer than the next ones. What stands still is made only once: `moves` is false, and its `points` stay the same until you `put` this solid again, also after `load` and in a new `Play`.
-- **The list and all that is in it are used again.** They are valid until the next call for the same `Play` or world, also if it asks for other kinds. So draw or copy them at once.
+- **The list and all that is in it are used again.** They are valid until the next call for the same `Play` or world, also if it asks for other kinds. So draw or copy them at once, and do not ask twice for two lists, see below.
+- **Two solids that hit each other give one line**, and not two as in `pushedHits`. Its `solid` is the `pushed` one, and the line goes toward it, away from the other one. If both are `pushed`, `solid` is the one whose id is sorted first.
 - **Some kinds** are `debugLines(play, ['still', 'moving', 'hit'])`.
 - **It changes nothing in the game**, which plays the same with it to the last bit. While you ask, the world notes its hits for you, so also those between two frames are there. It begins with the first call, and ends when nobody asked for 1 s of the game. Inside of `decide` and `force`, it is an error, because a step is only half done there.
-- **`pinertia.min.js` does not have it.** The maps of the two pages show how it goes beside that file: the browser then loads 41 more files of the package, and your finished game none of them.
+- **Some lines are inside of a filled shape**, where no ball gets. They show the pieces that the engine has: the triangles of a floor, the inner sides of the edges of a `block`, and the joints of a wall.
+- **`pinertia.min.js` does not have it.** The maps of the two pages show how it goes beside that file: the browser then loads 42 more files of the package, and your finished game none of them. Take both from the same version of the package.
 
-In a 2D world, `layer` is the layer of a ball or the layers of a solid. Without it, the solid is on all of them. So this is what a ball on layer 1 meets, for a picture with only one layer or with a color for each:
+Two calls give no two lists:
 
 ```js
 import { debugLines } from 'pinertia/debug'
 
+// Wrong: the second call fills the same list again, so both show only the balls.
+const wrongSolids = debugLines(screen, ['still'])
+const wrongBalls = debugLines(screen, ['ball'])
+console.log(wrongSolids === wrongBalls) // true
+
+// Right: ask once, and sort by the kind.
+const lines = debugLines(screen, ['still', 'ball'])
+const onlySolids = lines.filter(({ kind }) => kind === 'still')
+const onlyBalls = lines.filter(({ kind }) => kind === 'ball')
+console.log(onlySolids.length, onlyBalls.length)
+```
+
+In a 2D world, `layer` is the layer of a ball or the layers of a solid. Without it, the solid is on all of them. So this is what a ball on layer 1 meets, for a picture with only one layer or with a color for each:
+
+```js
 const onLayer = (layer) => debugLines(screen).filter((one) => one.layer === undefined || [one.layer].flat().includes(layer))
 
 console.log(onLayer(1).map(({ solid }) => solid)) // the outline, the rails, and the sensor at their end

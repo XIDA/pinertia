@@ -8,7 +8,7 @@ import { steer, table90 } from './debug-table.ts'
 import { play, small } from './small-game.ts'
 import { R } from './support.ts'
 import { debugLines } from '../src/debug.ts'
-import { createWorld, STEPS_PER_SECOND, type World } from '../src/index.ts'
+import { createWorld, STEPS_PER_SECOND, type World, type World2D } from '../src/index.ts'
 import { Play } from '../src/play.ts'
 
 /** An older V8 leaves other garbage for the same code, and on Node 24 how much is chance: from 3,680 to 4,450 bytes in the solver. */
@@ -50,6 +50,12 @@ type Frame = HeapProfiler.SamplingHeapProfileNode['callFrame']
 function bytesOf(node: HeapProfiler.SamplingHeapProfileNode, counts: (frame: Frame) => boolean): number {
   const own = counts(node.callFrame) ? node.selfSize : 0
   return node.children.reduce((sum, child) => sum + bytesOf(child, counts), own)
+}
+
+/** All that these functions leave, with what they call. */
+function bytesUnder(node: HeapProfiler.SamplingHeapProfileNode, counts: (frame: Frame) => boolean): number {
+  if (counts(node.callFrame)) return bytesOf(node, () => true)
+  return node.children.reduce((sum, child) => sum + bytesUnder(child, counts), 0)
 }
 
 test(`a step leaves less than ${MOST_BYTES} bytes in the solver, and ${MOST_IN_ALL} in the whole engine`, async () => {
@@ -108,53 +114,70 @@ test('a game that goes through the lists of the world leaves almost no garbage',
 })
 
 /**
- * For one picture with `debugLines`, of 90 solids and 6 balls, middle of many moments. Measured: 620 in 3D and 250 in 2D, for a `Play` and for a world.
- * Almost all of it is what the engine leaves when it measures how a ball lies: about 80 for each contact. Chosen for an older V8, where nobody has measured it.
+ * What `debugLines` leaves in a picture with four steps: what it notes after each step, and the look itself. The first number is for a picture without contacts,
+ * the second one for each contact that it shows. Measured on Node 25: 100 to 125, and then 50 to 75 for each ball that lies on something still, and 90 to 125 on a
+ * table where they also lie on what moves. All of this is what the engine leaves when it measures how a ball lies. Before the notes left out what is empty, a
+ * picture without contacts left 950. Chosen for an older V8, where nobody has measured it.
  */
-const MOST_FOR_LINES = IS_OLD_V8 ? 1_500 : 1_000
+const [MOST_FOR_LINES, MOST_FOR_A_CONTACT] = IS_OLD_V8 ? [500, 210] : [250, 130]
 
-for (const [name, is2D, asks] of [
-  ['a `Play`', false, 'play'],
-  ['a world', false, 'world'],
-  ['a 2D `Play`', true, 'play'],
-  ['a 2D world', true, 'world'],
-] as const)
-  test(`debugLines leaves less than ${MOST_FOR_LINES} bytes for ${name}`, async () => {
-    const world = table90(is2D)
-    const drawn = new Play(world as World)
-    const from = asks === 'play' ? drawn : world
-    let k = 0
-    const goOn = (pictures: number, looks: number): void => {
-      for (let i = 0; i < pictures; i++) {
-        drawn.go(4.3 / STEPS_PER_SECOND, (step) => {
-          steer(world, k++)
-          step()
-        })
-        for (let look = 0; look < looks; look++) debugLines(from)
-      }
+/** 60 balls in a small box. They lie on the floor in rows and touch each other. */
+function pile(): World {
+  const corners = [[-200, -200], [200, -200], [200, 200], [-200, 200]] as const // prettier-ignore
+  const world = createWorld({ gravity: [0, -3, -9.3] })
+  const more = { bounce: 0.2, grip: 0.4 }
+  world.put({ id: 'floor', shapes: [{ is: 'floor', outline: corners, z: 0 }], ...more })
+  world.put({ id: 'sides', shapes: [{ is: 'wall', path: [...corners, corners[0]], thick: 10, top: 60 }], ...more })
+  for (let i = 0; i < 60; i++) world.add({ at: [-170 + (i % 11) * 29, -170 + Math.floor(i / 11) * 29, R] })
+  return world
+}
+
+/** Draws a game in pictures of four steps. The function tells how many contacts so many pictures show. */
+function drawing(world: World | World2D, asks: 'play' | 'world'): (pictures: number) => number {
+  const drawn = new Play(world as World)
+  let k = 0
+  return (pictures) => {
+    let contacts = 0
+    for (let i = 0; i < pictures; i++) {
+      drawn.go(4.001 / STEPS_PER_SECOND, (step) => {
+        if (world.solids.length > 2) steer(world, k++)
+        step()
+      })
+      const lines = debugLines(asks === 'play' ? drawn : world)
+      for (let one = 0; one < lines.length; one++) if (lines[one]!.kind === 'contact') contacts++
     }
-    // As the guide says: the first call comes before the game.
-    debugLines(from)
-    goOn(600, 5)
-    const session = new Session()
-    session.connect()
-    let bytes = 0
-    const [moments, looks] = [15, 1000]
-    for (let i = 0; i < moments; i++) {
-      goOn(17, 0)
-      // Only the looks count, and not the steps between them.
+    return contacts
+  }
+}
+
+test('in a whole picture, debugLines leaves only a few bytes, and some more for each contact', async (all) => {
+  // They stay until the end, as the table of a page does. V8 forgets a function that it has built for a table that is gone.
+  const scenes = [
+    ['a `Play`', drawing(table90(false), 'play'), 1000],
+    ['a world', drawing(table90(false), 'world'), 1000],
+    ['a 2D `Play`', drawing(table90(true), 'play'), 1000],
+    ['a 2D world', drawing(table90(true), 'world'), 1000],
+    ['60 balls that touch', drawing(pile(), 'play'), 250],
+  ] as const
+  for (let i = 0; i < 2; i++) for (const [, draw, pictures] of scenes) draw(pictures)
+  for (const [name, draw, pictures] of scenes)
+    await all.test(name, async () => {
+      const session = new Session()
+      session.connect()
       await session.post('HeapProfiler.startSampling', {
-        samplingInterval: 1024,
+        samplingInterval: 512,
         includeObjectsCollectedByMajorGC: true,
         includeObjectsCollectedByMinorGC: true,
       })
-      for (let look = 0; look < looks; look++) debugLines(from)
+      const contacts = draw(pictures) / pictures
       const { profile } = await session.post('HeapProfiler.stopSampling')
-      bytes += bytesOf(profile.head, ({ url }) => url.includes('/src/')) / (moments * looks)
-    }
-    session.disconnect()
-    assert.ok(debugLines(from).length > 100, 'there is much to see')
-    // A flat table has almost no contacts, and then nothing is left.
-    if (!is2D) assert.ok(bytes > 100, 'the profile must see it')
-    assert.ok(bytes < MOST_FOR_LINES, `${bytes.toFixed(0)} bytes.\nFix: give no fractions and no new lists to a function.`)
-  })
+      session.disconnect()
+      if (name.startsWith('60')) assert.ok(contacts > 100, `only ${contacts} contacts`)
+      // Also what the engine leaves when `debugLines` asks it.
+      const bytes = bytesUnder(profile.head, ({ url }) => url.endsWith('/src/debug.ts')) / pictures
+      assert.ok(bytes > 10, 'the profile must see it')
+      const most = MOST_FOR_LINES + MOST_FOR_A_CONTACT * contacts
+      const told = `${bytes.toFixed(0)} bytes in a picture with ${contacts.toFixed(1)} contacts, and ${most.toFixed(0)} are allowed.`
+      assert.ok(bytes < most, `${told}\nFix: give no fractions and no new lists to a function, and begin no loop over nothing.`)
+    })
+})
