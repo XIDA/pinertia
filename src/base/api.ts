@@ -211,15 +211,15 @@ export type Motion =
       /** How hard it is to push back, felt at its far end, in normal balls. More than 0. Normally 0.2, a chosen value for a flipper. */
       readonly tipWeight?: number
       /**
-       * How strongly it slows down by itself, 0 to 1: its far end loses `brake` x 9.81 m/s in each second, whatever the gravity is. So it rests after
-       * (speed of its far end) / (`brake` x 9.81) seconds. Then it also holds a push up to `brake` x `tipWeight` of the weight of a normal ball at its far end.
+       * How strongly it slows down by itself, 0 to 1: its far end loses `tipBrake` x 9.81 m/s in each second, whatever the gravity is. So it rests after
+       * (speed of its far end) / (`tipBrake` x 9.81) seconds. Then it also holds a push up to `tipBrake` x `tipWeight` of the weight of a normal ball at its far end.
        * Normally 0: it turns for ever. Only without `tipSpeed`.
        */
-      readonly brake?: number
+      readonly tipBrake?: number
       /**
        * How strongly the gravity of the world pulls it down, 0 to 1: this share of its `tipWeight` is at its far end, straight below its axis while it stands
        * as given. So it hangs like that, and swings back like a pendulum: 1 is one with all its weight at the far end, and a plate that is nearly balanced
-       * has a little. Make `brake` clearly smaller, or it can rest at any angle. Normally 0. Only without `tipSpeed`, and not with an `axis` straight up.
+       * has a little. Make `tipBrake` clearly smaller, or it can rest at any angle. Normally 0. Only without `tipSpeed`, and not with an `axis` straight up.
        */
       readonly hang?: number
     }

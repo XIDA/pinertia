@@ -98,7 +98,7 @@ console.log({ score, drains })
 
 Without a screen, call `world.step()` yourself, `STEPS_PER_SECOND` times for each second.
 
-`power` moves a `hinge` that has a `tipSpeed`. Without it, balls move the hinge: a gate between `stops`, or a spinner without them, with `brake` and `hang` so that it comes to rest upright. `aim` moves a `turn` or a `slide`, `carry` a `carried` solid, and balls push a `pushed` one. A `road` is a ramp along a `path`, or a loop, half pipe, or hill from `pieces` such as `{ go: 60 }` and `{ up: 360, radius: 80, shift: 60 }`. `lineOf` gives its line to draw it.
+`power` moves a `hinge` that has a `tipSpeed`. Without it, balls move the hinge: a gate between `stops`, or a spinner without them, with `tipBrake` and `hang` so that it comes to rest upright. `aim` moves a `turn` or a `slide`, `carry` a `carried` solid, and balls push a `pushed` one. A `road` is a ramp along a `path`, or a loop, half pipe, or hill from `pieces` such as `{ go: 60 }` and `{ up: 360, radius: 80, shift: 60 }`. `lineOf` gives its line to draw it.
 
 For tests in Node, `pinertia/testing` has two judges. `const watch = new Watch(world)`, then `watch.step()` in place of `world.step()`, returns a text if a ball got into something. `const stuck = new Stuck(world)`, then `stuck.look()` after each step, returns one if a ball stayed at one place for 10 s. Use one of each for the whole game.
 
@@ -124,7 +124,7 @@ Motion = { is: 'turn', at: XYZ, axis?: XYZ }
 Motion = { is: 'slide', along: XYZ }
 Motion = { is: 'carried', at: XYZ, letsGo?: boolean }
 Motion = { is: 'pushed', at: XYZ, weight: number, brake: number, within: XY[] }
-Motion = { is: 'hinge', at: XYZ, axis?: XYZ, stops?: [rest: Degrees, end: Degrees], tipSpeed?: { up: Speed; down?: Speed }, tipWeight?: number, brake?: number, hang?: number }
+Motion = { is: 'hinge', at: XYZ, axis?: XYZ, stops?: [rest: Degrees, end: Degrees], tipSpeed?: { up: Speed; down?: Speed }, tipWeight?: number, tipBrake?: number, hang?: number }
 Answer = 'bounce' | 'pass' | Speed
 Kick = Speed | { speed: Speed; above?: Speed }
 Bounce = number | { slow: number; fast: number }

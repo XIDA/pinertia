@@ -93,8 +93,8 @@ const WRONG: Record<string, Solid | Sensor> = {
   'wall too far away to calculate with': shape(wall([[1e200, 0]])),
   'road too far away to calculate with': road([[0, 0, 0], [100, 0, 1e12]]), // prettier-ignore
   'flipper without stops': bat({ stops: undefined as never }),
-  'flipper with a brake': bat({ brake: 0.1 }),
-  'spinner with too strong a brake': bat({ tipSpeed: undefined as never, brake: 1.5 }),
+  'flipper with a brake': bat({ tipBrake: 0.1 }),
+  'spinner with too strong a brake': bat({ tipSpeed: undefined as never, tipBrake: 1.5 }),
   'spinner that hangs too strongly': bat({ tipSpeed: undefined as never, axis: [1, 0, 0], hang: 1.5 }),
   'spinner that hangs on an upright axis': bat({ tipSpeed: undefined as never, hang: 0.5 }),
   'flipper that hangs': bat({ axis: [1, 0, 0], hang: 0.5 }),
@@ -349,6 +349,15 @@ test('an error about a wrong name lists all names that the types have', () => {
     [() => createWorld(wrong), fieldsOf<WorldOptions>({ maxBalls: true })],
   ] // prettier-ignore
   for (const [call, fields] of cases) assert.deepEqual(named(call), fields)
+})
+
+test('a field with its old name stops with the new one', () => {
+  const physics = open()
+  const gate = bat({ tipSpeed: undefined as never })
+  assert.throws(
+    () => physics.put({ ...gate, motion: { ...gate.motion, brake: 0.1 } as never }),
+    /no field "brake"[^]*Fix: it is called `tipBrake`/,
+  )
 })
 
 test('an error of a wrong call names the right one', () => {

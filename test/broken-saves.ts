@@ -12,7 +12,7 @@ const table = (): Solid[] => [
   solid('lift', wall([[0, 300], [40, 300]]), { motion: { is: 'carried', at: [0, 300, 0] } }),
   solid('gate', post(-200, 300, 20), { decide: () => 'pass' }),
   pushed('pin', [0, 500], box(-10, -10, 10, 10), { r: 2, weight: 1, brake: 0.05, within: box(-300, 400, 300, 700) }),
-  solid('spinner', wall([[260, 300], [340, 300]]), { motion: { is: 'hinge', at: [300, 300, 0], brake: 0.05 } }),
+  solid('spinner', wall([[260, 300], [340, 300]]), { motion: { is: 'hinge', at: [300, 300, 0], tipBrake: 0.05 } }),
   solid('wheel', wall([[280, 500], [320, 500]]), { motion: { is: 'turn', at: [300, 500, 0] } }),
   pushed('crate', [300, 530.5], box(-10, -20, 10, 20), { weight: 1, brake: 0.05, within: box(200, 450, 400, 700) }),
   solid('post', post(371, 530, 40)),
