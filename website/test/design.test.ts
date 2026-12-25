@@ -49,8 +49,9 @@ test('the colors of the design are those of the page, and words can be read', ()
   }
 })
 
-test('the button of the first station does not get smaller when its words do, because the second press is at the same place', () => {
-  assert.match(page, /id="shot-go" data-widest=\{`\$\{t\('table\.shot\.roll'\)\}\\n\$\{t\('table\.shot\.flip'\)\}`\}/)
+test('a button keeps its size when its words change, because the next press is at the same place, or right beside it', () => {
+  const texts = { 'shot-go': ['shot.roll', 'shot.flip'], 'tape-go': ['tape.play', 'tape.stop', 'tape.again'], 'balls-go': ['balls.add', 'balls.again'], 'balls-pile': ['balls.pile', 'balls.kick'] }
+  for (const [id, all] of Object.entries(texts)) assert.ok(page.includes(`id="${id}" data-widest={\`${all.map((name) => `\${t('table.${name}')}`).join('\\n')}\`}`), id)
   assert.match(read('src/styles/home.css'), /\.button\[data-widest\]::after \{ content: attr\(data-widest\);[^}]*white-space: pre-line;/)
 })
 

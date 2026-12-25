@@ -279,7 +279,7 @@ const frame = exact(FRAME, 1)
           <div class="needs-stage controls">
             <Slider id="tape-slider" label={t('tape.time')} min={0} max={LENGTH} value={0} words={t('table.seconds', { seconds: exact(0, 2) })} widest={t('table.seconds', { seconds: exact(LENGTH / STEPS_PER_SECOND, 2) })} />
             <p class="buttons">
-              <button type="button" class="button" id="tape-go">{t('table.tape.play')}</button>
+              <button type="button" class="button" id="tape-go" data-widest={`${t('table.tape.play')}\n${t('table.tape.stop')}\n${t('table.tape.again')}`}>{t('table.tape.play')}</button>
               <button type="button" class="button second" id="tape-left">{t('table.tape.left')}</button>
               <button type="button" class="button second" id="tape-right">{t('table.tape.right')}</button>
             </p>
