@@ -849,7 +849,7 @@ A world needs no end. Forget it, and JavaScript takes its memory back.
 
 What this version cannot do exactly. The first ones can be met in a normal game:
 
-- **A press that comes 0.1 ms later** should move the shot of a flipper by about 0.4 mm, half a meter up the table. It moves it by -1.5 to +2 mm, because the coil works in small ticks.
+- **A press that comes 0.1 ms later** should move the shot of a flipper by about 0.4 mm, half a meter up the table. It moves it by -1.5 to +2.2 mm, because the coil works in small ticks.
 - **What moves goes through a `pushed` solid**, except a `wall` or an `arc` that keeps its height, see [Moving solids](#moving-solids). `Watch` tells it, also if a fast one goes through between two steps.
 - **A road bends exactly round only up and down.** To a side, it turns at the points of its `path`. A `pushed` solid cannot be where one bends up or down.
 - **The same solids in another order**, or the whole table turned by 90 degrees, play another game after a while: hits at the same moment then come in another order, and a round post is 0.001 mm longer in x than in y.
