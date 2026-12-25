@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Sensor, Solid, World } from '../src/index.ts'
+import type { SavedGame } from '../src/solver/save.ts'
 import { randomGame } from './random-game.ts'
 import { box, pushed } from './pushed-shapes.ts'
 import { dice, flipper, floor, near, open, post, R, run, SLOPE, solid, state, wall } from './support.ts'
@@ -16,6 +17,7 @@ function goOn(world: World, solids: readonly (Solid | Sensor)[]): World {
   next.load(JSON.parse(JSON.stringify(world.save())), { solidsMayDiffer: true })
   return next
 }
+const engineOf = (world: World): SavedGame => (world.save().data as { engine: SavedGame }).engine
 const STILL_GRAVITY = [0, 0, 0] as const
 const speedOf = ({ balls: [ball] }: World): number => Math.hypot(ball!.vx, ball!.vy, ball!.vz)
 
@@ -177,6 +179,54 @@ function isIn(goesOn: () => World): World | null {
     return null
   }
 }
+
+test('a new pushed solid comes into a game in which balls go through each other', () => {
+  const world = open([floor()], LEVEL, 9)
+  const ghost = world.add({ ...state([0, 0, R], [0, 0.3, 0]), ignores: ['b'] })
+  world.add({ ...state([0, 60, R]), tag: 'b' })
+  run(world, 10)
+  const crate = pushed('crate', [100, 0], box(-10, -10, 10, 10))
+  const next = goOn(world, [floor(), crate])
+  run(world, 100)
+  run(next, 100)
+  assert.deepEqual(next.balls, world.balls)
+  assert.ok(next.ball(ghost)!.y > 60, 'it went through the other one')
+})
+
+test('a table that somebody edits again and again does not grow', () => {
+  const crate = pushed('crate', [100, 0], box(-10, -10, 10, 10))
+  const other = pushed('other', [200, 0], box(-10, -10, 10, 10))
+  let world = open([floor()], LEVEL, 9)
+  world.add(state([0, 0, R]))
+  let rows = 0
+  for (let edit = 0; edit < 30; edit++) {
+    world = goOn(world, [[floor()], [floor(), crate], [floor(), other], [floor(), other, crate]][edit % 4]!)
+    world.push(1, [0, 0.01, 0])
+    run(world, 3)
+    const { balls, through } = engineOf(world)
+    if (edit === 3) rows = balls.length
+    assert.ok(edit < 3 || balls.length === rows, `edit ${edit}: ${balls.length} rows, and ${rows} at first`)
+    assert.equal(through, undefined)
+  }
+  assert.equal(rows, 3)
+})
+
+test('a new pushed solid does not pass what the one before it in its place passed', () => {
+  const lift = solid('lift', wall([[0, 0], [80, 0]]), { motion: { is: 'carried', at: [40, 0, 0] } }) // prettier-ignore
+  const stop = solid('stop', wall([[-50, 60], [150, 60]])) // prettier-ignore
+  const crate = (id: string, y: number): Solid => pushed(id, [40, y], box(-10, -10, 10, 10))
+  const world = open([floor(), stop, lift, crate('old', 20)], LEVEL)
+  let y = 0
+  const passes = (one: World): readonly number[] => engineOf(one).passing.flat()
+  for (let i = 0; i < 400 && passes(world).length === 0; i++) {
+    y = Math.min(world.where('lift').at[1] + 0.5, 40)
+    world.carry('lift', { at: [40, y], angle: 0 })
+    world.step()
+  }
+  assert.equal(passes(world).length, 1, 'the squeezed one is let go')
+  const next = goOn(world, [floor(), stop, lift, crate('new', -200)])
+  assert.deepEqual(passes(next), [])
+})
 
 test('without a change, the option changes no bit. After one, the game is a normal one', () => {
   let posts = 0

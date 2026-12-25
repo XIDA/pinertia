@@ -64,17 +64,27 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
   })
   // A pushed solid has a place between the balls.
   const pushed = saved.pushed.filter(({ id }) => goesOn.has(id))
-  for (const { place } of saved.pushed) balls[place] = rowOfBall(emptyPlace())
+  const passing = saved.engine.passing.map((owners) => owners.flatMap((number) => numbers.get(number) ?? []))
+  for (const { id, place } of saved.pushed) {
+    balls[place] = rowOfBall(emptyPlace())
+    if (!goesOn.has(id)) passing[place] = []
+  }
   for (const body of own.pushed) {
     const was = pushed.find(({ id }) => id === body.id)
     const now = ballIn(own.engine.balls[body.place]!)
+    let place = was?.place ?? -1
     if (was) {
       const { active, x, y, vx, vy } = ballIn(saved.engine.balls[was.place]!)
       Object.assign(now, { active, x, y, vx, vy })
-    } else pushed.push({ ...body, place: balls.length })
-    balls[was?.place ?? balls.length] = rowOfBall(now)
+    } else {
+      // The first empty place, or the list would grow each time that somebody edits the table.
+      place = balls.findIndex((_, i) => !saved.balls.names[i] && pushed.every((one) => one.place !== i))
+      if (place < 0) place = balls.length
+      pushed.push({ ...body, place })
+    }
+    balls[place] = rowOfBall(now)
   }
-  const { passing, through, world } = saved.engine
+  const { through, world } = saved.engine
   const isKept = ([id]: readonly [string, ...unknown[]]): boolean => goesOn.has(id)
   return {
     solids: own.solids,
@@ -82,8 +92,8 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
       world,
       movers,
       balls,
-      passing: balls.map((_, i) => passing[i]?.flatMap((number) => numbers.get(number) ?? []) ?? []),
-      ...(through && { through }),
+      passing: balls.map((_, i) => passing[i] ?? []),
+      ...(through && { through: balls.map((_, i) => through[i] ?? []) }),
       contacts: [],
     },
     balls: saved.balls,
