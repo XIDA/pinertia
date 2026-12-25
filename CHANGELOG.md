@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.9.3
+
+Nothing moves in another way, so `behavior` stays 2: saves and recordings of 0.9.0 and later go on with the same bits.
+
+- `Watch` tells when a moving solid goes through a `pushed` one. Only a `wall` or an `arc` that keeps its height pushes a crate. The guide promised it for all that moves.
+- Balls that go through each other (`ignores`) cost no more than balls that hit each other. With 400 of them, a step was six times slower.
+
+**Repaired**
+
+- A damaged save could stop a game for ever. Now `load` refuses each number that no running game can have.
+- `put`, `add`, and all other calls refuse numbers that nobody can calculate with, such as a `mass` of 1e-320 or `stops` that are no numbers. They ended in `lost-number` later.
+- A save in which balls ignore each other can be loaded into a table with a new crate (`solidsMayDiffer`), and a table that is edited again and again does not grow.
+- `ignores: undefined`, `load(save, null)`, `change(1, 20)`, `tipSpeed: false`, `createWorld(null)`, and a wrong key in `carry` are errors with a repair, or the same as leaving it out. Some of them did nothing without a word.
+- TypeScript knows the type of `decide` in a list with the type `AnySolid[]`.
+- `new Stuck(world, { mayrest })` and `new Watch(world, { deeep })` are errors. So is a missing world, also for `Play`.
+- The errors of `where`, `aim`, and `place` name the call that you need.
+
+### Known limits
+
+- A `floor` or `road` that moves, and what rises, sinks, or swings up, goes through a `pushed` solid.
+- A `hinge` with a `hang` that is very short for its gravity turns without end: a plate of 10 mm at 2000 m/s², and one of 0.5 mm from somewhere between 60 and 300 m/s² on.
+
 ## 0.9.2
 
 Less work in a step, and not one bit is different: `behavior` stays 2, so saves and recordings go on. Counted in two whole games, one step in a hundred that costs most needs 13 and 20% less work.
