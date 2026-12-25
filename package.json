@@ -50,6 +50,7 @@
     "dist/testing/{inside-step,reference,stuck,watch}.d.ts",
     "dist/world/{line-of,running-world}.d.ts",
     "CHANGELOG.md",
+    "docs/guide.md",
     "llms.txt"
   ],
   "scripts": {

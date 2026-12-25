@@ -1,13 +1,13 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
-    <img src="docs/logo-light.svg" width="288" alt="Pinertia">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/XIDA/pinertia/main/docs/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/XIDA/pinertia/main/docs/logo-light.svg" width="288" alt="Pinertia">
   </picture>
 </p>
 
 **A ball in motion stays in play.** 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.
 
-[**Play with it**](https://xida.github.io/pinertia/) · [Quick start](#quick-start) · [Guide](docs/guide.md) · [API](https://xida.github.io/pinertia/api/) · [Examples](examples) · [For AI agents](#for-ai-agents) · [Changelog](CHANGELOG.md)
+[**Play with it**](https://xida.github.io/pinertia/) · [Quick start](#quick-start) · [Guide](docs/guide.md) · [API](https://xida.github.io/pinertia/api/) · [Examples](https://github.com/XIDA/pinertia/tree/main/examples) · [For AI agents](#for-ai-agents) · [Changelog](CHANGELOG.md)
 
 > **Early version.** 0.1.0 is in work, and the API may still change. There is no npm package yet: [install it from GitHub](#install).
 
@@ -179,14 +179,14 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
 
 ## Guide
 
-The [guide](docs/guide.md) goes through everything with short pieces of code, and the [API](https://xida.github.io/pinertia/api/) has each name with all of its fields. The [examples](examples) are plain files:
+The [guide](docs/guide.md) goes through everything with short pieces of code, and the [API](https://xida.github.io/pinertia/api/) has each name with all of its fields. The [examples](https://github.com/XIDA/pinertia/tree/main/examples) are plain files:
 
-- [flipper.html](examples/flipper.html): two flippers for keys and touch, with smooth drawing on a canvas.
-- [bumper.html](examples/bumper.html): bumpers that kick the ball away and count.
-- [table.html](examples/table.html): a tiny complete table with a lane, a gate, bumpers, a drain, and three balls.
-- [table-three.html](examples/table-three.html): the same table in 3D, drawn with Three.js 0.188.0 from a CDN.
-- [controls.js](examples/controls.js): the keys and fingers of the two flippers, for the three pages above that have some.
-- [aim.mjs](examples/aim.mjs): finds the right moment for a shot in Node, and checks that no ball gets into a wall.
+- [flipper.html](https://github.com/XIDA/pinertia/blob/main/examples/flipper.html): two flippers for keys and touch, with smooth drawing on a canvas.
+- [bumper.html](https://github.com/XIDA/pinertia/blob/main/examples/bumper.html): bumpers that kick the ball away and count.
+- [table.html](https://github.com/XIDA/pinertia/blob/main/examples/table.html): a tiny complete table with a lane, a gate, bumpers, a drain, and three balls.
+- [table-three.html](https://github.com/XIDA/pinertia/blob/main/examples/table-three.html): the same table in 3D, drawn with Three.js 0.188.0 from a CDN.
+- [controls.js](https://github.com/XIDA/pinertia/blob/main/examples/controls.js): the keys and fingers of the two flippers, for the three pages above that have some.
+- [aim.mjs](https://github.com/XIDA/pinertia/blob/main/examples/aim.mjs): finds the right moment for a shot in Node, and checks that no ball gets into a wall.
 
 To open an example in the repository, run `npm install`, `npm run build`, and `npx http-server`, and open `examples/flipper.html` at the address that it shows.
 
@@ -198,19 +198,19 @@ Pinertia only calculates. It draws nothing, plays no sound, and reads no keys, s
 2. Then copy `play.ball(id).at` of each ball, `play.moved(id)` of each hinge, turn, and slide, and `play.pose(id)` of what is carried or pushed, to your pictures or meshes. `turned` is for a ball with a pattern.
 3. Play sounds and count points from `world.hits`, and lanes and drains from `world.crossings`, after each step.
 
-Lengths are in mm, and x, y, and z are right-handed with z up. In Three.js, tell only the camera, with `camera.up.set(0, 0, 1)`, and take all places as they are: [table-three.html](examples/table-three.html) does it. A library whose y must point up shows a place `[x, y, z]` at `[x, z, -y]`.
+Lengths are in mm, and x, y, and z are right-handed with z up. In Three.js, tell only the camera, with `camera.up.set(0, 0, 1)`, and take all places as they are: [table-three.html](https://github.com/XIDA/pinertia/blob/main/examples/table-three.html) does it. A library whose y must point up shows a place `[x, y, z]` at `[x, z, -y]`.
 
 ## For AI agents
 
-[llms.txt](llms.txt) is the shortest text with which an agent can build a table, and it is in the package, too. Errors have a `code` and a line that starts with `Fix:`. A table can be played and checked in Node, without a screen: see [Test your game](docs/guide.md#test-your-game).
+[llms.txt](llms.txt) is the shortest text with which an agent can build a table, and the [guide](docs/guide.md) has all the rest. Both are in the package. Errors have a `code` and a line that starts with `Fix:`. A table can be played and checked in Node, without a screen: see [Test your game](docs/guide.md#test-your-game).
 
 ## Privacy
 
-Pinertia collects nothing and sends nothing. It uses no network, no storage, no clock, and no random numbers, and [a test](test/no-side-effects.test.ts) checks this in the source.
+Pinertia collects nothing and sends nothing. It uses no network, no storage, no clock, and no random numbers, and [a test](https://github.com/XIDA/pinertia/blob/main/test/no-side-effects.test.ts) checks this in the source.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report a security problem as [SECURITY.md](SECURITY.md) says.
+See [CONTRIBUTING.md](https://github.com/XIDA/pinertia/blob/main/CONTRIBUTING.md). Report a security problem as [SECURITY.md](https://github.com/XIDA/pinertia/blob/main/SECURITY.md) says.
 
 ## License
 

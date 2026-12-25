@@ -52,6 +52,7 @@ Since 0.1.0-dev.4:
 - `isFree`, `room`, and `ahead` take the ball that asks as `ball`, with one meaning: itself, and what it passes now, are not in its way. So `place` can give a ball a new speed inside of a gate that lets it pass. It was an error.
 - `kick` of a solid makes a bumper without a function: `kick: 1.6`, or `kick: { speed: 1.6, above: 0.15 }`. So a table with bumpers can be plain data.
 - A sensor has no `bounce`, `grip`, `kick`, or `decide` any more: they did nothing. In TypeScript, it has the own type `Sensor`.
+- The guide is in the package, as `docs/guide.md`, and no text of the package links to a file that is not in it.
 - The guide has a whole table with its rules and sizes, as plain data to copy, and says how far a flipper shoots. Its ramp and its loop were traps for a slow ball, and it shows how to close them now.
 - The guide has numbers to start with for four materials, and says how many points a bend needs.
 - `tipWeight` is 0.2 if you leave it out, and `down` of `tipSpeed` is half of `up`.

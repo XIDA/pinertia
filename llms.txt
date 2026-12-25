@@ -84,6 +84,6 @@ For tests in Node, `pinertia/testing` has two judges. `const watch = new Watch(w
 
 ## Docs
 
-- [Guide](https://github.com/XIDA/pinertia/blob/main/docs/guide.md): everything with short pieces of code
+- [Guide](https://github.com/XIDA/pinertia/blob/main/docs/guide.md): everything with short pieces of code, and a whole table as plain data. It is in the package, too, as `docs/guide.md`
 - [API](https://xida.github.io/pinertia/api/): each public name with all of its fields
 - [Examples](https://github.com/XIDA/pinertia/tree/main/examples)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import type { createWorld } from '../src/index.ts'
 import { commentsOf, loadedBy, ROOT } from './files.ts'
@@ -65,9 +65,16 @@ test('the package needs no other one and holds only its own files', () => {
   const needed = ['index.js', 'play.js', 'testing.js', 'index.d.ts', 'play.d.ts', 'testing.d.ts'].flatMap((name) => [
     ...loadedBy(`dist/${name}`).keys(),
   ])
-  const texts = ['dist/pinertia.min.js', 'package.json', 'README.md', 'LICENSE', 'CHANGELOG.md', 'llms.txt']
+  const texts = ['dist/pinertia.min.js', 'package.json', 'README.md', 'LICENSE', 'CHANGELOG.md', 'docs/guide.md', 'llms.txt']
   assert.deepEqual(files.sort(), [...new Set([...needed, ...texts])].sort(), 'Fix: change `files` in package.json.')
 })
+
+test('no link in a text of the package leads to a file that is not in it', () => {
+  const files = packed()
+  for (const name of files.filter((file) => /\.(md|txt)$/.test(file)))
+    for (const [, link] of readFileSync(join(ROOT, name), 'utf8').matchAll(/(?:\]\(|src(?:set)?=")(?!https?:|#)([^)#"]+)/g))
+      assert.ok(files.includes(join(dirname(name), link!).replaceAll('\\', '/')), `${name} links to ${link}.\nFix: link to its address on GitHub.`)
+}) // prettier-ignore
 
 test('the code has no comments, and the types have all that the source has', () => {
   assert.deepEqual(commentsOf("a = '//' // b\n/* c */ `/* d */`"), ['// b', '/* c */'], 'comments are found')
