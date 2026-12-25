@@ -4,6 +4,7 @@ import { STEP } from '../base/limits.ts'
 import { askGame, askMeeting, NORMAL_BOUNCE, PASS, stops } from './ask-game.ts'
 import { brakeUnder } from './brake.ts'
 import { REMEMBER, TOUCH } from './constants.ts'
+import { DEEPEST_REST } from './contact-time.ts'
 import { isThere } from './contacts.ts'
 import { goesOnFrom, letHopEnd, onCurve, outgoingSpeed, slip, slipFromTurn } from './curve.ts'
 import { pressedTogether, pullBetween, tellBallHit } from './hit-balls.ts'
@@ -27,12 +28,16 @@ export function prepareContact(world: SolverWorld, contact: Contact, atStepStart
   const isCarried = contact.part >= 0 && contact.part === ball.carrierPart && !ball.leftCarrier
   const reach = isCarried ? LIES_ON : atStepStart ? REMEMBER : TOUCHES_NOW
   if (contact.part >= 0) {
+    // Without a touch, there is no direction, and moveOut() does nothing.
+    if (ball.outline) contact.nx = contact.ny = 0
     standAt(world, ball, world.parts[contact.part]!, contact.corner)
     const isLive = preparePart(world, contact, ball, reach, atStepStart)
     standBack(ball)
+    // Also if a part moves into it now, and the contact is left to the search. Else, its neighbors would move it into the part, step by step.
+    if (ball.outline) moveOut(contact, ball, null, atStepStart)
     return isLive
   }
-  if (ball.outline || world.balls[contact.other]!.outline) return prepareShape(world, contact, ball, reach)
+  if (ball.outline || world.balls[contact.other]!.outline) return prepareShape(world, contact, ball, reach, atStepStart)
   return prepareBalls(world, contact, ball, reach)
 }
 
@@ -123,7 +128,7 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
     ball.curveSpeed = curveSpeed
   }
   contact.impulseForSpeed = 1 / (ball.inverseMass + contact.leverNormal * contact.leverNormal * inverseInertia)
-  contact.wantedSpeed += closingSpeed(world, contact.gap)
+  if (!ball.outline || contact.gap > 0) contact.wantedSpeed += closingSpeed(world, contact.gap)
   // A shape never rolls.
   contact.brake = ball.outline ? 0 : brakeUnder(ball, part)
   return true
@@ -174,7 +179,7 @@ function prepareBalls(world: SolverWorld, contact: Contact, ball: Ball, reach: n
 }
 
 /** The same if at least one of them is a shape. The game may answer here, too, because a pressed ball comes here without a hit. */
-function prepareShape(world: SolverWorld, contact: Contact, ball: Ball, reach: number): boolean {
+function prepareShape(world: SolverWorld, contact: Contact, ball: Ball, reach: number, atStepStart: boolean): boolean {
   const other = world.balls[contact.other]!
   if (!isThere(other) || passes(ball, other)) return false
   contact.gap = meet(ball, other)
@@ -203,11 +208,33 @@ function prepareShape(world: SolverWorld, contact: Contact, ball: Ball, reach: n
   contact.nest = 0
   // This contact can be a used one, from a ball that rolled on a floor with a brake.
   contact.brake = 0
-  contact.wantedSpeed = answer + closingSpeed(world, contact.gap)
+  contact.wantedSpeed = answer
+  if (ball.outline && other.outline && contact.gap < 0) moveOut(contact, ball, other.held ? null : other, atStepStart)
+  else contact.wantedSpeed += closingSpeed(world, contact.gap)
   contact.oldCurveSpeed = contact.slipX = contact.slipY = contact.slipZ = 0
   contact.impulseForSpeed = 1 / ease
   return true
 }
+
+/**
+ * Only at the start of a step, before anything moves: takes a shape out of the solid or the shape that it is in, as far as it is deeper than what rests
+ * may be, and without a speed. A speed would have to beat the brakes of a whole row of shapes. The rounds of a step cannot find such a push, so it
+ * would grow from step to step, and long after a press, the row would creep. The heavier one of two goes as far as the lighter one, or an overlap
+ * would go through a row very slowly.
+ */
+function moveOut({ gap, nx, ny }: Contact, shape: Ball, other: Ball | null, atStepStart: boolean): void {
+  const tooDeep = -gap - DEEPEST_REST
+  if (!atStepStart || tooDeep <= 0) return
+  const way = Math.min(MOST_PARTED * STEP, tooDeep) / (other ? 2 : 1)
+  shape.x += nx * way
+  shape.y += ny * way
+  if (!other) return
+  other.x -= nx * way
+  other.y -= ny * way
+}
+
+/** The fastest that an overlap goes, in m/s. */
+const MOST_PARTED = 0.05
 
 /** This share of a small gap closes in a step. Chosen: far enough from 1 for any rounding, and after three steps a thousandth of the gap is left. */
 const CLOSES = 0.9
@@ -218,6 +245,6 @@ const CLOSES = 0.9
  */
 function closingSpeed(world: SolverWorld, gap: number): number {
   if (gap > TOUCH) return (-CLOSES * gap) / world.stepLength
-  if (gap < -1e-6) return Math.min(0.05, (-0.1 * gap) / Math.max(world.stepLength, STEP))
+  if (gap < -1e-6) return Math.min(MOST_PARTED, (-0.1 * gap) / Math.max(world.stepLength, STEP))
   return 0
 }
