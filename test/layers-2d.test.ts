@@ -455,3 +455,22 @@ test('the radius of a ball has a limit, everywhere the same', () => {
   assert.equal(huge.isFree([0, 0], 1e9, { layer: 0, ball: 1 }), true)
   assert.deepEqual(run(huge, 5), [])
 })
+
+test('`force` is a call of the world, as in 3D', () => {
+  for (const world of [createWorld(), createWorld({ is2D: true })] as readonly World2D[]) {
+    world.add({ at: world.is2D ? [0, 0] : ([0, 0, 0] as never) })
+    const met: unknown[] = []
+    world.force = function (this: unknown) {
+      met.push(this)
+      return null
+    }
+    world.step()
+    assert.ok(met.length > 0 && met.every((one) => one === world))
+  }
+})
+
+test('a list in the place of a number is told as a list', () => {
+  const world = open()
+  assert.throws(() => world.add({ at: [0, 0], layer: [1] as never }), /its layer is a list/)
+  assert.throws(() => world.add({ at: [0, 0], mass: [1] as never }), /is a list/)
+})

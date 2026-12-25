@@ -130,10 +130,11 @@ export class RunningWorld2D implements World2D {
     return this.ownForce
   }
   set force(force: World2D['force']) {
+    // By its name, so that `this` is this world in it, as in 3D.
     this.world.force =
       typeof force === 'function'
         ? (ball) => {
-            const pull = force(this.twinOf(ball))
+            const pull = this.ownForce!(this.twinOf(ball))
             if (pull === null) return null
             checkPair('force', `its answer for ball ${ball.id}`, pull, isNormal, 'bad-answer')
             return up(pull)

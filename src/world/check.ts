@@ -110,7 +110,7 @@ const FINITE = 'use finite numbers, up to 1e77'
 /** Before anything looks at its fields: a number has none, so nothing would be wrong with them. */
 export function checkObject(who: string, what: string, given: unknown): void {
   if (given === null || typeof given !== 'object' || Array.isArray(given))
-    no('bad-input', who, `${what} is ${Array.isArray(given) ? LIST : shown(given)}`, 'give an object with fields')
+    no('bad-input', who, `${what} is ${shown(given)}`, 'give an object with fields')
 }
 
 /** What it says whenever a game sets `is2D` of a running world. */
@@ -189,8 +189,9 @@ export function checkPull(id: string, pull: XYZ): void {
 const isVector = (v: XYZ, isOne: (x: unknown) => boolean): boolean =>
   Array.isArray(v) && v.length === 3 && isOne(v[0]) && isOne(v[1]) && isOne(v[2])
 
-/** A text that looks like a number is wrong only because it is a text. */
-export const shown = (value: unknown): string => (typeof value === 'string' ? `the text "${value}"` : `${value}`)
+/** A text that looks like a number is wrong only because it is a text, and a list only because it is a list. */
+export const shown = (value: unknown): string =>
+  typeof value === 'string' ? `the text "${value}"` : Array.isArray(value) ? LIST : `${value}`
 
 /** A text such as 'false' would count as true. */
 export function checkSwitch(who: string, what: string, on: boolean): void {
