@@ -307,10 +307,10 @@ footer p + p { margin-top: 0.6em; }
 }
 @media (max-width: 34rem) {
   .bar { flex-wrap: nowrap; padding: 0 0.25rem; }
-  .bar .parts { flex: 1; flex-wrap: nowrap; justify-content: space-between; min-width: 0; overflow-x: auto; scrollbar-width: none; font-size: 0.9rem; }
+  .bar :is(.parts, .sites) { flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .bar .parts { flex: 1; justify-content: space-between; font-size: 0.9rem; }
   .bar :is(.parts, .sites) a { padding-inline: 0.35rem; white-space: nowrap; }
   .bar .up { width: 34px; }
-  .bar .sites { flex-wrap: nowrap; }
   [data-past] .theme { display: none; }
   .sliders { grid-template-columns: minmax(0, 1fr); }
   /* The two flippers side by side, as on the table. */

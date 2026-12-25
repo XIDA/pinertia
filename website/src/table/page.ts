@@ -9,6 +9,8 @@ export interface Page {
   readonly clock: Clock
   /** Nothing moves by itself: the visitor has pressed the pause, or asks for less motion. */
   readonly isStill: boolean
+  /** Somebody plays this table, so it moves, also while everything else stands. */
+  ask(part: Part): void
 }
 
 /** A table with everything around it that one can press. */
@@ -71,6 +73,8 @@ export class Slider {
   private finger: number | undefined
   /** `end` has not heard yet of the last change. */
   private isOpen = false
+  /** Hears when a finger takes the thumb, and when it lets go. */
+  onHold: ((on: boolean) => void) | undefined
 
   /** `say` puts a value into words. */
   constructor(id: string, say: (value: number) => string) {
@@ -78,11 +82,16 @@ export class Slider {
     this.words = find(`${id}-value`)
     this.say = say
     this.input.addEventListener('pointerdown', (event) => this.drag(this.finger ?? event.pointerId))
-    for (const type of ['keydown', 'pointercancel']) this.input.addEventListener(type, () => this.drag(undefined))
+    this.input.addEventListener('pointercancel', ({ pointerId }) => pointerId === this.finger && this.drag(undefined))
+    this.input.addEventListener('keydown', () => this.drag(undefined))
+    // Another window hears how the button goes up.
+    addEventListener('blur', () => this.drag(undefined))
   }
 
   private drag(finger: number | undefined): void {
+    if (finger === this.finger) return
     this.finger = finger
+    this.onHold?.(finger !== undefined)
     if (finger === undefined) Slider.dragged.delete(this)
     else Slider.dragged.add(this)
   }
@@ -162,30 +171,37 @@ export function onSides(table: HTMLElement, press: NonNullable<Station['press']>
   addEventListener('blur', (event) => [...held.keys()].forEach((pointer) => letGo(event, pointer)))
 }
 
-/** A button that counts from the moment when it goes down, by a finger, the mouse, or the keyboard, as long as it is held. After a `pointercancel`, the finger only wanted to scroll. */
+/** A button that counts from the moment when it goes down, by a finger, the mouse, or the keyboard, until the same one lets go. After a `pointercancel`, the finger only wanted to scroll. */
 export function onHold(button: HTMLElement, act: (on: boolean, event: Event) => void): void {
-  let isOn = false
-  const set = (on: boolean, event: Event): void => {
-    if (on === isOn) return
-    isOn = on
-    act(on, event)
+  /** The pointer or the key that holds it. */
+  let hand: unknown
+  const press = (who: unknown, event: Event): void => {
+    if (hand !== undefined) return
+    hand = who
+    act(true, event)
   }
-  button.addEventListener('pointerdown', (event) => event.button === 0 && set(true, event))
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) button.addEventListener(type, (event) => set(false, event))
+  const letGo = (who: unknown, event: Event): void => {
+    if (hand === undefined || who !== hand) return
+    hand = undefined
+    act(false, event)
+  }
+  button.addEventListener('pointerdown', (event) => event.button === 0 && press(event.pointerId, event))
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) button.addEventListener(type, (event) => letGo(event.pointerId, event))
+  button.addEventListener('blur', (event) => letGo(hand, event))
   button.addEventListener('keydown', (event) => {
     if ((event.key !== ' ' && event.key !== 'Enter') || event.repeat) return
     event.preventDefault()
-    set(true, event)
+    press(event.key, event)
   })
   button.addEventListener('keyup', (event) => {
     if (event.key !== ' ' && event.key !== 'Enter') return
     event.preventDefault() // some browsers click only now
-    set(false, event)
+    letGo(event.key, event)
   })
   // A reader for the screen clicks without a press, so the button stays down for a moment.
   button.addEventListener('click', (event) => {
-    if (event.detail !== 0 || isOn) return
-    set(true, event)
-    setTimeout(() => set(false, event), 150)
+    if (event.detail !== 0 || hand !== undefined) return
+    press('click', event)
+    setTimeout(() => letGo('click', event), 150)
   })
 }

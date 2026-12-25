@@ -117,7 +117,7 @@ export function pageWith(make: (page: Page) => Station): { readonly station: Sta
   elements.clear()
   frames = []
   const stage = { ball: {}, stripe: {}, paints: { ink: paint, coral: paint, rail: paint }, level: 0, simplest: 1, setLevel() {}, draw() {} } as unknown as Stage
-  const page = { stage, clock: new Clock(stage), isStill: false }
+  const page = { stage, clock: new Clock(stage), isStill: false, ask() {} }
   const station = make(page)
   page.clock.add(station.part)
   return { station, page }

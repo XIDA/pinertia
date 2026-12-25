@@ -6,7 +6,7 @@ import { Lead, type Leader } from '../src/table/lead.ts'
 class Table implements Leader {
   rounds = 0
   left = 0
-  readonly part = { isAwake: false, isOver: false }
+  readonly part: { isAwake: boolean; isOver: boolean; rest?: number } = { isAwake: false, isOver: false }
   readonly long: number
   constructor(long = 2000) {
     this.long = long
@@ -233,9 +233,9 @@ test('a wish for less motion stops everything, also a table that somebody has as
   lead.ask(a)
   a.start()
   wait(100)
-  lead.toggle(true)
+  lead.calm(true)
   assert.deepEqual([lead.isPaused, lead.runs(a)], [true, false])
-  lead.toggle(false)
+  lead.calm(false)
   assert.ok(lead.runs(a))
 })
 
@@ -244,4 +244,28 @@ test('a table that is higher than the window plays, too', () => {
   const { wait } = page([a], false, 1500)
   wait(500)
   assert.equal(a.rounds, 1)
+})
+
+test('a table may ask for a longer rest', () => {
+  const a = new Table()
+  const { wait } = page([a])
+  wait(500)
+  a.part.rest = 6000
+  wait(2000 + 5800)
+  assert.equal(a.rounds, 1)
+  wait(400)
+  assert.equal(a.rounds, 2)
+})
+
+test('a pause of the visitor stays when the wish for less motion comes and goes', () => {
+  const { lead } = page([new Table()])
+  lead.calm(true)
+  assert.ok(lead.isPaused)
+  lead.calm(false)
+  assert.ok(!lead.isPaused)
+  lead.toggle()
+  for (const isCalm of [true, false]) lead.calm(isCalm)
+  assert.ok(lead.isPaused)
+  lead.toggle()
+  assert.ok(!lead.isPaused)
 })

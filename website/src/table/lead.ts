@@ -2,8 +2,8 @@
 
 /** What it has to know of a table. */
 export interface Leader {
-  /** It moves. If `isOver`, the round has shown everything already, so the next one does not wait until it stands still. */
-  readonly part: { readonly isAwake: boolean; readonly isOver?: boolean }
+  /** It moves. If `isOver`, the round has shown everything already, so the next one does not wait until it stands still. Its result may stay for longer than others: `rest` in ms. */
+  readonly part: { readonly isAwake: boolean; readonly isOver?: boolean; readonly rest?: number | undefined }
   /** Plays its next round by itself. */
   next(): void
 }
@@ -31,6 +31,8 @@ const AWAY = 60_000
 export class Lead<T extends Leader> {
   /** Nothing plays by itself. A table that somebody asks plays only what they asked for. */
   isPaused: boolean
+  /** The visitor has pressed the button that stops everything, so it stays like that when they do not ask for less motion any more. */
+  private isStopped = false
   private readonly tables: T[] = []
   private readonly sight: Sight<T>
   /** The one that was chosen last. */
@@ -92,7 +94,17 @@ export class Lead<T extends Leader> {
   }
 
   /** The button that stops everything, or lets it go on. */
-  toggle(isPaused = this.isRunning): void {
+  toggle(): void {
+    this.isStopped = this.isRunning
+    this.pause(this.isStopped)
+  }
+
+  /** The wish for less motion has come, or is gone. */
+  calm(isCalm: boolean): void {
+    this.pause(isCalm || this.isStopped)
+  }
+
+  private pause(isPaused: boolean): void {
     this.isPaused = isPaused
     this.asked = undefined
     // Somebody waits for it, so it starts at once.
@@ -129,7 +141,7 @@ export class Lead<T extends Leader> {
     }
     const now = this.sight.now()
     if (this.sight.isBusy || !this.rests.has(table)) this.rests.set(table, now)
-    const wait = this.rests.get(table)! + REST - now
+    const wait = this.rests.get(table)! + (table.part.rest ?? REST) - now
     if (wait <= 0) {
       if (this.isAway) return
       this.rests.set(table, now)

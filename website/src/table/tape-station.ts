@@ -30,8 +30,8 @@ export function tapeStation(page: Page, played: Tape): Station {
   /** It was stopped together with everything else, in the middle of a game. */
   let isHalted = false
   const holds = new Holds()
-  /** How everything was before somebody held a button, as long as it is the only press since then. */
-  let before: { readonly known: ReturnType<Tape['known']>; readonly isOwn: boolean; readonly isChosen: boolean; readonly isPlaying: boolean; readonly isShow: boolean } | undefined
+  /** How everything was before a finger pressed a button on the page, as long as it is the only press since then. */
+  let before: { readonly known: ReturnType<Tape['known']>; readonly isOwn: boolean; readonly isChosen: boolean; readonly isPlaying: boolean; readonly isShow: boolean; readonly back: number | undefined } | undefined
 
   const words = (): string => {
     const { now, end, again, same } = tape
@@ -79,6 +79,10 @@ export function tapeStation(page: Page, played: Tape): Station {
     tape.again = tape.same = 0
     play(true)
   }
+  slider.onHold = (on) => {
+    view.isHeld = on
+    clock.wake()
+  }
   slider.on(
     (value) => {
       seek(value)
@@ -96,7 +100,9 @@ export function tapeStation(page: Page, played: Tape): Station {
     const isFirst = holds.isFree
     if (tape.now >= LENGTH || !holds.set(side, on, who)) return
     if (on) {
-      before = isFirst ? { known: tape.known(), isOwn, isChosen, isPlaying: view.isPlaying, isShow } : undefined
+      // A press counts from its first moment, so the table must move at once, also while everything else stands.
+      page.ask(view)
+      before = isFirst && who === 'button' ? { known: tape.known(), isOwn, isChosen, isPlaying: view.isPlaying, isShow, back: view.back } : undefined
       if (tape.now < tape.end) view.drawWays(view.rest)
       isOwn = isChosen = true
     }
@@ -116,6 +122,7 @@ export function tapeStation(page: Page, played: Tape): Station {
       seek(tape.now)
       view.drawWays(isOwn ? undefined : '')
       isShow = before.isShow
+      view.back = before.back
       play(before.isPlaying)
     }),
   )

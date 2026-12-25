@@ -21,6 +21,8 @@ export function shotStation(page: Page): Station {
   let started: number | undefined
   /** The moment of a press whose finger is still down. */
   let pressed: number | undefined
+  /** The one who has pressed then. It may be another one than the one who has rolled the ball. */
+  let hand: unknown
   /** A finger is down that wants to roll a ball, or only to scroll. */
   let isUnsure = false
 
@@ -94,19 +96,22 @@ export function shotStation(page: Page): Station {
     wait()
   }
   /** The first press rolls a ball of the visitor, and the second one is for the flipper. What moved by itself before never counts. */
-  const press = (on: boolean, event: Event): void => {
-    const isScroll = event.type === 'pointercancel'
-    if (on && started !== undefined && pressed === undefined) return flip(event, started)
+  const press = (on: boolean, event: Event, who: unknown): void => {
+    // As long as somebody holds the flipper up, nobody else counts.
+    if (pressed !== undefined && (on || who !== hand)) return
+    if (on && started !== undefined) {
+      hand = who
+      return flip(event, started)
+    }
     // Only the second press needs its exact time. So the first one of a finger or a pen waits until it is sure that it is no swipe.
     const wasUnsure = isUnsure
     isUnsure = on && event.type === 'pointerdown' && (event as PointerEvent).pointerType !== 'mouse'
     if (on ? !isUnsure : wasUnsure && event.type === 'pointerup') return roll(event)
     if (on || pressed === undefined) return
-    if (isScroll) stop()
+    if (event.type === 'pointercancel') stop()
     else count(pressed)
   }
-  onHold(go, press)
-  onHold(view.element, press)
+  for (const one of [go, view.element]) onHold(one, (on, event) => press(on, event, one))
   slider.on(
     (value) => {
       // The slider takes the place of what still runs.
@@ -138,6 +143,6 @@ export function shotStation(page: Page): Station {
     stop: () => {
       if (started !== undefined) stop()
     },
-    press: (_, on, event) => press(on, event),
+    press: (_, on, event, who) => press(on, event, who),
   }
 }

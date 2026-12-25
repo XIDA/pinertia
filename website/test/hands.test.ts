@@ -15,6 +15,7 @@ const { Tape, LENGTH } = await import('../src/table/tape.ts')
 const { inMs } = await import('../src/table/shot.ts')
 type Station = import('../src/table/page.ts').Station
 type ShotView = import('../src/table/shot-view.ts').ShotView
+type ThinView = import('../src/table/thin-view.ts').ThinView
 
 const said = (id: string): string => byId(id).textContent
 /** Presses and lets go. */
@@ -84,6 +85,53 @@ for (const pointerType of ['touch', 'pen'])
     assert.equal(said('shot-go'), 'Roll your ball')
     assert.ok(!station.part.isAwake)
   })
+
+/** A ball of the visitor rolls since so many ms. */
+const roll = (ms: number): Station => {
+  const { station } = pageWith(shotStation)
+  click('shot-go')
+  wait(ms)
+  return station
+}
+
+test('only the hand that has flipped lets go', () => {
+  const table = byId('shot-table')
+  roll(1040)
+  const own = byId('shot-table')
+  assert.notEqual(own, table)
+  fire(own, 'pointerdown', { pointerType: 'touch', pointerId: 1 })
+  fire(own, 'pointerdown', { pointerType: 'touch', pointerId: 2 })
+  fire(own, 'pointerup', { pointerType: 'touch', pointerId: 2 })
+  fire(own, 'pointercancel', { pointerType: 'touch', pointerId: 1 })
+  assert.doesNotMatch(said('shot-result'), /You pressed/, 'it was a swipe')
+
+  roll(1040)
+  const go = byId('shot-go')
+  fire(go, 'keydown', { key: 'Enter' })
+  fire(go, 'pointerleave')
+  assert.doesNotMatch(said('shot-result'), /You pressed/, 'the key is still down')
+  fire(go, 'keyup', { key: 'Enter' })
+  assert.match(said('shot-result'), /^You pressed after 1,040\.0 ms/)
+})
+
+test('two keys at the same time are one press, and the key that has rolled the ball may still be down', () => {
+  const key = (station: Station, side: 'left' | 'right', on: boolean): void => station.press!(side, on, { type: on ? 'keydown' : 'keyup', timeStamp: now } as Event, side)
+  const both = roll(1040)
+  key(both, 'left', true)
+  key(both, 'right', true)
+  key(both, 'left', false)
+  key(both, 'right', false)
+  assert.match(said('shot-result'), /^You pressed after 1,040\.0 ms/)
+  assert.equal(said('shot-go'), 'Roll your ball')
+
+  const { station } = pageWith(shotStation)
+  key(station, 'left', true)
+  wait(1040)
+  key(station, 'right', true)
+  key(station, 'left', false)
+  key(station, 'right', false)
+  assert.match(said('shot-result'), /^You pressed after 1,040\.0 ms/)
+})
 
 test('a key that goes up late does not change what the slider says now', () => {
   const { station } = pageWith(shotStation)
@@ -169,6 +217,8 @@ test('the many shots give way to a newer one', () => {
   station.next()
   wait(4000)
   assert.match(said('wall-result'), /^1,000 balls.* 1,000 hits, 0 through\. That was/, 'a round of the show waits for them')
+  assert.ok(!station.part.isAwake, 'nothing is drawn while they only stay')
+  assert.ok((station.part as ThinView).rest! >= 5000, 'but the next round waits longer')
   station.next()
   assert.match(said('wall-result'), /^At \d+ m\/s, the wall stops the ball/)
   assert.equal(byId('wall').dataset['many'], undefined)
@@ -208,6 +258,54 @@ test('a swipe over a flipper of the tape leaves the old game, but not if another
   assert.ok(played.world.moved('left') < 0)
 })
 
+test('on a page that stands still, the button of a flipper plays from the moment when a finger goes down', () => {
+  played.return(known)
+  const { station, page } = pageWith((page) => tapeStation(page, played))
+  let asked: unknown
+  Object.assign(page, { isStill: true, ask: (part: unknown) => (asked = part) })
+  page.clock.runs = (part) => part === asked
+  const button = byId('tape-left')
+  fire(button, 'pointerdown', { pointerType: 'touch' })
+  wait(100)
+  fire(button, 'pointercancel', { pointerType: 'touch' })
+  assert.deepEqual([played.now, played.end, station.part.isAwake], [0, LENGTH, false], 'a swipe leaves it as it was')
+  fire(button, 'pointerdown', { pointerType: 'touch' })
+  wait(240)
+  assert.ok(played.now > 50 && played.world.moved('left') > 0, 'the flipper is up')
+  fire(button, 'pointerup', { pointerType: 'touch' })
+  wait(240)
+  assert.ok(played.world.moved('left') < 0, 'and down again')
+})
+
+test('a swipe over a flipper while the tape goes back does not stop it', () => {
+  tapePage()
+  while (!said('tape-result').startsWith('Back')) wait(16)
+  wait(32)
+  const button = byId('tape-right')
+  fire(button, 'pointerdown', { pointerType: 'touch' })
+  fire(button, 'pointercancel', { pointerType: 'touch' })
+  const from = played.now
+  wait(64)
+  assert.ok(played.now < from, `it went from ${from} to ${played.now}`)
+})
+
+test('the tape waits while a finger holds its slider, and goes on after that', () => {
+  tapePage()
+  wait(500)
+  const slider = byId('tape-slider')
+  fire(slider, 'pointerdown')
+  const at = played.now
+  wait(400)
+  assert.equal(played.now, at)
+  fire(slider, 'pointerup')
+  fire(slider, 'blur')
+  return new Promise<void>((done) => setTimeout(() => {
+    wait(100)
+    assert.ok(played.now > at)
+    done()
+  }))
+})
+
 test('a stop of the whole page stops the tape, its button says so, and it goes on from there', () => {
   const station = tapePage()
   wait(500)
@@ -226,8 +324,13 @@ test('a slider knows whether a finger holds it', () => {
   assert.equal(Slider.dragged.size, 1)
   fire(byId('wall'), 'pointerup', { pointerId: 8 })
   assert.equal(Slider.dragged.size, 1)
+  fire(slider, 'pointercancel', { pointerId: 8 })
+  assert.equal(Slider.dragged.size, 1)
   fire(slider, 'pointercancel', { pointerId: 7 })
   assert.equal(Slider.dragged.size, 0)
+  fire(slider, 'pointerdown', { pointerId: 7 })
+  fire(byId('wall'), 'blur')
+  assert.equal(Slider.dragged.size, 0, 'another window hears how it lets go')
 })
 
 test('the keys belong to the table that plays, and letters are off when everything stands', () => {

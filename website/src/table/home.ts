@@ -49,6 +49,7 @@ function start(): void {
     stage,
     clock,
     get isStill() { return lead.isPaused },
+    ask: (part) => lead.ask(stations.find((one) => one.part === part)!),
   }
   const stations: Station[] = []
   clock.runs = (part) => stations.some((one) => one.part === part && lead.runs(one))
@@ -65,19 +66,19 @@ function start(): void {
     lead.look()
     sayPause()
   }
-  const toggle = (isPaused?: boolean): void => {
-    lead.toggle(isPaused)
+  const change = (act: () => void): void => {
+    act()
     if (lead.isPaused) for (const one of stations) one.stop?.()
     sayPause()
     clock.wake()
   }
   pause.addEventListener('click', ({ detail }) => {
-    toggle()
+    change(() => lead.toggle())
     // After a click with the mouse, the space bar belongs to the flippers again.
     if (detail > 0) pause.blur()
   })
   // The wish for less motion may come while the page is open.
-  isCalm.addEventListener('change', () => toggle(isCalm.matches))
+  isCalm.addEventListener('change', () => change(() => lead.calm(isCalm.matches)))
   for (const type of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'focus']) addEventListener(type, () => lead.hear(), { passive: true })
 
   const measures: (() => void)[] = []

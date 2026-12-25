@@ -18,8 +18,8 @@ export const thinSize = (width: number, height: number): ThinSize => ({ width, h
 
 /** The ball leaves a trail: where it was in the last so many seconds of the show. So one also sees a ball that crosses the lane between two frames. Chosen. */
 const TRAIL = 0.35
-/** Many shots are drawn in so many seconds, and in so many pieces, and stay so long after that. Chosen. */
-const [DRAWN, PIECES, STAY] = [2.5, 50, 6]
+/** Many shots are drawn in so many seconds, and in so many pieces, and stay for so many ms after that. Chosen. */
+const [DRAWN, PIECES, STAY] = [2.5, 50, 6000]
 
 export class ThinView implements Part {
   readonly element: HTMLElement
@@ -110,7 +110,11 @@ export class ThinView implements Part {
   }
 
   get isAwake(): boolean {
-    return this.shown !== null || (this.many !== undefined && this.many.time < DRAWN + STAY)
+    return this.shown !== null || (this.many !== undefined && this.many.time < DRAWN)
+  }
+
+  get rest(): number | undefined {
+    return this.many && STAY
   }
 
   go(seconds: number): void {

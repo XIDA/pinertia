@@ -16,6 +16,8 @@ export class TapeView implements Part {
   readonly group = new Group()
   readonly tape: Tape
   isPlaying = false
+  /** A finger holds the slider, so the time stands. */
+  isHeld = false
   /** It runs backwards, down to this step. */
   back: number | undefined
   onStep: (() => void) | undefined
@@ -49,7 +51,7 @@ export class TapeView implements Part {
   }
 
   get isAwake(): boolean {
-    return this.isPlaying
+    return this.isPlaying && !this.isHeld
   }
 
   go(seconds: number): void {
