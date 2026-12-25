@@ -558,8 +558,8 @@ export interface World {
   carry(id: string, to: Pose): void
   /** Where a 'carried' or 'pushed' solid is now, and how fast. */
   where(id: string): PoseNow
-  /** For 'pushed': this acceleration in the next step. All calls before the step add up. Only x and y count. */
-  pull(id: string, by: XYZ): void
+  /** For 'pushed': this acceleration in the next step, in m/s². All calls before the step add up. Only x and y count. */
+  pull(id: string, by: readonly [x: Acceleration, y: Acceleration, z: Acceleration]): void
   /** Puts a 'carried' or 'pushed' solid somewhere else at once. Only while it is switched off. */
   jump(id: string, to: Pose): void
   /**
@@ -594,8 +594,8 @@ export interface World {
   add(ball: NewBall): number
   /** Puts a ball somewhere else, where it lies still or gets a new speed and spin. An error if its place is taken, see `isFree`. A solid that lets it pass now goes on to do so if the ball is still in it. */
   place(ball: number, to: BallState): void
-  /** Adds to the speed of a ball, or of a 'pushed' solid, where only x and y count. */
-  push(what: number | string, by: XYZ): void
+  /** Adds to the speed of a ball at once, in m/s. Or to that of a 'pushed' solid, where only x and y count. */
+  push(what: number | string, by: readonly [x: Speed, y: Speed, z: Speed]): void
   /**
    * Gives a ball another size, weight, tag, or other own values. It keeps its speed and goes on rolling. Shrinking works everywhere and does not move it. One that grows comes
    * out of what it touches, by at most three times as much as its radius grows, and never on the other side of a wall. Returns false and changes nothing

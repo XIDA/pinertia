@@ -161,7 +161,7 @@ world.put({
 | `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors. Without `z`, each corner is `[x, y, z]`, and the floor leans. Several around a hole are a funnel |
 | `block` | Filled, with rounded corners. Only for a solid that balls push around, see [Moving solids](#moving-solids) |
 
-**`side` is measured square to the floor along the center line.** In a bend that climbs, the inner edge has the same height on a shorter way. So its wall is a little lower than `side`: 3% on a road that is 45 mm wide and climbs with 20 degrees around a radius of 120 mm. In a bend that is as tight as the road is wide and climbs with 45 degrees, it is 37%. Take a wider bend or a higher `side` there.
+**`side` is measured square to the floor along the center line.** In a bend that climbs, the inner edge has the same height on a shorter way. So its wall is a little lower than `side`: 3% on a road that is 45 mm wide and climbs with 20 degrees around a radius of 120 mm. In a bend that is as tight as the road is wide and climbs with 45 degrees, it is 37%. Take a wider bend or a higher `side` there. And this holds only up to a slope of 60 degrees. On a steeper `path`, the walls get lower: at 75 degrees, they have half of their height. A road in `pieces` has no such end.
 
 **A bend to a side** in a `path` is made of straight pieces, and a ball loses speed at each corner. So give it a point at least every 15 degrees. For a wall, `arc` is exactly round and even better. A steel ball rolled with 1.5 m/s through a road that turns by 90 degrees with a radius of 120 mm, `bounce` 0.3, and `grip` 0.2:
 
@@ -181,7 +181,7 @@ In TypeScript, give a helper such as `at` its type, `(points: XY[]): Shape`, and
 
 **The space under a road** is a trap where it is lower than a ball, 27 mm for a steel ball: one that rolls down the table from behind gets wedged there. So close it with a wall that stands a little higher up the table, where the road is higher, and has its tip there. A ball rolls off from it to both sides, as in `ramp` above.
 
-Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back. A glass over the table is a `floor` above everything, such as one at `z: 110`: a floor stops balls from both sides.
+Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back. A glass over the table is a `floor` above everything, such as one at `z: 110`: a floor stops balls from both sides. Make a floor only as large as the table. One of 1 x 1 m costs a world 0.24 MB, and one of 10 x 10 m costs it 8 MB, and about 5 ms more at its first step.
 
 `put` replaces a solid with the same `id`. So if a list has the same `id` twice, only the last of the two stands. If a ball is in the way, it is an error and nothing changes. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place. `world.isOn(id)` says which of the two it is.
 
