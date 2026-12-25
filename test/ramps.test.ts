@@ -135,7 +135,7 @@ for (const [name, make] of Object.entries(CASES)) {
 
 function fire(physics: World, shot: Shot, d: Dice): string | undefined {
   for (const ball of shot.balls) physics.add(ball)
-  const watch = new Watch(physics, TABLE)
+  const watch = new Watch(physics)
   const energyAtStart = energyOf(physics)
   const pressAt = Math.floor(d.between(0, 12))
   for (let k = 0; k < shot.seconds / STEP; k++) {

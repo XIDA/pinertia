@@ -18,12 +18,12 @@ function headOn(bounce?: number): [number, number] {
   return physics.balls.map((ball) => ball.vx) as [number, number]
 }
 
-test('the bounce of two balls is what the table says, and 0.5 without a word', () => {
+test('the bounce of two balls is what the table says, and 0.92 without a word', () => {
   for (const bounce of BOUNCES) {
     const [first, second] = headOn(bounce)
     assert.ok(near(first, 1 - bounce, 1e-9) && near(second, 1 + bounce, 1e-9), `${bounce}: ${first} and ${second} m/s`)
   }
-  assert.deepEqual(headOn(), headOn(0.5))
+  assert.deepEqual(headOn(), headOn(0.92))
 })
 
 test('without friction, a spinning ball does not turn the one that it hits', () => {
@@ -43,12 +43,12 @@ test('a value that cannot be is refused, and a save keeps the values', () => {
     assert.throws(() => (physics.ballBounce = wrong), /ballBounce: it is [^]*Fix:/)
     assert.throws(() => (physics.ballGrip = wrong), /ballGrip: it is [^]*Fix:/)
   }
-  assert.deepEqual([physics.ballBounce, physics.ballGrip], [0.5, 0.2])
-  physics.ballBounce = 0.92
-  physics.ballGrip = 0.15
+  assert.deepEqual([physics.ballBounce, physics.ballGrip], [0.92, 0.15])
+  physics.ballBounce = 0.5
+  physics.ballGrip = 0.2
   const other = open()
   other.load(JSON.parse(JSON.stringify(physics.save())))
-  assert.deepEqual([other.ballBounce, other.ballGrip], [0.92, 0.15])
+  assert.deepEqual([other.ballBounce, other.ballGrip], [0.5, 0.2])
 })
 
 /** Throws eight balls into a box without gravity. Returns the most that all balls together gained in one step, as a share. */

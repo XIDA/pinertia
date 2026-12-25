@@ -93,7 +93,7 @@ test('no freed ball gets into a wall, and no other fault, in rooms with two hunt
     const physics = open(solids, SLOPE)
     physics.add(state([0, 0, R], [d.between(-2, 2), d.between(-2, 2), 0]))
     const [speed, turn] = [d.between(0.2, 4), d.between(-4, 4)]
-    const watch = new Watch(physics, solids)
+    const watch = new Watch(physics)
     const fault = watchFor(watch, 2, (step) => {
       for (const id of ['one', 'two']) hunt(physics, id, speed, turn)
       freed += physics.freed.length
@@ -114,7 +114,7 @@ test('in a crowd, it does not stand still once more for each ball', () => {
     const physics = open(solids, SLOPE, 4)
     for (let i = 0; i < 4; i++) physics.add(state([-120 + i * 30, -120 + d.between(0, 40), R]))
     let blocked = 0
-    const fault = watchFor(new Watch(physics, solids), 3, (step) => {
+    const fault = watchFor(new Watch(physics), 3, (step) => {
       blocked = physics.blocked('it') ? blocked + 1 : 0
       longest = Math.max(longest, blocked)
       hunt(physics, 'it', 0.6, 1, Math.floor(step / 240) % 4)
@@ -134,7 +134,7 @@ test('the judge is not blind: it finds a solver that lets a ball go and does not
       return typeof value === 'function' ? value.bind(it) : value
     },
   })
-  const watch = new Watch(silent, solids, undefined, () => insideStep(physics))
+  const watch = new Watch(silent, { inside: () => insideStep(physics) })
   const fault = watchFor(watch, 4, () => hunt(physics, 'it', 0.3))
   assert.match(fault ?? '', /inside of it/)
 })

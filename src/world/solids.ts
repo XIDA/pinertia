@@ -38,6 +38,9 @@ export interface SavedSolids {
   freeMovers: number[]
 }
 
+/** The same for the same solid. */
+const markOf = ([, mark, motion, , , partIds]: SavedSolid): string => `${mark} ${motion} ${partIds.length}`
+
 const offPart = (): Part => Object.assign(new Part(), { role: 'off' })
 const offMover = (): Mover => Object.assign(new Mover(), { drivenByCode: true })
 
@@ -79,17 +82,20 @@ export class PlacedSolid {
     return (this.shown ??= copyOfSolid(this.solid, Object.freeze))
   }
   /**
-   * Another one if the solid was written in another way, also if only a normal value was left out (FNV-1a, 32 bits). Of `decide`, it only knows if there
-   * is one. The last digits do not count, because `Math.sin` of the game may give others in another browser: each number is rounded to 24 bits. A number
+   * Another one if the solid was written in another way, also if only a normal value was left out (FNV-1a, 32 bits). The order of its fields does not
+   * count. Of `decide`, it only knows if there is one. The last digits do not count, because `Math.sin` of the game may give others in another browser: each number is rounded to 24 bits. A number
    * that differs by its last bit gets over a border of that rounding once in 2^29 times. For 1,000 such numbers, this is one table of 540,000.
    */
   get mark(): number {
     if (this.ownMark !== null) return this.ownMark
     // The last digits could decide how many parts it has, and those of the save must fit.
     let mark = 0x811c9dc5 ^ this.partIds.length
-    const text = JSON.stringify(this.solid, (_, value: unknown) =>
-      typeof value === 'function' ? '' : typeof value === 'number' ? rounded(value) : value,
-    )
+    const text = JSON.stringify(this.solid, (_, value: unknown) => {
+      if (typeof value === 'function') return ''
+      if (typeof value === 'number') return rounded(value)
+      if (typeof value !== 'object' || value === null || Array.isArray(value)) return value
+      return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+    })
     for (let i = 0; i < text.length; i++) mark = Math.imul(mark ^ text.charCodeAt(i), 0x01000193)
     return (this.ownMark = mark)
   }
@@ -322,12 +328,12 @@ export class Solids {
 
   /** The solids that are only here, only in the save, or not the same in both, and what is wrong with them. */
   changed({ solids }: SavedSolids): Map<string, string> {
-    const marks = new Map(solids.map(([id, mark]) => [id, mark]))
+    const theirs = new Map(solids.map((row) => [row[0], markOf(row)]))
+    const own = new Map(this.save().solids.map((row) => [row[0], markOf(row)]))
     const found = new Map<string, string>()
-    for (const id of new Set([...marks.keys(), ...this.byId.keys()])) {
-      const mark = this.byId.get(id)?.mark
-      if (mark === marks.get(id)) continue
-      found.set(id, mark === undefined ? 'is not in this world' : marks.has(id) ? 'is not as it was' : 'is new')
+    for (const id of new Set([...theirs.keys(), ...own.keys()])) {
+      if (own.get(id) === theirs.get(id)) continue
+      found.set(id, !own.has(id) ? 'is not in this world' : theirs.has(id) ? 'is not as it was' : 'is new')
     }
     return found
   }

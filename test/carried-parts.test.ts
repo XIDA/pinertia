@@ -8,6 +8,7 @@ import { reference, rotate } from '../src/testing/reference.ts'
 import { play, small } from './small-game.ts'
 import { ballOf, dice, floor, near, open, post, R, run, SLOPE, sensor, solid, state, STEP, STILL, wall } from './support.ts'
 import { Watch, watchFor } from '../src/testing/watch.ts'
+import { plus } from '../src/base/vectors.ts'
 
 /** A wall of 60 mm hides mistakes: the ball is near it before the search begins. So all of these are low. */
 const LOW: Mm = 30
@@ -266,7 +267,7 @@ function judged(seed: number, inside = insideStep): string | undefined {
   const solids = [floor(), room, ...enemies]
   const physics = open(solids, SLOPE)
   physics.add(state([0, 0, R], [d.between(-3, 3), d.between(-3, 3), 0]))
-  const watch = new Watch(physics, solids, undefined, inside)
+  const watch = new Watch(physics, { inside })
   const speeds = enemies.map(() => [d.between(0.5, 5), d.between(0, 360), d.between(-4, 4)] as const)
   const fault = watchFor(watch, 1, (k) => {
     for (const [i, [speed, angle, turn]] of speeds.entries()) {
@@ -307,7 +308,8 @@ test('it jumps only while it is switched off, and no ball remembers it', () => {
   assert.equal(physics.switch('it', true), true)
   const alone = open([floor()], SLOPE)
   const { x, y, z, vx, vy, vz, sx, sy, sz } = ballOf(physics)
-  alone.add(state([x, y, z], [vx, vy, vz], [sx, sy, sz]))
+  // It shows its speed without the half step of gravity that it still gets, because it touched something, see finishForces().
+  alone.add(state([x, y, z], plus([vx, vy, vz], SLOPE, STEP / 2), [sx, sy, sz]))
   for (let i = 0; i < 30; i++) {
     physics.step()
     alone.step()
@@ -378,4 +380,15 @@ test('what a carried solid cannot be is an error that says how to repair it', ()
   assert.throws(() => physics.aim('it', 3), /carry/)
   assert.throws(() => physics.carry('it', { at: [30, 0], angle: 90 }), /m\/s[\s\S]*where/)
   assert.throws(() => physics.carry('it', { at: [NaN, 0], angle: 0 }), /normal numbers/)
+})
+
+test('a jump forgets where the solid should have gone', () => {
+  const physics = open([solid('lift', wall([[0, 0], [40, 0]]), { motion: { is: 'carried', at: STILL } })]) // prettier-ignore
+  physics.carry('lift', { at: [5, 0], angle: 3 })
+  physics.switch('lift', false)
+  physics.jump('lift', { at: [100, 50], angle: 20 })
+  physics.switch('lift', true)
+  physics.step()
+  const { at, angle } = physics.where('lift')
+  assert.deepEqual([...at, angle].map(Math.round), [100, 50, 20])
 })

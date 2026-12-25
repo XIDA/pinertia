@@ -73,7 +73,7 @@ for (const [who, pusher] of Object.entries(PUSHERS)) {
         for (const other of balls) physics.add(other)
         const hits: ReturnType<typeof happened>[number][] = []
         const name = `${what}, shot ${shot}, ${speed.toFixed(1)} m/s, room ${room}`
-        const fault = watchFor(new Watch(physics, all), STEPS * STEP, (step) => {
+        const fault = watchFor(new Watch(physics), STEPS * STEP, (step) => {
           hits.push(...happened(physics))
           before?.(physics, step)
         })

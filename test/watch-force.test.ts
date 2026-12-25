@@ -14,7 +14,7 @@ function judge(share: number, force: () => XYZ | null): string | undefined {
   const physics = open(solids, SLOPE)
   physics.add(state([300, 600, R + 5], [-0.6, 0.5, 0]))
   physics.force = force
-  const watch = new Watch(physics, solids)
+  const watch = new Watch(physics)
   physics.power('bat', true, share * STEP)
   return watch.step()
 }
@@ -25,6 +25,14 @@ test('a force that the game gives a ball is a reason to turn, wherever a press c
       judge(share, () => PUSH),
       undefined,
     )
+})
+
+test('nobody is asked for the force on a ball that the game holds, also not by the judge', () => {
+  const physics = open([floor()], SLOPE)
+  physics.add(state([0, 0, R]))
+  physics.hold(1, true)
+  physics.force = () => assert.fail('it was asked')
+  assert.equal(new Watch(physics).step(), undefined)
 })
 
 test('a push of the same size that the game did not give is a fault', () => {

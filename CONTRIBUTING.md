@@ -9,7 +9,7 @@ What you send us for inclusion comes under the [MIT License](LICENSE), and you c
 **A change:**
 
 1. You need Node 22.18 or newer. Run `npm install` once.
-2. Read [AGENTS.md](AGENTS.md). Its rules count for people and for AI agents.
+2. Read [AGENTS.md](AGENTS.md). Its rules count for people and for AI agents, also the one for the version.
 3. Write a test that fails without your change.
 4. Run `npm run types` and `npm test`, which has the fast tests. `npm run test:all` runs all of them, and `npm run test:long` plays many more scenes. A slow file is called `*.slow.test.ts`.
 5. Say in the pull request what was wrong, and why your change is right.

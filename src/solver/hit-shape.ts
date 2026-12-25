@@ -41,7 +41,7 @@ export function hitShape(world: SolverWorld, firstId: number, secondId: number):
   if (vn >= 0) return
 
   const correction = correctionNow(world, pullBetween(a, b, nx, ny, nz), 0)
-  const restSpeed = restSpeedOf(world, pressedTogether(world, a, b, nx, ny, nz))
+  const restSpeed = restSpeedOf(world, pressedTogether(a, b, nx, ny, nz))
   const reported = speedToReport(world, Math.max(0, -(vn + correction)), false, 0, restSpeed)
   const answer = askMeeting(world, firstId, secondId, reported)
   if (answer === PASS) return letThrough(a, b)

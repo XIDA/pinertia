@@ -69,7 +69,7 @@ test('a ball that gets another size among random solids is in nothing afterwards
     if (!at) continue
     const spin: XYZ = [d.between(-2000, 2000), d.between(-2000, 2000), d.between(-2000, 2000)]
     const id = physics.add({ ...state(at, [d.between(-3, 3), d.between(-3, 3), 0], spin), radius })
-    const watch = new Watch(physics, solids)
+    const watch = new Watch(physics)
     for (let i = 0; i < 6; i++) {
       assert.equal(watchFor(watch, 0.05), undefined, `scene ${seed}`)
       const [old, before] = [ballOf(physics), all(physics)]

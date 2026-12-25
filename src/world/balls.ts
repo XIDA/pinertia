@@ -48,7 +48,7 @@ export class Balls {
   private given: readonly Ball[] = []
   private isOld = false
   private readonly world: SolverWorld
-  private readonly most: number
+  readonly most: number
   private names: (Names | null)[] = []
   private nextId = 1
 
@@ -80,6 +80,12 @@ export class Balls {
     this.isOld = true
   }
 
+  /** An error if there is no room for `more` than these. */
+  checkCount(who: string, names: SavedBalls['names'], more = 1): void {
+    if (names.filter(Boolean).length + more > this.most)
+      no('too-many-balls', who, `the world is full with ${this.most} balls`, 'take one away, or open the world with more')
+  }
+
   add({
     radius = STEEL_RADIUS,
     mass = 1,
@@ -90,42 +96,41 @@ export class Balls {
     ignores = [],
     ...state
   }: NewBall): number {
-    if (this.names.filter(Boolean).length >= this.most) {
-      no(
-        'too-many-balls',
-        'A new ball',
-        `the world is full with ${this.most} balls`,
-        'take one away, or open the world with more',
-      )
-    }
+    this.checkCount('A new ball', this.names)
     const place = takePlace(this.world)
     while (this.names.length <= place) this.names.push(null)
     const id = this.nextId++
     this.names[place] = { id, tag, held: false, ignores: ownList(ignores) }
-    Object.assign(this.world.balls[place]!, sizeInSolver(radius, mass), gravityOf(gravity), { bounce, grip })
+    Object.assign(this.world.balls[place]!, sizeInSolver(radius, mass), gravityOf(gravity), { bounce, grip, owed: 0 })
     this.put(id, state)
     return id
   }
 
   /** What is not given stays. It touches nothing else, so a ball that lies still goes on lying. */
-  setOwn(id: number, { gravity, bounce, grip, ignores }: OwnValues): void {
+  setOwn(id: number, { tag, gravity, bounce, grip, ignores }: OwnValues): void {
     const place = this.placeOf(id)
     const ball = this.inSolver(place)
-    if (ignores) this.names[place]!.ignores = ownList(ignores)
+    const names = this.names[place]!
+    if (tag !== undefined) names.tag = tag
+    if (ignores) names.ignores = ownList(ignores)
     if (gravity !== undefined) Object.assign(ball, gravityOf(gravity))
     if (bounce !== undefined) ball.bounce = bounce
     if (grip !== undefined) ball.grip = grip
     this.look()
   }
 
-  put(id: number, { at, velocity = [0, 0, 0], spin = [0, 0, 0] }: BallState): void {
+  /** `passing`: the solids that go on to let it pass. */
+  put(id: number, { at, velocity = [0, 0, 0], spin = [0, 0, 0] }: BallState, passing: number[] = []): void {
     const place = this.placeOf(id)
     const [x, y, z] = times(at, M)
     const [vx, vy, vz] = velocity
     const [wx, wy, wz] = times(spin, RADIANS)
     this.forgetContacts(place)
     const active = !this.names[place]!.held
-    Object.assign(this.world.balls[place]!, { active, x, y, z, vx, vy, vz, wx, wy, wz, justPlaced: true, passing: [] })
+    const ball = this.inSolver(place)
+    // A game may only give it another speed, at its own place. In each step, this must not take away the half of gravity that is still to come.
+    const stays = at[0] === ball.x / M && at[1] === ball.y / M && at[2] === ball.z / M
+    Object.assign(ball, { active, owed: stays ? ball.owed : 0, x, y, z, vx, vy, vz, wx, wy, wz, justPlaced: true, passing })
     this.look()
   }
 
@@ -159,18 +164,13 @@ export class Balls {
     ball.vz += by[2]
   }
 
-  tag(id: number, tag: string): void {
-    this.names[this.placeOf(id)]!.tag = tag
-    this.look()
-  }
-
   /** For other balls, a held ball is a fixed thing. It keeps the list of solids that let it pass, so that it can go on inside of a gate. */
   hold(id: number, held: boolean): void {
     const place = this.placeOf(id)
     this.forgetContacts(place)
     forgetContactsOf(this.world, place)
     this.names[place]!.held = held
-    Object.assign(this.world.balls[place]!, { active: !held, parked: held, justPlaced: !held })
+    Object.assign(this.world.balls[place]!, { active: !held, parked: held, justPlaced: !held, owed: 0 })
     if (held) findOverlapsWithBalls(this.world, place)
     this.look()
   }

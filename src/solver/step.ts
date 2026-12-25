@@ -10,7 +10,7 @@ import {
 } from './constants.ts'
 import { endPassing } from './ask-game.ts'
 import { findOverlaps, forgetPushesOfHeldBalls, isThere, rememberContact, settleContacts } from './contacts.ts'
-import { applyForces } from './forces.ts'
+import { applyForces, finishForces } from './forces.ts'
 import { buildGrid } from './grid.ts'
 import { hitBalls } from './hit-balls.ts'
 import { hitPart } from './hit-part.ts'
@@ -59,11 +59,13 @@ export function step(world: SolverWorld, time: number): void {
     if (next.kind === 'stop') arriveAtStop(world, next.first)
     else handleContact(world)
   }
+  finishForces(world)
   calmHeldBalls(world)
   forgetPushesOfHeldBalls(world)
   world.time += time
   settleContacts(world)
   world.now = time
+  world.lastLength = time
   if (world.recordWays) recordAllWays(world)
 }
 
@@ -91,6 +93,7 @@ function startStep(world: SolverWorld, time: number): void {
     if (ball.squeezedBy >= 0 && !isSqueezed(world, ball)) ball.squeezedBy = -1
     ball.start.solve = -1
     ball.stepContacts = 0
+    ball.touched = false
     if (!isThere(ball)) continue
     world.there[there++] = id
     ball.search = true
@@ -179,6 +182,8 @@ function handleContact(world: SolverWorld): void {
     world.balls[second]!.stepContacts++
   } else if (second < 0) return // the search gave up early: only look again from here
   rememberContact(world, first, kind === 'balls' ? -1 : second, kind === 'balls' ? second : -1, corner).live = false
+  ball.touched = true
+  if (kind === 'balls') world.balls[second]!.touched = true
   countContactAtThisMoment(world, ball)
   if (kind === 'carried') {
     world.moversChanged = true

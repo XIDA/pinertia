@@ -50,7 +50,7 @@ for (const off of [undefined, 0.01, 2])
 test('along a path, the drawn corners are the true ones, also where it turns', () => {
   const d = dice(5)
   for (let i = 0; i < 200; i++) {
-    const { shape } = randomShape('road', d)
+    const { shape } = randomShape(i % 2 ? 'road' : 'road like a wave', d)
     if (shape.is !== 'road' || !shape.path) throw new Error('no road along a path')
     const corners = facesOf(shape).flat()
     const line = lineOf(shape)
@@ -62,6 +62,34 @@ test('along a path, the drawn corners are the true ones, also where it turns', (
       assert.ok(apart(along, [Math.cos(a) * Math.cos(s), Math.sin(a) * Math.cos(s), Math.sin(s)]) < 1e-12)
       assert.ok(apart(left, [-Math.sin(a), Math.cos(a), 0]) < 1e-12)
     }
+  }
+})
+
+test('a wall of a path is as high as `side`, seen square to the floor, and at a corner as high as the steeper side needs', () => {
+  const line = lineOf({ is: 'road', path: [[0, 0, 0], [0, 100, 0], [0, 200, 100], [0, 300, 100], [0, 301, 900]], width: 50, side: 20 }) // prettier-ignore
+  line.forEach(({ up }, i) => assert.ok(apart(up, [0, 0, [1, Math.SQRT2, Math.SQRT2, 2, 2][i]!]) < 1e-12, up.join()))
+})
+
+test('where a road turns and climbs, each panel of a wall is flat, so a ball feels no fold in it', () => {
+  for (const degrees of [15, 5, 1]) {
+    const path = Array.from({ length: 1 + 300 / degrees }, (_, i): XYZ => {
+      const angle = (i * degrees * Math.PI) / 180
+      return [120 * Math.cos(angle), 120 * Math.sin(angle), 300 - 40 * angle]
+    })
+    const line = lineOf({ is: 'road', path, width: 40, side: 25 }).map((point) => drawn(point, 25))
+    for (const [i, to] of line.slice(1).entries())
+      for (const [low, high] of [
+        [0, 2],
+        [1, 3],
+      ] as const) {
+        const [a, b, c, d] = [line[i]![low]!, line[i]![high]!, to[low]!, to[high]!]
+        const [u, v, w] = [b, c, d].map((one) => one.map((x, k) => x - a[k]!)) as [number[], number[], number[]]
+        const volume =
+          u[0]! * (v[1]! * w[2]! - v[2]! * w[1]!) -
+          u[1]! * (v[0]! * w[2]! - v[2]! * w[0]!) +
+          u[2]! * (v[0]! * w[1]! - v[1]! * w[0]!)
+        assert.ok(Math.abs(volume) < 1e-6, `${degrees} degrees: ${volume} mm³`)
+      }
   }
 })
 

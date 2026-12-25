@@ -50,8 +50,8 @@ export function outsideOf({ shapes, motion }: Solid): (point: XYZ) => number {
     else if (shape.is === 'road' && shape.pieces)
       for (const [x, y, z] of around(shape)) add(x, y, z - bulge(shape), z + bulge(shape), bulge(shape))
     else if (shape.is === 'block') for (const [x, y] of shape.corners) add(x, y, shape.bottom ?? 0, shape.top, shape.round)
-    // The edge of a sharp bend lies up to three half widths beside the path.
-    else for (const [x, y, z] of shape.path) add(x, y, z, z + shape.side, shape.width * 1.5)
+    // The edge of a sharp bend lies up to three half widths beside the path, and a steep road has walls up to twice as high.
+    else for (const [x, y, z] of shape.path) add(x, y, z, z + 2 * shape.side, shape.width * 1.5)
   }
   return (point) => Math.hypot(...point.map((x, i) => Math.max(0, low[i]! - x, x - high[i]!)))
 }

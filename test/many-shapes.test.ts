@@ -54,7 +54,7 @@ function play(solids: readonly Solid[], at: XY, velocity: XY): End | string {
   try {
     if (!physics.isFree([...at, R], R)) return { hits: '', at: 'no room', passes: 0 }
     physics.add(state([...at, R], [...velocity, 0]))
-    const watch = new Watch(physics, solids)
+    const watch = new Watch(physics)
     const hits: string[] = []
     let passes = 0
     for (let k = 0; k < SECONDS / STEP; k++) {

@@ -34,7 +34,7 @@ function cases() {
     count++
     const physics = open(solids, gravity, balls.length)
     for (const one of balls) physics.add(one)
-    const fault = watchFor(new Watch(physics, solids), seconds, before && ((step) => before(physics, step)))
+    const fault = watchFor(new Watch(physics), seconds, before && ((step) => before(physics, step)))
     if (fault) faults.push(`${name}: ${fault}`)
     const fastest = Math.max(...physics.balls.map(({ vx, vy, vz }) => Math.hypot(vx, vy, vz)))
     if (fastest > 60) faults.push(`${name}: a ball flies with ${fastest} m/s`)
@@ -205,5 +205,5 @@ test('the watcher sees a ball that goes through a thin wall', () => {
   physics.remove('thin')
   // The watcher still believes that the wall is there. It asks no question about its place, because it stands still.
   physics.add(ball(-100, 0, 14))
-  assert.match(watchFor(new Watch(physics, [thin]), 0.1) ?? '', /thin/)
+  assert.match(watchFor(new Watch(physics, { solids: [thin] }), 0.1) ?? '', /thin/)
 })

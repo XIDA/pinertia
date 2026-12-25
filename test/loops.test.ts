@@ -173,7 +173,7 @@ test('hard shots at every edge and every place where two pieces meet', () => {
     for (const { id } of physics.balls) physics.remove(id)
     if (physics.room(at, R) < 0) continue
     physics.add(state(at, way.map((x) => x * speed) as unknown as XYZ)) // prettier-ignore
-    const watch = new Watch(physics, PARK)
+    const watch = new Watch(physics)
     const before = energyOf(physics, DOWN)
     for (let k = 0; k < 30; k++) {
       const fault = watch.step() ?? (physics.strained ? 'the solver gave up' : undefined)
@@ -216,7 +216,7 @@ test('no ball gets into the edge of a narrow bend that also goes to a side', () 
     const solids = [steel(shape, { bounce: 0.5 })]
     const physics = open(solids, [0, 0, 0])
     physics.add({ ...state(at, velocity), radius })
-    const watch = new Watch(physics, solids)
+    const watch = new Watch(physics)
     for (let k = 0; k < 10; k++) assert.equal(watch.step(), undefined, `step ${k}`)
   }
 })
@@ -254,7 +254,7 @@ test('balls pile up in a round pipe and come to rest', () => {
   ]
   const physics = open(solids, DOWN, 12)
   for (let i = 0; i < 12; i++) physics.add(state([((i % 3) - 1) * 28, 60 + (i % 4) * 15, 40 + i * 29]))
-  const watch = new Watch(physics, solids)
+  const watch = new Watch(physics)
   for (let k = 0; k < 4 / STEP; k++) assert.equal(watch.step(), undefined, `step ${k}`)
   assert.equal(physics.balls.filter(({ z }) => z > 0).length, 12)
   for (const { vx, vy, vz } of physics.balls) assert.ok(Math.hypot(vx, vy, vz) < 0.02)
@@ -292,7 +292,7 @@ test('a road that moves carries its balls', () => {
   })
   const physics = open([swing], DOWN)
   physics.add(state([0, 100, R + 0.01]))
-  const watch = new Watch(physics, [swing])
+  const watch = new Watch(physics)
   for (let k = 0; k < 480; k++) {
     physics.aim('loop', k / 4)
     assert.equal(watch.step(), undefined, `step ${k}`)
@@ -397,11 +397,11 @@ const wrong: Record<string, [Shape, RegExp]> = {
     ]),
     /runs into itself/,
   ],
-  'a list in place of a number': [road([{ go: [5] as unknown as number }]), /go of piece 0.* is .*[^]*use a number/],
-  'an object in place of a number': [road([{ go: {} as number }]), /go of piece 0.* is .*[^]*use a number/],
-  'yes in place of a number': [road([{ go: true as unknown as number }]), /go of piece 0.* is .*[^]*use a number/],
-  'a list as its slope': [road([{ go: 5 }], { slope: [3, 4] as unknown as number }), /slope of the road is 3,4/],
-  'a list as its width': [road([{ go: 5 }], { width: [50] as unknown as number }), /width of the road is 50[^]*use a number/],
+  'a list in place of a number': [road([{ go: [5] as unknown as number }]), /"go".* is a list[^]*give a number/],
+  'an object in place of a number': [road([{ go: {} as number }]), /"go".* is an object[^]*give a number/],
+  'yes in place of a number': [road([{ go: true as unknown as number }]), /"go".* is true or false[^]*give a number/],
+  'a list as its slope': [road([{ go: 5 }], { slope: [3, 4] as unknown as number }), /"slope".* is a list[^]*give a number/],
+  'a list as its width': [road([{ go: 5 }], { width: [50] as unknown as number }), /"width".* is a list[^]*give a number/],
   'a list in its place': [road([{ go: 5 }], { at: [[0], 0, 0] as unknown as XYZ }), /"at" needs 3 numbers/],
   'longer than the numbers are exact': [road([{ go: 1e12 }]), /go of piece 0.* 1000000000000[^]*to 1000000/],
   'too far away': [road([{ go: 5 }], { at: [0, -1e12, 0] }), /a number of at is -1000000000000/],

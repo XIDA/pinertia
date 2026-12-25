@@ -1,15 +1,15 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
-    <img src="docs/logo-light.svg" width="288" alt="Pinertia">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/XIDA/pinertia/main/docs/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/XIDA/pinertia/main/docs/logo-light.svg" width="288" alt="Pinertia">
   </picture>
 </p>
 
 **A ball in motion stays in play.** 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.
 
-[**Play with it**](https://xida.github.io/pinertia/) · [Quick start](#quick-start) · [Guide](docs/guide.md) · [API](https://xida.github.io/pinertia/api/) · [Examples](examples) · [For AI agents](#for-ai-agents) · [Changelog](CHANGELOG.md)
+[**Play with it**](https://xida.github.io/pinertia/) · [Quick start](#quick-start) · [Guide](docs/guide.md) · [API](https://xida.github.io/pinertia/api/) · [Examples](https://github.com/XIDA/pinertia/tree/main/examples) · [For AI agents](#for-ai-agents) · [Changelog](CHANGELOG.md)
 
-> **Early version.** 0.1.0 is in work, and the API may still change. There is no npm package yet: [install it from GitHub](#install).
+> **Early version.** Before 1.0, the API may still change: the [changelog](CHANGELOG.md) names each change. There is no npm package yet: [install it from GitHub](#install).
 
 A floor, a wall, a flipper, and a ball. The button goes down after 0.3 seconds:
 
@@ -54,11 +54,11 @@ for (let step = 0; step < 0.6 * STEPS_PER_SECOND; step++) {
 It prints:
 
 ```text
-0.312 s: the ball hits the flipper with 3.17 m/s
-0.322 s: the ball hits the flipper with 2.12 m/s
-0.519 s: the ball hits the wall with 1.95 m/s
-0.574 s: the ball hits the floor with 0.27 m/s
-0.591 s: the ball hits the floor with 0.08 m/s
+0.312 s: the ball hits the flipper with 3.23 m/s
+0.323 s: the ball hits the flipper with 2.16 m/s
+0.517 s: the ball hits the wall with 1.97 m/s
+0.576 s: the ball hits the floor with 0.28 m/s
+0.593 s: the ball hits the floor with 0.08 m/s
 ```
 
 ## What it is good at
@@ -67,7 +67,7 @@ It prints:
 - **Flippers.** A turning flipper is followed inside of a step, too. A press can have its exact time, also between two steps, and it changes the shot.
 - **The same press gives the same shot.** The same calls give the same game, to the last bit. So you can record a game as a list of presses, and test a table without a screen.
 - **Made for tables.** Walls, arcs, ramps, floors, flippers, gates, sensors, one-way walls, and bumpers are a few lines each.
-- **Light.** About 58 kB after gzip in a bundle, with all shapes. No dependencies and no WebAssembly.
+- **Light.** About 61 kB after gzip in a bundle, with all shapes. No dependencies and no WebAssembly.
 - **Clear about mistakes.** A wrong value is an error that names the solid and says how to repair it.
 
 ## When to use it
@@ -87,22 +87,13 @@ A game with 60 pictures in a second has 16.7 ms for each. On a desktop PC, 100 b
 
 ### Install
 
-Until there is an npm package, build the package yourself. You need Git, npm, and Node 20 or newer:
+Until there is an npm package, install it from GitHub, in the folder of your project:
 
 ```sh
-git clone https://github.com/XIDA/pinertia
-cd pinertia
-npm install
-npm pack
+npm install git+https://github.com/XIDA/pinertia.git#main
 ```
 
-`npm pack` writes the file `pinertia-0.1.0-dev.4.tgz`. Now go to your project, and install the file there. If your project lies in a folder beside `pinertia`, this is:
-
-```sh
-npm install ../pinertia/pinertia-0.1.0-dev.4.tgz
-```
-
-Installing straight from the GitHub address does not work: the built files are not in the repository.
+npm builds it on your computer. That needs Git and Node 22.18 or newer. To run it, Node 20 is enough. npm 12 takes a package from Git only if the line `allow-git=root` is in the `.npmrc` of your project.
 
 ### Run it in Node
 
@@ -179,14 +170,14 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
 
 ## Guide
 
-The [guide](docs/guide.md) goes through everything with short pieces of code, and the [API](https://xida.github.io/pinertia/api/) has each name with all of its fields. The [examples](examples) are plain files:
+The [guide](docs/guide.md) goes through everything with short pieces of code, and the [API](https://xida.github.io/pinertia/api/) has each name with all of its fields. The [examples](https://github.com/XIDA/pinertia/tree/main/examples) are plain files:
 
-- [flipper.html](examples/flipper.html): two flippers for keys and touch, with smooth drawing on a canvas.
-- [bumper.html](examples/bumper.html): bumpers that kick the ball away and count.
-- [table.html](examples/table.html): a tiny complete table with a lane, a gate, bumpers, a drain, and three balls.
-- [table-three.html](examples/table-three.html): the same table in 3D, drawn with Three.js 0.188.0 from a CDN.
-- [controls.js](examples/controls.js): the keys and fingers of the two flippers, for the three pages above that have some.
-- [aim.mjs](examples/aim.mjs): finds the right moment for a shot in Node, and checks that no ball gets into a wall.
+- [flipper.html](https://github.com/XIDA/pinertia/blob/main/examples/flipper.html): two flippers for keys and touch, with smooth drawing on a canvas.
+- [bumper.html](https://github.com/XIDA/pinertia/blob/main/examples/bumper.html): bumpers that kick the ball away and count.
+- [table.html](https://github.com/XIDA/pinertia/blob/main/examples/table.html): a tiny complete table with a lane, a gate, bumpers, a drain, and three balls.
+- [table-three.html](https://github.com/XIDA/pinertia/blob/main/examples/table-three.html): the same table in 3D, drawn with Three.js 0.188.0 from a CDN.
+- [controls.js](https://github.com/XIDA/pinertia/blob/main/examples/controls.js): the keys and fingers of the two flippers, for the three pages above that have some.
+- [aim.mjs](https://github.com/XIDA/pinertia/blob/main/examples/aim.mjs): finds the right moment for a shot in Node, and checks that no ball gets into a wall.
 
 To open an example in the repository, run `npm install`, `npm run build`, and `npx http-server`, and open `examples/flipper.html` at the address that it shows.
 
@@ -198,19 +189,19 @@ Pinertia only calculates. It draws nothing, plays no sound, and reads no keys, s
 2. Then copy `play.ball(id).at` of each ball, `play.moved(id)` of each hinge, turn, and slide, and `play.pose(id)` of what is carried or pushed, to your pictures or meshes. `turned` is for a ball with a pattern.
 3. Play sounds and count points from `world.hits`, and lanes and drains from `world.crossings`, after each step.
 
-Lengths are in mm, and x, y, and z are right-handed with z up. In Three.js, tell only the camera, with `camera.up.set(0, 0, 1)`, and take all places as they are: [table-three.html](examples/table-three.html) does it. A library whose y must point up shows a place `[x, y, z]` at `[x, z, -y]`.
+Lengths are in mm, and x, y, and z are right-handed with z up. In Three.js, tell only the camera, with `camera.up.set(0, 0, 1)`, and take all places as they are: [table-three.html](https://github.com/XIDA/pinertia/blob/main/examples/table-three.html) does it. A library whose y must point up shows a place `[x, y, z]` at `[x, z, -y]`.
 
 ## For AI agents
 
-[llms.txt](llms.txt) is the shortest text with which an agent can build a table, and it is in the package, too. Errors have a `code` and a line that starts with `Fix:`. A table can be played and checked in Node, without a screen: see [Test your game](docs/guide.md#test-your-game).
+[llms.txt](llms.txt) is the shortest text with which an agent can build a table, and the [guide](docs/guide.md) has all the rest. Both are in the package. Errors have a `code` and a line that starts with `Fix:`. A table can be played and checked in Node, without a screen: see [Test your game](docs/guide.md#test-your-game).
 
 ## Privacy
 
-Pinertia collects nothing and sends nothing. It uses no network, no storage, no clock, and no random numbers, and [a test](test/no-side-effects.test.ts) checks this in the source.
+Pinertia collects nothing and sends nothing. It uses no network, no storage, no clock, and no random numbers, and [a test](https://github.com/XIDA/pinertia/blob/main/test/no-side-effects.test.ts) checks this in the source.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report a security problem as [SECURITY.md](SECURITY.md) says.
+See [CONTRIBUTING.md](https://github.com/XIDA/pinertia/blob/main/CONTRIBUTING.md). Report a security problem as [SECURITY.md](https://github.com/XIDA/pinertia/blob/main/SECURITY.md) says.
 
 ## License
 

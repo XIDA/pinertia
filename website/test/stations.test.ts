@@ -149,7 +149,7 @@ test('what the page says of a shot is what the ball does', () => {
   assert.match(wordsAt(1.085), /would not reach the back wall at all/)
   for (const press of [1.09, 1.1, 1.12]) assert.match(wordsAt(press), /is late: .* does not reach/)
   assert.match(wordsAt(1.3), /too late/)
-  assert.match(wordsAt(0.9497), /less than 0\.1 mm farther to the/)
+  assert.match(wordsAt(0.9821), /less than 0\.1 mm farther to the/)
   for (const press of [0.3, 0.7, 0.87]) assert.match(wordsAt(press), /too early/)
 })
 
@@ -216,7 +216,7 @@ test('a flipper stays up until the last one lets go', () => {
 
 test('the judge finds no fault on the tables of the stations', () => {
   const tape = new Tape()
-  const watch = new Watch(tape.world, tape.world.solids)
+  const watch = new Watch(tape.world)
   let step = 0
   const { world } = tape
   for (; step < 6 * STEPS_PER_SECOND; step++) {
@@ -231,6 +231,6 @@ test('the judge finds no fault on the tables of the stations', () => {
   for (const solid of shots.world.solids) other.put(solid)
   other.add({ at: [-215, 243, 13.5] })
   other.power('flipper', true, TARGET.x > 0 ? 1.03 : 1)
-  const judge = new Watch(other, other.solids)
+  const judge = new Watch(other)
   for (let i = 0; i < 1.4 * STEPS_PER_SECOND; i++) assert.equal(judge.step(), undefined)
 })

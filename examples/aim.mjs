@@ -25,7 +25,7 @@ function play(press) {
   for (const solid of solids) world.put(solid)
   world.add({ at: [-200, 230, 13.5] })
   world.power('flipper', true, press)
-  const watch = new Watch(world, solids)
+  const watch = new Watch(world)
   let hasHit = false
   for (let step = 0; step < 2 * STEPS_PER_SECOND; step++) {
     const fault = watch.step()

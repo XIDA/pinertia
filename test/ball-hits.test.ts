@@ -41,10 +41,21 @@ test('a hit has both balls, the speed, the moment, and the place, and no other s
   assert.equal(physics.ballHits, none, 'steps without a hit share one list')
 })
 
+test('the place of a hit is where the two touch, also if one of them is larger', () => {
+  for (const [first, second] of [[5, 20], [20, 5]] as const) {
+    const physics = open([], STILL, 2)
+    physics.add({ ...state([first, 0, 0]), radius: first })
+    physics.add({ ...state([-second - 5, 0, 0], [2, 0, 0]), radius: second })
+    physics.step()
+    // The left edge of the first ball was at 0.
+    assert.ok(Math.hypot(...physics.ballHits[0]!.place) < 0.001, `${physics.ballHits[0]!.place}`)
+  }
+}) // prettier-ignore
+
 test('a hit goes on through balls that touch', () => {
   const physics = twoBalls([[4 * R + 5, 0, 0]])
-  // Half of the first speed is lost at each bounce of 0.5: 2 m/s, then 1.5.
-  assert.deepEqual(run(physics, 5).map(bare), [{ ball: 1, other: 2, speed: 2 }, { ball: 1, other: 3, speed: 1.5 }]) // prettier-ignore
+  // Each hit passes on half of the speed and half of the bounce of 0.92: 2 m/s, then 1.92.
+  assert.deepEqual(run(physics, 5).map(bare), [{ ball: 1, other: 2, speed: 2 }, { ball: 1, other: 3, speed: 1.92 }]) // prettier-ignore
 })
 
 test('a held ball is hit like any other, and a load forgets the hits', () => {

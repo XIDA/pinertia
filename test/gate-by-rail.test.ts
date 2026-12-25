@@ -30,7 +30,7 @@ function shoot(width: number, seed: number): { passed: boolean; fault: string | 
   const velocity = [Math.sin(lean) * speed, Math.cos(lean) * speed, 0] as const
   physics.add(state([0, -before, R + 0.001], velocity, [d.between(-3000, 3000), d.between(-3000, 3000), 0]))
   let passed = false
-  const watch = new Watch(physics, solids)
+  const watch = new Watch(physics)
   const fault = watchFor(watch, 0.1, () => (passed ||= physics.crossings.some(({ solid: id }) => id === 'gate')))
   return { passed, fault }
 }

@@ -1,6 +1,6 @@
 // A second opinion about where a shape is. It comes only from the words of the interface and shares no code of shapes with the engine:
 // wall and arc are thick lines with round ends that stand from height `bottom` to `top`; a road is always level across, keeps its width
-// in a bend, and has upright side walls; a road in pieces is a row of lines across its way, with walls square on them; roads and floors have no thickness. Slow and simple on purpose. Never repair it to match the engine.
+// in a bend, and has upright side walls that are `side` high as seen square to the floor before and after each point, and up to 60 degrees; a road in pieces is a row of lines across its way, with walls square on them; roads and floors have no thickness. Slow and simple on purpose. Never repair it to match the engine.
 import { isInside } from '../base/math.ts'
 import { no } from '../base/errors.ts'
 import type { Motion, RoadPiece, Sensor, Shape, Solid } from '../base/api.ts'
@@ -139,7 +139,14 @@ export function facesOf(shape: Extract<Shape, { is: 'floor' } | { is: 'road'; pa
     return shape.z === undefined ? corners.slice(2).map((corner, i) => [corners[0]!, corners[i + 1]!, corner]) : [corners]
   }
   const [left, right] = [edge(shape.path, shape.width / 2), edge(shape.path, -shape.width / 2)]
-  const up = ([x, y, z]: XYZ): XYZ => [x, y, z + shape.side]
+  // How high the walls are at each point: the steeper of its two sides counts.
+  const steep = shape.path
+    .slice(1)
+    .map(([x, y, z], i) => Math.abs(Math.atan2(z - shape.path[i]![2], Math.hypot(x - shape.path[i]![0], y - shape.path[i]![1]))))
+  const high = shape.path.map(
+    (_, i) => shape.side / Math.cos(Math.min(Math.PI / 3, Math.max(...steep.slice(Math.max(0, i - 1), i + 1)))),
+  )
+  const up = ([x, y, z]: XYZ, i: number): XYZ => [x, y, z + high[i]!]
   return left.slice(1).flatMap((_, i): XYZ[][] => {
     const [a, b, c, d] = [left[i]!, right[i]!, right[i + 1]!, left[i + 1]!]
     const floor = [
@@ -147,7 +154,7 @@ export function facesOf(shape: Extract<Shape, { is: 'floor' } | { is: 'road'; pa
       [b, c, d],
     ]
     if (shape.side === 0) return floor
-    return [...floor, [a, d, up(d), up(a)], [b, c, up(c), up(b)]]
+    return [...floor, [a, d, up(d, i + 1), up(a, i)], [b, c, up(c, i + 1), up(b, i)]]
   })
 }
 

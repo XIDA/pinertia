@@ -12,7 +12,7 @@ const ROOM_FOR_ROUNDING = 1.1
 export const impact = { bounced: false }
 
 /**
- * All of the step's gravity is in the speed from the start, and a motor tick works in the same way. So the speed that the solver
+ * Inside of a step, a ball has the speed of its middle, and a motor tick works in the same way. So the speed that the solver
  * holds is not the true speed at this moment. Add this to get the true one.
  * pull: gravity along the normal. motorPart: what the motor of the other side still adds.
  */
@@ -33,7 +33,7 @@ export function restSpeedOf(world: SolverWorld, pressed: number): number {
  * pull: the push along the normal. The correction already took half of it.
  */
 export function restSpeedAt(world: SolverWorld, ball: Ball, pull: number): number {
-  return restSpeedOf(world, (lengthOf(ball.ax, ball.ay, ball.az) - Math.max(0, -pull) * 0.5) * world.stepLength)
+  return restSpeedOf(world, lengthOf(ball.pushedX, ball.pushedY, ball.pushedZ) - Math.max(0, -pull) * 0.5 * world.stepLength)
 }
 
 /**

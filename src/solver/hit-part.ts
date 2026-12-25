@@ -166,8 +166,7 @@ function pushMover(
   solvePush(vn, va, vb, out, grip)
   const turn = -(push.n * leverN + push.a * leverA + push.b * leverB) * inverseInertia
   const speed = mover.speed + turn
-  if ((mover.position >= mover.high && turn > 0 && speed > 0) || (mover.position <= mover.low && turn < 0 && speed < 0))
-    return false
+  if ((restsHigh(mover) && turn > 0 && speed > 0) || (restsLow(mover) && turn < 0 && speed < 0)) return false
   mover.speed = speed
   ball.rolls = push.a * push.a + push.b * push.b < 0.999 * grip * push.n * grip * push.n
   ball.vx += (push.n * nx + push.a * ax + push.b * bx) * ball.inverseMass
@@ -176,6 +175,10 @@ function pushMover(
   spinBall(ball, radius)
   return true
 }
+
+/** Only then a stop holds the mover. One that another ball knocked away in this same moment is still at its stop, but nothing holds it there. */
+const restsHigh = ({ position, high, speed }: Mover): boolean => position >= high && speed >= 0
+const restsLow = ({ position, low, speed }: Mover): boolean => position <= low && speed <= 0
 
 function curveSpeedFrom(world: SolverWorld, ball: Ball, partId: number, carried: boolean): number {
   if (carried) return ball.carrierPart === partId ? ball.carrierSpeed : 0
@@ -188,13 +191,13 @@ function curveSpeedFrom(world: SolverWorld, ball: Ball, partId: number, carried:
  * its impulse for this step.
  */
 export function yieldNow(mover: Mover, push: number, leverNormal: number): number {
-  const { position, low, high, speed, inverseInertia, holdImpulse } = mover
+  const { speed, inverseInertia, holdImpulse } = mover
   const turn = -push * leverNormal
-  const restsHigh = position >= high && speed >= 0
-  const restsLow = position <= low && speed <= 0
-  if ((restsHigh && turn > 0) || (restsLow && turn < 0)) return 0
+  const high = restsHigh(mover)
+  const low = restsLow(mover)
+  if ((high && turn > 0) || (low && turn < 0)) return 0
   const needed = Math.abs(turn)
-  if (!(restsHigh || restsLow) || speed !== 0 || needed > holdImpulse) return inverseInertia
+  if (!(high || low) || speed !== 0 || needed > holdImpulse) return inverseInertia
   mover.holdImpulse = holdImpulse - needed
   return 0
 }

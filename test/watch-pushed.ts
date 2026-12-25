@@ -29,12 +29,10 @@ export class WatchPushed {
   readonly watch: Watch
   private readonly pairs: Pair[]
   private readonly blocks: readonly Solid[]
-  private readonly off: ReadonlySet<string>
   private fault: string | undefined
   deepest = 0
 
-  constructor(world: World, solids: readonly Solid[], off: ReadonlySet<string> = new Set()) {
-    this.off = off
+  constructor(world: World, solids: readonly Solid[]) {
     this.blocks = solids.filter(({ motion }) => motion?.is === 'pushed')
     this.pairs = this.blocks.flatMap((block, i) => {
       const others = solids.filter((other) => !other.sensor && other !== block && !this.blocks.slice(0, i).includes(other))
@@ -48,7 +46,7 @@ export class WatchPushed {
         return shapes.length ? [{ name, block, other, shapes, reach: reachOf(other), free: -Infinity }] : []
       })
     })
-    this.watch = new Watch(world, solids, DEEP, (world) => this.follow(world), off)
+    this.watch = new Watch(world, { deep: DEEP, inside: (world) => this.follow(world) })
   }
 
   /** Does one step. Returns what went wrong. */
@@ -75,7 +73,7 @@ export class WatchPushed {
   /** Somewhere that its speed does not lead to, or outside of its area. */
   private jumps(start: MomentInStep, end: MomentInStep): string | undefined {
     for (const { id, motion, shapes } of this.blocks) {
-      if (this.off.has(id) || motion?.is !== 'pushed') continue
+      if (motion?.is !== 'pushed') continue
       const [from, to] = [start.middles!.get(id)!, end.middles!.get(id)!]
       const [speed, lasts] = [end.speeds!.get(id)!, end.after - start.after]
       const off = Math.hypot(to[0] - from[0] - speed[0] * lasts, to[1] - from[1] - speed[1] * lasts)
@@ -94,7 +92,6 @@ export class WatchPushed {
   private look(start: MomentInStep, end: MomentInStep): string | undefined {
     for (const pair of this.pairs) {
       const { block, other, reach } = pair
-      if (this.off.has(block.id) || this.off.has(other.id)) continue
       const wayOf = ({ id }: Solid): Mm => {
         const [from, to] = [start.middles?.get(id), end.middles?.get(id)]
         const turn = other.id === id ? Math.abs((end.q.get(id) ?? 0) - (start.q.get(id) ?? 0)) * reach : 0

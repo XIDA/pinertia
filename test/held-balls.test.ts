@@ -9,7 +9,7 @@ import { Ball as SolverBall, SolverWorld } from '../src/solver/world.ts'
 import { dice, flipper, floor, near, open, R, run, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
 
 /** Two balls bounce with this share of their speed. */
-const BOUNCE = 0.5
+const BOUNCE = 0.92
 /** Balls may be this deep in each other, in mm. */
 const DEEPEST = 0.011
 const other = (physics: World, id: number): Ball => physics.balls.find((ball) => ball.id === id)!
@@ -85,6 +85,8 @@ test('balls lie still on a held ball, and all go on when it is let go', () => {
 
 test('a held ball that is shot takes the balls that lie on it along', () => {
   const { physics, held } = queue(2)
+  // Livelier balls pass the shot on to the last one, and the one between them stays behind.
+  physics.ballBounce = 0.5
   run(physics, 2 / STEP)
   physics.hold(held, false)
   physics.push(held, [0, 3, 0])

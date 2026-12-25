@@ -9,8 +9,9 @@ const table = (brake: number): Solid => ({ ...floor(-3000, -3000, 9000, 3000), b
 const ground = (id: string, x0: number, x1: number, brake: number, z = 0, y1 = 500): Sensor =>
   ({ id, sensor: true, brake, shapes: [{ is: 'floor', outline: [[x0, -500], [x1, -500], [x1, y1], [x0, y1]], z }] }) // prettier-ignore
 const rolling = (v: number): XYZ => [0, ((v / (R / 1000)) * 180) / Math.PI, 0]
-/** How much slower a rolling ball gets in a tenth of a second, as a brake. */
+/** How much slower a rolling ball gets in a tenth of a second, as a brake. Not from the first step on: it only holds half of the push. */
 function brakeNow(physics: World): number {
+  physics.step()
   const before = ballOf(physics).vx
   run(physics, 0.1 / STEP)
   return (before - ballOf(physics).vx) / 0.1 / 9.81

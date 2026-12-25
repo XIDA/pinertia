@@ -1,10 +1,11 @@
 // Several contacts at the same moment: a corner, a pinch, a pile, a ball that rolls along a wall.
 // One contact alone would push the ball into the next one. So all of them are solved together, round after round, without bounce.
 
+import { STEP } from '../base/limits.ts'
 import { brakeInSolve, brakeSpin, turnTo } from './brake.ts'
 import { clearLastPush } from './contacts.ts'
 import { keepEnergy } from './curve.ts'
-import { brakeOnTable } from './forces.ts'
+import { brakeOnTable, pushLength } from './forces.ts'
 import { dot, lengthOf } from './math.ts'
 import { frictionOf } from './hit-shape.ts'
 import { prepareContact } from './joint-prepare.ts'
@@ -16,6 +17,13 @@ import type { Ball, Contact, SolverWorld } from './world.ts'
 
 /** The rounds stop when no speed changes by more than this. */
 const GOOD_ENOUGH = 1e-9
+
+/**
+ * A press cuts a step into pieces, and only the pushes of a piece that is at least so long are the first guess for the next one. A push has
+ * a part that grows with the time, from gravity, and one that does not, from balls that still move. A guess from a short piece would make the
+ * second part much too large for a long one. Half a step: chosen, because then each step that one press cuts has such a piece.
+ */
+const SHORTEST_TO_REMEMBER = STEP / 2
 
 /** The most that a speed changed in this round, and the visits of contacts in all rounds so far. Shared, like `impulse`. */
 const round = { change: 0, visits: 0 }
@@ -43,6 +51,8 @@ export function solveTogether(world: SolverWorld, rounds: number, atStepStart: b
     }
     contact.live = prepareContact(world, contact, atStepStart)
     if (!contact.live) continue
+    ball.touched = true
+    if (contact.other >= 0) world.balls[contact.other]!.touched = true
     live++
     isCarried ||= isPushedByGame(world, contact)
   }
@@ -152,19 +162,22 @@ function speedAlongNormal(world: SolverWorld, contact: Contact): number {
 
 function startWithLastPush(world: SolverWorld, contact: Contact): void {
   const { nx, ny, nz } = contact
-  contact.push = contact.lastPush
+  // A press cuts a step into pieces, and gravity pushes for a shorter time in a shorter piece.
+  const share = pushLength(world) / world.lastPushLength
+  contact.push = contact.lastPush * share
   // The normal may have turned since then. Keep only what still lies along the surface.
   const v = dot(contact.lastRubX, contact.lastRubY, contact.lastRubZ, nx, ny, nz)
-  contact.rubX = contact.lastRubX - v * nx
-  contact.rubY = contact.lastRubY - v * ny
-  contact.rubZ = contact.lastRubZ - v * nz
+  contact.rubX = (contact.lastRubX - v * nx) * share
+  contact.rubY = (contact.lastRubY - v * ny) * share
+  contact.rubZ = (contact.lastRubZ - v * nz) * share
   impulse.push = contact.push
   impulse.rubX = contact.rubX
   impulse.rubY = contact.rubY
   impulse.rubZ = contact.rubZ
   applyImpulse(world, contact)
   // A ball that has rolled off the ground with the brake begins without.
-  if (contact.brake > 0) turnTo(world.balls[contact.ball]!, contact, contact.lastTurnX, contact.lastTurnY, contact.lastTurnZ)
+  if (contact.brake > 0)
+    turnTo(world.balls[contact.ball]!, contact, contact.lastTurnX * share, contact.lastTurnY * share, contact.lastTurnZ * share)
 }
 
 /** One contact gets its wanted speed. */
@@ -263,12 +276,14 @@ function brakeShapes(world: SolverWorld, contact: Contact): number {
 /** Keeps the pushes for the next step, keeps the speed along curves, and allows the tiny speed that is left over. */
 function finish(world: SolverWorld, atStepStart: boolean): void {
   let leftOver = 0
+  const remembers = atStepStart && world.stepLength >= SHORTEST_TO_REMEMBER
+  if (remembers) world.lastPushLength = pushLength(world)
   for (const contact of world.contacts) {
     if (!contact.live) {
       if (atStepStart) clearLastPush(contact)
       continue
     }
-    if (atStepStart) {
+    if (remembers) {
       contact.lastPush = contact.push
       contact.lastRubX = contact.rubX
       contact.lastRubY = contact.rubY

@@ -33,6 +33,7 @@ export const CONTACTS_BEFORE_HOLD = 24
 /** Contacts closer together in time than this belong to the same moment. */
 export const SAME_MOMENT = 1e-6
 
-/** What two balls do when they hit each other, as long as a game does not say something else. Real steel balls give back more. */
-export const BALL_BOUNCE = 0.5
-export const BALL_FRICTION = 0.2
+/** What two balls do when they hit each other, as long as a game does not say something else. Measured with steel balls of
+ * 25 mm that rolled into each other: 0.92 and 0.14, each +-0.02 (A. Domenech, 2008). The friction is rounded to 0.15. */
+export const BALL_BOUNCE = 0.92
+export const BALL_FRICTION = 0.15

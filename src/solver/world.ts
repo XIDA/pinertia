@@ -1,7 +1,7 @@
 // The data of a running world. No behavior here, except for making empty objects.
 // Balls, parts, and movers are named by their place in the lists of SolverWorld ("id"). -1 means "none".
 
-import { REST_SPEED } from '../base/limits.ts'
+import { REST_SPEED, STEP } from '../base/limits.ts'
 import { BALL_BOUNCE, BALL_FRICTION, FAR, FINEST_MOTOR_TICK } from './constants.ts'
 import { Meetings } from './meetings.ts'
 import type { Outline } from './outline.ts'
@@ -206,10 +206,19 @@ export class Ball {
   pullX = 0
   pullY = 0
   pullZ = 0
-  /** Gravity and that force together. The whole step's worth is already in the speed. */
+  /** Gravity and that force together. The speed inside of a step is that of its middle, see correctionNow(). */
   ax = 0
   ay = 0
   az = 0
+
+  /** What they gave its speed at the start of this step. */
+  pushedX = 0
+  pushedY = 0
+  pushedZ = 0
+  /** For so many seconds, gravity still has to push it, see finishForces(). */
+  owed = 0
+  /** Did it touch something in this step? */
+  touched = false
 
   /** Must look for its next contact again. */
   search = true
@@ -400,6 +409,10 @@ export class SolverWorld {
   tickLength = FINEST_MOTOR_TICK
   motorsIdle = false
   moversChanged = true
+  /** How long the last step was, or the piece of one. */
+  lastLength = STEP
+  /** For how long gravity had pushed when each contact got its `lastPush`. Never 0. */
+  lastPushLength = 1
   /** Loading a game begins a new one. */
   meetings = new Meetings()
 
