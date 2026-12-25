@@ -264,7 +264,7 @@ function improve(world: SolverWorld, contact: Contact): void {
   // A part that gives way also changes by its other contacts, and a shape by its brake.
   let canSettle = !ball.outline
   let easiness = ball.inverseMass + radius * radius * ball.inverseInertia
-  const { inverseMass } = ball
+  let { inverseMass } = ball
   if (contact.part >= 0) {
     const part = world.parts[contact.part]!
     friction = ball.outline ? 0 : part.friction * ball.grip + contact.nest
@@ -292,6 +292,8 @@ function improve(world: SolverWorld, contact: Contact): void {
       wx += other.wx * other.radius
       wy += other.wy * other.radius
       wz += other.wz * other.radius
+      // The lighter ball of the two changes most.
+      if (other.inverseMass > inverseMass) inverseMass = other.inverseMass
       easiness += other.inverseMass + other.radius * other.radius * other.inverseInertia
     }
   }
