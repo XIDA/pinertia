@@ -9,6 +9,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - `carry` and `jump` refuse a `velocity` that is no list of two numbers, and `gapTo` a point with a wrong count of them. Before, it gave `NaN`.
 - `Watch` looks at a ball beside an upright flipper only when it is near, however high the flipper is. And it knows how far a flipper reaches whose `thickEnd` is larger than its `thick`: before, it could miss a ball in its tip.
 - A sensor may be a `block`: one shape covers a whole area. Before, it took walls side by side.
+- A corner on a slanted straight side of a `block` or a level `floor` is no dent any more. Before, rounding could make one of it, and the solid was refused.
 
 ## 0.14.0
 
