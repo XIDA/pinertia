@@ -1,9 +1,10 @@
-// The numbers that are typed into the words of the homepage are those of its tables, and the sentence of the wall says what happens.
+// The numbers that are typed into the words of the homepage and the README are true, and the sentence of the wall says what happens.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { STEPS_PER_SECOND } from 'pinertia'
+import { engineKilobytes } from '../build/facts.ts'
 import { FAR, IDEAL } from '../src/table/loop.ts'
 import { NORMAL, PRESSES, SHOT_START, shotSolids } from '../src/table/shot.ts'
 import { fly, RADIUS, SPEEDS, START, THICK, wallAt, wordsOf } from '../src/table/thin.ts'
@@ -14,6 +15,38 @@ test('the typed numbers are those of the tables', () => {
   assert.ok(page.includes(`<h2>A wall of ${THICK} mm stops a ball at ${SPEEDS.most} m/s</h2>`))
   assert.ok(page.includes(`in steps of 1/${STEPS_PER_SECOND} of a second`))
   assert.ok(page.includes(`${(IDEAL / FAR).toFixed(1)} times as high as the radius`))
+})
+
+const ROOT = join(import.meta.dirname, '../..')
+const read = (name: string): string => readFileSync(join(ROOT, name), 'utf8')
+
+test('the README says the size of today', async () => {
+  const [, said] = /About (\d+) kB after gzip/.exec(read('README.md'))!
+  const now = await engineKilobytes(ROOT)
+  assert.ok(Math.abs(Number(said) - now) <= 1, `It says ${said} kB, and the engine has ${now} kB.\nFix: write the new number into README.md.`)
+})
+
+test('the README and the homepage say the same about when to use it', () => {
+  const table = /## When to use it\n\n([^]*?)\n\n/.exec(read('README.md'))![1]!
+  const rows = [...table.matchAll(/^\| (?!Use |---)(.*?) \| (.*?) \|$/gm)]
+  const inPage = [...page.matchAll(/<h3>Use (?:Pinertia|another engine) when<\/h3> <ul>(.*?)<\/ul>/g)].map(([, list]) =>
+    // One of them goes on with a link to the numbers in the README.
+    [...list!.matchAll(/<li>(.*?)(?:: that is <a.*?)?<\/li>/g)].map(([, words]) => words),
+  )
+  assert.deepEqual([1, 2].map((side) => rows.map((row) => row[side])), inPage)
+})
+
+test('the versions that the documents name are those of the package files', () => {
+  const node = JSON.parse(read('package.json')).engines.node.replace('>=', '')
+  for (const file of ['README.md', 'CONTRIBUTING.md', 'llms.txt']) {
+    const named = [...read(file).matchAll(/Node (\d+\.\d+)/g)].map(([, one]) => one)
+    assert.ok(named.length > 0 && named.every((one) => one === node), `${file} says Node ${named}, and package.json says ${node}.`)
+  }
+  const { three } = JSON.parse(read('website/package.json')).dependencies
+  for (const file of ['README.md', 'examples/table-three.html']) {
+    const named = [...read(file).matchAll(/(?:Three\.js |three@)(\d+\.\d+\.\d+)/g)].map(([, one]) => one)
+    assert.ok(named.length > 0 && named.every((one) => one === three), `${file} says Three.js ${named}, and the website has ${three}.`)
+  }
 })
 
 test('the code on the page makes the flipper and the shot of the first station', () => {
@@ -41,14 +74,13 @@ test('the sentence of the wall is true at every speed of the slider', () => {
       // Nothing slows this ball down, so its way to the wall is one division.
       const [way, each] = [wall - RADIUS - THICK / 2 - START, (speed * 1000) / STEPS_PER_SECOND]
       const words = wordsOf(speed, fly(speed, START, wall), wall)
-      const [, flies, step, moment, behind] = /flies ([\d,]+) mm\. It hits the wall in step (\d+), ([\d.]+) ms after the start of the step\. With a look only at the end of each step, it would be (.+)\.$/.exec(words)!
+      const [, flies, moment, behind] = /flies ([\d,]+) mm\. The wall stops it after ([\d.]+) ms\. A look only at the end of each step would find it (.+)\.$/.exec(words)!
       const near = (said: string, really: number, by: number): void => assert.ok(Math.abs(Number(said.replace(',', '')) - really) <= by, `${width} mm, ${speed} m/s: ${words} Really ${really}`)
       near(flies!, each, 0.501)
-      const time = (Number(step) - 1) * (1000 / STEPS_PER_SECOND) + Number(moment)
-      near(String(time), way / speed, 0.006)
+      near(moment!, way / speed, 0.006)
       // The first end of a step at which the ball would touch the wall or be behind it.
       const seen = START + Math.ceil(way / each) * each - wall
-      if (seen < RADIUS + THICK / 2) assert.equal(behind, 'found this time, already in the wall', words)
+      if (seen < RADIUS + THICK / 2) assert.equal(behind, 'already in the wall', words)
       else near(/^([\d,]+) mm behind the wall$/.exec(behind!)![1]!, seen, 0.501)
     }
   }

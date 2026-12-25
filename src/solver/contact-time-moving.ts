@@ -41,6 +41,7 @@ export function timeToCarried(world: SolverWorld, part: Part, ball: Ball, most: 
   let leap = Math.max(LEAST_WAY, Math.min(LEAST_WAY_BESIDE, space / 4)) / approachLimit
   let leapt = 0
   let t = 0
+  let isAsked = part.kind !== 'flipper'
   for (let round = 0; round < ROUNDS; round++) {
     const x = ball.x + vx * t
     const y = ball.y + vy * t
@@ -77,6 +78,11 @@ export function timeToCarried(world: SolverWorld, part: Part, ball: Ball, most: 
     if (gap <= TOUCH && v < -pressLimit) return t
     if (bending === 0 && v >= -pressLimit) return NO_CONTACT
     const room = gap > 0 ? gap : 0
+    // It lies on the bar and is pressed on it, so each round from here goes on by the least time only. This must not hide that the search gives up.
+    if (!isAsked && room === 0 && v < 0 && round + (most - t) / leastTime < ROUNDS - 2) {
+      isAsked = true
+      if (onlyRests(part, mover, ball, { t, most, v, gap, bending, least: 4 * leastTime })) return NO_CONTACT
+    }
     let forward = bending === 0 ? room / -v : timeToClose(room, v, bending)
     if (forward > longest) forward = Math.max(longest, room / approachLimit)
     t += Math.max(forward, leastTime)
@@ -84,6 +90,43 @@ export function timeToCarried(world: SolverWorld, part: Part, ball: Ball, most: 
   }
   search.gaveUp = true
   return t
+}
+
+/**
+ * Does a ball that touches this bar at `t` surely stay slower into it than what counts as resting, until `most`? Its speed into a bar grows by at
+ * most `bending` in each second, so a look is good for the time that it needs to the limit. Half of it leaves room for rounding. False: not sure.
+ */
+function onlyRests(part: Part, mover: Mover, ball: Ball, from: Resting): boolean {
+  const { most, bending } = from
+  const moverSpeed = mover.waiting ? 0 : mover.speed
+  const vx = ball.vx - (mover.waiting ? 0 : mover.middleVx)
+  const vy = ball.vy - (mover.waiting ? 0 : mover.middleVy)
+  // Deeper in the bar, less counts as resting. It cannot sink further than this while it rests.
+  const limit = pressLimitAt(from.gap - ball.pressLimit * (most - from.t), ball.pressLimit)
+  let { t, v } = from
+  for (;;) {
+    const forward = (v + limit) / (2 * bending)
+    if (t + forward > most) return true
+    if (forward < from.least) return false
+    t += forward
+    const x = ball.x + vx * t
+    const y = ball.y + vy * t
+    const z = ball.z + ball.vz * t
+    const d = distanceToCarried(part, mover, mover.position + moverSpeed * t, x, y, z)
+    const { nx, ny, nz } = surface
+    leverAt(mover, x - nx * d, y - ny * d, z - nz * d)
+    v = (vx - moverSpeed * lever.x) * nx + (vy - moverSpeed * lever.y) * ny + (ball.vz - moverSpeed * lever.z) * nz
+  }
+}
+
+/** Where onlyRests() begins. least: a look that is good for less time is not worth it. */
+interface Resting {
+  t: number
+  most: number
+  v: number
+  gap: number
+  bending: number
+  least: number
 }
 
 /**

@@ -1,7 +1,7 @@
 // A second solver, made only for this test, must agree with the engine about a ball that a flipper hits, carries, or lets roll along it.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+import { createWorld, STEPS_PER_SECOND } from '../src/index.ts'
 
 const DEGREE = Math.PI / 180
 /** Radius of the ball in m. The second solver works in m, radians, and the weight of one ball. */

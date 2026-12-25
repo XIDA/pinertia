@@ -1,5 +1,5 @@
 // The picture of the first screen: its solids, the ball, and the letters that sink into the page.
-import { Group, Mesh, Path, Shape, ShapeGeometry, type Material } from 'three'
+import { Group, Mesh, PlaneGeometry, type Material } from 'three'
 import type { Sensor, Solid } from 'pinertia'
 import { Play } from 'pinertia/play'
 import { Hero, type HeroLayout } from './hero.ts'
@@ -35,14 +35,14 @@ export class HeroView {
     const { paints } = stage
     const paintsOf = ({ id, tag }: Solid | Sensor) => (tag === 'letter' ? paints.ink : id === 'rails' ? paints.rail : paints.coral)
     for (const solid of this.hero.world.solids) {
-      if (['floor', 'fence', 'end'].includes(solid.id)) continue
+      if (solid.id === 'floor' || solid.id === 'fence') continue
       const group = meshOf(solid, paintsOf(solid))
       this.parts.set(solid.id, group)
       this.heights.set(solid.id, this.hero.down.has(solid.id as Letter) ? 0 : 1)
       this.group.add(group)
     }
     this.ball = ballMesh(stage.ball, stage.stripe)
-    this.group.add(this.ball, pageAround(layout, stage.mask))
+    this.group.add(this.ball, plate(layout, stage.mask))
   }
 
   go(seconds: number): void {
@@ -82,11 +82,11 @@ export class HeroView {
   }
 }
 
-/** The page around the hole. It has no color, but it hides a ball that is below it. */
-function pageAround({ width, height, holeHalf, edge, bottom }: HeroLayout, mask: Material): Mesh {
-  const page = new Shape().moveTo(-width, -100).lineTo(width, -100).lineTo(width, height).lineTo(-width, height)
-  page.holes.push(new Path().moveTo(-holeHalf, bottom).lineTo(holeHalf, bottom).lineTo(holeHalf, edge).lineTo(-holeHalf, edge))
-  const mesh = new Mesh(new ShapeGeometry(page), mask)
+/** The plate below the flippers. It looks like the page, because it has no color, but it hides the ball under it, and the shadow of its own front. */
+function plate({ edge, end, radius }: HeroLayout, mask: Material): Mesh {
+  const high = 4 * radius
+  const mesh = new Mesh(new PlaneGeometry(2 * end + 80, high), mask)
+  mesh.position.set(0, edge - high / 2, 2 * radius + 2)
   mesh.renderOrder = -1
   return mesh
 }

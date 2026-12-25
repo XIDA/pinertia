@@ -41,8 +41,9 @@ export class BallHits {
     })
   }
 
-  finish(jammedBefore: readonly string[], jammedNow: readonly number[]): readonly BallHit[] {
+  finish(jammedBefore: readonly string[]): readonly BallHit[] {
     if (this.found.length === 0) return this.none.get()
+    const jammedNow = this.balls.jammed()
     const isNew = ({ ball, other }: BallHit): boolean =>
       !(jammedBefore.includes(pairOf(ball, other)) && (jammedNow.includes(ball) || jammedNow.includes(other)))
     return this.found.filter(isNew).sort((a, b) => a.after - b.after || a.ball - b.ball || a.other - b.other)

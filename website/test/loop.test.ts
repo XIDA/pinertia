@@ -39,9 +39,8 @@ test('the ball needs a little more height than without any loss of energy, and g
   assert.ok(least + 3 < HEIGHTS.most, 'the first ball gets around, and one can also start higher')
   for (const height of heights) {
     const { isAround } = table.try(height)
-    if (height >= least) assert.ok(isAround, `${height} mm`)
-    // The page says about how much it needs, and one steps through the slider in mm.
-    else if (height < least - 5) assert.ok(!isAround, `${height} mm`)
+    // One limit, and not one mm that does it and the next one that does not. Fix: choose another `OFF` in loop.ts.
+    assert.equal(isAround, height >= least, `${height} mm`)
   }
 })
 
@@ -73,14 +72,14 @@ test('the words and the line are what the ball does', () => {
     assert.equal(one.leaves === undefined, /gets around/.test(words), `${say} The mark.`)
     if (one.leaves) {
       const at = one.way.indexOf(one.way.find((place) => String(place) === String(one.leaves))!)
-      const off = places.findIndex((place, i) => i > at && gapAt(place) > 0.3)
+      const off = places.findIndex((place, i) => i > at && gapAt(place) > 0.35)
       assert.ok(at > 0 && gapAt(one.leaves) < 0.02 && off > at, say)
       assert.ok(places.slice(at + 1, off).every((place) => gapAt(place) >= 0.02), `${say} It touches the floor again after the mark.`)
       assert.ok(isInUpperHalf(one.leaves) && one.leaves[0] > MIDDLE, `${say} The mark is not before the top.`)
     }
     if (/gets around/.test(words)) {
       seen.around++
-      assert.ok(gap <= 0.3 && !one.leaves, say)
+      assert.ok(gap <= 0.35 && !one.leaves, say)
       const top = places.findIndex(([x, , z], i) => i > up && x <= MIDDLE && z > CENTER)
       const speed = (Math.hypot(...places[top]!.map((x, i) => x - places[top - 1]![i]!)) * STEPS_PER_SECOND) / 1000
       assert.ok(Math.abs(numberIn(words, /still has ([\d.]+) m\/s/) - speed) < 0.02, `${say} It has ${speed} m/s.`)
@@ -92,7 +91,7 @@ test('the words and the line are what the ball does', () => {
       assert.ok(places.slice(turn).every(([x]) => x > MIDDLE - FAR - 60), `${say} It comes back through the loop.`)
     } else if (/almost fast enough/.test(words)) {
       seen.almost++
-      assert.ok(gap > 0.3 && gap < 1 && other > 100, say)
+      assert.ok(gap > 0.35 && gap < 1 && other > 100, say)
     } else if (/lands on it again/.test(words)) {
       seen.lands++
       assert.equal(numberIn(words, /up to (\d+) mm away/), Math.round(gap), say)

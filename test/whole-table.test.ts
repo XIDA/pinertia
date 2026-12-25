@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { type Solid, type World } from '../src/index.ts'
 import { slope } from '../src/base/slope.ts'
+import { Play } from '../src/play.ts'
 import { Stuck } from '../src/testing/stuck.ts'
 import { Watch } from '../src/testing/watch.ts'
 import { ROOT } from './files.ts'
@@ -22,17 +23,16 @@ async function read<T>(code: string, ...names: string[]): Promise<T> {
   const text = head + code.replace(/^import .*\n/gm, '') + `\nexport { ${names.join(', ')} }`
   return (await import(`data:text/javascript,${encodeURIComponent(text)}`)) as T
 }
-/** The table and its rules, without the four seconds that the guide plays at the end. The step goes through `judge`. */
-const WHOLE = codeOf(/^## A whole table\n([^]*?)^## /m.exec(guide)![1]!)
-  .replace(/\nfor \(let step = 0; [^]*$/, '\nconst judge = { step: () => arcade.step() }\n')
-  .replace('  arcade.step()\n  for', '  judge.step()\n  for')
+/** The table and its rules, without the four seconds that the guide plays at the end. */
+const WHOLE = codeOf(/^## A whole table\n([^]*?)^## /m.exec(guide)![1]!).replace(/\nfor \(let step = 0; [^]*$/, '\n')
+/** Opens the table. It is a module of its own for each `name`, because the code of the guide opens one world. */
+const openWhole = (name: string): Promise<Arcade> => read<Arcade>(`${WHOLE}\n// ${name}`, 'table', 'arcade', 'game', 'stepTable')
 
 interface Arcade {
   table: Solid[]
   arcade: World
   game: { ball: number; balls: number; points: number; isPulled: boolean }
-  judge: { step: () => void }
-  stepTable: () => void
+  stepTable: (step?: () => void) => void
 }
 
 /** Presses a flipper now and then while a ball is near it, and pulls the plunger when a ball lies there. */
@@ -66,17 +66,16 @@ for (const part of [0, 1])
     const met = new Map<string, number>()
     let [balls, steps] = [0, 0]
     for (let seed = 0; seed < 12 * LONG; seed++) {
-      // A module of its own for each game, because the code of the guide opens one world.
-      const { arcade, game, judge, stepTable, table } = await read<Arcade>(`${WHOLE}\n// ${part} ${seed}`, 'table', 'arcade', 'game', 'judge', 'stepTable') // prettier-ignore
+      const { arcade, game, stepTable, table } = await openWhole(`${part} ${seed}`)
       assert.deepEqual(JSON.parse(JSON.stringify(table)), table, 'it is plain data')
       const one = player(arcade, game.ball, 1000 * part + seed)
       const [watch, stuck] = [new Watch(arcade), new Stuck(arcade)]
       let fault: string | undefined
-      if (seed < 1) judge.step = () => void (fault = watch.step())
+      const step = seed < 1 ? () => void (fault = watch.step()) : undefined
       for (let i = 0; i < 240 * 240 && game.balls > 0; i++, steps++) {
         one.press()
         game.isPulled = one.pulls()
-        stepTable()
+        stepTable(step)
         fault ??= stuck.look()
         assert.equal(fault, undefined, `game ${seed}, step ${i}`)
         for (const { solid: id } of [...arcade.hits, ...arcade.crossings]) met.set(id, (met.get(id) ?? 0) + 1)
@@ -99,6 +98,32 @@ for (const part of [0, 1])
     ])
       assert.ok(met.get(id)! > 0, `nobody ever met ${id}`)
   })
+
+test('a judge that steps the whole table finds a fault', async () => {
+  const { arcade, game, stepTable, table } = await openWhole('fault')
+  // Only the judge knows this wall, in the lane of the plunger. So the ball goes through it.
+  const wall: Solid = { id: 'planted', shapes: [{ is: 'wall', path: [[255, 300], [289, 300]], thick: 6, top: 40 }], bounce: 0.5, grip: 0.2 }
+  const watch = new Watch(arcade, { solids: [...table, wall] })
+  let fault: string | undefined
+  for (let i = 0; i < 480 && !fault; i++) {
+    game.isPulled = i < 120
+    stepTable(() => void (fault = watch.step()))
+  }
+  assert.match(fault ?? '', /planted/)
+})
+
+test('a page can play the whole table with play.go, and the game is the same', async () => {
+  const [one, other] = [await openWhole('steps'), await openWhole('play')]
+  const play = new Play(other.arcade)
+  for (let picture = 0; picture < 240; picture++) {
+    one.game.isPulled = other.game.isPulled = picture < 30
+    for (let i = 0; i < 4; i++) one.stepTable()
+    play.go(1 / 60, other.stepTable)
+  }
+  assert.ok(one.game.points > 0)
+  assert.equal(other.game.points, one.game.points)
+  assert.deepEqual(other.arcade.balls, one.arcade.balls)
+})
 
 /** Lets balls start all around these solids, and gives those that stay there. */
 function stuckAt(solids: readonly Solid[], [x0, y0, x1, y1]: readonly [number, number, number, number]): string[] {

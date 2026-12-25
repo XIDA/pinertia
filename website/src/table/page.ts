@@ -7,6 +7,10 @@ import type { Place, Stage } from './stage.ts'
 export interface Page {
   readonly stage: Stage
   readonly clock: Clock
+  /** Nothing moves by itself: the visitor has pressed the pause, or asks for less motion. */
+  readonly isStill: boolean
+  /** Somebody plays this table, so it moves, also while everything else stands. */
+  ask(part: Part): void
 }
 
 /** A table with everything around it that one can press. */
@@ -14,10 +18,12 @@ export interface Station {
   readonly part: Part & { readonly group: Group }
   /** Where its table stands in the window. */
   corner(box: DOMRect): Place
-  /** Shows by itself what it is for. */
-  show?(): void
+  /** Plays its next round by itself. Until somebody has touched the station, each round has other values, so that one sees what the controls do. */
+  next(): void
   /** The window has another size. */
   resize?(): void
+  /** Nothing may move any more, so nothing waits for a press of the visitor either. */
+  stop?(): void
   /** The button of a flipper. `who` holds it: a key, or a finger. */
   press?(side: Side, on: boolean, event: Event, who?: unknown): void
 }
@@ -27,6 +33,29 @@ export const find = <T extends HTMLElement = HTMLElement>(id: string): T => docu
 export const isCalm = matchMedia('(prefers-reduced-motion: reduce)')
 export const inWords = new Intl.NumberFormat('en-US').format
 
+/** Puts words into the page, but only new ones: a reader for the screen may say each change. */
+export function say(element: HTMLElement, words: string): void {
+  if (element.textContent !== words) element.textContent = words
+}
+
+/** The rounds of a station until somebody has touched it. */
+export class Show {
+  /** The visitor has chosen a value, so it stays. */
+  isChosen = false
+  private rounds = 0
+  private readonly id: string
+
+  constructor(id: string) {
+    this.id = id
+  }
+
+  /** The value of the next round. There is none if somebody has a hand on a slider of this station, or is about to. */
+  next(values: readonly number[]): number | undefined {
+    if (this.isChosen || find(this.id).querySelector('.controls:hover, input:focus')) return undefined
+    return values[this.rounds++ % values.length]
+  }
+}
+
 /** The place of a table that fills its box from the left to the right. */
 export const inArea = ({ left, right, high }: { left: number; right: number; high: number }) => (box: DOMRect): Place => {
   const pixels = box.width / (right - left)
@@ -35,6 +64,8 @@ export const inArea = ({ left, right, high }: { left: number; right: number; hig
 
 /** A slider with its value in words beside it. */
 export class Slider {
+  /** All sliders that a finger drags now. */
+  static readonly dragged = new Set<Slider>()
   readonly input: HTMLInputElement
   private readonly words: HTMLElement
   private readonly say: (value: number) => string
@@ -42,14 +73,27 @@ export class Slider {
   private finger: number | undefined
   /** `end` has not heard yet of the last change. */
   private isOpen = false
+  /** Hears when a finger takes the thumb, and when it lets go. */
+  onHold: ((on: boolean) => void) | undefined
 
   /** `say` puts a value into words. */
   constructor(id: string, say: (value: number) => string) {
     this.input = find<HTMLInputElement>(id)
     this.words = find(`${id}-value`)
     this.say = say
-    this.input.addEventListener('pointerdown', (event) => { this.finger ??= event.pointerId })
-    for (const type of ['keydown', 'pointercancel']) this.input.addEventListener(type, () => { this.finger = undefined })
+    this.input.addEventListener('pointerdown', (event) => this.drag(this.finger ?? event.pointerId))
+    this.input.addEventListener('pointercancel', ({ pointerId }) => pointerId === this.finger && this.drag(undefined))
+    this.input.addEventListener('keydown', () => this.drag(undefined))
+    // Another window hears how the button goes up.
+    addEventListener('blur', () => this.drag(undefined))
+  }
+
+  private drag(finger: number | undefined): void {
+    if (finger === this.finger) return
+    this.finger = finger
+    this.onHold?.(finger !== undefined)
+    if (finger === undefined) Slider.dragged.delete(this)
+    else Slider.dragged.add(this)
   }
 
   get value(): number {
@@ -81,7 +125,7 @@ export class Slider {
       setTimeout(() => {
         // A drag that ends where it began is no `change` for the browser.
         finish()
-        this.finger = undefined
+        this.drag(undefined)
         // The arrow keys belong to the flippers again. Somebody who came with the keyboard stays here.
         this.input.blur()
       })
@@ -89,36 +133,75 @@ export class Slider {
   }
 }
 
+/** Buttons, and tables, that do the same with a click. */
+export const tapOn = (all: readonly HTMLElement[], act: () => void): void => all.forEach((one) => one.addEventListener('click', act))
+
 /** A tap that one hears only when the finger has gone already. So the flipper goes up for a moment. */
-export function tap(press: NonNullable<Station['press']>, side: Side, event: Event): void {
+function tap(press: NonNullable<Station['press']>, side: Side, event: Event): void {
   press(side, true, event, 'tap')
   setTimeout(() => press(side, false, new Event('up'), 'tap'), 150)
 }
 
-/** A button that counts from the moment when it goes down, by a finger, the mouse, or the keyboard, as long as it is held. After a `pointercancel`, the finger only wanted to scroll. */
-export function onHold(button: HTMLElement, act: (on: boolean, event: Event) => void): void {
-  let isOn = false
-  const set = (on: boolean, event: Event): void => {
-    if (on === isOn) return
-    isOn = on
-    act(on, event)
+/** The left half of a table is the left flipper, and the right half the other one. A mouse holds it. A finger holds it only while `isPlaying` says so. Else it taps, so that a swipe only scrolls. */
+export function onSides(table: HTMLElement, press: NonNullable<Station['press']>, isPlaying: () => boolean = () => false): void {
+  const sideOf = ({ clientX }: MouseEvent): Side => {
+    const { left, width } = table.getBoundingClientRect()
+    return clientX < left + width / 2 ? 'left' : 'right'
   }
-  button.addEventListener('pointerdown', (event) => event.button === 0 && set(true, event))
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) button.addEventListener(type, (event) => set(false, event))
+  const isOther = ({ target }: Event): boolean => (target as Element).closest('a, button') !== null
+  const held = new Map<number, Side>()
+  let isTap = true
+  const letGo = (event: Event, pointer = (event as PointerEvent).pointerId): void => {
+    const side = held.get(pointer)
+    if (held.delete(pointer)) press(side!, false, event, pointer)
+  }
+  table.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || isOther(event)) return
+    isTap = event.pointerType !== 'mouse' && !isPlaying()
+    if (isTap) return
+    letGo(event)
+    held.set(event.pointerId, sideOf(event))
+    press(sideOf(event), true, event, event.pointerId)
+  })
+  table.addEventListener('click', (event) => {
+    if (isTap && !isOther(event)) tap(press, sideOf(event), event)
+  })
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (event) => letGo(event))
+  // Another window hears how the button goes up.
+  addEventListener('blur', (event) => [...held.keys()].forEach((pointer) => letGo(event, pointer)))
+}
+
+/** A button that counts from the moment when it goes down, by a finger, the mouse, or the keyboard, until the same one lets go. After a `pointercancel`, the finger only wanted to scroll. */
+export function onHold(button: HTMLElement, act: (on: boolean, event: Event) => void): void {
+  /** The pointer or the key that holds it. */
+  let hand: unknown
+  const press = (who: unknown, event: Event): void => {
+    if (hand !== undefined) return
+    hand = who
+    act(true, event)
+  }
+  const letGo = (who: unknown, event: Event): void => {
+    if (hand === undefined || who !== hand) return
+    hand = undefined
+    act(false, event)
+  }
+  button.addEventListener('pointerdown', (event) => event.button === 0 && press(event.pointerId, event))
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) button.addEventListener(type, (event) => letGo(event.pointerId, event))
+  button.addEventListener('blur', (event) => letGo(hand, event))
   button.addEventListener('keydown', (event) => {
     if ((event.key !== ' ' && event.key !== 'Enter') || event.repeat) return
     event.preventDefault()
-    set(true, event)
+    press(event.key, event)
   })
   button.addEventListener('keyup', (event) => {
     if (event.key !== ' ' && event.key !== 'Enter') return
     event.preventDefault() // some browsers click only now
-    set(false, event)
+    letGo(event.key, event)
   })
   // A reader for the screen clicks without a press, so the button stays down for a moment.
   button.addEventListener('click', (event) => {
-    if (event.detail !== 0 || isOn) return
-    set(true, event)
-    setTimeout(() => set(false, event), 150)
+    if (event.detail !== 0 || hand !== undefined) return
+    press('click', event)
+    setTimeout(() => letGo('click', event), 150)
   })
 }

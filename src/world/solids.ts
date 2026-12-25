@@ -190,7 +190,7 @@ export class Solids {
     return this.byId.values()
   }
 
-  /** For the game, and the same list until a solid is added or removed, so that a loop that reads it for each picture makes no garbage. */
+  /** For the game, and the same list until a solid is added or removed, so that a loop that reads it for each frame makes no garbage. */
   get forGame(): readonly (Solid | Sensor)[] {
     return (this.shown ??= Object.freeze(Array.from(this.all, (placed) => placed.forGame)))
   }

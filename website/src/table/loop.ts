@@ -22,6 +22,7 @@ export const MIDDLE = LONG * across + BEND * upward + FLAT
 /** The road goes to the right. The way out of the loop lies in front of the way in, so it goes to smaller y. */
 const [IN, SHIFT] = [-WIDTH / 2 - ROOM, -WIDTH - 4]
 
+// On the page: from here
 export const ROAD = {
   is: 'road',
   at: [0, IN, HIGH],
@@ -31,6 +32,7 @@ export const ROAD = {
   side: SIDE,
   pieces: [{ go: LONG }, { up: LEAN, radius: BEND }, { go: FLAT }, { up: 360, radius: LOOP, shift: SHIFT }, { go: FLAT }, { up: LEAN, radius: BEND }, { go: LONG }],
 } as const satisfies Road
+// On the page: to here
 /** What the picture shows, in mm, with the height upward. */
 export const LOOP_AREA = { left: -12, right: 2 * MIDDLE + 12, low: -8, high: HIGH + 17 } as const
 /** The lowest and the highest start of the slider: how far the ball is above the lowest place of the road, in mm. From lower ones, it only rolls up in the loop, and back. */
@@ -54,8 +56,8 @@ export interface Try {
   readonly top: number
 }
 
-/** Chosen, in mm: so far away from the floor, one sees that the ball has left it, and so near, it touches it. */
-const [OFF, NEAR] = [0.3, 0.02]
+/** Chosen, in mm: so far away from the floor, one sees that the ball has left it, and so near, it touches it. A smaller first one would lie in what the side walls do to the ball, so a ball from 204 mm would get around, and one from 205 mm would not. */
+const [OFF, NEAR] = [0.35, 0.02]
 /** Slower than this for so many steps, the ball lies still. */
 const [STILL, CALM] = [0.006, 40]
 
@@ -67,6 +69,7 @@ export class LoopTable {
 
   constructor() {
     const { world } = this
+    // On the page: from here
     world.gravity = [0, 0, -9.81]
     const [left, right] = [-300, 2 * MIDDLE + 300]
     const [back, front] = [5, IN + SHIFT - WIDTH / 2 - ROOM - 5]
@@ -77,6 +80,7 @@ export class LoopTable {
     world.put(pane('page', back))
     world.put(pane('glass', front))
     this.ball = world.add({ at: placeOf(HEIGHTS.least) })
+    // On the page: to here
     this.start = world.save()
   }
 
@@ -149,7 +153,7 @@ function turnBetween(angle: number, to: number): number {
   return turn > 180 ? turn - 360 : turn
 }
 
-/** From this height on, in whole mm, every ball gets around. Just below it, one or the other also does: it depends a little on where the ball hits the side walls. */
+/** From this height on, in whole mm, the ball gets around. */
 export function leastHeight(table: LoopTable): number {
   let height: number = HEIGHTS.most
   while (table.try(height - 1).isAround) height--

@@ -6,6 +6,8 @@ import { angle, angleOf, sinCos } from './math.ts'
 import type { Part } from './world.ts'
 
 const ARC_PIECES = 32
+/** For rounding, and for what touches a part from just outside. */
+const HAIR = 1e-6
 
 /** Also works out the numbers that a triangle needs. */
 export function measurePart(part: Part): void {
@@ -14,8 +16,7 @@ export function measurePart(part: Part): void {
 }
 
 function measureBox(part: Part): void {
-  part.minX = part.minY = part.minZ = FAR
-  part.maxX = part.maxY = part.maxZ = -FAR
+  emptyBox(part)
   switch (part.kind) {
     case 'triangle':
       measureTriangle(part)
@@ -24,6 +25,11 @@ function measureBox(part: Part): void {
       const pad = Math.max(part.radius, part.tipRadius) + part.halfZ
       include(part, 0, 0, 0, pad)
       include(part, part.length, 0, 0, pad)
+      const { minX, minY, maxX, maxY } = part
+      part.wide = { minX, minY, maxX, maxY }
+      emptyBox(part)
+      includeDisc(part, 0, part.radius)
+      includeDisc(part, part.length, part.tipRadius)
       return
     }
     case 'line':
@@ -33,6 +39,17 @@ function measureBox(part: Part): void {
     default:
       measureRoundPart(part)
   }
+}
+
+function emptyBox(part: Part): void {
+  part.minX = part.minY = part.minZ = FAR
+  part.maxX = part.maxY = part.maxZ = -FAR
+}
+
+/** One end of a bar: a round disc, as thick as the bar. A wall stands upright, so its height must not make the box wider. */
+function includeDisc(part: Part, x: number, radius: number): void {
+  const room = (up: number): number => radius * Math.sqrt(Math.max(0, 1 - up * up)) + part.halfZ * Math.abs(up) + HAIR
+  include(part, x, 0, 0, room(part.zx), room(part.zy), room(part.zz))
 }
 
 function measureLayer(part: Part): void {
@@ -61,16 +78,16 @@ function measureLayer(part: Part): void {
 }
 
 /** Makes the box large enough for a point of the part (in its frame) with some room around it. */
-function include(part: Part, x: number, y: number, z: number, room: number): void {
+function include(part: Part, x: number, y: number, z: number, roomX: number, roomY = roomX, roomZ = roomX): void {
   const wx = part.ox + part.xx * x + part.yx * y + part.zx * z
   const wy = part.oy + part.xy * x + part.yy * y + part.zy * z
   const wz = part.oz + part.xz * x + part.yz * y + part.zz * z
-  part.minX = Math.min(part.minX, wx - room)
-  part.maxX = Math.max(part.maxX, wx + room)
-  part.minY = Math.min(part.minY, wy - room)
-  part.maxY = Math.max(part.maxY, wy + room)
-  part.minZ = Math.min(part.minZ, wz - room)
-  part.maxZ = Math.max(part.maxZ, wz + room)
+  part.minX = Math.min(part.minX, wx - roomX)
+  part.maxX = Math.max(part.maxX, wx + roomX)
+  part.minY = Math.min(part.minY, wy - roomY)
+  part.maxY = Math.max(part.maxY, wy + roomY)
+  part.minZ = Math.min(part.minZ, wz - roomZ)
+  part.maxZ = Math.max(part.maxZ, wz + roomZ)
 }
 
 function measureTriangle(part: Part): void {

@@ -226,10 +226,12 @@ export class Balls {
   /** The balls that are squeezed: the solver holds them, or a part that the game leads may not push harder. A ball that a part holds is none of them. */
   jammed(): number[] {
     const ids: number[] = []
-    this.names.forEach((names, place) => {
+    for (let place = 0; place < this.names.length; place++) {
       const { held, squeezedBy } = this.world.balls[place]!
-      if (names && !names.held && (held || squeezedBy >= 0)) ids.push(names.id)
-    })
+      if (!held && squeezedBy < 0) continue
+      const names = this.names[place]!
+      if (names && !names.held) ids.push(names.id)
+    }
     return ids
   }
 
@@ -273,11 +275,11 @@ export class Balls {
 
   /** The first ball whose place, speed, or spin is no number any more. */
   broken(): Ball | undefined {
-    const place = this.names.findIndex((names, i) => {
-      const { x, y, z, vx, vy, vz, wx, wy, wz } = this.inSolver(i)
-      return names && !Number.isFinite(x + y + z + vx + vy + vz + wx + wy + wz)
-    })
-    return place < 0 ? undefined : this.at(place)
+    for (let place = 0; place < this.names.length; place++) {
+      const { x, y, z, vx, vy, vz, wx, wy, wz } = this.inSolver(place)
+      if (!Number.isFinite(x + y + z + vx + vy + vz + wx + wy + wz) && this.names[place]) return this.at(place)
+    }
+    return undefined
   }
 
   private makeList(): void {

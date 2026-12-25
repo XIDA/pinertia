@@ -2,10 +2,11 @@
 import { Clock } from './clock.ts'
 import { codeStation } from './code-station.ts'
 import { firstScreen } from './first-screen.ts'
-import type { Side } from './hero.ts'
+import { onKeys } from './keys.ts'
 import { loopStation } from './loop-station.ts'
 import { LoopTable } from './loop.ts'
-import { find, isCalm, type Page, type Station } from './page.ts'
+import { Lead } from './lead.ts'
+import { find, isCalm, Slider, type Page, type Station } from './page.ts'
 import { shotStation } from './shot-station.ts'
 import { Stage, type Place } from './stage.ts'
 import { Tape } from './tape.ts'
@@ -14,31 +15,108 @@ import { wallStation } from './wall-station.ts'
 
 const root = document.documentElement
 
+/** From where to where something stands in the page, in pixels. */
+interface Room {
+  readonly top: number
+  readonly bottom: number
+}
+
 function start(): void {
   // The page may have given up already.
   root.dataset['stage'] = 'wait'
   const stage = new Stage(find<HTMLCanvasElement>('stage'))
   const clock = new Clock(stage)
-  const page: Page = { stage, clock }
+  const bar = find('bar')
+  /** The page itself begins below its bar, which is so high. */
+  let edge = bar.offsetHeight
+  /** Where each table and its whole part of the page stand. Measured only when the page changes, and not for each frame. */
+  const rooms = new Map<Station, readonly [table: Room, area: Room]>()
+  const lead = new Lead<Station>(
+    {
+      now: () => performance.now(),
+      get scrolled() { return scrollY },
+      get height() { return innerHeight - edge },
+      get isBusy() { return Slider.dragged.size > 0 },
+      see: (station, isWhole) => {
+        const { top, bottom } = rooms.get(station)![isWhole ? 1 : 0]
+        return { from: Math.max(0, top - scrollY - edge), to: Math.min(innerHeight, bottom - scrollY) - edge, high: bottom - top }
+      },
+      later: (act, ms) => setTimeout(act, ms),
+    },
+    isCalm.matches,
+    (history.state as { isStopped?: boolean } | null)?.isStopped,
+  )
+  const page: Page = {
+    stage,
+    clock,
+    get isStill() { return lead.isPaused },
+    ask: (part) => lead.ask(stations.find((one) => one.part === part)!),
+  }
   const stations: Station[] = []
+  clock.runs = (part) => stations.some((one) => one.part === part && lead.runs(one))
+  /* Who comes back from another page finds the pause as it was. The browser keeps this with its place in the history, and each part of the page has its own. */
+  const remember = (): void => history.replaceState({ ...history.state, isStopped: lead.isStopped }, '')
+  addEventListener('hashchange', remember)
+  /* The button in the bar says what it does next. */
+  const pause = find('pause')
+  const sayPause = (): void => {
+    const word = lead.isRunning ? 'Pause everything that moves' : 'Let the tables play'
+    root.toggleAttribute('data-still', lead.isPaused)
+    if (pause.ariaLabel === word) return
+    pause.ariaLabel = pause.title = word
+    pause.classList.toggle('stands', !lead.isRunning)
+  }
+  clock.onFrame = () => {
+    lead.look()
+    sayPause()
+  }
+  const change = (act: () => void): void => {
+    act()
+    remember()
+    sayPause()
+    clock.wake()
+  }
+  pause.addEventListener('click', ({ detail }) => {
+    change(() => lead.toggle())
+    // After a click with the mouse, the space bar belongs to the flippers again.
+    if (detail > 0) pause.blur()
+  })
+  // The wish for less motion may come while the page is open.
+  isCalm.addEventListener('change', () => change(() => lead.calm(isCalm.matches)))
+  for (const type of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'focus']) addEventListener(type, () => lead.hear(), { passive: true })
 
-  // Where each table stands in the page. Measured only when the page changes, and not for each picture.
   const measures: (() => void)[] = []
-  const stand = (station: Station, area?: Element): void => {
+  const stand = (station: Station): void => {
     const { part } = station
+    const area = part.element.closest<HTMLElement>('section, header')!
     let place: Place
     const measure = (): void => {
-      const { x, y, pixels } = station.corner(part.element.getBoundingClientRect())
+      const [box, whole] = [part.element.getBoundingClientRect(), area.getBoundingClientRect()]
+      const { x, y, pixels } = station.corner(box)
       place = { x: x + scrollX, y: y + scrollY, pixels }
+      const inPage = ({ top, bottom }: DOMRect): Room => ({ top: top + scrollY, bottom: bottom + scrollY })
+      rooms.set(station, [inPage(box), inPage(whole)])
     }
     measures.push(measure)
     measure()
     stations.push(station)
+    lead.add(station)
     stage.add({ group: part.group, place: () => place })
     clock.add(part, area)
+    // Whatever somebody does here comes first, also while everything else stands. A finger that goes down may still want to scroll.
+    const isWish = (event: Event): boolean => {
+      const target = event.target as Element
+      if (event.type === 'keydown') return [' ', 'Enter'].includes((event as KeyboardEvent).key) && target.closest('button') !== null
+      if (event.type === 'pointerdown' && (event as PointerEvent).pointerType !== 'mouse') return false
+      return part.element === area ? !target.closest('a') : target.closest('.table, button, input') !== null
+    }
+    for (const type of ['pointerdown', 'click', 'input', 'keydown'])
+      area.addEventListener(type, (event) => {
+        if (isWish(event)) lead.ask(station)
+        clock.wake()
+      }, { capture: true })
   }
-  const first = firstScreen(page)
-  stand(first)
+  stand(firstScreen(page))
   root.dataset['stage'] = 'on'
 
   /* The other tables */
@@ -74,68 +152,30 @@ function start(): void {
         if (!isIntersecting) continue
         near.unobserve(target)
         builders[target.id]!((station) => {
-          stand(station, target)
+          stand(station)
           ;(target as HTMLElement).dataset['live'] = ''
-          shows.set(station.part.element, station)
-          seen.observe(station.part.element)
-          // Somebody who has tried it already needs no show.
-          for (const type of ['pointerdown', 'click', 'keydown'])
-            target.addEventListener(type, (event) => (event.target as Element).closest('button, input') && seen.unobserve(station.part.element))
           clock.wake()
         })
       }
     },
     { rootMargin: '150% 0%' },
   )
-  /* Each one shows itself once, when it comes to the screen. */
-  const shows = new Map<Element, Station>()
-  const seen = new IntersectionObserver(
-    (entries) => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue
-        seen.unobserve(target)
-        if (!isCalm.matches && !first.isPaused) shows.get(target)!.show!()
-        clock.wake()
-      }
-    },
-    { threshold: 0.6 },
-  )
   for (const id of Object.keys(builders)) near.observe(find(id))
 
-  /* The keys belong to the table that is on the screen. */
-  const KEYS: Readonly<Record<string, Side>> = { ArrowLeft: 'left', ArrowRight: 'right' }
-  const isUp = ({ part }: Station): boolean => {
-    const { top, bottom } = part.element.getBoundingClientRect()
-    return Math.min(bottom, innerHeight) - Math.max(top, 0) > Math.min(innerHeight, bottom - top) * 0.5
-  }
-  const held = new Map<Side, Station>()
-  addEventListener('keydown', (event) => {
-    const side = KEYS[event.key]
-    if (!side || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    if ((event.target as Element).closest('input, textarea, select, pre')) return
-    const station = stations.find((one) => one.press && isUp(one))
-    if (!station) return
-    held.set(side, station)
-    seen.unobserve(station.part.element)
-    station.press!(side, true, event)
-  })
-  const letGo = (side: Side, event: Event): void => {
-    held.get(side)?.press!(side, false, event)
-    held.delete(side)
-  }
-  addEventListener('keyup', (event) => KEYS[event.key] && letGo(KEYS[event.key]!, event))
-  addEventListener('blur', (event) => [...held.keys()].forEach((side) => letGo(side, event)))
+  onKeys(lead, stations[0]!, () => clock.isOff)
 
   /* The page has another size, or its text needs other room. */
   const measure = (): void => {
     if (clock.isOff) return
+    edge = bar.offsetHeight
     stage.resize()
     for (const one of stations) one.resize?.()
     for (const one of measures) one()
     clock.redraw()
     clock.wake()
   }
-  new ResizeObserver(measure).observe(document.body)
+  const observer = new ResizeObserver(measure)
+  for (const one of [document.body, bar]) observer.observe(one)
   addEventListener('resize', measure)
   void document.fonts.ready.then(measure)
 

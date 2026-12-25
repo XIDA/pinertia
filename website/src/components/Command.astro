@@ -1,0 +1,39 @@
+---
+// A command to copy, with a button for it. Without a script, only the button is missing.
+interface Props {
+  text: string
+}
+const { text } = Astro.props
+---
+
+<div class="command">
+  <pre class="code"><code>{text}</code></pre>
+  <button type="button" class="icon" data-copy={text} aria-label="Copy the command" title="Copy the command" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="copy" d="M9 9H20V20H9ZM15 9V4H4V15H9" /><path class="done" d="M5 13L10 18L20 7" /></svg>
+  </button>
+  <span class="sr-only" role="status"></span>
+</div>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    button.hidden = false
+    button.addEventListener('click', async () => {
+      const status = button.parentElement!.querySelector('[role=status]')!
+      try {
+        await navigator.clipboard.writeText(button.dataset['copy']!)
+      } catch {
+        // The browser does not allow it.
+        status.textContent = 'The browser did not copy it. Mark the command, and copy it by hand.'
+        status.classList.remove('sr-only')
+        return
+      }
+      status.textContent = 'Copied.'
+      status.classList.add('sr-only')
+      button.classList.add('copied')
+      setTimeout(() => {
+        button.classList.remove('copied')
+        status.textContent = ''
+      }, 2000)
+    })
+  }
+</script>

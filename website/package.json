@@ -8,6 +8,7 @@
     "node": ">=22.23.4"
   },
   "scripts": {
+    "llms": "node build/llms.ts",
     "pages": "node --import ./test/engine.mjs build/pages.ts",
     "dev": "npm run pages && astro dev",
     "build": "npm run pages && astro build --outDir out",

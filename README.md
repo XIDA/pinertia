@@ -7,9 +7,9 @@
 
 **A ball in motion stays in play.** Open-source 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.
 
-[**Play with it**](https://xida.github.io/pinertia/) · [Quick start](#quick-start) · [Guide](docs/guide.md) · [API](https://xida.github.io/pinertia/api/) · [Examples](https://github.com/XIDA/pinertia/tree/main/examples) · [For AI agents](#for-ai-agents) · [Changelog](CHANGELOG.md)
+[**Play with it**](https://xida.github.io/pinertia/) · [npm](https://www.npmjs.com/package/pinertia) · [Quick start](#quick-start) · [Guide](docs/guide.md) · [API](https://xida.github.io/pinertia/api/) · [Examples](https://github.com/XIDA/pinertia/tree/main/examples) · [For AI agents](#for-ai-agents) · [Changelog](CHANGELOG.md)
 
-> **Early version.** Before 1.0, the API may still change: the [changelog](CHANGELOG.md) names each change. There is no npm package yet: [install it from GitHub](#install).
+> **Early version.** Before 1.0, the API may still change: the [changelog](CHANGELOG.md) names each change.
 
 A floor, a wall, a flipper, and a ball. The button goes down after 0.3 seconds:
 
@@ -67,33 +67,37 @@ It prints:
 - **Flippers.** A turning flipper is followed inside of a step, too. A press can have its exact time, also between two steps, and it changes the shot.
 - **The same press gives the same shot.** The same calls give the same game, to the last bit. So you can record a game as a list of presses, and test a table without a screen.
 - **Made for tables.** Walls, arcs, ramps, floors, flippers, gates, sensors, one-way walls, and bumpers are a few lines each.
-- **Light.** About 63 kB after gzip in a bundle, with all shapes. No dependencies and no WebAssembly.
+- **Light.** About 61 kB after gzip in a bundle, with all shapes. No dependencies and no WebAssembly.
 - **Clear about mistakes.** A wrong value is an error that names the solid and says how to repair it.
 
 ## When to use it
 
 | Use Pinertia when | Use another engine when |
 | --- | --- |
-| Balls are fast, and walls are thin | Boxes tumble, or things have joints, ropes, or cloth |
-| The game has flippers, bumpers, spinners, ramps, or gates | Bodies pile up in towers |
-| Each shot must be the same again | More than about 100 balls are in play |
+| Balls are fast, and walls are thin | Objects other than balls must tumble, or you need joints, ropes, or cloth |
+| The game has flippers, bumpers, spinners, ramps, loops, or gates | Bodies pile up in towers |
+| Each shot must be the same again | More than about 100 balls move at once |
 | A few balls are in play | Shapes come from a mesh or a height map |
 
 Balls are the only bodies that turn and fly freely. A solid can also be pushed around by balls, but then it only slides on its level and never turns.
 
-A game with 60 pictures in a second has 16.7 ms for each. On a desktop PC, 100 balls that fly around take about 1.5 ms of it. 100 balls that fall into one pile take about 6 ms, and up to 25 ms in the worst moments, so there a picture comes late. A phone needs longer.
+A game with 60 frames in a second has 16.7 ms for each. On a desktop PC, 100 balls that fly around take about 1.5 ms of it. 100 balls that fall into one pile take about 6 ms, and up to 25 ms in the worst moments, so there a frame comes late. A phone needs longer.
 
 ## Quick start
 
 ### Install
 
-Until there is an npm package, install it from GitHub, in the folder of your project:
+In the folder of your project:
+
+```sh
+npm install pinertia
+```
+
+**Or, in its place, the newest state from GitHub.** All documents describe it, and it can be a little ahead of npm. Here npm builds the package on your computer, so you need Git, and Node 22.18 or newer. With npm 12, first write the line `allow-git=root` into the `.npmrc` of your project.
 
 ```sh
 npm install git+https://github.com/XIDA/pinertia.git#main
 ```
-
-npm builds it on your computer, which needs Git and Node 22.18 or newer. npm 12 takes a package from Git only if the line `allow-git=root` is in the `.npmrc` of your project.
 
 ### Run it in Node
 
@@ -185,7 +189,7 @@ To open an example in the repository, run `npm install`, `npm run build`, and `n
 
 Pinertia only calculates. It draws nothing, plays no sound, and reads no keys, so it goes beside any drawing library or game engine that runs JavaScript modules:
 
-1. For each picture, call `play.go(seconds)`, as in the example above. It calls `world.step()` 240 times for each second of play. Or call that yourself.
+1. For each frame, call `play.go(seconds)`, as in the example above. It calls `world.step()` 240 times for each second of play. Or call that yourself.
 2. Then copy `play.ball(id).at` of each ball, `play.moved(id)` of each hinge, turn, and slide, and `play.pose(id)` of what is carried or pushed, to your pictures or meshes. `turned` is for a ball with a pattern.
 3. Play sounds and count points from `world.hits`, and lanes and drains from `world.crossings`, after each step.
 

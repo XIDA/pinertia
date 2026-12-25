@@ -88,19 +88,20 @@ const START: readonly XYZ[] = [0, 1, 2, 3, 4, 5].map((i): XYZ => [-125 + i * 50,
 const ballAt = (at: XYZ, step: number): NewBall => state(at, [0.9 - (step % 7) * 0.3, -0.4 - (step % 5) * 0.4, 0])
 
 function table(balls: number, steps: number): Scene {
-  let pressed = 0
+  /** The step of the last press. Of each world its own, so that several games can run in turns. */
+  const pressedAt = new WeakMap<World, number>()
   return {
     steps,
     build(create) {
-      pressed = 0
       const world = open(create, tableSolids())
       for (let i = 0; i < balls; i++) world.add(ballAt(START[i]!, i))
       return world
     },
     play(world, step) {
+      const pressed = pressedAt.get(world) ?? 0
       const mustPress = world.balls.some(({ y, x, vy }) => y < 150 && y > 60 && vy < 0.2 && Math.abs(x) < 95)
       if (mustPress && step > pressed + 40) {
-        pressed = step
+        pressedAt.set(world, step)
         world.power('left', true, 0.0007)
         world.power('right', true, 0.0021)
       }

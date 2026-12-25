@@ -1,16 +1,32 @@
 # Pinertia
 
-> Open-source 3D physics engine for pinball and other fast-paced ball games. It only calculates: no drawing, no sound, no input. The package `pinertia` has no dependencies and runs in Node and in browsers as an ES module.
+> Open-source 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript. It only calculates: no drawing, no sound, no input. The package `pinertia` has no dependencies and runs in Node and in browsers as an ES module.
 
-Rules that are easy to get wrong:
+## Install
+
+In the folder of your project:
+
+```sh
+npm install pinertia
+```
+
+**Or, in its place, the newest state from GitHub.** All documents describe it, and it can be a little ahead of npm. Here npm builds the package on your computer, so you need Git, and Node 22.18 or newer. With npm 12, first write the line `allow-git=root` into the `.npmrc` of your project.
+
+```sh
+npm install git+https://github.com/XIDA/pinertia.git#main
+```
+
+## Rules that are easy to get wrong
 
 - Lengths are in mm, speeds in m/s, accelerations in m/s², angles in degrees. A steel ball has the radius 13.5.
 - x points right, y up the table, z up from the floor. The floor stays level: the slope is in the gravity, `world.gravity = slope(6.5)`. A ball that lies on the floor has z = 13.5.
-- Call `world.step()` 240 times for each second of play, and not once for each picture. A game that draws uses `Play`, see below.
+- Call `world.step()` 240 times for each second of play, and not once for each frame. A game that draws lets `Play` do that.
 - `add`, `place`, and `put` throw if the place is taken. `switch`, `change`, and `hold` return false instead, because it is normal in play. A ball without `velocity` lies still, also after `place`.
 - `aim` and `carry` count for one step only. Call them before each step, and start from `world.moved(id)` or `world.where(id)`.
 - A solid needs `bounce` and `grip`. One with `sensor: true` has neither: it stops nothing, and only reports `enter` and `leave` in `world.crossings`.
 - The `thick` of a wall is its whole thickness, so a post of `thick: 50` has a radius of 25.
+- A `pushed` solid has exactly one shape, a `block`, and its `round` is more than 0. No other solid may have a `block`.
+- A drop target sinks with `world.switch(id, false)`, called after `step()`, and comes back with `world.switch(id, true)`.
 - A `path` that bends to a side needs a point at least every 15 degrees, or a ball loses much speed there. For a round wall, use `arc`.
 - `kick: 2.5` makes a bumper. `decide` is for other rules, such as one-way gates. A solid without `decide` is plain data.
 - `decide` and `force` may only ask the world. Change it after `step()`.
@@ -18,10 +34,13 @@ Rules that are easy to get wrong:
 - A world has no edges. Look for balls that fell off.
 - Errors have a `code`, and a line that starts with `Fix:`.
 
-A table with two flippers, a bumper, and a drain:
+## A table
+
+Two flippers, a bumper, and a drain, for a game that draws:
 
 ```js
-import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
+import { createWorld, slope } from 'pinertia'
+import { Play } from 'pinertia/play'
 
 const world = createWorld()
 world.gravity = slope(6.5) // it leans by 6.5 degrees
@@ -51,36 +70,144 @@ for (const [id, side] of [['left', 1], ['right', -1]]) {
 world.put({ id: 'bumper', shapes: [wall([[0, 700]], 60)], ...rubber, kick: 2.5 })
 world.put({ id: 'drain', shapes: [wall([[-250, 15], [250, 15]], 20)], sensor: true })
 
-const start = { at: [5, 900, 13.5] }
+const start = { at: [25, 900, 13.5] }
 const ball = world.add(start)
-let score = 0
+const play = new Play(world)
+let [score, drains] = [0, 0]
 
-function step() {
-  world.step()
-  for (const { solid } of world.hits) if (solid === 'bumper') score += 100
-  for (const { what, solid } of world.crossings) if (what === 'enter' && solid === 'drain') world.place(ball, start)
+/** For each frame, with the seconds since the last one. */
+function frame(seconds) {
+  play.go(Math.min(seconds, 0.1), (step) => {
+    step()
+    // What happened is there for one step only, so read it here.
+    for (const { solid } of world.hits) if (solid === 'bumper') score += 100
+    for (const { what, solid } of world.crossings) {
+      if (what !== 'enter' || solid !== 'drain') continue
+      drains++
+      world.place(ball, start)
+    }
+  })
+  const { at, turned } = play.ball(ball) // draw it here: [x, y, z], and its turn as a quaternion [x, y, z, w]
+  const angle = play.moved('left') // draw the flipper turned by so many degrees around its `at`
 }
 
-world.power('left', true) // the button goes down, and false lets it up
-for (let i = 0; i < 5 * STEPS_PER_SECOND; i++) step()
-const { x, y } = world.balls[0] // draw the ball here, and a flipper with the angle world.moved('left')
-console.log({ score, x, y })
+world.power('left', true) // the button goes down, and false lets it up. At its exact time: world.power('left', true, play.after(secondsSinceGo))
+for (let i = 0; i < 5 * 60; i++) frame(1 / 60) // in a browser, requestAnimationFrame does this
+console.log({ score, drains })
 ```
 
-Shapes: `wall`, `arc`, `road` (a ramp along a `path`, or a loop, half pipe, or hill from `pieces` such as `{ go: 60 }` and `{ up: 360, radius: 80, shift: 60 }`; `lineOf` gives its line to draw it), `floor`, `block`. Motions: `hinge` (flipper: `power`. Without `tipSpeed`, balls move it: a gate between `stops`, or a spinner without them, with `brake` and `hang` so that it comes to rest upright), `turn` and `slide` (`aim`), `carried` (`carry`), `pushed` (balls push it).
+Without a screen, call `world.step()` yourself, `STEPS_PER_SECOND` times for each second.
 
-A game that draws lets `Play` do the steps, and draws between the last two of them:
-
-```text
-import { Play } from 'pinertia/play'
-const play = new Play(world)
-play.go(Math.min(seconds, 0.1), (step) => { step(); countPoints() }) // for each picture. Read world.hits only in this function
-play.ball(id) // { at: [x, y, z], turned: [x, y, z, w] }
-play.moved(id) // the angle of a flipper, and play.pose(id) for `carried` and `pushed`
-world.power('left', true, play.after(secondsSinceGo)) // a press at its exact time
-```
+`power` moves a `hinge` that has a `tipSpeed`. Without it, balls move the hinge: a gate between `stops`, or a spinner without them, with `brake` and `hang` so that it comes to rest upright. `aim` moves a `turn` or a `slide`, `carry` a `carried` solid, and balls push a `pushed` one. A `road` is a ramp along a `path`, or a loop, half pipe, or hill from `pieces` such as `{ go: 60 }` and `{ up: 360, radius: 80, shift: 60 }`. `lineOf` gives its line to draw it.
 
 For tests in Node, `pinertia/testing` has two judges. `const watch = new Watch(world)`, then `watch.step()` in place of `world.step()`, returns a text if a ball got into something. `const stuck = new Stuck(world)`, then `stuck.look()` after each step, returns one if a ball stayed at one place for 10 s. Use one of each for the whole game.
+
+## Names and types
+
+`?` marks what may be missing. What the world gives you is read-only: a ball changes only by calls such as `place` and `push`, and `gravity` only as a whole. Not here: `limits`, `ErrorCode`, `PinertiaError`, `version`, `behavior`. From `pinertia`:
+
+```text
+Shape = { is: 'wall', path: XY[], thick: Mm, top: Mm, thickEnd?: Mm, bottom?: Mm }
+Shape = { is: 'arc', at: XY, radius: Mm, start: Degrees, sweep: Degrees, thick: Mm, top: Mm, bottom?: Mm }
+Shape = { is: 'road', path: XYZ[], width: Mm, side: Mm }
+Shape = { is: 'road', at: XYZ, angle: Degrees, pieces: RoadPiece[], width: Mm, side: Mm, slope?: Degrees }
+Shape = { is: 'floor', outline: XY[], z: Mm }
+Shape = { is: 'floor', outline: XYZ[] }
+Shape = { is: 'block', corners: XY[], round: Mm, top: Mm, bottom?: Mm }
+Road = Extract<Shape, { is: 'road' }>
+RoadPiece = { go: Mm, width?: Mm }
+RoadPiece = { up: Degrees, radius: Mm, shift?: Mm, width?: Mm }
+RoadPoint = { at: XYZ, angle: Degrees, slope: Degrees, width: Mm, along: XYZ, left: XYZ, up: XYZ }
+Pose = { at: XY, angle: Degrees }
+PoseNow = Pose & { velocity: [x: Speed, y: Speed] }
+Motion = { is: 'turn', at: XYZ, axis?: XYZ }
+Motion = { is: 'slide', along: XYZ }
+Motion = { is: 'carried', at: XYZ, letsGo?: boolean }
+Motion = { is: 'pushed', at: XYZ, weight: number, brake: number, within: XY[] }
+Motion = { is: 'hinge', at: XYZ, axis?: XYZ, stops?: [rest: Degrees, end: Degrees], tipSpeed?: { up: Speed; down?: Speed }, tipWeight?: number, brake?: number, hang?: number }
+Answer = 'bounce' | 'pass' | Speed
+Kick = Speed | { speed: Speed; above?: Speed }
+Bounce = number | { slow: number; fast: number }
+Solid = { id: string, shapes: Shape[], bounce: Bounce, grip: number, motion?: Motion, brake?: number, spinBrake?: number, sensor?: false, tag?: string, kick?: Kick, decide?: (hit: Hit, ball: Ball) => Answer }
+Sensor = { id: string, sensor: true, shapes: Shape[], motion?: Motion, brake?: number, spinBrake?: number, tag?: string }
+AnySolid = Solid | Sensor & { [Name in Exclude<keyof Solid, keyof Sensor>]?: never }
+Ball = { id: number, tag: string, x: Mm, y: Mm, z: Mm, vx: Speed, vy: Speed, vz: Speed, sx: number, sy: number, sz: number, radius: Mm, mass: number, held: boolean, gravity: XYZ | null, bounce: number, grip: number, ignores: string[] }
+BallState = { at: XYZ, velocity?: XYZ, spin?: XYZ }
+OwnValues = { tag?: string, gravity?: XYZ | null, bounce?: number, grip?: number, ignores?: string[] }
+BallSize = { radius?: Mm, mass?: number }
+NewBall = BallState & BallSize & OwnValues
+Hit = { ball: number, solid: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
+Crossing = { what: 'enter' | 'leave' | 'pass', ball: number, solid: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
+Touch = { solid: string, other: string, by: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
+BallHit = { ball: number, other: number, speed: Speed, after: Seconds, place: XYZ }
+Ahead = { solid: string | null, ball: number | null, share: number, at: XYZ, place: XYZ, away: XYZ }
+SavedWorld = { behavior: number, format: 2, data: unknown }
+LoadOptions = { solidsMayDiffer?: boolean }
+WorldOptions = { maxBalls?: number }
+World
+  balls: Ball[]
+  solids: AnySolid[]
+  hits: Hit[]
+  crossings: Crossing[]
+  touches: Touch[]
+  ballHits: BallHit[]
+  freed: { ball: number; solid: string }[]
+  strained: { ball?: number; at: XYZ } | null
+  gravity: [Acceleration, Acceleration, Acceleration]
+  ballBounce: number
+  ballGrip: number
+  force: ((ball: Ball) => XYZ | null) | null
+  put(solid: Solid | Sensor): void
+  remove(id: string | number): void
+  switch(id: string, on: boolean): boolean
+  isOn(id: string): boolean
+  aim(id: string, q: number): void
+  carry(id: string, to: Pose): void
+  where(id: string): PoseNow
+  pull(id: string, by: [x: Acceleration, y: Acceleration, z: Acceleration]): void
+  jump(id: string, to: Pose): void
+  power(id: string, on: boolean, after?: Seconds): void
+  isPowered(id: string): boolean
+  moved(id: string): number
+  blocked(id: string): boolean
+  ball(id: number): Ball | null
+  add(ball: NewBall): number
+  place(ball: number, to: BallState): void
+  push(what: number | string, by: [x: Speed, y: Speed, z: Speed]): void
+  change(ball: number, to: BallSize & OwnValues): boolean
+  hold(ball: number, on: boolean): boolean
+  isFree(at: XYZ, radius: Mm, ball?: number): boolean
+  room(at: XYZ, radius: Mm, ball?: number): Mm
+  ahead(from: XYZ, by: XYZ, radius: Mm, ball?: number): Ahead | null
+  fit(at: XYZ, radius: Mm, from?: Mm, except?: string[]): XYZ | null
+  touching(ball: number): string[]
+  step(): void
+  save(): SavedWorld
+  load(saved: SavedWorld, options?: LoadOptions): void
+STEPS_PER_SECOND: number
+slope(degrees: Degrees): [Acceleration, Acceleration, Acceleration]
+Mm = number
+Degrees = number
+Speed = number
+Acceleration = number
+Seconds = number
+XY = [x: Mm, y: Mm]
+XYZ = [x: number, y: number, z: number]
+lineOf(road: Road, off?: Mm): RoadPoint[]
+createWorld(options?: WorldOptions): World
+```
+
+From `pinertia/play`:
+
+```text
+Quaternion = [x: number, y: number, z: number, w: number]
+new Play(world: World)
+  go(seconds: Seconds, each?: (step: () => void) => void): void
+  after(seconds: Seconds): Seconds
+  ball(id: number): { at: XYZ; turned: Quaternion } | null
+  moved(id: string): number
+  pose(id: string): Pose
+```
 
 ## Docs
 

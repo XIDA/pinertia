@@ -36,6 +36,9 @@
 }
 .site-title img { height: 2.1rem; width: auto; }
 
+/* A link to another site. The words for readers of the screen are put in when the site is built. */
+a[target='_blank']:not(:has(svg))::after { content: '\2197'; content: '\2197' / ''; margin-inline-start: 0.15em; font-size: 0.8em; }
+
 /* The API: how something is written, and its fields. */
 .sl-markdown-content pre.shown {
   margin-block: 0.75rem;
