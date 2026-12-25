@@ -40,6 +40,15 @@ export function alongZ(frame: Frame, x: number, y: number, z: number): number {
   return x * frame.zx + y * frame.zy + z * frame.zz
 }
 
+/**
+ * How far from the axis of the frame. The height along it does not count, not even in the last bit: it is taken away before anything is squared, so the
+ * same thing on a high table plays like on a low one.
+ */
+export function awayFromAxis(frame: Frame, x: number, y: number, z: number): number {
+  const height = alongZ(frame, x, y, z)
+  return lengthOf(x - height * frame.zx, y - height * frame.zy, z - height * frame.zz)
+}
+
 /** Distance from the surface to the point. Below 0: inside the part. */
 export function distanceTo(part: Part, x: number, y: number, z: number): number {
   const px = x - part.ox

@@ -7,6 +7,7 @@ import { no } from '../base/errors.ts'
 import { letPass } from '../solver/ask-game.ts'
 import { clearLastPush, findOverlapsWithBalls, forgetContactsOf, meetAnew } from '../solver/contacts.ts'
 import { emptyPlace, takePlace } from '../solver/places.ts'
+import { watchAnew } from '../solver/swing.ts'
 import type { Ball as SolverBall, SolverWorld } from '../solver/world.ts'
 import { lengthOf, minus, times } from '../base/vectors.ts'
 import { RADIANS } from '../base/math.ts'
@@ -143,6 +144,8 @@ export class Balls {
     // A game may only give it another speed, at its own place. In each step, this must not take away the half of gravity that is still to come.
     const stays = at[0] === ball.x / M && at[1] === ball.y / M && at[2] === ball.z / M
     Object.assign(ball, { active, owed: stays ? ball.owed : 0, x, y, z, vx, vy, vz, wx, wy, wz, justPlaced: true, passing })
+    // For the same reason, this must not let it swing for ever.
+    if (!stays) watchAnew(ball)
     meetAnew(this.world, place, ...change)
     this.look()
   }

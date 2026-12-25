@@ -4,7 +4,7 @@
 import { TOUCH } from './constants.ts'
 import { flight, search } from './flight.ts'
 import { lengthOf } from './math.ts'
-import { alongX, alongY, alongZ, distanceTo, SNUG, surface } from './shapes.ts'
+import { alongX, alongY, alongZ, awayFromAxis, distanceTo, SNUG, surface } from './shapes.ts'
 import { staysOnOneSide, timeToCount } from './triangle-time.ts'
 import { wayOntoTwisted } from './twisted.ts'
 import type { Part } from './world.ts'
@@ -264,11 +264,7 @@ export function timeToClose(gap: number, v: number, bending: number): number {
 }
 
 function distanceFromAxis(part: Part, x: number, y: number, z: number): number {
-  const px = x - part.ox
-  const py = y - part.oy
-  const pz = z - part.oz
-  const up = alongZ(part, px, py, pz)
-  return Math.sqrt(Math.max(1e-12, px * px + py * py + pz * pz - up * up))
+  return Math.max(1e-6, awayFromAxis(part, x - part.ox, y - part.oy, z - part.oz))
 }
 
 function wayOnto(part: Part, x: number, y: number, z: number, gap: number): number {
