@@ -28,7 +28,7 @@ other work changes:
 | --------------------------------------------------- | ------ | ---- | ---------------------- |
 | 100 equal balls fall into an upright tray (4 games) | -50%   | -58% | 15.0 to 3.1 ms         |
 | 200 of them (2 games)                               | -62%   | -75% | 69 to 7 ms             |
-| 100 balls of five sizes (2 games)                   | -49%   | -59% | 32 to 7.7 ms           |
+| 100 balls of three sizes (2 games)                  | -49%   | -59% | 32 to 7.7 ms           |
 | 40 balls on flippers (4 games)                      | -32%   | -12% | 4.3 to 2.4 ms          |
 
 ## What is not good yet
