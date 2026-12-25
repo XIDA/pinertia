@@ -2,11 +2,11 @@
 // Only a world without heights takes one, because it has no lid.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Motion, Sensor, Shape, Solid, World, XY, XYZ } from '../src/index.ts'
+import { createWorld, type Motion, type Sensor, type Shape, type Solid, type World, type XY, type XYZ } from '../src/index.ts'
 import { gapTo } from '../src/testing/reference.ts'
 import { Watch } from '../src/testing/watch.ts'
 import { RunningWorld } from '../src/world/running-world.ts'
-import { box, MANY, pushed, round } from './pushed-shapes.ts'
+import { box, MANY, pushed, round, WIDE } from './pushed-shapes.ts'
 import { crossed, dice, near, open, post, run, sensor, solid, STILL, wall } from './support.ts'
 
 /** A world whose balls all have one height. */
@@ -343,4 +343,39 @@ test('a wrong block stops with its name and a repair, and changes nothing', () =
 
 test('a world with heights has no such block, because a ball could fall into it from above', () => {
   assert.throws(() => open([it(L)]), /only for the motion 'pushed'/)
+})
+
+test('a row that is pressed against a block, also into its dent, goes no deeper than what rests may be', () => {
+  const half = 15
+  const more = { bounce: 0, grip: 0 }
+  // In mm: DEEPEST_REST in src/solver/contact-time.ts, and a hair for rounding.
+  const deepest = 0.00801
+  for (const layer of [0, -7])
+    for (const dent of [0, 20])
+      for (const count of [2, 5]) {
+        const name = `layer ${layer}, dent ${dent}, ${count} crates`
+        const world = createWorld({ is2D: true })
+        const end = 6 + count * (2 * half + 0.01) + 20
+        const [low, high] = [end + 1, end + 200]
+        world.put({ id: 'bar', layer, shapes: [{ is: 'wall', path: [[-60, 0], [120, 0]], thick: 10 }], motion: { is: 'carried', at: [0, 0], letsGo: false }, ...more }) // prettier-ignore
+        // The dent is as wide as a crate, and a hair more.
+        const corners: XY[] = [[-100, low], ...(dent ? [[8, low], [8, low + dent], [52, low + dent], [52, low]] as const : []), [200, low], [200, high], [-100, high]] // prettier-ignore
+        world.put({ id: 'end', layer, shapes: [{ is: 'block', corners, round: 1 }], ...more })
+        for (let i = 0; i < count; i++) {
+          const middle: XY = [30, 6 + half + i * (2 * half + 0.01)]
+          const outline = box(-10, 5 - half, 10, half - 5).map(([x, y]): XY => [x + middle[0], y + middle[1]])
+          world.put({ id: `crate${i}`, layer, shapes: [{ is: 'block', corners: outline, round: 5 }], motion: { is: 'pushed', at: middle, mass: 1 + (i % 3), brake: 0, within: WIDE }, ...more }) // prettier-ignore
+        }
+        const y = (i: number): number => world.where(`crate${i}`).at[1]
+        const overlap = (i: number): number => y(i) + half - (i + 1 < count ? y(i + 1) - half : end + dent)
+        let pressed = -Infinity
+        for (let step = 0; step < 400; step++) {
+          const way = Math.min(0.24 * (1 + step / 50), 3) * (1000 / 240)
+          world.carry('bar', { at: [0, Math.max(0, world.where('bar').at[1] + (step < 200 ? way : -way))], angle: 0 })
+          world.step()
+          for (let i = 0; i < count; i++) pressed = Math.max(pressed, overlap(i))
+        }
+        assert.ok(pressed > 0, `${name}: the row was pressed`)
+        assert.ok(pressed < deepest, `${name}: ${pressed} mm deep`)
+      }
 })

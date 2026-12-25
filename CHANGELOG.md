@@ -8,9 +8,15 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - `createWorld` takes the `gravity`: `createWorld({ gravity: slope(6.5) })`. `world.is2D` tells the kind of a world.
 - `carry` and `jump` refuse a `velocity` that is no list of two numbers, and `gapTo` a point with a wrong count of them. Before, it gave `NaN`.
 - `Watch` looks at a ball beside an upright flipper only when it is near, however high the flipper is. And it knows how far a flipper reaches whose `thickEnd` is larger than its `thick`: before, it could miss a ball in its tip.
+- A sensor may be a `block`: one shape covers a whole area. Before, it took walls side by side.
+
+## 0.14.0
+
+`behavior` is 6: saves and recordings of older versions do not fit any more. Only games with `pushed` solids play in another way.
+
+- Two `pushed` solids that were pressed together do not creep apart any more some seconds later. Before, one of two rows of crates did so after a press. And none stays deeper than 0.008 mm in another one or in a wall: they come apart without a speed, however strong their brakes are.
 - Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
 - How high a moving solid is costs nothing any more. A few very high hinges between many balls took up to 15 times as long.
-- A sensor may be a `block`: one shape covers a whole area. Before, it took walls side by side.
 
 ## 0.13.0
 
