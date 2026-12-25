@@ -115,11 +115,12 @@ test('a game that goes through the lists of the world leaves almost no garbage',
 
 /**
  * What `debugLines` leaves in a picture with four steps: what it notes after each step, and the look itself. The first number is for a picture without contacts,
- * the second one for each contact that it shows. Measured on Node 25: 100 to 125, and then 50 to 75 for each ball that lies on something still, and 90 to 125 on a
- * table where they also lie on what moves. All of this is what the engine leaves when it measures how a ball lies. Before the notes left out what is empty, a
- * picture without contacts left 950. Chosen for an older V8, where nobody has measured it.
+ * the second one for each contact that it shows. Measured on Node 25, 22 times and also on a busy PC: 100 to 125 without contacts, and then 50 to 75 for each
+ * ball that lies on something still, and 90 to 150 on a table where they also lie on what moves. All of the second one is what the engine leaves when it measures
+ * how a ball lies, and it depends on which functions V8 builds into each other. Before the notes left out what is empty, a picture without contacts left 950.
+ * Chosen for an older V8, where nobody has measured it.
  */
-const [MOST_FOR_LINES, MOST_FOR_A_CONTACT] = IS_OLD_V8 ? [500, 210] : [250, 130]
+const [MOST_FOR_LINES, MOST_FOR_A_CONTACT] = IS_OLD_V8 ? [500, 300] : [250, 200]
 
 /** 60 balls in a small box. They lie on the floor in rows and touch each other. */
 function pile(): World {
