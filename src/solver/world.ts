@@ -109,11 +109,6 @@ export class Part extends Frame {
   maxX = 0
   maxY = 0
   maxZ = 0
-  /**
-   * A bar: a box that is wider than it needs. Only for the cells of the grid: their size and the order of what they list decide which of two hits
-   * at the same time comes first, so the tight box waits for the next `behavior`.
-   */
-  wide: { minX: number; minY: number; maxX: number; maxY: number } | null = null
   /** It lies between these heights along the z axis of its mover, and stays there while it turns. Exact, unlike the box. */
   layerLow = 0
   layerHigh = 0

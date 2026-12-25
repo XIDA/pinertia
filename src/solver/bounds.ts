@@ -16,22 +16,16 @@ export function measurePart(part: Part): void {
 }
 
 function measureBox(part: Part): void {
-  emptyBox(part)
+  part.minX = part.minY = part.minZ = FAR
+  part.maxX = part.maxY = part.maxZ = -FAR
   switch (part.kind) {
     case 'triangle':
       measureTriangle(part)
       return
-    case 'flipper': {
-      const pad = Math.max(part.radius, part.tipRadius) + part.halfZ
-      include(part, 0, 0, 0, pad)
-      include(part, part.length, 0, 0, pad)
-      const { minX, minY, maxX, maxY } = part
-      part.wide = { minX, minY, maxX, maxY }
-      emptyBox(part)
+    case 'flipper':
       includeDisc(part, 0, part.radius)
       includeDisc(part, part.length, part.tipRadius)
       return
-    }
     case 'line':
       include(part, 0, 0, 0, 0)
       include(part, part.length, 0, 0, 0)
@@ -39,11 +33,6 @@ function measureBox(part: Part): void {
     default:
       measureRoundPart(part)
   }
-}
-
-function emptyBox(part: Part): void {
-  part.minX = part.minY = part.minZ = FAR
-  part.maxX = part.maxY = part.maxZ = -FAR
 }
 
 /** One end of a bar: a round disc, as thick as the bar. A wall stands upright, so its height must not make the box wider. */
