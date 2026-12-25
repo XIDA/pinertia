@@ -3,6 +3,8 @@ import { Clock } from './clock.ts'
 import { codeStation } from './code-station.ts'
 import { firstScreen } from './first-screen.ts'
 import type { Side } from './hero.ts'
+import { loopStation } from './loop-station.ts'
+import { LoopTable } from './loop.ts'
 import { find, isCalm, type Page, type Station } from './page.ts'
 import { shotStation } from './shot-station.ts'
 import { Stage, type Place } from './stage.ts'
@@ -49,6 +51,18 @@ function start(): void {
       clock.work((isLate) => {
         if (!tape.play(isLate)) return false
         ready(tapeStation(page, tape))
+        return true
+      })
+    },
+    // The table in one piece, and its first ball in another one.
+    loop: (ready) => {
+      let table: LoopTable | undefined
+      clock.work(() => {
+        if (!table) {
+          table = new LoopTable()
+          return false
+        }
+        ready(loopStation(page, table))
         return true
       })
     },
