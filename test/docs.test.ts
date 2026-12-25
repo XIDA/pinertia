@@ -91,7 +91,7 @@ test('all code of the guide is one program that runs', () => {
 test('the table of llms.txt runs', () => {
   const blocks = blocksOf(read('llms.txt'), 'js')
   assert.equal(blocks.length, 1)
-  assert.match(run(blocks[0]!), /score: [1-9]/, 'the ball hits the bumper')
+  assert.match(run(blocks[0]!), /score: [1-9]\d*, drains: [1-9]/, 'the ball hits the bumper, and later the drain')
 })
 
 for (const name of readdirSync(join(ROOT, 'examples')).filter((one) => one !== 'controls.js'))

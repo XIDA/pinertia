@@ -6,7 +6,7 @@ import { ERROR_CODES } from '../../src/base/errors.ts'
 import { COMMIT, REPOSITORY } from '../site.ts'
 import { API_PAGES, WORLD_PARTS } from './api-pages.ts'
 
-type Entry = JSONOutput.DeclarationReflection
+export type Entry = JSONOutput.DeclarationReflection
 type Signature = JSONOutput.SignatureReflection
 type Type = JSONOutput.SomeType
 type Words = JSONOutput.CommentDisplayPart[]

@@ -1,0 +1,66 @@
+// Writes the parts of llms.txt that come from somewhere else: the description, the install, and every public name. All other parts are written by hand
+// in llms.txt itself. The names come from the reader of the API pages, so both always say the same. Run: npm run llms
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { read, Writer, type Entry } from './api.ts'
+
+/** What a link is enough for. An error says itself how to repair it, and a version here would only grow old. */
+const ELSEWHERE = ['limits', 'ErrorCode', 'PinertiaError', 'version', 'behavior']
+
+/** A piece of the API pages without its links. Who writes a game may give a list that is not `readonly`. */
+const plain = (html: string): string => html.replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&').replaceAll('readonly ', '')
+
+/** What must be there comes first. */
+function fieldsOf(writer: Writer, fields: readonly Entry[]): string {
+  const own = fields.filter(({ type }) => type?.type !== 'intrinsic' || type.name !== 'undefined')
+  const [needed, others] = [false, true].map((isOptional) => own.filter(({ flags }) => Boolean(flags.isOptional) === isOptional)) as [Entry[], Entry[]]
+  return `{ ${[...needed, ...others].map(({ name, flags, type }) => `${name}${flags.isOptional ? '?' : ''}: ${plain(writer.type(type))}`).join(', ')} }`
+}
+
+function linesOf(writer: Writer, entry: Entry): string[] {
+  const { name, signatures, children, type, kind, extendedTypes = [] } = entry
+  const callsOf = (one: Entry): string[] => (one.signatures ?? []).map((own) => `${one.name}${plain(writer.parameters(own))}: ${plain(writer.type(own.type))}`)
+  if (signatures) return callsOf(entry)
+  if (children) {
+    const own = children.filter((one) => !one.inheritedFrom && !one.overwrites && one.name !== 'constructor')
+    const fields = own.filter((one) => !one.signatures)
+    if (fields.length === own.length) return [`${name} = ${[...extendedTypes.map((one) => plain(writer.type(one))), ...(fields.length > 0 ? [fieldsOf(writer, fields)] : [])].join(' & ')}`]
+    const maker = children.find((one) => one.name === 'constructor')?.signatures?.[0]
+    return [maker ? `new ${name}${plain(writer.parameters(maker))}` : name, ...fields.map((one) => `  ${one.name}: ${plain(writer.type(one.type))}`), ...own.flatMap(callsOf).map((line) => `  ${line}`)]
+  }
+  const objects = type?.type === 'union' ? type.types : [type]
+  if (objects.every((one) => one?.type === 'reflection' && one.declaration.children))
+    return objects.map((one) => `${name} = ${fieldsOf(writer, one?.type === 'reflection' ? (one.declaration.children ?? []) : [])}`)
+  return [`${name}${kind === 32 ? ':' : ' ='} ${plain(writer.type(type))}`]
+}
+
+/** The whole file as it should be now. */
+export async function llmsOf(root: string): Promise<string> {
+  const textOf = (name: string): string => readFileSync(join(root, name), 'utf8').replaceAll('\r\n', '\n')
+  const { description } = JSON.parse(textOf('package.json')) as { description: string }
+  const install = /```sh\nnpm install git[^\n]+\n```\n\n[^\n]+/.exec(textOf('README.md'))
+  if (!install) throw new Error('The README does not say how to install it from Git.\nFix: look at website/build/llms.ts.')
+  const entries = await read(root)
+  const writer = new Writer(entries)
+  const namesIn = (isIn: (file: string) => boolean): string =>
+    entries
+      .filter(({ name, sources }) => isIn(sources![0]!.fileName) && !ELSEWHERE.includes(name))
+      .flatMap((one) => linesOf(writer, one))
+      .join('\n')
+  const parts: Record<string, string> = {
+    Install: `There is no npm package yet, and \`npm install pinertia\` is not this one. Install it from GitHub:\n\n${install[0]}`,
+    'Every name': `\`?\` marks what may be missing. From \`pinertia\`:\n\n\`\`\`text\n${namesIn((file) => /^(base|world)\//.test(file))}\n\`\`\`\n\nFrom \`pinertia/play\`:\n\n\`\`\`text\n${namesIn((file) => file === 'play.ts')}\n\`\`\``,
+  }
+  let text = textOf('llms.txt').replace(/^> .*?(?= It only calculates)/m, () => `> ${description}`)
+  for (const [title, words] of Object.entries(parts)) {
+    const place = new RegExp(`(\\n## ${title}\\n\\n)[^]*?(?=\\n## )`)
+    if (!place.test(text)) throw new Error(`llms.txt has no part "${title}".\nFix: write this heading into it again.`)
+    text = text.replace(place, (_, head: string) => `${head}${words}\n`)
+  }
+  return text
+}
+
+if (import.meta.main) {
+  const root = join(import.meta.dirname, '../..')
+  writeFileSync(join(root, 'llms.txt'), await llmsOf(root))
+}
