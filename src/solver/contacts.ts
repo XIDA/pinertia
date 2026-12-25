@@ -17,6 +17,8 @@ import { Contact, type Ball, type Part, type SolverWorld } from './world.ts'
 const ROUNDING = 1e-6
 /** An overlap that a game might see. Counted in SolverWorld.overlaps. */
 const VISIBLE_OVERLAP = 1e-4
+/** In a pile, less than this stays. To push out each last bit took two thirds of the time of a pile that lies still. */
+const DEEP_IN_PILE = 1e-6
 /** The most that one step pushes a ball out. Faster would look like a shot. */
 const MOST_PUSH_OUT = 1e-3
 /** A ball that is farther away than this cannot stop it. */
@@ -146,7 +148,7 @@ function pushOut(world: SolverWorld, contact: Contact): boolean {
   const ball = world.balls[contact.ball]!
   if (!ball.active || (contact.other >= 0 && !isThere(world.balls[contact.other]!))) return false
   const gap = contact.part >= 0 ? gapOfPart(world, ball, contact) : gapToBall(ball, world.balls[contact.other]!)
-  if (gap > -1e-9) return gap < REMEMBER
+  if (gap > (ball.inPile ? -DEEP_IN_PILE : -1e-9)) return gap < REMEMBER
   if (gap < -VISIBLE_OVERLAP) world.overlaps++
   const { nx, ny, nz } = surface
   let way = Math.min(-gap * 0.5, MOST_PUSH_OUT)

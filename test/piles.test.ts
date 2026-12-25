@@ -79,6 +79,15 @@ test('a pile in the far corner changes no bit for a ball that plays', () => {
   assert.deepEqual(play(true), play(false))
 })
 
+/** How far two balls are in each other, in mm. */
+function deepest({ balls }: World): number {
+  let deep = 0
+  for (const a of balls)
+    for (const b of balls)
+      if (a.id < b.id) deep = Math.max(deep, a.radius + b.radius - Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z))
+  return deep
+}
+
 type Touch = readonly [name: string, speed: number]
 const touchesOf = (world: World): Touch[] => [
   ...world.ballHits.map(({ ball, other, speed }): Touch => [`${Math.min(ball, other)}+${Math.max(ball, other)}`, speed]),
@@ -142,7 +151,7 @@ for (const [name, seed, sizes] of [
 
 test('a pile of balls of many sizes comes to rest, with less than half of the joint solves', () => {
   const SIZES = [9, 13, 18, 23, 28]
-  function solves(engine: typeof now): readonly [number, number] {
+  function solves(engine: typeof now): readonly [number, number, number] {
     const [world, drop] = box(engine, 7, SIZES)
     for (let step = 0; step < 60 * BALLS + 3 * 240; step++) {
       drop(step)
@@ -151,9 +160,11 @@ test('a pile of balls of many sizes comes to rest, with less than half of the jo
     return [
       (world as RunningWorld)['solver'].jointSolves,
       Math.max(...world.balls.map(({ vx, vy, vz }) => Math.hypot(vx, vy, vz))),
+      deepest(world),
     ]
   }
-  const [[own, fastest], [other]] = [solves(now), solves(exact)]
+  const [[own, fastest, deep], [other]] = [solves(now), solves(exact)]
   assert.ok(fastest < 0.005, `the fastest ball still has ${fastest} m/s`)
+  assert.ok(deep > 0 && deep < 0.003, `two balls are ${deep} mm in each other`)
   assert.ok(own < other / 2, `${own} joint solves, and ${other} if a pile is solved like a few balls`)
 })
