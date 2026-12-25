@@ -13,7 +13,7 @@ import { cross, dot, lengthOf, minus, plus, times, turned, unit } from '../base/
 const M = 0.001
 const UP: XYZ = [0, 0, 1]
 const DOWN: XYZ = [0, 0, -1]
-/** Weight of a steel ball in kg. `tipWeight` counts in balls. */
+/** Mass of a steel ball in kg. `tipMass` counts in balls. */
 export const BALL_KG = 0.08
 
 export interface Movement {
@@ -26,7 +26,7 @@ export interface Movement {
 }
 
 /** A chosen number for a flipper: it feels as heavy as a fifth of a ball. */
-const TIP_WEIGHT = 0.2
+const TIP_MASS = 0.2
 /** A coil that is off lets a flipper fall back more slowly than it goes up. This share of `up` is chosen. */
 const BACK = 0.5
 
@@ -50,8 +50,8 @@ export function movementOf(solid: Solid | Sensor, motion: Exclude<Motion, { is: 
   const z = times(axis, way)
   const movement = driven('turn', axesOf(motion.at, unit(cross(sideOf(z), z)), z), way * RADIANS, lever)
   const { mover } = movement
-  const { tipSpeed, tipWeight = TIP_WEIGHT } = motion
-  const inertia = tipWeight * BALL_KG * lever * lever
+  const { tipSpeed, tipMass = TIP_MASS } = motion
+  const inertia = tipMass * BALL_KG * lever * lever
   const angle = Math.abs(end - rest) * RADIANS
   /** An even push, so that the far end has this speed at the stop. */
   const push = (tip: Speed): number => {
@@ -108,7 +108,7 @@ export function seenBy(motion: Motion | undefined, point: XYZ, q: number, middle
   return motion.is === 'slide' ? plus(point, motion.along, -q) : turned(point, motion.at, motion.axis ?? UP, -q)
 }
 
-/** Largest distance of the surface from the axis. There, a ball feels `tipSpeed` and `tipWeight`. */
+/** Largest distance of the surface from the axis. There, a ball feels `tipSpeed` and `tipMass`. */
 function farEndOf(solid: Solid | Sensor, at: XYZ, axis: XYZ): Mm {
   const far = (point: XYZ): Mm => lengthOf(cross(minus(point, at), axis))
   const upright = axis[0] === 0 && axis[1] === 0

@@ -9,7 +9,7 @@ type Hinge = Extract<Motion, { is: 'hinge' }>
 /** All that a ball and a flipper do in some presses. */
 function play(more: Partial<Hinge>): string {
   const { motion, ...bat } = flipper('bat', 0, 0, 1)
-  const { tipWeight: _weight, tipSpeed: _speed, ...plain } = motion as Hinge
+  const { tipMass: _weight, tipSpeed: _speed, ...plain } = motion as Hinge
   const physics = open([{ ...bat, motion: { ...plain, ...more } }], SLOPE)
   physics.add(state([60, 40, 20], [0, -1, 0]))
   const seen: unknown[] = []
@@ -21,9 +21,9 @@ function play(more: Partial<Hinge>): string {
   return JSON.stringify(seen)
 }
 
-test('a flipper without `tipWeight` and `down` has 0.2 and half of `up`', () => {
+test('a flipper without `tipMass` and `down` has 0.2 and half of `up`', () => {
   const plain = play({ tipSpeed: { up: 8 } })
-  assert.equal(plain, play({ tipSpeed: { up: 8, down: 4 }, tipWeight: 0.2 }))
+  assert.equal(plain, play({ tipSpeed: { up: 8, down: 4 }, tipMass: 0.2 }))
   assert.notEqual(plain, play({ tipSpeed: { up: 8, down: 3 } }))
-  assert.notEqual(plain, play({ tipSpeed: { up: 8 }, tipWeight: 0.3 }))
+  assert.notEqual(plain, play({ tipSpeed: { up: 8 }, tipMass: 0.3 }))
 })

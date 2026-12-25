@@ -17,7 +17,7 @@ const LONG = 1000
 const PLAIN = {}
 const RUBBER = { bounce: 0.8, grip: 0.8 }
 
-type Shot = [tipWeight: number, along: number, hold: number, more: object, speed: number, angle: number]
+type Shot = [tipMass: number, along: number, hold: number, more: object, speed: number, angle: number]
 
 /**
  * Weight of the flipper in balls, place of the ball on it (mm), length of the press (ms), and the right speed and direction.
@@ -54,9 +54,9 @@ const SHOTS: Shot[] = [
 ]
 
 /** The ball lies on the resting flipper. Nothing pulls at it, so only the moment of the press differs. */
-function shoot([tipWeight, along, hold, more]: Shot, press: number): { speed: number; angle: number } {
+function shoot([tipMass, along, hold, more]: Shot, press: number): { speed: number; angle: number } {
   const [turn, off] = [(-25 * Math.PI) / 180, 9 + R]
-  const physics = open([{ ...flipper('bat', 0, 0, 1, { tipWeight }), ...more }])
+  const physics = open([{ ...flipper('bat', 0, 0, 1, { tipMass }), ...more }])
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
   physics.add(state([along * cos - off * sin, along * sin + off * cos, R + 5]))
   physics.power('bat', true, press)
@@ -70,10 +70,10 @@ function shoot([tipWeight, along, hold, more]: Shot, press: number): { speed: nu
 }
 
 for (const shot of SHOTS) {
-  const [tipWeight, along, hold, more, speed, angle] = shot
+  const [tipMass, along, hold, more, speed, angle] = shot
   const press = hold === LONG ? 'a full press' : `a tap of ${hold} ms`
   const kind = more === RUBBER ? ' with rubber' : ''
-  test(`${press} gives the same shot at any moment: flipper of ${tipWeight} balls${kind}, ball at ${along} mm`, () => {
+  test(`${press} gives the same shot at any moment: flipper of ${tipMass} balls${kind}, ball at ${along} mm`, () => {
     for (let i = 0; i < MOMENTS; i++) {
       const got = shoot(shot, (i / MOMENTS) * STEP)
       const at = `pressed at ${i}/${MOMENTS} of a step: ${got.speed.toFixed(4)} m/s at ${got.angle.toFixed(2)} degrees`
@@ -93,9 +93,7 @@ const BOUNCED_OFF: [later: number, speed: number, angle: number][] = [
 
 test('a ball that has just bounced off a flipper keeps its speed when the button is let go', () => {
   for (const [later, speed, angle] of BOUNCED_OFF) {
-    const physics = open([
-      { ...flipper('bat', 0, 0, -1, { tipSpeed: { up: 6, down: 2 }, tipWeight: 16 }), bounce: 0.5, grip: 0.8 },
-    ])
+    const physics = open([{ ...flipper('bat', 0, 0, -1, { tipSpeed: { up: 6, down: 2 }, tipMass: 16 }), bounce: 0.5, grip: 0.8 }])
     physics.add(state([-68.9270540906745, -7.314106621970314, R], [-1.165739293955235, -0.5435931601835271, 0]))
     const presses: [ms: number, on: boolean][] = [
       [7.474 + later, true],

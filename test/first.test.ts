@@ -44,7 +44,7 @@ const bat: Solid = {
   ],
   bounce: 0.3,
   grip: 0.2,
-  motion: { is: 'hinge', at: still, stops: [-25, 25], tipSpeed: { up: 5, down: 2 }, tipWeight: 0.3 },
+  motion: { is: 'hinge', at: still, stops: [-25, 25], tipSpeed: { up: 5, down: 2 }, tipMass: 0.3 },
 }
 
 function open(...solids: (Solid | Sensor)[]): World {

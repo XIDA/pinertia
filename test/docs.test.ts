@@ -20,7 +20,7 @@ const blocksOf = (text: string, language: string): string[] =>
 const run = (code: string): string =>
   execFileSync(process.execPath, ['--input-type=module', '-'], { cwd: PROJECT, input: code, encoding: 'utf8' })
 
-/** Just enough of a page to play 200 pictures of 1/60 s, with the `keys` that go down and up, and stay down when the window loses the focus. It prints how many things were drawn, if a line ever went to where only a raised flipper is, and if it still does at the end. */
+/** Just enough of a page to play 200 frames of 1/60 s, with the `keys` that go down and up, and stay down when the window loses the focus. It prints how many things were drawn, if a line ever went to where only a raised flipper is, and if it still does at the end. */
 const pageWith = (keys: readonly string[]): string => `{
 let drawn = 0, isUp = false, wasUp = false, now = 0
 // The keys that would scroll the page around the game.
@@ -32,7 +32,7 @@ const lineTo = (x, y) => { isUp ||= y > 110 && y < 140 }
 const pen = new Proxy({ lineTo, fill: draw }, { get: (own, name) => own[name] ?? (() => {}) })
 globalThis.document = { querySelector: () => ({ getContext: () => pen, addEventListener() {} }) }
 globalThis.innerWidth = globalThis.innerHeight = globalThis.devicePixelRatio = 1
-// In place of Three.js: everything is there, and nothing happens but the count of the pictures.
+// In place of Three.js: everything is there, and nothing happens but the count of the frames.
 globalThis.anything = new Proxy(function () {}, {
   get: (_, name) => (name === 'render' ? draw : name === 'children' ? [] : name === 'length' || name === Symbol.toPrimitive ? () => 1 : anything),
   set: () => true,

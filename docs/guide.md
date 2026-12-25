@@ -30,7 +30,7 @@ All pieces of code of this page, one after the other, are one program that runs 
 | Angle | Degrees. 0 points right, 90 up the table, and turning to the left is positive |
 | Turning speed of a ball | Degrees per second |
 | Time | Seconds |
-| Weight | Steel balls. 1 is a normal steel ball |
+| Mass | Steel balls. 1 is a normal steel ball |
 
 x points right, y up the table, away from the player, and z up from the floor. A place is the middle of a ball, so a steel ball that lies on a floor of height 0 has z = 13.5.
 
@@ -272,14 +272,14 @@ The last point is where the next road starts: `const { at, angle, slope, width }
 | `carried` | Your game, with `carry`: anywhere, also while it turns | Things that hunt or patrol |
 | `pushed` | Balls, and solids that move level | A puck, a crate |
 
-**A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. It starts at 0 and gets evenly faster, so if you know how long the swing takes, `tipSpeed = 2 * reach * angle / seconds`. The `reach` goes from the axis to the outer edge of the far end, in meters, and the `angle` is in radians: 76 mm and 50 degrees in 19 ms are 7 m/s. Normally, it goes back half as fast (`tipSpeed.down`), and a ball at its far end feels it like a fifth of a ball (`tipWeight` 0.2). Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
+**A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. It starts at 0 and gets evenly faster, so if you know how long the swing takes, `tipSpeed = 2 * reach * angle / seconds`. The `reach` goes from the axis to the outer edge of the far end, in meters, and the `angle` is in radians: 76 mm and 50 degrees in 19 ms are 7 m/s. Normally, it goes back half as fast (`tipSpeed.down`), and a ball at its far end feels the mass of a fifth of a ball (`tipMass` 0.2). Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
 
 The best shot of a ball that rolls along a flipper leaves it with about 0.4 times `tipSpeed`, and half of all shots stay below 0.3 times. Its length and its swing hardly count. So far does the best shot go up a table that leans by 6.5 degrees:
 
 | `tipSpeed.up` | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- |
-| `tipWeight` 0.2 | 1.3 m | 1.9 m | 2.6 m | 3.3 m |
-| `tipWeight` 0.5 | 2.7 m | 3.8 m | 4.8 m | 5.9 m |
+| `tipMass` 0.2 | 1.3 m | 1.9 m | 2.6 m | 3.3 m |
+| `tipMass` 0.5 | 2.7 m | 3.8 m | 4.8 m | 5.9 m |
 
 **A spinner** is a `hinge` without `tipSpeed` and without `stops`: a ball turns it, both ways, round and round. Its `tipBrake` lets it come to rest. Its far end loses `tipBrake * 9.81` m/s in each second, so with 0.1 it rests about a second after a push that gave it 1 m/s, and three seconds after one with 3 m/s. Half of the `tipBrake` gives twice the time and twice the turns, and twice the speed gives four times the turns. Its `hang` lets the gravity of the world pull it down again, so that it comes to rest upright and the next ball meets it.
 
@@ -287,7 +287,7 @@ The best shot of a ball that rolls along a flipper leaves it with about 0.4 time
 const spinner = {
   id: 'spinner',
   shapes: [{ is: 'wall', path: [[-18, 700], [18, 700]], thick: 2, bottom: 6, top: 54 }],
-  motion: { is: 'hinge', at: [0, 700, 30], axis: [1, 0, 0], tipWeight: 0.1, tipBrake: 0.1, hang: 0.5 },
+  motion: { is: 'hinge', at: [0, 700, 30], axis: [1, 0, 0], tipMass: 0.1, tipBrake: 0.1, hang: 0.5 },
   bounce: 0.3,
   grip: 0.1,
 }
@@ -304,10 +304,10 @@ for (let step = 0; step < 5 * STEPS_PER_SECOND; step++) spin()
 console.log(spins)
 ```
 
-`hang` is the share of the `tipWeight` that sits at the far end, straight below the axis while the solid stands as you gave it. The rest of the weight is balanced. With 1, it swings like a pendulum with all its weight at the end, and a real spinner is nearly balanced, so it has less. Without `hang`, gravity never pulls a `hinge`.
+`hang` is the share of the `tipMass` that sits at the far end, straight below the axis while the solid stands as you gave it. The rest is balanced. With 1, it swings like a pendulum with all its mass at the end, and a real spinner is nearly balanced, so it has less. Without `hang`, gravity never pulls a `hinge`.
 
 - **Make `tipBrake` clearly smaller than `hang`.** The plate can rest wherever the brake is stronger than the pull: up to 12 degrees from hanging with 0.1 and 0.5, up to 6 with 0.1 and 1, and anywhere if both are the same. With a `tipBrake` of 0.05, it turns and swings about twice as long.
-- **Keep it light.** A lighter plate (`tipWeight`) takes less speed from the ball. A heavy one stops a slow ball: on a table that leans by 6.5 degrees, one that weighs 0.2 with a `hang` of 1 can hold a ball that comes with 0.6 m/s.
+- **Keep it light.** A lighter plate (`tipMass`) takes less speed from the ball. A heavy one stops a slow ball: on a table that leans by 6.5 degrees, one with 0.2 and a `hang` of 1 can hold a ball that comes with 0.6 m/s.
 - **A flap** is the same between two `stops`, such as `[0, 80]`: a ball pushes it open, and then it falls back to 0, where it hangs.
 - Neither goes with a coil: `tipSpeed` already says how fast a flipper arrives and falls back.
 
@@ -498,7 +498,7 @@ world.hold(ball, true) // it stays where it is, as in a hole
 world.step()
 world.hold(ball, false)
 
-world.change(ball, { radius: 10, mass: 0.5 }) // another size and weight
+world.change(ball, { radius: 10, mass: 0.5 }) // another size and mass
 world.change(ball, { radius: 13.5, mass: 1, tag: 'silver' }) // also another tag
 
 const other = world.add({ at: [150, 600, 13.5], tag: 'ghost', gravity: [0, 0, -9.81] })

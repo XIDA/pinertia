@@ -32,8 +32,8 @@ const copyOf = (names: SavedBalls['names']): SavedBalls['names'] =>
   names.map((one) => one && { ...one, ignores: ownList(one.ignores) })
 
 /** A solid sphere has the moment of inertia 2/5 x mass x radius x radius. The order of the calculation is part of `behavior`. */
-export function sizeInSolver(radius: Mm, weight: number): Pick<SolverBall, 'radius' | 'mass' | 'inverseMass' | 'inverseInertia'> {
-  return sizeOf(radius * M, weight * BALL_KG)
+export function sizeInSolver(radius: Mm, mass: number): Pick<SolverBall, 'radius' | 'mass' | 'inverseMass' | 'inverseInertia'> {
+  return sizeOf(radius * M, mass * BALL_KG)
 }
 export const sizeOf = (radius: number, mass: number): ReturnType<typeof sizeInSolver> => ({
   radius,
@@ -144,7 +144,7 @@ export class Balls {
   }
 
   /**
-   * Another size and weight, at this place. It turns faster by as much as it gets smaller, so what rolls goes on rolling. It still passes what it
+   * Another size and mass, at this place. It turns faster by as much as it gets smaller, so what rolls goes on rolling. It still passes what it
    * passed. It goes to its place in mm also if it stays there: that rounds the last bit, which is part of `behavior`.
    */
   resize(id: number, radius: Mm, mass: number, at: XYZ): void {

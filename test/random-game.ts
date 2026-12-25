@@ -83,8 +83,8 @@ function randomSolid(d: Dice, id: string, hasBends: boolean, hasSpinners: boolea
   const motions: Record<string, Motion> = {
     turn: { is: 'turn', at: middle, axis: d.pick<XYZ>([[0, 0, 1], [1, 0, 0]]) }, // prettier-ignore
     slide: { is: 'slide', along: d.pick<XYZ>([[0, 0, 1], [1, 0, 0]]) }, // prettier-ignore
-    hinge: { is: 'hinge', at: middle, stops: [-40, 40], tipWeight: 0.2, ...(d.next() < 0.5 && { tipSpeed: { up: 9, down: 3 } }) },
-    spinner: { is: 'hinge', at: middle, tipWeight: 0.1, tipBrake: d.pick([0.05, 0.3]), ...d.pick([{}, { axis: [1, 0, 0] }, { axis: [1, 0, 0], hang: 0.6 }] as const) }, // prettier-ignore
+    hinge: { is: 'hinge', at: middle, stops: [-40, 40], tipMass: 0.2, ...(d.next() < 0.5 && { tipSpeed: { up: 9, down: 3 } }) },
+    spinner: { is: 'hinge', at: middle, tipMass: 0.1, tipBrake: d.pick([0.05, 0.3]), ...d.pick([{}, { axis: [1, 0, 0] }, { axis: [1, 0, 0], hang: 0.6 }] as const) }, // prettier-ignore
   }
   return solid(id, d.pick(shapes.slice(0, 3)), { ...more, motion: motions[kind]! })
 }

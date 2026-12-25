@@ -14,7 +14,7 @@ const SCENES: readonly { balls: readonly XY[]; speed: number }[] = [
 
 /** The first ball after the shot. Then it is more than 300 mm away from the flipper. */
 function shoot({ balls, speed }: (typeof SCENES)[number], falls: boolean): XY {
-  const physics = open([floor(), flipper('bat', 0, 0, 1, { tipSpeed: { up: 9, down: 4 }, tipWeight: 0.3 })], SLOPE, 2)
+  const physics = open([floor(), flipper('bat', 0, 0, 1, { tipSpeed: { up: 9, down: 4 }, tipMass: 0.3 })], SLOPE, 2)
   const [first] = balls.map(([x, y]) => physics.add(state([x, y, R + 0.001], [speed, 0, 0])))
   for (let step = 0; step < SEEN; step++) {
     if (step === PRESSED) physics.power('bat', true)

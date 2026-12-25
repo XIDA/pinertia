@@ -85,7 +85,7 @@ function tableOf(d: Dice, away: number): Solid[] {
   const bats = [0, 1].map((i): Solid => {
     const [x, y] = [PIVOTS[i]![0] + away, PIVOTS[i]![1]]
     const shape = batShape(i) as Extract<Shape, { is: 'wall' }>
-    const tipWeight = d.pick([0.1, 0.2, 0.3, 1])
+    const tipMass = d.pick([0.1, 0.2, 0.3, 1])
     return solid(
       NAMES[i]!,
       { ...shape, path: shape.path.map(([px, py]): XY => [px + away, py]) },
@@ -96,7 +96,7 @@ function tableOf(d: Dice, away: number): Solid[] {
           axis: [0, 0, SIDES[i]!],
           stops: [REST, UP],
           tipSpeed: { up: speed, down: speed / 3 },
-          tipWeight,
+          tipMass,
         },
       },
     )

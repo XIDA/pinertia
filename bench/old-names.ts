@@ -2,15 +2,28 @@
 import type { Solid, Touch, World } from '../src/index.ts'
 import type { Create } from './scenes.ts'
 
+type Motion = NonNullable<Solid['motion']>
+
+/** The newest one first. */
+const NAMES = [
+  { is: 'hinge', name: 'tipMass', old: 'tipWeight' },
+  { is: 'hinge', name: 'tipBrake', old: 'brake' },
+  { is: 'pushed', name: 'mass', old: 'weight' },
+] as const
+
 /** For `createWorld` of any version. Does nothing if it knows the names. */
 export function withItsNames(create: Create): void {
   const world = create()
-  if (knows(world, { is: 'hinge', at: [0, 0, 0], tipBrake: 0.1 })) return
+  const knows = (name: string): boolean => canPut(world, { is: 'hinge', at: [0, 0, 0], [name]: 0.1 })
+  if (knows('tipMass')) return
+  // `tipBrake`, `mass`, and `otherTag` came together.
+  const others = knows('tipBrake') ? NAMES.slice(0, 1) : NAMES
   const { prototype } = world.constructor as { prototype: World }
   const { put, step } = prototype
   prototype.put = function (solid) {
-    return put.call(this, solid.motion ? ({ ...solid, motion: inOldNames(solid.motion) } as Solid) : solid)
+    return put.call(this, solid.motion ? ({ ...solid, motion: inOldNames(solid.motion, others) } as Solid) : solid)
   }
+  if (others.length === 1) return
   prototype.step = function () {
     step.call(this)
     const touches = this.touches as readonly (Touch & { readonly by: string })[]
@@ -20,7 +33,7 @@ export function withItsNames(create: Create): void {
   }
 }
 
-function knows(world: World, motion: object): boolean {
+function canPut(world: World, motion: object): boolean {
   try {
     world.put({ id: 'it', shapes: [{ is: 'wall', path: [[0, 0], [9, 0]], thick: 2, top: 9 }], motion, bounce: 0, grip: 0 } as unknown as Solid) // prettier-ignore
     return true
@@ -29,12 +42,9 @@ function knows(world: World, motion: object): boolean {
   }
 }
 
-function inOldNames(motion: NonNullable<Solid['motion']>): object {
-  if (motion.is === 'pushed') {
-    const { mass: weight, ...others } = motion
-    return { ...others, weight }
-  }
-  if (motion.is !== 'hinge' || motion.tipBrake === undefined) return motion
-  const { tipBrake: brake, ...others } = motion
-  return { ...others, brake }
+function inOldNames(motion: Motion, names: readonly (typeof NAMES)[number][]): object {
+  const own = names.filter(({ is }) => is === motion.is)
+  return Object.fromEntries(
+    Object.entries(motion).map(([name, value]) => [own.find((one) => one.name === name)?.old ?? name, value]),
+  )
 }

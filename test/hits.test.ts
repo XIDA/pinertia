@@ -164,7 +164,7 @@ test('the exact answer of `decide` is the speed away from the surface, also of a
     slide: { is: 'slide', along: [0, 1, 0] },
     turn: { is: 'turn', at: [-60, 0, 0] },
     // So heavy and without a coil: it turns with the ball for a moment.
-    hinge: { is: 'hinge', at: [-60, 0, 0], stops: [-0.1, 57], tipWeight: 2 },
+    hinge: { is: 'hinge', at: [-60, 0, 0], stops: [-0.1, 57], tipMass: 2 },
   }
   const answers: [string, (speed: number) => Answer][] = [
     ['0', () => 0],

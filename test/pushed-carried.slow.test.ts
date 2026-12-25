@@ -84,7 +84,7 @@ test('two of them on one slow bat never stop the game', () => {
   let strained = 0
   for (let seed = 0; seed < 5 * MANY; seed++) {
     const d = dice(5178 + seed)
-    const bat = flipper('bat', 0, 0, 1, { tipSpeed: { up: d.between(1, 3), down: 1 }, tipWeight: d.pick([0.1, 0.3]) })
+    const bat = flipper('bat', 0, 0, 1, { tipSpeed: { up: d.between(1, 3), down: 1 }, tipMass: d.pick([0.1, 0.3]) })
     const solids: Solid[] = [bat, solid('wall', wall([[80, -100], [80, 200]], 5, 0, 60))] // prettier-ignore
     const physics = open(solids, LEVEL)
     for (const x of [22, 52]) {

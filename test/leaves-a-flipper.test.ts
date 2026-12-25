@@ -12,7 +12,7 @@ test('a ball that rolls off the tip of a powered flipper is no fault, also witho
   for (let seed = 0; seed < 300; seed++) {
     const d = dice(seed)
     const bat = {
-      ...flipper('bat', 0, 0, 1, { tipSpeed: { up: 12 }, tipWeight: d.pick([0.05, 0.3, 5]) }),
+      ...flipper('bat', 0, 0, 1, { tipSpeed: { up: 12 }, tipMass: d.pick([0.05, 0.3, 5]) }),
       grip: d.pick([0, 0.2, 1]),
     }
     const world = open([bat])

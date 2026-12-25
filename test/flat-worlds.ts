@@ -13,7 +13,21 @@ export function checkFlat({ id, z, vz, sx, sy }: Ball, height: Mm, when: string)
 }
 
 /** The outline of the table goes around it with dents, and each of the others gets a place of its own. */
-const KINDS = ['post', 'line', 'arc', 'ring', 'bumper', 'gate', 'bat', 'flap', 'spinner', 'slide', 'disc', 'ghost', 'crate'] as const
+const KINDS = [
+  'post',
+  'line',
+  'arc',
+  'ring',
+  'bumper',
+  'gate',
+  'bat',
+  'flap',
+  'spinner',
+  'slide',
+  'disc',
+  'ghost',
+  'crate',
+] as const
 /** What a ball of these worlds can meet. */
 export const ALL = ['outline', ...KINDS, 'ball', 'pass'] as const
 const PLACES = [-150, 0, 150].flatMap((x) => [-150, 0, 150].map((y): XY => [x, y]))
@@ -23,7 +37,12 @@ const DOWN: XYZ = [0, 0, -1]
 const around = ([x, y]: XY, angle: number, far: Mm): XY => [x + Math.cos(angle) * far, y + Math.sin(angle) * far]
 
 /** Seen from above, all the same at each height: `flat` says how it looks at one of them. */
-function randomSolid(kind: (typeof KINDS)[number], d: Dice, at: XY, flat: (shape: 'wall' | 'arc', more: object) => Shape[]): Solid {
+function randomSolid(
+  kind: (typeof KINDS)[number],
+  d: Dice,
+  at: XY,
+  flat: (shape: 'wall' | 'arc', more: object) => Shape[],
+): Solid {
   const angle = d.between(0, 6.28)
   const end = around(at, angle, d.between(20, 70))
   const line = (path: readonly XY[], more = {}): Shape[] => flat('wall', { path, thick: d.between(2, 20), ...more })
@@ -51,7 +70,7 @@ function randomSolid(kind: (typeof KINDS)[number], d: Dice, at: XY, flat: (shape
     case 'flap':
       return moved({ is: 'hinge', at: middle, axis, stops: [0, 80], tipBrake: d.pick([0, 0.1]) })
     case 'spinner':
-      return moved({ is: 'hinge', at: middle, axis, tipWeight: d.between(0.05, 2) }, line([around(at, angle + Math.PI, 40), end]))
+      return moved({ is: 'hinge', at: middle, axis, tipMass: d.between(0.05, 2) }, line([around(at, angle + Math.PI, 40), end]))
     case 'slide':
       return moved({ is: 'slide', along: [Math.cos(angle), Math.sin(angle), 0] })
     case 'disc':
@@ -93,13 +112,22 @@ export function playFlat(seed: number, steps: number, met: Map<string, number>):
   const pull = d.pick([0, d.between(0.5, 10)])
   const world = open([], [pull * Math.cos(turn), pull * Math.sin(turn), 0], 10)
   const corners = d.pick([5, 8, 13])
-  const outline = Array.from({ length: corners }, (_, i) => around([0, 0], turn + (i * 2 * Math.PI) / corners, d.between(200, 340)))
-  world.put(solid('outline', flat('wall', { path: [...outline, outline[0]], thick: d.between(2, 20) }), { bounce: d.pick([0.5, 1]) }))
+  const outline = Array.from({ length: corners }, (_, i) =>
+    around([0, 0], turn + (i * 2 * Math.PI) / corners, d.between(200, 340)),
+  )
+  world.put(
+    solid('outline', flat('wall', { path: [...outline, outline[0]], thick: d.between(2, 20) }), { bounce: d.pick([0.5, 1]) }),
+  )
   const places = new Map<string, XY>()
   for (const at of PLACES) {
     const kind = d.pick(KINDS.filter((one) => !places.has(one)))
     const crate = (): Solid =>
-      pushed(kind, at, box(-15, -10, 20, 10), { from: low - reach(), to: heights.at(-1)! + reach(), mass: d.between(0.2, 5), brake: 0.3 })
+      pushed(kind, at, box(-15, -10, 20, 10), {
+        from: low - reach(),
+        to: heights.at(-1)! + reach(),
+        mass: d.between(0.2, 5),
+        brake: 0.3,
+      })
     if (isPut(world, kind === 'crate' ? crate() : randomSolid(kind, d, at, flat))) places.set(kind, at)
   }
 

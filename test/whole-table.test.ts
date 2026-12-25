@@ -102,7 +102,22 @@ for (const part of [0, 1])
 test('a judge that steps the whole table finds a fault', async () => {
   const { arcade, game, stepTable, table } = await openWhole('fault')
   // Only the judge knows this wall, in the lane of the plunger. So the ball goes through it.
-  const wall: Solid = { id: 'planted', shapes: [{ is: 'wall', path: [[255, 300], [289, 300]], thick: 6, top: 40 }], bounce: 0.5, grip: 0.2 }
+  const wall: Solid = {
+    id: 'planted',
+    shapes: [
+      {
+        is: 'wall',
+        path: [
+          [255, 300],
+          [289, 300],
+        ],
+        thick: 6,
+        top: 40,
+      },
+    ],
+    bounce: 0.5,
+    grip: 0.2,
+  }
   const watch = new Watch(arcade, { solids: [...table, wall] })
   let fault: string | undefined
   for (let i = 0; i < 480 && !fault; i++) {
@@ -171,9 +186,9 @@ test('no ball stays at the ramp and the loop of the guide, and both can be shot'
 }) // prettier-ignore
 
 test('a flipper shoots as far as the guide says', () => {
-  const rows = [...guide.matchAll(/^\| `tipWeight` (0\.\d) \|(.*)\|$/gm)]
+  const rows = [...guide.matchAll(/^\| `tipMass` (0\.\d) \|(.*)\|$/gm)]
   assert.equal(rows.length, 2)
-  for (const [, tipWeight, cells] of rows) {
+  for (const [, tipMass, cells] of rows) {
     const [, far] = cells!.split('|').map((cell) => parseFloat(cell))
     // The ball rolls down a lane to the flipper, as in a table. Each press comes at another time.
     const turn = (degrees: number): number => (degrees * Math.PI) / 180
@@ -185,7 +200,7 @@ test('a flipper shoots as far as the guide says', () => {
       floor(-3000, -200, 3000, 9000),
       solid('lane', { is: 'wall', path: [along([-150, 2]), along([-13, 2])], thick: 14, top: 30 }),
       solid('bat', { is: 'wall', path: [[-100, 100], [-30, 100]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }, {
-        motion: { is: 'hinge', at: [-100, 100, 0], stops: [-25, 25], tipSpeed: { up: 6 }, tipWeight: Number(tipWeight) },
+        motion: { is: 'hinge', at: [-100, 100, 0], stops: [-25, 25], tipSpeed: { up: 6 }, tipMass: Number(tipMass) },
         bounce: { slow: 0.8, fast: 0.5 },
         grip: 0.4,
       }),
@@ -199,6 +214,6 @@ test('a flipper shoots as far as the guide says', () => {
       for (let i = 0; i < press + 24 || (trial.balls[0]!.vy > 0 && trial.balls[0]!.y > 60); i++) trial.step()
       best = Math.max(best, (trial.balls[0]!.y - 100) / 1000)
     }
-    assert.ok(near(best, far!, 0.15 * far!), `it reaches ${best} m with tipWeight ${tipWeight}, and the guide says ${far}`)
+    assert.ok(near(best, far!, 0.15 * far!), `it reaches ${best} m with tipMass ${tipMass}, and the guide says ${far}`)
   }
 }) // prettier-ignore

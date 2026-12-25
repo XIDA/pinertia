@@ -55,7 +55,7 @@ const isPlace = (value: number, length: number): boolean =>
 const isEach = (places: readonly number[], length = places.length): boolean =>
   places.length === length && areDifferent(places) && places.every((place) => isPlace(place, length))
 
-/** The solver divides by the size and the weight of a ball, and it keeps what comes out. */
+/** The solver divides by the size and the mass of a ball, and it keeps what comes out. */
 function hasSize({ radius, mass, inverseMass, inverseInertia }: Ball): boolean {
   const right = sizeOf(radius, mass)
   return radius > 0 && mass > 0 && inverseMass === right.inverseMass && inverseInertia === right.inverseInertia

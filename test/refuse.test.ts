@@ -90,7 +90,7 @@ const WRONG: Record<string, Solid | Sensor> = {
   'both stops the same': bat({ stops: [5, 5] }),
   'stops of which one is no number': bat({ stops: [{}, 90] as never }),
   'stops that are too far to calculate with': bat({ stops: [0, 1e12] }),
-  'flipper that weighs too little to divide by it': bat({ tipWeight: Number.MIN_VALUE }),
+  'flipper that weighs too little to divide by it': bat({ tipMass: Number.MIN_VALUE }),
   'pushed solid that weighs too little to divide by it': pushed('it', [50, 50], box(-10, -10, 10, 10), { mass: Number.MIN_VALUE }), // prettier-ignore
   'wall too far away to calculate with': shape(wall([[1e200, 0]])),
   'road too far away to calculate with': road([[0, 0, 0], [100, 0, 1e12]]), // prettier-ignore
@@ -100,7 +100,7 @@ const WRONG: Record<string, Solid | Sensor> = {
   'spinner that hangs too strongly': bat({ tipSpeed: undefined as never, axis: [1, 0, 0], hang: 1.5 }),
   'spinner that hangs on an upright axis': bat({ tipSpeed: undefined as never, hang: 0.5 }),
   'flipper that hangs': bat({ axis: [1, 0, 0], hang: 0.5 }),
-  'flipper without weight': bat({ tipWeight: 0 }),
+  'flipper without weight': bat({ tipMass: 0 }),
   'flipper that is too fast': bat({ tipSpeed: { up: 13 } }),
   'flipper that falls too fast': bat({ tipSpeed: { up: 5, down: 13 } }),
   'flipper with half of a coil': bat({ tipSpeed: { down: 3 } as never }),
@@ -360,6 +360,8 @@ test('a field with its old name stops with the new one', () => {
     () => physics.put({ ...gate, motion: { ...gate.motion, brake: 0.1 } as never }),
     /no field "brake"[^]*Fix: it is called `tipBrake`/,
   )
+  const heavy = { ...gate, motion: { ...gate.motion, tipWeight: 0.1 } }
+  assert.throws(() => physics.put(heavy as never), /no field "tipWeight"[^]*Fix: it is called `tipMass`/)
   const { mass: weight, ...others } = pushed('crate', [0, 0], box(-10, -10, 10, 10), { mass: 2 }).motion as Pushed
   const crate = { ...pushed('crate', [0, 0], box(-10, -10, 10, 10)), motion: { ...others, weight } }
   assert.throws(() => physics.put(crate as never), /no field "weight"[^]*Fix: it is called `mass`/)

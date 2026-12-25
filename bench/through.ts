@@ -10,7 +10,7 @@ export const STEP = 1 / 240
 /** Radius of the ball, in mm. A steel ball of a pinball table. */
 export const R = 13.5
 export const ROOM = { seed: 7, size: 400, thick: 4, slow: 1, fast: 30, scatter: 10, bounce: 0.7, grip: 0.2 } as const
-export const BAT = { length: 70, r: 8, turn: 50, tipSpeed: 8, tipWeight: 0.2, bounce: 0.5, grip: 0.4, pull: 1.11, first: 0.29, apart: 0.00005 } as const // prettier-ignore
+export const BAT = { length: 70, r: 8, turn: 50, tipSpeed: 8, tipMass: 0.2, bounce: 0.5, grip: 0.4, pull: 1.11, first: 0.29, apart: 0.00005 } as const // prettier-ignore
 
 /** The way is looked at at least this often where the ball is near, in mm. All numbers from here to `GIVE` are chosen. */
 const STRIDE = 0.5
@@ -218,7 +218,7 @@ export function presses(
   world.put({
     id: 'flipper',
     shapes: [{ is: 'wall', path: bar, thick: 2 * BAT.r, bottom: 0, top: 40 }],
-    motion: { is: 'hinge', at: [0, 0, 0], stops: [rest, rest + BAT.turn], tipSpeed: { up: BAT.tipSpeed, down: 3 }, tipWeight: BAT.tipWeight }, // prettier-ignore
+    motion: { is: 'hinge', at: [0, 0, 0], stops: [rest, rest + BAT.turn], tipSpeed: { up: BAT.tipSpeed, down: 3 }, tipMass: BAT.tipMass }, // prettier-ignore
     bounce: BAT.bounce,
     grip: BAT.grip,
     ...(isOpen && { decide: () => 'pass' as const }),

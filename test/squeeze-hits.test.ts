@@ -41,7 +41,7 @@ test('a jammed ball that gets free, flies to a target, and jams again gives the 
 })
 
 test('balls that push a resting flipper away exactly at the start of a step have its motor against them at once', () => {
-  const bat = flipper('bat', 0, 0, 1, { stops: [-25, 0], tipWeight: 0.05 })
+  const bat = flipper('bat', 0, 0, 1, { stops: [-25, 0], tipMass: 0.05 })
   const physics = open([floor(), bat], STILL, 2)
   physics.power('bat', true)
   for (let i = 0; i < 80; i++) physics.step()
@@ -66,7 +66,7 @@ test('balls that push a resting flipper away exactly at the start of a step have
 /** The speeds of all hits of the target in the third second, while the player holds the button. */
 function hitsWhilePinned(up: number): number[] {
   const target = solid('target', wall([[-60, 44.51376820914447], [200, 44.51376820914447]])) // prettier-ignore
-  const bat = flipper('bat', 0, 0, 1, { stops: [0, 45], tipSpeed: { up, down: up / 3 }, tipWeight: 0.2 })
+  const bat = flipper('bat', 0, 0, 1, { stops: [0, 45], tipSpeed: { up, down: up / 3 }, tipMass: 0.2 })
   const physics: World = open([floor(), bat, target], SLOPE)
   physics.add(state([39.191679797368124, 9 + R + 0.1, R]))
   physics.power('bat', true)
