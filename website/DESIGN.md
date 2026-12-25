@@ -73,10 +73,10 @@ One sees a table that one can play at once, and reads what it is: name, one line
 - **Letters sink when they are hit.** The ball is the dot of the i, so the logo gives its size, and no gap between the letters lets it through. In a trial with 400 balls, 264 got stuck on letters that stay up, 79 on letters that only kick, and none on letters that sink. It also gives the game a goal: hit all eight. The lights over the flippers count them, one for each letter, so no sentence has to.
 - **The new ball** leaves the first dot, grows along the swoosh, and lands as the last dot. The engine rolls it there, so it has to start with its spin. Then it hops off, so one sees at once that the table is 3D.
 - **A lost ball rolls under a plate.** The opening below the flippers is one ball high, and there is no hole to look into. The plate has the color of the page and hides the ball, which still rolls there in the engine. When the last bit of it is gone, the next one comes.
-- **Text lies beside the flippers**, like the cards on a real table. If there is less room, it gets shorter in steps, and then moves below the table. The controls stay beside the flippers for as long as they fit.
+- **Text lies beside the flippers**, like the cards on a real table. If there is less room, it gets shorter in steps, and then moves below the table. The controls stay beside the flippers for as long as they fit. On a phone on its side, only the command stays there, and the goal stands with the controls, because it has no room under the lights.
 - **The main button is the command itself.** One press copies `npm install pinertia`. A button that first opens a box with this command would be one more press for nothing. The same component stands in the part "Get it".
 - **Its code opens below it,** and not inside of it: the first screen is a table that fills the window, so whatever grows in it would build another table around a ball that rolls.
-- **One sees all of its walls.** A wall leans away from the middle of the picture, so its top is farther out than its foot. `heroLayout` leaves room for that at the bar and at both sides, and the front of the plate is as high as the walls beside it, so that the lower corners meet.
+- **One sees all of its walls.** A wall leans away from the middle of the picture, so its top is farther out than its foot. `heroLayout` leaves room for that at the bar and at both sides. The front of the plate is higher than the rails, because a ball rolls under it. So the walls beside the plate rise from the height of the rails to that of the front, and all corners meet.
 - **The window is the table.** `heroLayout` in `src/table/hero.ts` makes a table in mm for each size. Two fixed tables would be easier to test, so the tests play it in 23 windows. A bumper stands only where a ball has room on every side. In a gap of its own size, a ball would lie for ever.
 - **No points, no sound.** It is a front door and not a game. What the ball hits before somebody plays does not count, and winning is told by the lights, which blink, and two words.
 - **It goes to sleep** after three balls that nobody plays, and the tables below after a minute without any sign of a visitor. No laptop gets warm for an empty room.
@@ -86,7 +86,7 @@ One sees a table that one can play at once, and reads what it is: name, one line
 
 Before the stations stands a list of what the engine does, under the heading "Made for balls, and only for balls". It has ten lines, because somebody who looks for one thing reads a list, and does not play five tables to find it. Each line has a few words, a value, and a link to the station or to the page of the guide that shows it.
 
-- **A value is a result, not a promise.** The build calculates it from the same tables, or the browser finds it: what ten balls cost on this device, and the last hit on the first screen. Before that, and without a script, a word stands in its place that is true everywhere.
+- **A value is a result, not a promise.** The build works out each number from the tables of the stations, a test compares it with them, or the browser finds it. Three come from this visit: what ten balls cost on this device, how fast it played the recorded game, and the last hit on the first screen. Before that, and without a script, words stand in their place that are true everywhere. A line without a number says in a few words what one gets.
 - No icons, no boxes, and no adjectives. A line that has nothing to show does not belong here.
 - Below the stations stands an honest list: when to use this engine, and when another one.
 
@@ -98,12 +98,12 @@ Before the stations stands a list of what the engine does, under the heading "Ma
 | A wall of 0.1 mm stops a ball at 300 m/s | Continuous collision detection | Drags the speed, shoots 1,000 balls | In each window, it starts with a speed at which a look at the end of each step would miss the wall |
 | Go back, and the same game plays again | The same calls give the same bits | Drags the time back, presses a flipper there | Each step that plays again is compared in every bit, and counted |
 | Start too low, and the ball falls out of the loop | Roads that bend up, and nothing holds the ball | Drags the height of the start | The way is drawn before the ball starts. The page names the height without any loss, too |
-| Most of each frame is left for your game | The steps are cheap, also with many balls | Adds balls until the engine takes half of a frame, or lets them pile up | The time is measured on the device of the visitor, and the page names no other one. The slowest frame stands beside the mean. The try ends by the time and not by a number of balls, and says so |
+| Most of each frame is left for your game | The steps are cheap, also with many balls | Holds the button to add balls until the engine takes half of a frame, or lets them pile up | The time is measured on the device of the visitor. Only before that, and without a script, the page names the one of the README. The slowest four steps in a row stand beside the mean, and a clock that counts too coarsely gives no number. The try ends by the time and not by a number of balls, and says so |
 | A flipper is plain data | The API is numbers in an object | Drags three numbers in the code | The code on the page is the one of the first station, and the line shows the whole way of the ball until it leaves the table or lies still |
 
 The most surprising claim comes first, and the code comes last, because it leads to the documentation.
 
-Each station is built in the same way: a claim as heading, one short paragraph, one main button and a slider, a result in bold, a legend, the table, and its code, which opens below it. Only the last one shows its code from the start, because the code is what it is about. Build a new one in plain gray first. If its result does not surprise somebody who sees it for the first time, or if another station proves it already, leave it out. It also needs these:
+Each station is built in the same way: a claim as heading, one short paragraph, one main button and a slider, a result in bold, a legend, the table, and its code, which opens below it. The one with many balls has no slider, because its button is held. Only the last one shows its code from the start, because the code is what it is about. Build a new one in plain gray first. If its result does not surprise somebody who sees it for the first time, or if another station proves it already, leave it out. It also needs these:
 
 - **Its place:** a section in `src/pages/index.astro` with the same `id` as its entry in `builders` of `src/table/home.ts`, before the station with the code, and a row in the table above.
 - **Three files:** the rules without a picture (`src/table/loop.ts`), the picture (`src/table/loop-view.ts`), and the controls (`src/table/loop-station.ts`). So a test in Node can play the rules.
@@ -120,7 +120,8 @@ Each station is built in the same way: a claim as heading, one short paragraph, 
 ## Touch, keys, and readers
 
 - A press counts from the time in the event, not from the moment when the browser tells of it.
-- A swipe that starts on a button or a table is no press, and takes back what it began.
+- A swipe that starts on a button or a table is no press, and takes back what it began. A button that goes on while it is held waits a moment for that swipe.
+- A button says what came of a press, also when it did not work. If the browser does not let the page copy, the words are marked, and the page says so.
 - Several keys and fingers can hold one flipper. It goes down when the last one lets go, and also when the window loses the focus.
 - The keys belong to the table that plays now. After a drag, a slider gives the arrow keys back.
 - A press while everything is stopped plays only what it asks for.
@@ -195,6 +196,8 @@ The aim was an API reference that comes from the code, without making the code t
 - **A text for a machine gets a test with a machine.** Three readers wrote six small programs each, with nothing but `llms.txt`. With the old file, 9 of the 18 were right, and with the new one 14.
 - **A mark is chosen without names.** Those who vote see it small, on light and dark, and do not know who made it.
 
+**The third version** began with 16 wishes: the overview, the station with many balls, the command as the main button, a new mark, and small faults of the first screen. Two reviewers challenged them, apart from each other, and changed much. The overview became a list with values instead of boxes with icons. The balls end by the time that they take, and not by the frames that are left, because the pictures of a slow device are late for other reasons, too. Both chose the mark without knowing who drew which, and both had read the old one as an F.
+
 The reviews had more than 200 findings, some of them twice. These are the ones that a next change will most likely repeat:
 
 | Fault | Rule |
@@ -213,6 +216,12 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 | A slider hardly changed anything, and it looked like a fault of the engine | Measure what each value of a slider does before you build it |
 | "Roll your ball" became "Flip!", the button got half as wide, and the second press at the same place missed it | What one presses twice keeps its size and its place |
 | Near the limit of the loop, 204 mm did it and 205 mm did not | A number that you choose may not lie in the noise of what it measures. Look at the values on both sides of it |
+| The time of ten balls held the first steps after the start, and the balls that were there before | A measurement starts again when that changes what it measures |
+| On a clock that counts whole milliseconds, the page said that 98% is left | A number that the clock cannot see is not shown |
+| The try ended by itself, and the finger that still pressed started it again | What ends by itself does not listen for a moment |
+| A button for copying did nothing when the browser refused | Try each button also where it cannot work |
+| An icon from a library brought 12 kB of styles with it | Look at the size after each new import |
+| The low walls met the higher front of the plate, and it stood out like two ears | Look closely at each place where two solids of different heights meet |
 | A press that a swipe, a second finger, or the pause cut in half left something behind | `test/hands.test.ts` plays such sequences. Add the new one there first |
 
 ## Before a change goes online

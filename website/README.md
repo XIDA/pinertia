@@ -47,7 +47,8 @@ One canvas lies above the whole page, and the page is the floor of the table. Th
 | `src/table/home.ts` | Builds a table when the visitor comes near it |
 | `src/table/keys.ts` | Gives the keys to the table that plays now |
 | `src/table/page.ts` | What all tables need: a slider, a button that is held, a press on a table, and the values of the show |
-| `src/table/live.ts` | The two values in the list of features that come from this visit |
+| `src/table/live.ts` | The three values in the list of features that come from this visit |
+| `src/table/copy.ts` | A press on a command copies it, or marks it if the browser does not allow that |
 | `src/table/lens.ts` | How far the camera stands, and how much the walls lean |
 | `src/table/bar.ts` | Marks the part of the page that one sees |
 | `src/components/Source.astro` | The code of a table, cut out of its file, or any other code that opens and closes |
