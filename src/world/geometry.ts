@@ -38,13 +38,27 @@ export function barsOf(shape: Wall | Block): Bar[] {
   return path.slice(1).map((b, i) => bar(path[i]!, b, r, i === last - 1 ? rEnd : r))
 }
 
+/** Chosen, in radians: a turn below it is none. On a slanted side, rounding puts a corner about 1e-13 beside the line, and nobody sees a dent of 1 mm in 1000 km. */
+const STRAIGHT = 1e-9
+
+/** Where an outline goes at a corner: 1 to the left, -1 to the right, and 0 straight on, or back exactly the way it came. A calculation: the cross product. */
+export function turnOf([x, y]: XYZ, [nextX, nextY]: XYZ): number {
+  const turn = x * nextY - y * nextX
+  return Math.abs(turn) <= STRAIGHT * (x * nextX + y * nextY) ? 0 : Math.sign(turn)
+}
+
+/** From each corner to the next one, and from the last to the first. */
+export const sidesOfOutline = (outline: readonly XY[]): readonly XYZ[] =>
+  outline.map(([x, y], i) => {
+    const next = outline[(i + 1) % outline.length]!
+    return [next[0] - x, next[1] - y, 0]
+  })
+
 /** Does its outline turn to both sides? */
 export function hasDent({ corners }: Block): boolean {
-  const turns = corners.map(([x, y], i) => {
-    const [[a, b], [c, d]] = [corners[(i + 1) % corners.length]!, corners[(i + 2) % corners.length]!]
-    return (a - x) * (d - b) - (b - y) * (c - a)
-  })
-  return turns.some((turn) => turn > 0) && turns.some((turn) => turn < 0)
+  const ways = sidesOfOutline(corners)
+  const turns = ways.map((way, i) => turnOf(way, ways[(i + 1) % ways.length]!))
+  return turns.includes(1) && turns.includes(-1)
 }
 
 /** The corners in their order, and back to the first one. One and two corners have no way back. */

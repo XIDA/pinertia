@@ -13,6 +13,38 @@ const good = pushed('it', [0, 0], square)
 const drawn = (fields: object): Solid => ({ ...good, shapes: [{ ...good.shapes[0]!, ...fields } as Shape] })
 const moves = (fields: object): Solid => ({ ...good, motion: { ...good.motion!, ...fields } as Motion })
 
+test('corners on a slanted side are no dent, although rounding puts them beside it', () => {
+  const d = dice(3)
+  const between = (a: XY, b: XY, share: number): XY => [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share]
+  for (let i = 0; i < 300; i++) {
+    const aside = d.pick([0, 700])
+    const plain = round(d.pick([3, 4, 7]), d.pick([20, 300, 5000]), d.between(0, 6)).map(([x, y]): XY => [x + aside, y])
+    const more = plain.flatMap((a, k): XY[] => [a, ...[0.25, 0.5, 0.9].map((share) => between(a, plain[(k + 1) % plain.length]!, share))]) // prettier-ignore
+    const shape = (corners: readonly XY[]): Shape => ({ is: 'block', corners, round: 1, top: 40 })
+    const make = (corners: readonly XY[]): (Solid | Sensor)[] => [
+      { id: 'eye', sensor: true, shapes: [shape(corners)] },
+      solid('ground', { is: 'floor', z: 0, outline: corners }),
+      { ...good, id: 'crate', shapes: [shape(corners)], motion: { is: 'pushed', at: [0, 0, 0], mass: 1, brake: 0, within: box(-9999, -9999, 9999, 9999) } }, // prettier-ignore
+    ]
+    for (const [k, one] of make(more).entries()) {
+      const [seen, exact] = [open([one]), open([make(plain)[k]!])]
+      for (const at of [
+        [0, 0, 60],
+        [900, 100, 20],
+        [-30, 400, 41],
+      ] as const)
+        // Nobody meets a sensor, so there is room without end.
+        assert.ok(one.sensor || near(seen.room(at, 1), exact.room(at, 1), 1e-6), `${i}, ${one.id}`)
+    }
+  }
+  // A real one is still told, also a small one.
+  const bent = [[0, 0], [500, 0.001], [1000, 0], [500, 900]] as const // prettier-ignore
+  assert.throws(
+    () => open([{ id: 'eye', sensor: true, shapes: [{ is: 'block', corners: bent, round: 1, top: 40 }] }]),
+    /has a dent/,
+  )
+})
+
 const WRONG: Record<string, readonly [Solid | Sensor, RegExp]> = {
   'a dent': [drawn({ corners: [[-20, -20], [20, -20], [0, 0], [20, 20], [-20, 20]] }), /has a dent.\nFix: leave out the corner in the dent/], // prettier-ignore
   'corners that cross': [drawn({ corners: [0, 2, 4, 1, 3].map((i) => round(5, 30)[i]!) }), /crosses itself/],

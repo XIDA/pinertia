@@ -19,7 +19,9 @@ import { distanceTo } from './distance.ts'
 import {
   heightsOf,
   isGround,
+  sidesOfOutline,
   trianglesOf,
+  turnOf,
   type Arc,
   type Block,
   type Floor,
@@ -533,16 +535,13 @@ const noArea = (who: string, what: string): never =>
 /** An outline must turn to the same side at every point, and only once around. With `ifDent` null, it may have dents, and then no two of its sides may meet. */
 function checkOutline(who: string, field: string, what: string, outline: readonly XY[], ifDent: string | null): void {
   outline.forEach((point) => checkLength(who, field, point, 2))
-  const ways = outline.map(([x, y], i): XYZ => {
-    const next = outline[(i + 1) % outline.length]!
-    return [next[0] - x, next[1] - y, 0]
-  })
+  const ways = sidesOfOutline(outline)
   let side = 0
   let rounds = 0
   let hasDents = false
   ways.forEach((way, i) => {
     const next = ways[(i + 1) % ways.length]!
-    const turn = Math.sign(cross(way, next)[2])
+    const turn = turnOf(way, next)
     if (turn === 0 && dot(way, next) <= 0)
       no('bad-input', who, `${what} turns back on itself`, 'remove the point on the way back')
     if (side && turn && turn !== side) {
