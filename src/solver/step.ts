@@ -22,7 +22,7 @@ import { buildGrid } from './grid.ts'
 import { hitBalls } from './hit-balls.ts'
 import { hitPart } from './hit-part.ts'
 import { impact } from './impact.ts'
-import { blockMover, calmHeldBalls, giveUp, holdBall, holdBusiest } from './hold.ts'
+import { blockMover, calmHeldBalls, giveUp, holdBall, holdIfBusy } from './hold.ts'
 import { solveAround, solveAtStart, solveCarried } from './joint-solve.ts'
 import { aMotorWorks, arriveAtStop, chooseTickLength, letGoAtRest, runMotor } from './motor.ts'
 import { moveOn, standsStill } from './moving.ts'
@@ -35,9 +35,7 @@ import { calmSwinging } from './swing.ts'
 import { recordAllWays, recordTurns } from './ways.ts'
 import type { Ball, SolverWorld } from './world.ts'
 
-/** After too many contacts in a step, the busiest ball waits, and the others get so many more. */
-const EVENTS_AFTER_HOLD = 20
-/** SolverWorld.maxEvents is enough for so many balls, and for the arrivals of so many movers at their stops. */
+/** SolverWorld.maxEvents is enough for the arrivals of so many movers at their stops. */
 const ENOUGH_FOR = 32
 
 /** Moves the game on by `time` seconds, for example 1 / 240. */
@@ -57,8 +55,7 @@ export function step(world: SolverWorld, time: number): void {
     }
     // Only a first hit on a fixed part changes nothing but its own ball.
     if (next.kind !== 'part' || world.balls[next.first]!.momentContacts > 0 || eventsLeft === 0) finishSearch(world)
-    if (--eventsLeft < 0 && holdBusiest(world)) eventsLeft = EVENTS_AFTER_HOLD
-    if (eventsLeft < 0) {
+    if (--eventsLeft < 0) {
       giveUp(world)
       if (world.recordWays) recordAllWays(world)
       break
@@ -77,15 +74,11 @@ export function step(world: SolverWorld, time: number): void {
 }
 
 /**
- * More balls need more contacts, and each mover can arrive at its stop. Without room for that, many flippers that arrive together would take the rest
- * of the step away from all balls. Counted from what is in the world, so that a loaded game has the same limit.
+ * Only the last way out. Each ball has its own limit, and each mover can arrive at its stop. Without room for that, many flippers that arrive together
+ * would take the rest of the step away from all balls. Counted from what is in the world, so that a loaded game has the same limit.
  */
-function mostEvents(world: SolverWorld): number {
-  if (world.there.length <= ENOUGH_FOR && world.movers.length <= ENOUGH_FOR) return world.maxEvents
-  let balls = 0
-  for (const ball of world.balls) if (ball.active) balls++
-  return Math.ceil(world.maxEvents * Math.max(1, balls / ENOUGH_FOR) + Math.max(0, world.movers.length - ENOUGH_FOR))
-}
+const mostEvents = ({ maxEvents, there, movers }: SolverWorld): number =>
+  maxEvents * (there.length + 1) + Math.max(0, movers.length - ENOUGH_FOR)
 
 function startStep(world: SolverWorld, time: number): void {
   if (!world.gridReady) buildGrid(world)
@@ -231,6 +224,8 @@ function moveToNext(world: SolverWorld): void {
 
 function handleContact(world: SolverWorld): void {
   const { kind, first, second } = next
+  holdIfBusy(world, first)
+  if (kind === 'balls') holdIfBusy(world, second)
   const ball = world.balls[first]!
   const corner = ball.outline === null || kind === 'balls' ? -1 : kind === 'part' ? ball.partCorner : ball.moverCorner
   ball.search = true

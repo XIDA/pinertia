@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createWorld, type World, type XYZ } from '../src/index.ts'
-import { dice, flipper, floor, R, SLOPE, solid, state, wall } from './support.ts'
+import { dice, flipper, floor, open, R, SLOPE, solid, state, STILL, wall } from './support.ts'
 
 const COUNT = 240
 const ROOM = 1500
@@ -47,6 +47,22 @@ function comeAndGo(isFull: boolean): World {
 }
 const bitsOf = (physics: World): readonly number[] =>
   physics.balls.flatMap(({ x, y, z, vx, vy, vz, sx, sy, sz }) => [x, y, z, vx, vy, vz, sx, sy, sz])
+
+test('a ball that goes to and fro in a narrow channel never waits because of another one far away', () => {
+  const walls = [-14.05, 14.05].map((x) => solid(`wall ${x}`, wall([[x, 0], [x, 1000]], 0.5, -20, 700), { bounce: 1, grip: 0 })) // prettier-ignore
+  // Up to 125 hits in a step, each.
+  const play = (count: number): string[] => {
+    const physics = open(walls, STILL, count)
+    const ids = Array.from({ length: count }, (_, i) => physics.add(state([0, 100, 100 * i], [3, 1, 0])))
+    return Array.from({ length: 60 }, (_, i) => {
+      physics.step()
+      assert.equal(physics.strained, null, `${count} balls, step ${i}`)
+      return JSON.stringify({ ...physics.ball(ids[0]!) })
+    })
+  }
+  const alone = play(1)
+  for (const count of [2, 6]) assert.deepEqual(play(count), alone)
+})
 
 test('a list that grows during play gives the same bits as one that was long before', () => {
   const [grows, long] = [comeAndGo(false), comeAndGo(true)]

@@ -185,8 +185,8 @@ for (const [name, seed, sizes] of [
 
 test('a pile of balls of many sizes comes to rest, with less than half of the joint solves', () => {
   const SIZES = [9, 13, 18, 23, 28]
-  function solves(engine: typeof now): readonly [number, number, number] {
-    const [world, drop] = box(engine, 7, SIZES)
+  function solves(engine: typeof now, seed: number): readonly [number, number, number] {
+    const [world, drop] = box(engine, seed, SIZES)
     for (let step = 0; step < 60 * BALLS + 3 * 240; step++) {
       drop(step)
       world.step()
@@ -197,8 +197,14 @@ test('a pile of balls of many sizes comes to rest, with less than half of the jo
       deepest(world),
     ]
   }
-  const [[own, fastest, deep], [other]] = [solves(now), solves(exact)]
-  assert.ok(fastest < 0.005, `the fastest ball still has ${fastest} m/s`)
-  assert.ok(deep > 0 && deep < 0.003, `two balls are ${deep} mm in each other`)
+  let [own, other] = [0, 0]
+  // How many solves the other engine needs is chance: from 13,000 to 34,000 in nine such games. So one game alone would prove nothing.
+  for (const seed of [7, 8]) {
+    const [count, fastest, deep] = solves(now, seed)
+    assert.ok(fastest < 0.005, `the fastest ball still has ${fastest} m/s`)
+    assert.ok(deep > 0 && deep < 0.003, `two balls are ${deep} mm in each other`)
+    own += count
+    other += solves(exact, seed)[0]
+  }
   assert.ok(own < other / 2, `${own} joint solves, and ${other} if a pile is solved like a few balls`)
 })
