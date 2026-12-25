@@ -5,9 +5,9 @@ import type { Mm, XY, XYZ } from '../base/units.ts'
 import { no } from '../base/errors.ts'
 import { checkBasics, checkFields, checkLayer, checkMotionKind, checkObject, checkPair, MOST_LAYERS } from './check.ts'
 
-/** From one layer to the next. Each height comes back from meters with the same bits. */
+/** From one layer to the next. Chosen: more than twice `REACH`, and each height comes back from meters with the same bits. */
 const APART: Mm = 1e10
-/** So far a wall goes up and down from its layer. Nothing that a world takes is so long as this, so nobody meets an end of it or the next layer. */
+/** So far a wall goes up and down from its layer. Chosen: nothing that a world takes is so long as this, so nobody meets an end of it or the next layer. */
 const REACH: Mm = 4e9
 
 // Not -0, which layer -0 would give.
@@ -19,7 +19,7 @@ export const up = (pair: XY, z = 0): XYZ => [pair[0], pair[1], z]
 type Heights = readonly [bottom: Mm, top: Mm]
 
 /** Layers beside each other are one body, so a ball that changes between them finds no edge. */
-function heightsOf(who: string, layer: Solid2D['layer']): Heights[] {
+function heightsOfLayers(who: string, layer: Solid2D['layer']): Heights[] {
   if (layer === undefined) return [[heightOf(-MOST_LAYERS) - REACH, heightOf(MOST_LAYERS) + REACH]]
   const layers = Array.isArray(layer) ? [...(layer as readonly Layer[])] : [layer as Layer]
   layers.forEach((one) => checkLayer(who, one))
@@ -35,7 +35,7 @@ export function withHeights(given: Solid2D | Sensor2D): Solid | Sensor {
   const who = checkBasics(given)
   const { layer, ...solid } = given
   const { shapes, motion } = solid
-  const heights = heightsOf(who, layer)
+  const heights = heightsOfLayers(who, layer)
   checkFields(who, solid.sensor ? 'sensor' : 'solid', solid, true)
   shapes.forEach((shape) => checkShape(who, shape))
   if (motion?.is === 'pushed') {

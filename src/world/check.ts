@@ -177,7 +177,7 @@ export function checkPair(who: string, what: string, v: XY, isOne = isNormal, co
     no(code, who, `${what} is not two normal numbers`, 'give x, y, each up to 1e77: this world is 2D')
 }
 
-/** In layers, both ways from 0. */
+/** In layers, both ways from 0. Chosen: more than a table needs. */
 export const MOST_LAYERS = 99
 
 export function checkLayer(who: string, layer: unknown): void {
@@ -209,7 +209,7 @@ export function checkQuestion(who: string, at: XYZ, radius: Mm): void {
     no('bad-input', who, `the radius is ${shown(radius)}`, `use a number from 0 to ${FARTHEST}`)
 }
 
-/** In mm. Rounding would eat the size of a ball long before the numbers end. */
+/** Chosen, in mm. Rounding would eat the size of a ball long before the numbers end. */
 export const FARTHEST: Mm = 1e9
 
 export function checkRadius(who: string, radius: Mm): void {
@@ -565,7 +565,7 @@ function checkOutline(who: string, field: string, what: string, outline: readonl
     )
 }
 
-/** Do two sides of this outline that are no neighbors have a place in common? */
+/** Do two sides of this outline that are no neighbors have a place in common? A calculation: they do if the ends of each lie on both sides of the other, or on it. */
 function doSidesMeet(outline: readonly XY[]): boolean {
   const count = outline.length
   /** On which side of the line from a to b is this point? */
@@ -584,7 +584,7 @@ function doSidesMeet(outline: readonly XY[]): boolean {
   })
 }
 
-/** In mm. Corners that are closer together are one corner, given twice. */
+/** Chosen, in mm. Corners that are closer together are one corner, given twice. */
 const LEAST_SIDE = 0.01
 
 const IF_DENT = 'leave out the corner in the dent: its body has none, and only its picture may'
