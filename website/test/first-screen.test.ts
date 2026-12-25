@@ -5,8 +5,8 @@ import { byId, Fake, pageWith } from './fake-page.ts'
 
 const { firstScreen } = await import('../src/table/first-screen.ts')
 
-/** A window of this size, with cards that are so high. The place of the goal, and its distance from the top of the first screen in pixels. */
-function goalIn(width: number, height: number, cards: number): { readonly place: string; readonly top: number } {
+/** A window of this size, with cards that are so high. The place of the goal, its distance from the top of the first screen in pixels, and how often something is written into it when the window gets wider. */
+function goalIn(width: number, height: number, cards: number): { readonly place: string; readonly top: number; readonly written: number } {
   let place = ''
   Object.assign(globalThis, {
     matchMedia: () => ({ matches: width / height <= 1.15, addEventListener() {} }),
@@ -18,7 +18,7 @@ function goalIn(width: number, height: number, cards: number): { readonly place:
     querySelector: () => lights,
     createRange: () => ({ selectNodeContents() {}, getBoundingClientRect: () => ({ width: 100, bottom: 100 }) }),
   })
-  pageWith((page) => {
+  const { station } = pageWith((page) => {
     byId('hero').clientWidth = width
     byId('bar').offsetHeight = 56
     byId('cards').offsetHeight = cards
@@ -27,7 +27,12 @@ function goalIn(width: number, height: number, cards: number): { readonly place:
     Object.assign(page.stage, { paints: { ink: [{}, {}], coral: [{}, {}], rail: [{}, {}] }, mask: {}, shade: {} })
     return firstScreen(page)
   })
-  return { place, top: parseFloat(String(byId('goal').style['top'])) }
+  const [goal, top] = [byId('goal'), parseFloat(String(byId('goal').style['top']))]
+  let written = 0
+  for (const name of ['textContent', 'innerHTML']) Object.defineProperty(goal, name, { set: () => written++ })
+  byId('hero').clientWidth = width + 100
+  station.resize!()
+  return { place, top, written }
 }
 
 test('on a short phone, the goal stands with the words below the table, because they take its room', () => {
@@ -35,4 +40,8 @@ test('on a short phone, the goal stands with the words below the table, because 
   const tall = goalIn(390, 844, 215)
   assert.equal(tall.place, '')
   assert.ok(tall.top > 56 && tall.top < 844 - 215, `${tall.top}`)
+})
+
+test('a window that changes its size does not write the goal again, because a reader for the screen would say it again', () => {
+  for (const [width, height, cards] of [[390, 844, 215], [1440, 900, 200]] as const) assert.equal(goalIn(width, height, cards).written, 0, `${width} x ${height}`)
 })

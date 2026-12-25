@@ -24,13 +24,19 @@ export function firstScreen(page: Page): Station {
   let view: HeroView
   let layout: HeroLayout
   let known = ''
+  /** What the goal says now. */
+  let said = ''
+  /** Half as wide as the first words of the goal, in mm. The ones after eight letters are shorter. */
+  let half = 0
 
   const sayLetters = (): void => {
     const { down, wins, isPlayed } = view.hero
     const isWon = down.size === LETTERS.length
     // One sees the lights, and a reader for the screen says the number, but only to somebody who plays: what the ball hits alone does not count.
     const text = wins > 1 ? words.t('table.wonAgain', { times: wins }) : words.t(wins > 0 ? 'table.won' : 'table.goal')
-    goal.innerHTML = isPlayed && down.size > 0 && !isWon ? `${text}<span class="sr-only"> ${words.t('table.hit', { hit: down.size })}</span>` : text
+    const now = isPlayed && down.size > 0 && !isWon ? `${text}<span class="sr-only"> ${words.t('table.hit', { hit: down.size })}</span>` : text
+    // Only something new, because the reader says whatever is written here.
+    if (now !== said) goal.innerHTML = said = now
     goal.ariaLive = isPlayed ? 'polite' : 'off'
     lights.classList.toggle('won', isWon)
     LETTERS.forEach((letter, i) => lights.children[i]?.classList.toggle('lit', down.has(letter)))
@@ -46,7 +52,7 @@ export function firstScreen(page: Page): Station {
     })
   }
 
-  const boxOf = (one: HTMLElement): DOMRect => {
+  const boxOf = (one: Node): DOMRect => {
     const range = document.createRange()
     range.selectNodeContents(one)
     return range.getBoundingClientRect()
@@ -74,9 +80,9 @@ export function firstScreen(page: Page): Station {
     for (const name of ['text', 'command']) delete hero.dataset[name]
     goal.classList.remove('beside', 'below')
     hero.querySelector('.field')!.before(goal)
-    // How wide the words of the goal are depends on the language. The later ones, after eight letters, are shorter.
-    goal.textContent = words.t('table.goal')
-    const half = (boxOf(goal).width / 2 / parseFloat(getComputedStyle(goal).fontSize)) * GOAL.size
+    const old = view as HeroView | undefined
+    // How wide the words of the goal are depends on the language. They stand in front of what only a reader for the screen says.
+    if (!old?.hero.wins) half = (boxOf(goal.firstChild!).width / 2 / parseFloat(getComputedStyle(goal).fontSize)) * GOAL.size
     const layoutOf = (text: number): HeroLayout => heroLayout({ ...screen, text, goal: half } satisfies HeroScreen)
     // On a phone, there may be no room for the goal between the flippers. The words below the table take some of it. Then the goal stands with the other words.
     const isElsewhere = layoutOf(screen.isWide ? 0 : cards.offsetHeight).goal === undefined
@@ -102,7 +108,6 @@ export function firstScreen(page: Page): Station {
     lights.style.top = `${height * pixels}px`
     for (const name of ['width', 'height']) lights.setAttribute(name, `${pixels}`)
     drawLights(layout)
-    const old = view as HeroView | undefined
     view = new HeroView(stage, layout, sayLetters, old)
     if (old) forget(old.group)
     if (!old && page.isStill) view.hero.rest()
