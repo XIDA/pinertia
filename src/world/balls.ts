@@ -76,7 +76,7 @@ export class Balls {
 
   /** All balls as they are now, for the engine. A game gets `shown`, or `forGame`. */
   get seen(): readonly Ball[] {
-    return (this.list ??= this.makeList((ball) => ball))
+    return (this.list ??= this.makeList())
   }
   /** The same balls, each one as the game sees it. */
   get shown(): readonly Shown[] {
@@ -342,9 +342,15 @@ export class Balls {
   }
 
   /** A game with a `force`, or one that draws each step, needs a new list each time. With `flatMap`, that took almost twice as long. */
-  private makeList<T extends Shown>(show: (ball: Ball) => T): T[] {
-    const list: T[] = []
-    for (let place = 0; place < this.names.length; place++) if (this.names[place]) list.push(Object.freeze(show(this.at(place))))
+  private makeList(): Ball[]
+  private makeList(show: (ball: Ball) => Shown): Shown[]
+  private makeList(show?: (ball: Ball) => Shown): Shown[] {
+    const list: Shown[] = []
+    for (let place = 0; place < this.names.length; place++) {
+      if (!this.names[place]) continue
+      const ball = this.at(place)
+      list.push(Object.freeze(show ? show(ball) : ball))
+    }
     return list
   }
 
