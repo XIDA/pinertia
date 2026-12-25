@@ -114,7 +114,7 @@ export class Watch<W extends World | World2D = World> {
   strained = 0
 
   /** It asks the world itself which solids there are, and which of them are on. */
-  constructor(world: W, options: WatchOptions<W> = {}) {
+  constructor(world: W, options: WatchOptions<NoInfer<W>> = {}) {
     checkWorld('Watch', world)
     if (Array.isArray(options))
       no('bad-input', 'Watch', 'it got a list', 'leave the solids out, because it reads `world.solids`: `new Watch(world)`')

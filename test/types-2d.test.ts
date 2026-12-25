@@ -190,6 +190,9 @@ function kinds(): void {
   const play: Play<World2D> = new Play(flats[0]!)
   const angle: number = play.ball(1)!.turned
   const watch: Watch<World2D> = new Watch(flats[0]!, { solids: flats[0]!.solids, inside: (world) => insideStep(world) })
+  // As the comment of `inside` names it.
+  const same: readonly Watch<World2D>[] = [new Watch(flats[0]!, { inside: insideStep })]
+  const high: readonly Watch[] = [new Watch(usual, { inside: insideStep }), new Watch(usual, { solids: usual.solids })]
   const stuck: Stuck<World2D> = new Stuck(flats[0]!, { mayRest: ({ layer }) => layer > 0 })
   const both = (world: World | World2D): readonly string[] => (world.step(), world.hits.map(({ solid }) => solid))
   const solid: Solid2D = {
@@ -197,7 +200,7 @@ function kinds(): void {
     shapes: [two],
     decide: (hit, ball) => (hit.away[1] > 0 && ball.layer === 0 ? 'pass' : 'bounce'),
   }
-  void [height, angle, watch, stuck, both, solid]
+  void [height, angle, watch, same, high, stuck, both, solid]
 }
 
 test('the compiler has read this file', () => {
