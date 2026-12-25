@@ -38,6 +38,8 @@ for (const [what, change, says] of [
   ['a place that is not there', { 'index.html': '<a href="/pinertia/start/#there">' }, /has no such place/],
   ['two places with the same name', { 'start/index.html': '<h2 id="here">Here</h2><h2 id="here">Here</h2>' }, /two things are called here/],
   ['something from another server', { 'index.html': '<img src="https://example.com/a.png">' }, /is loaded from another server/],
+  ['another size of a picture from another server', { 'index.html': '<img src="/pinertia/examples/help.js" srcset="/pinertia/examples/help.js 1x, https://example.com/b.png 2x">' }, /b\.png is loaded from another server/],
+  ['a file of this commit that is not there', { 'index.html': '<a target="_blank" href="https://github.com/XIDA/pinertia/blob/0123456789abcdef0123456789abcdef01234567/website/none.ts#L1">' }, /none\.ts.* is no file of the repository/],
   ['a link that takes the site away', { 'index.html': '<a href="https://example.com/">' }, /leaves the site, but not in a new tab/],
   ['a module that is not there', { 'examples/one.html': '<script type="module">import \'./other.js\'</script>' }, /the module \.\/other\.js is not there/],
   ['a name that nobody explains', { 'examples/one.html': '<script type="module">import \'engine\'</script>' }, /nobody says where the module engine is/],

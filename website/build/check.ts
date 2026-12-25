@@ -30,28 +30,37 @@ function fileOf(path: string): string | undefined {
   return existsSync(join(OUT, file)) ? file : undefined
 }
 
+/** Everything that this tag of a page loads or leads to, also each size of a picture. */
+const addressesOf = (tag: string): string[] => [
+  ...[...tag.matchAll(/\s(?:href|src)="([^"]*)"/g)].map(([, one]) => one!),
+  ...[...tag.matchAll(/\ssrcset="([^"]*)"/g)].flatMap(([, all]) => all!.split(',').map((one) => one.trim().split(' ')[0]!)),
+  ...(tag.includes('og:image"') ? [/content="([^"]*)"/.exec(tag)![1]!] : []),
+]
+
 let links = 0
 const others = new Set<string>()
 for (const [page, text] of pages) {
   const here = new URL(`${SITE}${BASE}/${page.replace(/index\.html$/, '')}`)
   for (const [tag] of text.matchAll(/<(?:a|link|script|img|iframe|source|meta)\s[^>]*>/g)) {
-    const address = /\s(?:href|src)="([^"]*)"/.exec(tag)?.[1] ?? (tag.includes('og:image"') ? /content="([^"]*)"/.exec(tag)?.[1] : undefined)
-    if (address === undefined || (page === '404.html' && tag.includes('canonical')) || /^(?:data|mailto):/.test(address)) continue
-    const to = new URL(address.replaceAll('&amp;', '&'), here)
-    if (to.origin !== SITE) {
-      if (!tag.startsWith('<a') && !/rel="(?:canonical|sitemap)"/.test(tag)) faults.push(`${page}: ${address} is loaded from another server`)
-      if (tag.startsWith('<a') && !tag.includes('target="_blank"') && !isExample(page)) faults.push(`${page}: ${address} leaves the site, but not in a new tab`)
-      const own = /^\/(?:blob|edit|tree)\/main\/([^#]+)/.exec(to.href.startsWith(REPOSITORY) ? to.href.slice(REPOSITORY.length) : '')?.[1]
-      if (!own) others.add(to.href)
-      else if (existsSync(join(ROOT, own))) links++
-      else faults.push(`${page}: ${address} is no file of the repository`)
-      continue
+    for (const address of addressesOf(tag)) {
+      if ((page === '404.html' && tag.includes('canonical')) || /^(?:data|mailto):/.test(address)) continue
+      const to = new URL(address.replaceAll('&amp;', '&'), here)
+      if (to.origin !== SITE) {
+        if (!tag.startsWith('<a') && !/rel="(?:canonical|sitemap)"/.test(tag)) faults.push(`${page}: ${address} is loaded from another server`)
+        if (tag.startsWith('<a') && !tag.includes('target="_blank"') && !isExample(page)) faults.push(`${page}: ${address} leaves the site, but not in a new tab`)
+        // The newest state, or the commit of this site.
+        const own = /^\/(?:blob|edit|tree)\/(?:main|[0-9a-f]{40})\/([^#]+)/.exec(to.href.startsWith(REPOSITORY) ? to.href.slice(REPOSITORY.length) : '')?.[1]
+        if (!own) others.add(to.href)
+        else if (existsSync(join(ROOT, own))) links++
+        else faults.push(`${page}: ${address} is no file of the repository`)
+        continue
+      }
+      links++
+      const file = fileOf(to.pathname)
+      const anchor = decodeURIComponent(to.hash.slice(1))
+      if (!file) faults.push(`${page}: ${address} leads nowhere`)
+      else if (anchor && idsOf.has(file) && !idsOf.get(file)!.has(anchor)) faults.push(`${page}: ${address} has no such place`)
     }
-    links++
-    const file = fileOf(to.pathname)
-    const anchor = decodeURIComponent(to.hash.slice(1))
-    if (!file) faults.push(`${page}: ${address} leads nowhere`)
-    else if (anchor && idsOf.has(file) && !idsOf.get(file)!.has(anchor)) faults.push(`${page}: ${address} has no such place`)
   }
 }
 /* Files of the repository link to the site, too. */
