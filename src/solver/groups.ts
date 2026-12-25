@@ -30,29 +30,30 @@ function neighborOf({ balls, movers, parts }: SolverWorld, { ball, part, other }
 
 /**
  * Do all contacts belong together? A few balls mostly do, and then there is nothing to sort. So this looks only once at each contact, with one bit
- * for each ball and mover, and says no if that is not enough.
+ * for each ball and mover, and says no if that is not enough. `least`: balls with fewer contacts do not count.
  */
-function areSurelyOne(world: SolverWorld): boolean {
+function areSurelyOne(world: SolverWorld, least: number): boolean {
   const { balls, movers, contacts } = world
   if (mayHavePile(world) || balls.length + movers.length > 32) return false
   let all = 0
-  let group = 1 << contacts[0]!.ball
+  let group = 0
   for (const contact of contacts) {
+    if (balls[contact.ball]!.contactCount < least) continue
     const own = 1 << contact.ball
     const neighbor = neighborOf(world, contact)
     const both = neighbor < 0 ? own : own | (1 << neighbor)
     all |= own
-    if (group & both) group |= both
+    if (group === 0 || group & both) group |= both
   }
   return (all & ~group) === 0
 }
 
-/** Sorts all contacts into groups. */
-export function findGroups(world: SolverWorld): readonly Contact[][] {
+/** Sorts all contacts into groups. If only one group has balls with at least so many contacts, the others may be in it, too. */
+export function findGroups(world: SolverWorld, least = 0): readonly Contact[][] {
   const { balls, movers, contacts, groups } = world
   const { leaders, all } = groups
   empty(all)
-  if (contacts.length > 0 && areSurelyOne(world)) {
+  if (contacts.length > 0 && areSurelyOne(world, least)) {
     all.push(contacts)
     return all
   }

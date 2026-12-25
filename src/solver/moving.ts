@@ -113,9 +113,15 @@ export const standsStill = (mover: Mover): boolean =>
   mover.waiting || (mover.speed === 0 && mover.middleVx === 0 && mover.middleVy === 0)
 
 /** Moves it on to this time, as moveToNext() in step.ts does it for a ball. The caller asks if it waits. */
-export function moveOn(mover: Mover, now: number, time: number): void {
+export function moveOn(mover: Mover, now: number, time: number, isLast: boolean): void {
   const { line, speed, middleVx, middleVy } = mover
   if (line.speed !== speed || line.vx !== middleVx || line.vy !== middleVy) {
+    if (isLast) {
+      mover.position += speed * (time - now)
+      mover.ox += middleVx * (time - now)
+      mover.oy += middleVy * (time - now)
+      return
+    }
     line.position = mover.position
     line.x = mover.ox
     line.y = mover.oy

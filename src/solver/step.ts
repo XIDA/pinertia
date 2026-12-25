@@ -67,8 +67,7 @@ export function step(world: SolverWorld, time: number): void {
     else handleContact(world)
   }
   finishForces(world)
-  calmHeldBalls(world)
-  forgetPushesOfHeldBalls(world)
+  if (calmHeldBalls(world)) forgetPushesOfHeldBalls(world)
   world.time += time
   settleContacts(world)
   world.now = time
@@ -219,7 +218,7 @@ function moveToNext(world: SolverWorld): void {
       mover.line.speed = NaN
       continue
     }
-    moveOn(mover, now, time)
+    moveOn(mover, now, time, isLast)
     if (mover.position > mover.high) mover.position = mover.high
     else if (mover.position < mover.low) mover.position = mover.low
   }
