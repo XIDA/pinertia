@@ -129,3 +129,21 @@ test('a pushed solid jumps only while it is off, comes back only into a free pla
   assert.equal(physics.switch('post', true), false, 'the pushed solid is in its place')
   physics.place(id, state([0, 0, 20]))
 })
+
+test('a pushed solid has a lid and an underside: a ball lies on it, and hits it from below', () => {
+  const crate: Solid = { id: 'crate', shapes: [{ is: 'block', corners: box(-60, -60, 60, 60), round: 2, bottom: 40, top: 70 }], motion: { is: 'pushed', at: [0, 0, 0], mass: 5, brake: 0.5, within: box(-300, -300, 300, 300) }, bounce: 0.5, grip: 0.2 } // prettier-ignore
+  const world = open([crate], [0, 0, -9.81], 2)
+  assert.deepEqual(world.ahead([0, 0, 200], [0, 0, -400], R)!.place, [0, 0, 70])
+  assert.deepEqual(world.ahead([0, 0, 0], [0, 0, 400], R)!.place, [0, 0, 40])
+  const above = world.add({ at: [0, 0, 150] })
+  for (let i = 0; i < 480; i++) world.step()
+  assert.ok(Math.abs(world.ball(above)!.z - 70 - R) < 0.02, `it lies at ${world.ball(above)!.z}`)
+  const below = world.add({ at: [30, 0, 10], velocity: [0, 0, 5] })
+  const away: number[] = []
+  for (let i = 0; i < 24; i++) {
+    world.step()
+    for (const hit of world.hits) if (hit.ball === below) away.push(hit.away[2])
+    assert.ok(world.ball(below)!.z <= 40 - R + 0.02)
+  }
+  assert.deepEqual(away, [-1])
+})

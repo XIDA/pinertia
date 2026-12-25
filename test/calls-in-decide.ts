@@ -161,6 +161,7 @@ const NEW = state(at(300, 300), [0, FAST, 0])
 
 /** At least one for each name in the interface. A name with a word behind it is another case of the same method. */
 export const cases: Record<string, Case> = {
+  is2D: { reads: ({ is2D }) => is2D },
   balls: { reads: ({ balls }) => balls },
   solids: { reads: ({ solids }) => solids.map(({ id, shapes }) => ({ id, shapes })) },
   hits: { reads: ({ hits }) => hits, onlyFirst: true },

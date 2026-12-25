@@ -46,6 +46,10 @@ export type Shape2D =
       readonly thick: Mm
       /** The same at the last point. Without it, `thick`. */
       readonly thickEnd?: Mm
+      /** Only in 3D: a 2D world has no heights. */
+      readonly bottom?: undefined
+      /** Only in 3D: a 2D world has no heights. */
+      readonly top?: undefined
     }
   /** Exactly round, with round ends like a wall. `sweep` 360 is a full circle. */
   | {
@@ -60,6 +64,10 @@ export type Shape2D =
       readonly sweep: Degrees
       /** Its whole thickness, more than 0. */
       readonly thick: Mm
+      /** Only in 3D: a 2D world has no heights. */
+      readonly bottom?: undefined
+      /** Only in 3D: a 2D world has no heights. */
+      readonly top?: undefined
     }
   /**
    * Filled: everything nearer than `round` to the area between the `corners`. No ball gets into it, and nothing starts in it. It stands still, slides, or is
@@ -71,6 +79,10 @@ export type Shape2D =
       readonly corners: readonly XY[]
       /** How far the body goes around them, more than 0. */
       readonly round: Mm
+      /** Only in 3D: a 2D world has no heights. */
+      readonly bottom?: undefined
+      /** Only in 3D: a 2D world has no heights. */
+      readonly top?: undefined
     }
 
 /** How a solid of a 2D world moves, see `Motion`. Whatever turns goes to the left if its angle grows, or clockwise if y points down. */

@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createWorld } from '../src/index.ts'
-import type { Ball2D, Solid2D, World, World2D, XY } from '../src/index.ts'
+import type { Ball2D, Solid, Solid2D, World, World2D, XY } from '../src/index.ts'
 import { gapTo, insideStep, Stuck, Watch, type MomentInStep2D, type StuckOptions, type WatchOptions } from '../src/testing.ts'
+import { outsideOf } from '../src/testing/watch-bounds.ts'
 import { near } from './support.ts'
 
 const post = (id: string, at: XY, thick = 10, layer?: Solid2D['layer']): Solid2D => ({
@@ -160,4 +161,11 @@ test('the types take a world of each kind without a cast', () => {
   new Watch(three, { solids: [post('it', [0, 0])] })
   // @ts-expect-error: a ball of a 2D world has no height.
   new Stuck(two, { mayRest: ({ z }) => z > 0 })
+})
+
+test('for the judge, an upright flipper reaches no farther if it is higher, and as far as its thicker end', () => {
+  const bat = (top: number, more = {}): Solid => ({ id: 'bat', shapes: [{ is: 'wall', path: [[0, 0], [70, 0]], thick: 10, thickEnd: 30, bottom: -top, top }], motion: { is: 'hinge', at: [0, 0, 0], ...more }, bounce: 0.5, grip: 0.2 }) // prettier-ignore
+  for (const top of [40, 1e9]) assert.equal(outsideOf(bat(top))([100, 0, 0]), 100 - 70 - 15)
+  // One that leans may bring its height to the side.
+  assert.ok(outsideOf(bat(40, { axis: [1, 0, 0] }))([100, 0, 0]) < 100 - 70 - 15)
 })
