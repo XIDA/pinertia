@@ -127,7 +127,7 @@
     "back": "Volver a 10",
     "mean": "El motor, de media en el último segundo",
     "slowest": "Los {steps} pasos seguidos más lentos del último segundo",
-    "hint": "Otro dispositivo da otro número. Calcular muchas bolas amontonadas todavía lleva mucho tiempo.",
+    "hint": "Otro dispositivo da otro número. Cuando muchas bolas caen en un montón, el cálculo tarda más.",
     "table": "Una mesa inclinada con tres bumpers y muchas bolas pequeñas. La pared de abajo puede lanzarlas otra vez hacia arriba o dejar que se amontonen."
   },
   "code": {

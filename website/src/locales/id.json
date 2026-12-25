@@ -127,7 +127,7 @@
     "back": "Kembali ke 10",
     "mean": "Mesin, rata-rata selama satu detik terakhir",
     "slowest": "{steps} langkah berturut-turut paling lambat dalam satu detik terakhir",
-    "hint": "Perangkat lain memberi angka lain. Tumpukan banyak bola masih lama dihitung.",
+    "hint": "Perangkat lain memberi angka lain. Jika banyak bola jatuh bertumpuk, perhitungannya lebih lama.",
     "table": "Meja miring dengan tiga bumper dan banyak bola kecil. Dinding bawahnya bisa melontarkan bola ke atas lagi, atau membiarkannya bertumpuk."
   },
   "code": {

@@ -127,7 +127,7 @@
     "back": "Voltar a 10",
     "mean": "O motor, em média no último segundo",
     "slowest": "Os {steps} passos seguidos mais lentos do último segundo",
-    "hint": "Outro aparelho dá outro número. Calcular muitas bolas empilhadas ainda leva muito tempo.",
+    "hint": "Outro aparelho dá outro número. Quando muitas bolas caem em uma pilha, o cálculo demora mais.",
     "table": "Uma mesa inclinada com três bumpers e muitas bolas pequenas. A parede de baixo pode lançá-las de novo para cima ou deixar que se empilhem."
   },
   "code": {

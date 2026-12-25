@@ -127,7 +127,7 @@
     "back": "10 topa dön",
     "mean": "Motor, son saniyenin ortalaması",
     "slowest": "Son saniyede art arda en yavaş {steps} adım",
-    "hint": "Başka bir cihaz başka bir sayı verir. Üst üste yığılmış çok sayıda topu hesaplamak hâlâ uzun sürüyor.",
+    "hint": "Başka bir cihaz başka bir sayı verir. Çok sayıda top üst üste yığılınca hesaplamak daha uzun sürer.",
     "table": "Üç bumper parçası ve çok sayıda küçük topu olan eğimli bir masa. Alt duvar topları yeniden yukarı fırlatabilir ya da yığılmalarına izin verebilir."
   },
   "code": {

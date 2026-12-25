@@ -127,7 +127,7 @@
     "back": "Back to 10",
     "mean": "The engine, on average over the last second",
     "slowest": "The slowest {steps} steps in a row, in the last second",
-    "hint": "Another device gives another number. A pile of many balls still takes long to work out.",
+    "hint": "Another device gives another number. Many balls that fall into a pile take longer.",
     "table": "A table that leans, with three bumpers and many small balls. Its lower wall can kick them up again, or let them pile up."
   },
   "code": {

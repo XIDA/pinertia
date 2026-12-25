@@ -127,7 +127,7 @@
     "back": "Revenir à 10",
     "mean": "Le moteur, en moyenne sur la dernière seconde",
     "slowest": "Les {steps} pas consécutifs les plus lents de la dernière seconde",
-    "hint": "Sur un autre appareil, le nombre est différent. Un tas de nombreuses billes est encore long à calculer.",
+    "hint": "Sur un autre appareil, le nombre est différent. Quand de nombreuses billes tombent en tas, le calcul est plus long.",
     "table": "Une table inclinée avec trois bumpers et beaucoup de petites billes. Son mur du bas peut les renvoyer vers le haut ou les laisser s’entasser."
   },
   "code": {

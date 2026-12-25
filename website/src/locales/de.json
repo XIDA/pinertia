@@ -127,7 +127,7 @@
     "back": "Zurück auf 10",
     "mean": "Die Engine, im Schnitt der letzten Sekunde",
     "slowest": "Die langsamsten {steps} Schritte am Stück, in der letzten Sekunde",
-    "hint": "Auf einem anderen Gerät ist es eine andere Zahl. Ein Haufen aus vielen Kugeln braucht noch viel Rechenzeit.",
+    "hint": "Auf einem anderen Gerät ist es eine andere Zahl. Viele Kugeln, die auf einen Haufen fallen, brauchen länger.",
     "table": "Ein geneigter Tisch mit drei Bumpern und vielen kleinen Kugeln. Die untere Wand kann sie wieder nach oben schießen oder sie sich stapeln lassen."
   },
   "code": {
