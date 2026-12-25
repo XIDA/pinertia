@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-**A ball in motion stays in play.** 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.
+**A ball in motion stays in play.** Open-source 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.
 
 [**Play with it**](https://xida.github.io/pinertia/) · [Quick start](#quick-start) · [Guide](docs/guide.md) · [API](https://xida.github.io/pinertia/api/) · [Examples](https://github.com/XIDA/pinertia/tree/main/examples) · [For AI agents](#for-ai-agents) · [Changelog](CHANGELOG.md)
 
@@ -75,7 +75,7 @@ It prints:
 | Use Pinertia when | Use another engine when |
 | --- | --- |
 | Balls are fast, and walls are thin | Boxes tumble, or things have joints, ropes, or cloth |
-| The game has flippers, bumpers, ramps, or gates | Bodies pile up in towers |
+| The game has flippers, bumpers, spinners, ramps, or gates | Bodies pile up in towers |
 | Each shot must be the same again | More than about 100 balls are in play |
 | A few balls are in play | Shapes come from a mesh or a height map |
 

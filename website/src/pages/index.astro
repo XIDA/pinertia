@@ -16,7 +16,7 @@ import { circlesOf, firstSpeed, fly, RADIUS, SPEEDS, START, THICKER, wallAt, wor
 import { lineOf as roadLine, STEPS_PER_SECOND, behavior, version, type XYZ } from 'pinertia'
 import { description } from '../../../package.json'
 
-const title = 'Pinertia: 3D physics engine for pinball and other fast-paced ball games'
+const title = 'Pinertia: Open-source 3D physics engine for pinball and other fast-paced ball games'
 // The page draws the logo in its own colors.
 const drawn = logo
   .replace(/<title>.*?<\/title>/, '')
@@ -114,7 +114,7 @@ const circles = Object.entries(circlesOf(flight, wall))
         <button type="button" id="theme" class="plain" aria-label="Change between light and dark"><span class="when-light">Dark</span><span class="when-dark">Light</span></button>
       </nav>
       <h1 aria-label="Pinertia" set:html={drawn} />
-      <p class="line">3D physics engine for pinball <span>and other fast-paced ball games</span></p>
+      <p class="line">Open-source 3D physics engine for pinball <span>and other fast-paced ball games</span></p>
       <svg class="lights needs-stage" id="lights" viewBox="0 0 1 1" height="1" aria-hidden="true"></svg>
       <div class="hole" id="hole"></div>
       <div class="field"></div>
@@ -307,7 +307,7 @@ world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
               <h3>Use Pinertia when</h3>
               <ul>
                 <li>Balls are fast, and walls are thin</li>
-                <li>The game has flippers, bumpers, ramps, loops, or gates</li>
+                <li>The game has flippers, bumpers, spinners, ramps, loops, or gates</li>
                 <li>Each shot must be the same again</li>
                 <li>A few balls are in play</li>
               </ul>
