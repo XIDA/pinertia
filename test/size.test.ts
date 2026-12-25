@@ -24,8 +24,8 @@ test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   )
 })
 
-/** Of `pinertia/play` alone, beside the main entry. */
-const MOST_OF_PLAY = 1_700
+/** Of `pinertia/play` alone, beside the main entry. The last 50 take back the time of a call that failed. */
+const MOST_OF_PLAY = 1_750
 
 test(`the entry for a game that draws adds less than ${MOST_OF_PLAY} bytes`, () => {
   const main = loadedBy('dist/index.js')

@@ -16,6 +16,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - `change` with another mass, or with the same size, does not make a ball forget what it touches. Before, a ball that rolled along an `arc` was heard as a new hit after it, and an `arc` with a `kick` shot it away.
 - A ball waits (`strained`) only after 200 contacts of its own in one step. Before, all balls of a table shared these 200, so two balls in two narrow channels stopped each other. In jams of 40 balls under a press, 6 steps are `strained` in place of 199, and they take as long as before; only the very fullest step has up to three times as many contacts.
 - After a squeeze, a `turn`, `slide`, or `carried` solid that the game leads away from the ball goes at its full speed at once. Before, it stuck for five steps, and `blocked` was false.
+- A `Play.go` whose function fails takes no time. Before, the next call made up for the steps that did not come.
 
 ## 0.13.0
 
