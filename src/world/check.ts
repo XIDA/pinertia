@@ -108,7 +108,7 @@ const known = (kind: string): string[] => FIELDS[kind]!.replace(/\?/g, '').split
 function checkOwned(who: string, kind: string, given: object): void {
   for (const name of known(kind))
     if (name !== 'decide' && name in given && !Object.keys(given).includes(name))
-      no('bad-input', who, `"${name}" of "${kind}" is no field of its own, but one of its class`, 'give a plain object')
+      no('bad-input', who, `"${name}" of "${kind}" comes from its class`, 'give a plain object')
 }
 
 export function checkFields(who: string, kind: string, given: object): void {

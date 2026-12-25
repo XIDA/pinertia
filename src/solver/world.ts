@@ -133,6 +133,8 @@ export class Mover extends Frame {
   midY = 0
   halfX = 0
   halfY = 0
+  /** The game puts it somewhere else, without a way to there. */
+  roams = false
   /** The box that it does not leave, see near-movers.ts. The empty one touches nothing. */
   minX = FAR
   minY = FAR

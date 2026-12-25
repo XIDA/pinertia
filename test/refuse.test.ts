@@ -459,7 +459,7 @@ test('a field that comes from a class is refused, because a copy would lose it w
       physics.put({ ...it, id: 'new', motion: byClass({ is: 'hinge', at: STILL }, { stops: [0, 9] }) }),
   }
   const before = physics.save()
-  for (const [name, call] of Object.entries(wrong)) assert.throws(call, /one of its class[^]*Fix: give a plain object/, name)
+  for (const [name, call] of Object.entries(wrong)) assert.throws(call, /comes from its class[^]*Fix: give a plain object/, name)
   assert.deepEqual(physics.save(), before)
   // But a class may have a method of its own, and what this engine does not know.
   physics.put(byClass({ ...it, id: 'new' }, { decide: () => 'stop', color: 'red' }))

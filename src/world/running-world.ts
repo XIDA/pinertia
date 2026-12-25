@@ -59,7 +59,7 @@ import { NORMAL_BOUNCE, PASS } from '../solver/ask-game.ts'
 import { Meetings } from '../solver/meetings.ts'
 import { easeIn } from '../solver/push-limit.ts'
 import { listAgain } from '../solver/grid.ts'
-import { FAR, SHORTEST_PIECE } from '../solver/constants.ts'
+import { SHORTEST_PIECE } from '../solver/constants.ts'
 import { loadGame, saveGame } from '../solver/save.ts'
 import { meeting } from '../solver/shape-touch.ts'
 import { step } from '../solver/step.ts'
@@ -367,8 +367,7 @@ export class RunningWorld implements World {
       return this.pushed.jump(placed, to.at)
     }
     const { mover, scale } = placed.movement!
-    // An empty box, so that boxMovers() makes it again.
-    Object.assign(mover, { ox: to.at[0] * M, oy: to.at[1] * M, position: to.angle * scale, maxX: -FAR })
+    Object.assign(mover, { ox: to.at[0] * M, oy: to.at[1] * M, position: to.angle * scale, roams: true })
     this.places.delete(id)
   }
 
