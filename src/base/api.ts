@@ -45,7 +45,10 @@ export type Shape =
       readonly path: readonly XYZ[]
       /** From one side to the other, more than 0. */
       readonly width: Mm
-      /** Height of its side walls, 0 or more. 0 for none. It is measured square to the floor, up to a slope of 60 degrees. */
+      /**
+       * Height of its side walls, 0 or more. 0 for none. It is measured square to the floor along the center line, up to a slope of 60 degrees. In a bend
+       * that climbs, the inner edge is steeper than the center line, so the wall there is a little lower than this, and the outer one a little higher.
+       */
       readonly side: Mm
       /** Only of a road without a `path`. */
       readonly pieces?: undefined
@@ -292,7 +295,7 @@ export interface Sensor {
  */
 export type AnySolid = Solid | (Sensor & { readonly [Name in Exclude<keyof Solid, keyof Sensor>]?: never })
 
-/** A ball, read only. `place`, `push`, `tag`, `change`, and `hold` act on it. */
+/** A ball, read only. `place`, `push`, `change`, and `hold` act on it. */
 export interface Ball {
   /** The number that `add` returned. */
   readonly id: number
@@ -550,10 +553,8 @@ export interface World {
   place(ball: number, to: BallState): void
   /** Adds to the speed of a ball, or of a 'pushed' solid, where only x and y count. */
   push(what: number | string, by: XYZ): void
-  /** Gives a ball another tag, as `change` does. */
-  tag(ball: number, tag: string): void
   /**
-   * Gives a ball another size, weight, or other own values. It keeps its speed and goes on rolling. Shrinking works everywhere and does not move it. One that grows comes
+   * Gives a ball another size, weight, tag, or other own values. It keeps its speed and goes on rolling. Shrinking works everywhere and does not move it. One that grows comes
    * out of what it touches, by at most three times as much as its radius grows, and never on the other side of a wall. Returns false and changes nothing
    * if it finds no free place, if another ball is there, or if the ball grows while it passes a solid.
    */

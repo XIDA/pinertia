@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { World } from '../src/index.ts'
-import { Stuck, type StuckOptions } from '../src/testing.ts'
+import { Stuck, type StuckOptions, Watch } from '../src/testing.ts'
 import { floor, open, R, SLOPE, solid, state, wall } from './support.ts'
 
 /** What it says about one ball in these seconds, and after how many of them. */
@@ -50,6 +50,29 @@ test('a ball that may rest, is held, or goes slowly is not stuck', () => {
   const slow = open([floor()], [0, 0, -9.81])
   slow.add(state([0, 0, R], [0.0015, 0, 0], [0, 6.366, 0]))
   assert.equal(lookFor(slow, 20), undefined)
+})
+
+test('a ball that a slide only shakes is stuck, and one that rides on a lift is not', () => {
+  const play = (goal: (time: number, now: number) => number): [string | undefined, number] => {
+    const plate = solid('plate', { is: 'floor', z: 0, outline: [[-60, -60], [60, -60], [60, 60], [-60, 60]] }, { motion: { is: 'slide', along: [0, 0, 1] } }) // prettier-ignore
+    const world = open([plate], [0, 0, -9.81])
+    world.add(state([0, 0, R]))
+    const [stuck, watch] = [new Stuck(world, { seconds: 2 }), new Watch(world)]
+    let fast = 0
+    for (let step = 0; step < 4 * 240; step++) {
+      world.aim('plate', goal(step / 240, world.moved('plate')))
+      assert.equal(watch.step(), undefined)
+      fast = Math.max(fast, Math.abs(world.balls[0]!.vz))
+      const fault = stuck.look()
+      if (fault) return [fault, fast]
+    }
+    return [undefined, fast]
+  }
+  // It starts at once again and again, and each time that is a hit.
+  const [fault, fast] = play((time) => (Math.floor(time * 10) % 2 ? 1 : 0))
+  assert.match(fault!, /^ball 1 has been at /)
+  assert.ok(fast > 0.2, `it hops with ${fast} m/s`)
+  assert.equal(play((time) => 10 * time)[0], undefined)
 })
 
 test('the time begins again when the ball had moved, and a ball that is gone is forgotten', () => {

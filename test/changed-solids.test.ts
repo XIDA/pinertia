@@ -84,6 +84,25 @@ test('a flipper that holds a ball turns around its new pivot, and to its new sto
   assert.ok(near(back.moved('bat'), -25, 1e-9))
 })
 
+test('a flipper on its way goes on the same way when its stops are the other way round', () => {
+  const bat = (stops: readonly [number, number]): Solid => flipper('bat', 0, 0, 1, { stops })
+  for (const steps of [1, 2, 3]) {
+    const world = open([floor(), bat([-25, 25])], LEVEL)
+    world.power('bat', true)
+    run(world, steps)
+    const at = world.moved('bat')
+    assert.ok(at > -25 && at < 25, `it is on its way: ${at}`)
+    const next = goOn(world, [floor(), bat([25, -25])])
+    assert.ok(near(next.moved('bat'), at, 1e-9))
+    // Its coil pulls it to the other side now, but that takes a while.
+    const before = world.moved('bat')
+    world.step()
+    next.step()
+    const [way, same] = [next.moved('bat') - at, world.moved('bat') - before]
+    assert.ok(way > 0 && way < same, `after ${steps} steps, it goes ${way} degrees, and ${same} without the change`)
+  }
+})
+
 test('a ball that is a little inside of a changed solid comes out of it gently', () => {
   const side = (x: number): Solid => solid('side', wall([[x, -200], [x, 200]], 10)) // prettier-ignore
   for (const by of [0.5, 1, 5, 9]) {

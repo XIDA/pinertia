@@ -17,61 +17,67 @@ What the engine can do:
 - Saves that go on exactly, and recordings that stay valid for the same `behavior`.
 - `pinertia/testing`: judges that find a ball inside of a solid, or one that got stuck, for tests of games.
 
-Since 0.1.0-dev.4:
+### Since 0.1.0-dev.4
 
-- The side walls of a road with a `path` are as high as `side` where the road is steep, too: it is measured square to the floor, and until now straight up. Balls move in another way only at the upper edge of such a wall.
-- `behavior` is 2, so recordings and saved games from before do not fit any more. What moves in another way:
-  - Two balls that hit each other keep 0.92 of their speed and grip each other with 0.15, as measured with steel balls. For duller balls, as before, set `world.ballBounce = 0.5` and `world.ballGrip = 0.2`.
-  - A ball falls exactly as far as the formula says. Before, it fell 20 mm too far in one second.
-  - A light gate at its stop between two balls does not add energy any more.
-  - Balls that lie on each other do not jump any more when a press comes at the very start or end of a step.
-  - The `brake` of a pushed solid gives no energy back when the solid turns around at the border of its area.
-- Many names are new, so a table from before needs these changes. The names alone move nothing in another way.
-  - `wall` and `arc`: `thick` in place of `r`, and it is the whole thickness, so twice as large. The same for `thickEnd` in place of `rEnd`.
-  - `block`: `round` in place of `r`, with the same value.
-  - `wall`, `arc`, and `block`: `bottom` and `top` in place of `from` and `to`. `bottom` is 0 if you leave it out.
-  - The time in `hits`, `touches`, `ballHits`, and the moments of `pinertia/testing`: `after` in place of `at`.
-  - The motion `carried` in place of `led`, and `world.carry` in place of `world.lead`.
-  - `world.moved(id)` in place of `world.q(id)`, and `world.ballGrip` in place of `world.ballFriction`.
-  - `world.remove` takes balls, too, in place of `world.take`.
-  - The types `Pose` and `PoseNow` in place of `Place` and `PlaceNow`.
-  - `world.hits` has only bounces. `enter` and `leave` of a sensor are in the new list `world.crossings`, and a ball that `decide` lets through is there as `pass`. A `Hit` has no `what` and no `passed` any more.
-    **Warning:** a game in JavaScript that only reads `hits` hears nothing of its drains and lanes now, and gets no error. This gives one list by time again: `[...world.hits, ...world.crossings].sort((a, b) => a.after - b.after)`.
-- `pinertia/play` is a third entry, for a game that draws. `Play` does the steps that are due, and says where each ball and solid is between the last two of them, and how a ball is turned.
-- A ball at rest that `decide` kicks away is in `hits`. It was silent.
-- `world.solids`, `world.isOn(id)`, `world.isPowered(id)`, and `world.ball(id)` are new.
-- The type `AnySolid` is a solid or a sensor, as in `world.solids`, and `const { decide, bounce } = solid` works with it.
-- `new Watch(world)` is enough: it reads by itself which solids there are and which are on, so a drop target that is down is no fault any more. All else is one object: `new Watch(world, { solids, deep, inside })`. It does not ask `force` for a held ball, as a step does not.
-- `Stuck` in `pinertia/testing` finds a ball that stays at one place for 10 s.
-- `Watch` and `insideStep` take a `World`, and `PlayingWorld` is gone. An own object around a world passed the types, and failed only when it ran.
-- `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees, with the same bits in every browser.
-- Three mistakes that nobody heard of are errors now: `world.step(1 / 60)`, `world.gravity[1] = -5`, and a wrong name such as `world.ballbounce = 0.9`. So nothing can be added to a world, also no other function in place of a method.
-- `switch`, `power`, and `hold` take only true or false, `isFree`, `room`, and `fit` refuse a place or a radius that is not a number, and `load` refuses a save with another format or a missing part. All of them were silent.
-- Wrong values of plain JavaScript are errors now, in place of an odd game: a number as text, `true`, or a list where one number belongs, an unknown option of `createWorld` or `load`, a `force` or `decide` that is no function, a `decide` that answers nothing, and more than a place, speed, and spin for `place`.
-- `world.change` takes a `tag`, too. An error about a wrong name lists all names that there are: `bounce`, `grip`, and `ignores` of a ball were missing.
-- `isFree`, `room`, and `ahead` take the ball that asks as `ball`, with one meaning: itself, and what it passes now, are not in its way. So `place` can give a ball a new speed inside of a gate that lets it pass. It was an error.
+**Other names.** They move nothing in another way.
+
+- `wall` and `arc`: `thick` in place of `r`, and it is the whole thickness, so twice as large. The same for `thickEnd` in place of `rEnd`.
+- `block`: `round` in place of `r`, with the same value.
+- `wall`, `arc`, and `block`: `bottom` and `top` in place of `from` and `to`. `bottom` is 0 if you leave it out.
+- The motion `carried` in place of `led`, and `world.carry` in place of `world.lead`.
+- `world.moved` in place of `world.q`, and `world.ballGrip` in place of `world.ballFriction`.
+- `world.remove(ball)` in place of `world.take`, and `world.change(ball, { tag })` in place of `world.tag`.
+- `after` in place of `at` for the time in `hits`, `touches`, `ballHits`, and the moments of `pinertia/testing`.
+- The types `Pose` and `PoseNow` in place of `Place` and `PlaceNow`, and `World` in place of `PlayingWorld`.
+- `new Watch(world)` reads the solids from the world. All else is one object: `new Watch(world, { solids, deep, inside })`.
+- `world.free` is gone. It released nothing that JavaScript does not release by itself.
+
+**Warning: `world.hits` has only bounces now.** `enter` and `leave` of a sensor are in the new list `world.crossings`, and so is `pass`, for a ball that `decide` lets through. A `Hit` has no `what` and no `passed` any more. A game in JavaScript that only reads `hits` hears nothing of its drains and lanes, and gets no error. This gives one list by time again: `[...world.hits, ...world.crossings].sort((a, b) => a.after - b.after)`.
+
+**Other motion.** `behavior` is 2, so recordings and saves from before do not fit any more.
+
+- Two balls that hit each other keep 0.92 of their speed and grip each other with 0.15, as measured with steel balls. For duller balls, as before, set `world.ballBounce = 0.5` and `world.ballGrip = 0.2`.
+- A ball falls exactly as far as the formula says. Before, it fell 20 mm too far in one second.
+- A solid that you move and that starts at once hits the ball that lies on it, with its `bounce`. A plunger at 2.4 m/s with `bounce: 0.8` shoots it with 4.3 m/s. Before, a ball that also lay on the floor left with 2.4 m/s.
+- An `axis` or `along` with a few digits, such as `[0.707, 0.707, 0]`, is made exactly 1 long. A ball got faster or slower at each bounce on such a solid.
+- `side` of a road with a `path` is measured square to the floor, along the center line. Before, it was measured straight up, and the walls of a steep road were too low.
+- A new ball does not feel the `force` that pulled a removed one.
+- A light gate at its stop between two balls, and a `pushed` solid with a `brake` at the border of its area, add no energy any more.
+- Balls that lie on each other do not jump any more when a press comes at the very start or end of a step.
+
+**New**
+
+- `pinertia/play`, for a game that draws: `Play` does the steps that are due, and says where each ball and solid is between the last two of them, and how a ball is turned.
 - `kick` of a solid makes a bumper without a function: `kick: 1.6`, or `kick: { speed: 1.6, above: 0.15 }`. So a table with bumpers can be plain data.
-- A sensor has no `bounce`, `grip`, `kick`, or `decide` any more: they did nothing. In TypeScript, it has the own type `Sensor`.
-- The guide is in the package, as `docs/guide.md`, and no text of the package links to a file that is not in it.
-- The guide has a whole table with its rules and sizes, as plain data to copy, and says how far a flipper shoots. Its ramp and its loop were traps for a slow ball, and it shows how to close them now.
-- The guide has numbers to start with for four materials, and says how many points a bend needs.
-- `tipWeight` is 0.2 if you leave it out, and `down` of `tipSpeed` is half of `up`.
-- `world.room` at a place inside of several solids gives the depth in the deepest one, in whatever order they came.
-- `world.put` throws `place-taken` while a ball is in the way, as `add` does. It returned false, and a table could miss a wall without a word.
-- In the examples, no flipper stays up when the window loses the focus, and the page in 3D says it in words if there is no WebGL or Three.js does not load.
-- A save fits every world with the same solids, also if others were removed before, or if they or their fields were written in another order. It was refused. Numbers that differ
-  only by their last digit are the same: `Math.sin` may give another one in each browser.
-- `world.load` throws `wrong-save` if a solid is not the one of the save. It took every solid with the same name, also one that now stood on a ball, and
-  a flipper that was moved turned around its old pivot. A save from before does not fit any more.
+- `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees, with the same bits in every browser.
+- `world.solids`, `world.isOn(id)`, `world.isPowered(id)`, and `world.ball(id)`, and the types `Sensor` and `AnySolid`.
 - `world.load(saved, { solidsMayDiffer: true })` lets a game go on in a table that you have changed: the ball flies on, and a held flipper stays up.
-- A save is checked in full before a world takes anything of it. A broken one could leave a world with the gravity of the save and the balls of the old game, and a text in place of a number gave a ball without a place. `maxBalls` counts for a save, too.
-- With `solidsMayDiffer`, a `load` that is refused leaves the world as it was, also its `hits`. A `pushed` solid that is outside of its new `within`, or inside of another solid, is an error, and a goal that is too far for the new form of a solid does not count.
-- A save keeps the sign of a 0 through JSON.
-- `world.isPowered` is the state after all presses, also those that wait. It changed by itself when a press with an earlier `after` was given last.
-- `dist/pinertia.min.js` has the main entry and `pinertia/play` in one short file, for pages without a bundler: 1 file of 63 kB in place of 76 with 107 kB, after gzip.
-- `world.free` is gone. It released nothing that JavaScript does not release by itself, and a step after it crashed.
+- `isFree`, `room`, and `ahead` take the ball that asks as `ball`: itself, and what it passes now, are not in its way. So `place` can give a ball a new speed inside of a gate that lets it pass.
+- `Stuck` in `pinertia/testing` finds a ball that stays at one place for 10 s.
+- `tipWeight` is 0.2 if you leave it out, and `down` of `tipSpeed` is half of `up`.
+- `dist/pinertia.min.js` has the main entry and `pinertia/play` in one file, for pages without a bundler: 63 kB after gzip, in place of 76 files with 108 kB.
+- The guide is in the package, as `docs/guide.md`. It has a whole table to copy, numbers for four materials, and the reach of a flipper.
 
-Known limits:
+**Errors in place of silence**
+
+- Wrong values of plain JavaScript: a number as text, `true` or a list where one number belongs, an unknown option, a `force` or `decide` that is no function, and a `decide` that answers nothing.
+- `world.step(1 / 60)`, `world.gravity[1] = -5`, and a wrong name such as `world.ballbounce = 0.9`. So nothing can be added to a world, also no other function in place of a method.
+- `world.put` throws `place-taken` while a ball is in the way, as `add` does. It returned false.
+- A sensor has no `bounce`, `grip`, `kick`, or `decide` any more: they did nothing.
+- `world.load` throws `wrong-save` if a solid is not the one of the save, or if any value of the save is broken. A `load` that is refused changes nothing in the world.
+
+**Repaired**
+
+- A save fits every world with the same solids, also if others were removed before, or if they or their fields were written in another order. Numbers that differ only by their last digit are the same: `Math.sin` may give another one in each browser.
+- `world.isPowered` is the state after all presses, also those that wait.
+- A ball at rest that `decide` kicks away is in `hits`.
+- `world.room` at a place inside of several solids gives the depth in the deepest one, in whatever order they came.
+- `room`, `isFree`, `fit`, and `add` answer for the place that they get, also if a game asks with the same list again after it wrote another place into it. At a road in `pieces`, they could answer for the place before.
+- A floor may have corners in the middle of its straight sides. A ball on such a floor could stop the game with `lost-number`.
+- A ball that rolls along the border of a sensor of walls needs about 40 looks in a step. It needed up to 4,000.
+- `Watch` finds no fault any more at a drop target that is down, or in a ball that leaves a powered flipper over its tip. It does not ask `force` for a held ball, and it always ends.
+
+### Known limits
 
 - A road bends exactly round only up and down. To a side, it turns at the points of a `path`. A solid that balls push cannot be where one bends.
 - Gravity acts once in each step. A ball that swings between two high walls without any friction loses a third of its height in a minute by that.
@@ -83,5 +89,6 @@ Known limits:
   another order, and a round post is 0.001 mm longer in x than in y.
 - A ball that touched something in a step shows its speed without the last half step of gravity: up to 0.002 m/s on a slope of 6.5 degrees. Its place
   is exact. One that lay on a solid and is set free is faster by as much.
+- A `push` toward a wall that the ball already touches is lost if the ball also lies on a floor: it does not bounce. From 0.01 mm away, it does.
 - While a `force` pulls a ball, the ball moves with the speed at the end of the step. So with 1 m/s² it is 2 mm too far after a second.
 - Balls that jam at one end of a table can move a pile that lies still at the other end, by up to 0.2 mm.

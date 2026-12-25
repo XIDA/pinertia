@@ -70,6 +70,21 @@ test('a wall of a path is as high as `side`, seen square to the floor, and at a 
   line.forEach(({ up }, i) => assert.ok(apart(up, [0, 0, [1, Math.SQRT2, Math.SQRT2, 2, 2][i]!]) < 1e-12, up.join()))
 })
 
+test('in a bend that climbs, the inner wall is lower than `side` by as much as the guide says, and the outer one is higher', () => {
+  for (const [radius, width, slope, lower] of [[120, 45, 20, 0.03], [60, 60, 45, 0.37]] as const) {
+    const path = [0, 15, 30, 45].map((turn, i): XYZ => {
+      const [angle, chord] = [(turn * Math.PI) / 180, 2 * radius * Math.sin((7.5 * Math.PI) / 180)]
+      return [radius * Math.cos(angle), radius * Math.sin(angle), i * chord * Math.tan((slope * Math.PI) / 180)]
+    })
+    const [from, to] = lineOf({ is: 'road', path, width, side: 20 }).slice(1).map((point) => drawn(point, 20)) as [XYZ[], XYZ[]]
+    const [inner, outer] = [0, 1].map((edge) => {
+      const flat = Math.hypot(to[edge]![0] - from[edge]![0], to[edge]![1] - from[edge]![1])
+      return ((from[edge + 2]![2] - from[edge]![2]) * flat) / apart(from[edge]!, to[edge]!) / 20
+    }) as [number, number]
+    assert.ok(Math.abs(1 - lower - inner) < 0.005 && outer > 1, `${inner} and ${outer}`)
+  } // prettier-ignore
+})
+
 test('where a road turns and climbs, each panel of a wall is flat, so a ball feels no fold in it', () => {
   for (const degrees of [15, 5, 1]) {
     const path = Array.from({ length: 1 + 300 / degrees }, (_, i): XYZ => {

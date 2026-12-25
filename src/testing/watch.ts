@@ -8,7 +8,8 @@ import { insideStep, type MomentInStep } from './inside-step.ts'
 import { no } from '../base/errors.ts'
 import { gapTo } from './reference.ts'
 import { STEP } from '../base/limits.ts'
-import { outsideOf, reachOf } from './watch-bounds.ts'
+import { copyOfSolid } from '../world/copy.ts'
+import { outsideOf, portionOf, reachOf } from './watch-bounds.ts'
 
 /** Steps in which the solver may give up in one scene. Everything stands still for 4 ms then, which nobody sees. */
 export const MOST_STRAINED = 5
@@ -22,10 +23,16 @@ const LEFT = 0.105
 const TOUCHES = 0.05
 /** A flipper that reaches its stop gives its speed to a ball that lies on it. Between two touches, such a ball hops up to this high, in mm. */
 const LIES = 0.1
+/** So long after its last touch, in seconds, the push of a coil may still be made right, see `portionOf`. */
+const MADE_RIGHT = 0.0006
+/** To feel in which direction a surface lies, in mm. */
+const APART = 1e-3
 /** Turns slower than this need no reason, besides gravity, in mm per second. */
 const TURNS = 0.01
 /** The way is looked at at least this often, in mm. */
 const STRIDE = 0.5
+/** Chosen: along a wall, so many looks are 500 m in one step. Who asks for more gets an answer, and no test that never ends. */
+const MOST_LOOKS = 1e6
 
 interface Watched {
   readonly solid: Solid
@@ -33,7 +40,17 @@ interface Watched {
   readonly gap: (point: XYZ, q: number, middle?: XY) => number
   readonly reach: number
   readonly outside: (point: XYZ) => number
+  /** Of a flipper with a coil, see `portionOf`. */
+  readonly portion: number
 }
+
+const watchedOf = (solid: Solid): Watched => ({
+  solid,
+  gap: gapTo(solid),
+  reach: reachOf(solid),
+  outside: outsideOf(solid),
+  portion: portionOf(solid),
+})
 
 /** For `Watch`. */
 export interface WatchOptions {
@@ -64,6 +81,8 @@ export class Watch {
   private readonly passing = new Set<string>()
   /** Two balls that go through each other, until they are apart, as `pairOf` names them. */
   private readonly through = new Set<string>()
+  /** The way inside of the step before. */
+  private before: readonly MomentInStep[] = []
   /** The deepest place at the end of a step so far, in mm. */
   deepest = 0
   /** Steps in which the solver gave up. */
@@ -77,7 +96,8 @@ export class Watch {
     this.world = world
     this.deep = deep
     this.inside = inside
-    this.own = solids
+    // As the world does it: the game may use its lists again.
+    this.own = solids?.map((solid) => copyOfSolid(solid))
     this.seeThrough()
   }
 
@@ -107,7 +127,8 @@ export class Watch {
       const now = trail.at(-1)!.balls.get(id)!
       const length = trail.slice(1).reduce((sum, { balls }, i) => sum + distance(balls.get(id)!, trail[i]!.balls.get(id)!), 0)
       // Exact distances are slow, so far solids are left out.
-      const near = this.watched.filter(({ outside }) => outside(now) <= length + ball.radius + LEFT)
+      // Written so that a solid whose place is no number counts as near.
+      const near = this.watched.filter(({ outside }) => !(outside(now) > length + ball.radius + LEFT))
       // Solids go through a held ball, see `hold`.
       for (const watched of ball.held ? [] : near) {
         const bad = this.follow(ball, watched, trail)
@@ -116,6 +137,7 @@ export class Watch {
       const lost = world.strained ? undefined : this.turnsAlone(ball, near, trail, forces.get(id) ?? [0, 0, 0])
       if (lost) return lost
     }
+    this.before = trail
     return this.betweenBalls(trail)
   }
 
@@ -124,9 +146,7 @@ export class Watch {
     const { world, own = world.solids } = this
     if (own !== this.seen) {
       const known = new Map(this.all.map((watched) => [watched.solid, watched]))
-      this.all = own
-        .filter((solid): solid is Solid => !solid.sensor)
-        .map((solid) => known.get(solid) ?? { solid, gap: gapTo(solid), reach: reachOf(solid), outside: outsideOf(solid) })
+      this.all = own.filter((solid): solid is Solid => !solid.sensor).map((solid) => known.get(solid) ?? watchedOf(solid))
       this.seen = own
     }
     const isThere = (id: string): boolean => (this.own && !world.solids.some((solid) => solid.id === id)) || world.isOn(id)
@@ -164,7 +184,7 @@ export class Watch {
       const wayOfMiddle = middle0 && middle1 ? Math.hypot(middle1[0] - middle0[0], middle1[1] - middle0[1]) : 0
       if (passes.some((at) => Math.abs(at - start.after) < 1e-9)) this.passing.add(pair)
       const length = distance(from, to) + Math.abs(q1 - q0) * reach + wayOfMiddle
-      for (let done = 0; ;) {
+      for (let done = 0, looks = 0; ; looks++) {
         if (!isExact && free <= LEFT) {
           const share = length > 0 ? done / length : 1
           const middle: XY | undefined = middle0 &&
@@ -172,6 +192,8 @@ export class Watch {
           free = gap(mix(from, to, share), q0 + (q1 - q0) * share, middle) - radius
           isExact = true
         }
+        if (!Number.isFinite(free + length)) return `nobody knows how far ball ${id} is from ${solid.id}`
+        if (looks > MOST_LOOKS) return `ball ${id} goes too far to follow it along ${solid.id}`
         if (free > LEFT) this.passing.delete(pair)
         if (!this.passing.has(pair)) {
           if (end === trail.at(-1) && done >= length) this.deepest = Math.max(this.deepest, -free)
@@ -196,9 +218,9 @@ export class Watch {
       // Without time, nothing moves, and the speed says nothing.
       if (i === 0 || moment.after - trail[i - 1]!.after <= ROUNDED) continue
       const from = last && trail[i - 1]!
-      const turns = last ? distance(last.velocities.get(ball.id)!, moment.velocities.get(ball.id)!) : 0
+      const turn: XYZ = last ? minus(moment.velocities.get(ball.id)!, last.velocities.get(ball.id)!) : [0, 0, 0]
       last = moment
-      if (!from || turns <= most) continue
+      if (!from || Math.hypot(...turn) <= most) continue
       const { balls, q, middles } = from
       const place = balls.get(ball.id)!
       const isAt = (other: Ball): boolean =>
@@ -208,10 +230,40 @@ export class Watch {
         const most = arrives(solid, before?.q.get(solid.id), q.get(solid.id)) ? LIES : TOUCHES
         return gap(place, q.get(solid.id) ?? 0, middles?.get(solid.id)) - ball.radius < most
       }
-      const isTouched = near.some(touches) || this.world.balls.some(isAt)
-      if (!isTouched) return `ball ${ball.id} turned at ${place.map((x) => x.toFixed(2)).join(', ')}, where nothing is`
+      const hasReason =
+        near.some(touches) || this.world.balls.some(isAt) || this.isMadeRight(ball, near, turn, most, from.after, trail)
+      if (!hasReason) return `ball ${ball.id} turned at ${place.map((x) => x.toFixed(2)).join(', ')}, where nothing is`
     }
     return undefined
+  }
+
+  /** Did it just leave a flipper with a coil? Then its last push may still be made right: straight to or from the flipper, and by no more than it can be wrong. */
+  private isMadeRight(
+    { id, radius }: Ball,
+    near: readonly Watched[],
+    turn: XYZ,
+    most: number,
+    now: number,
+    trail: readonly MomentInStep[],
+  ): boolean {
+    const size = Math.hypot(...turn)
+    const moments = [...this.before.map((moment) => ({ ...moment, after: moment.after - STEP })), ...trail].filter(
+      ({ after, balls }) => after <= now && now - after < MADE_RIGHT && balls.has(id),
+    )
+    return near.some(({ solid, gap, portion }) => {
+      if (size > portion + most) return false
+      return moments.some(({ balls, q }) => {
+        const at = balls.get(id)!
+        const far = (point: XYZ): number => gap(point, q.get(solid.id) ?? 0)
+        if (far(at) - radius >= TOUCHES) return false
+        const away = at.map((_, axis) => {
+          const [one, other] = [-APART, APART].map((by) => far(at.map((x, i) => (i === axis ? x + by : x)) as unknown as XYZ))
+          return (other! - one!) / (2 * APART)
+        })
+        const straight = turn.reduce((sum, x, i) => sum + x * away[i]!, 0)
+        return Math.hypot(...turn.map((x, i) => x - straight * away[i]!)) <= most + 0.01 * size
+      })
+    })
   }
 
   /** Asked between two steps. Two that ignore each other no longer, but are still in each other, go on until they are apart. */

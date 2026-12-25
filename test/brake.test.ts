@@ -91,6 +91,35 @@ test('a ball that lies still stops turning on the spot, and rolls as far as befo
   assert.ok(near(braked.x, without.x, 1e-9) && near(braked.y, without.y, 1e-9))
 })
 
+test('while a ball rolls, the stronger of the two brakes ends its turn on the spot, and not their sum', () => {
+  const lost = (brake: number, spinBrake: number, more: readonly Solid[] = []): number => {
+    const physics = open([{ ...ground(brake), spinBrake }, ...more], LEVEL)
+    physics.add(state([0, 0, R], [1, 0, 0], [0, rolling(1), 3600]))
+    steps(physics, 0.2)
+    assert.ok(ballOf(physics).vx > 0.5, 'it still rolls')
+    return 3600 - ballOf(physics).sz
+  }
+  // The torque of the brake over the inertia of a solid sphere, as above.
+  const theory = (share: number): number => ((0.2 * 3.5 * share * 9.81) / (R / 1000)) * (180 / Math.PI)
+  // Beside a smooth wall that it touches, all contacts are solved together.
+  const rail = solid('rail', wall([[-500, -R - 5], [500, -R - 5]], 5, 0, 60), { grip: 0 }) // prettier-ignore
+  for (const more of [[], [rail]])
+    for (const [brake, spinBrake] of [
+      [0.05, 0],
+      [0.05, 0.02],
+      [0.05, 0.05],
+      [0.02, 0.05],
+      [0, 0.05],
+    ] as const) {
+      // prettier-ignore
+      const [is, should] = [lost(brake, spinBrake, more), theory(Math.max(brake, spinBrake))]
+      assert.ok(
+        near(is, should, 0.02 * should),
+        `brake ${brake}, spinBrake ${spinBrake}: it lost ${is} and not ${should} degrees per second`,
+      )
+    }
+})
+
 test('the side wall of a road does not have the spin brake of the road', () => {
   const parts = partsOf(solid('road', { is: 'road', path: [[0, 0, 0], [0, 300, 40], [200, 500, 40]], width: 60, side: 20 }, { spinBrake: 0.002 }), WORLD_AXES) // prettier-ignore
   const walls = parts.filter(({ zz }) => Math.abs(zz) < 0.5)

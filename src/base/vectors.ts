@@ -10,6 +10,11 @@ export const cross = (a: XYZ, b: XYZ): XYZ => [a[1] * b[2] - a[2] * b[1], a[2] *
 export const lengthOf = (a: XYZ): number => Math.sqrt(dot(a, a))
 export const unit = (a: XYZ): XYZ => times(a, 1 / lengthOf(a))
 
+/** Chosen: far more than a cosine and a sine leave, and far less than a direction that somebody has written down with a few digits. */
+const ROUNDING = 1e-12
+/** The same direction, exactly 1 long. One that is so but for the last digits stays, so that nothing depends on how often this is asked. */
+export const exactly = (a: XYZ): XYZ => (Math.abs(lengthOf(a) - 1) < ROUNDING ? a : unit(a))
+
 /** Turns a point around the line through `at` along `axis`, which is 1 long. */
 export function turned(point: XYZ, at: XYZ, axis: XYZ, angle: Degrees): XYZ {
   const c = cos(angle)

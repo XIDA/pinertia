@@ -128,7 +128,7 @@ test('a one-way gate and a wall for one ball let the right balls through', () =>
   const id = physics.add(state([0, 0, 20]))
   for (let i = 0; i < SHOTS; i++) {
     const [isGate, isUp, isRed, speed] = [i % 2 === 0, d.next() < 0.5, d.next() < 0.5, d.between(0.3, 15)]
-    physics.tag(id, isRed ? 'red' : 'blue')
+    physics.change(id, { tag: isRed ? 'red' : 'blue' })
     physics.place(id, state([isGate ? -185 : 185, isUp ? 400 : 500, 20], [0, isUp ? speed : -speed, 0]))
     run(physics, Math.ceil(90 / speed / 1000 / STEP) + 1)
     const isThrough = ballOf(physics).y > 450 === isUp

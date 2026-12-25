@@ -90,7 +90,7 @@ test('if it ends while they are inside of each other, they go on until they are 
     const ghost = physics.add({ ...state([-40, 0, 0], [1, 0, 0]), ignores: ['still'] })
     const still = physics.add({ ...state([0, 0, 0]), tag: 'still' })
     while (byId(physics, ghost).x < -5) physics.step()
-    if (end === 'tag') physics.tag(still, '')
+    if (end === 'tag') physics.change(still, { tag: '' })
     else physics.change(ghost, { ignores: [] })
     const loaded = open([], STILL, 2)
     loaded.load(JSON.parse(JSON.stringify(physics.save())) as SavedWorld)

@@ -1,8 +1,9 @@
 // A second opinion about where a shape is. It comes only from the words of the interface and shares no code of shapes with the engine:
 // wall and arc are thick lines with round ends that stand from height `bottom` to `top`; a road is always level across, keeps its width
-// in a bend, and has upright side walls that are `side` high as seen square to the floor before and after each point, and up to 60 degrees; a road in pieces is a row of lines across its way, with walls square on them; roads and floors have no thickness. Slow and simple on purpose. Never repair it to match the engine.
+// in a bend, and has upright side walls that are `side` high as seen square to the floor along the center line before and after each point, and up to 60 degrees; a road in pieces is a row of lines across its way, with walls square on them; roads and floors have no thickness. Slow and simple on purpose. Never repair it to match the engine.
 import { isInside } from '../base/math.ts'
 import { no } from '../base/errors.ts'
+import { copyOfSolid } from '../world/copy.ts'
 import type { Motion, RoadPiece, Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 
@@ -81,15 +82,20 @@ export function seenFrom(motion: Motion | undefined, point: XYZ, q: number, midd
     if (!middle) no('bad-input', 'gapTo', 'nobody said where the middle of this pushed solid is', 'give it, see `where`')
     return [point[0] - middle[0] + motion.at[0], point[1] - middle[1] + motion.at[1], point[2]]
   }
-  if (motion.is === 'slide') return add(point, motion.along, -q)
-  return rotate(point, motion.at, motion.axis ?? [0, 0, 1], -q)
+  // A direction with a few digits is meant to be 1 long.
+  const way = motion.is === 'slide' ? motion.along : (motion.axis ?? [0, 0, 1])
+  const long = size(way)
+  if (motion.is === 'slide') return add(point, way, -q / long)
+  return rotate(point, motion.at, [way[0] / long, way[1] / long, way[2] / long], -q)
 }
 
 /**
  * Distance from the surface of a solid to a point, below 0 inside of it. `q` says where a moving solid stands, and `middle` where the middle
  * of a 'carried' or 'pushed' one is, see `where`.
  */
-export function gapTo({ shapes, motion }: Solid | Sensor): (point: XYZ, q?: number, middle?: XY) => Mm {
+export function gapTo(solid: Solid | Sensor): (point: XYZ, q?: number, middle?: XY) => Mm {
+  // The game may use its lists again for the next solid.
+  const { shapes, motion } = copyOfSolid(solid)
   const all = shapes.map(reference)
   return (point, q = 0, middle) => {
     const own = seenFrom(motion, point, q, middle)
@@ -278,15 +284,19 @@ function edge(path: readonly XYZ[], beside: number): XYZ[] {
 
 /** A flat face without dents, anywhere in space. */
 function flatFace(point: XYZ, face: readonly XYZ[]): number {
-  const normal = outer(add(face[1]!, face[0]!, -1), add(face[2]!, face[0]!, -1))
+  // All corners together say where its upper side is, because some of them may be on one line, or twice the same.
+  const normal = face.reduce<XYZ>(
+    (sum, a, i) => add(sum, outer(add(a, face[0]!, -1), add(face[(i + 1) % face.length]!, face[0]!, -1))),
+    [0, 0, 0],
+  )
   let isOver = true
   let toEdge = Infinity
   face.forEach((a, i) => {
     const way = add(face[(i + 1) % face.length]!, a, -1)
     const from = add(point, a, -1)
-    const share = Math.max(0, Math.min(1, inner(from, way) / inner(way, way)))
+    const share = size(way) > 0 ? Math.max(0, Math.min(1, inner(from, way) / inner(way, way))) : 0
     toEdge = Math.min(toEdge, size(add(from, way, -share)))
     if (inner(outer(way, from), normal) < 0) isOver = false
   })
-  return isOver ? Math.abs(inner(add(point, face[0]!, -1), normal)) / size(normal) : toEdge
+  return isOver && size(normal) > 0 ? Math.abs(inner(add(point, face[0]!, -1), normal)) / size(normal) : toEdge
 }
