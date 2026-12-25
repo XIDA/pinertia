@@ -25,6 +25,7 @@ Since 0.1.0-dev.4:
   - A ball falls exactly as far as the formula says. Before, it fell 20 mm too far in one second.
   - A light gate at its stop between two balls does not add energy any more.
   - Balls that lie on each other do not jump any more when a press comes at the very start or end of a step.
+  - A solid that you move and that starts at once hits the ball that lies on it, with its `bounce`. A plunger at 2.4 m/s with `bounce: 0.8` shoots it with 4.3 m/s. Until now, that was so only for a ball that touched nothing else, and one that also lay on the floor left with 2.4 m/s.
   - The `brake` of a pushed solid gives no energy back when the solid turns around at the border of its area.
 - Many names are new, so a table from before needs these changes. The names alone move nothing in another way.
   - `wall` and `arc`: `thick` in place of `r`, and it is the whole thickness, so twice as large. The same for `thickEnd` in place of `rEnd`.
@@ -74,5 +75,6 @@ Known limits:
   another order, and a round post is 0.001 mm longer in x than in y.
 - A ball that touched something in a step shows its speed without the last half step of gravity: up to 0.002 m/s on a slope of 6.5 degrees. Its place
   is exact. One that lay on a solid and is set free is faster by as much.
+- A `push` toward a wall that the ball already touches is lost if the ball also lies on a floor: it does not bounce. From 0.01 mm away, it does.
 - While a `force` pulls a ball, the ball moves with the speed at the end of the step. So with 1 m/s² it is 2 mm too far after a second.
 - Balls that jam at one end of a table can move a pile that lies still at the other end, by up to 0.2 mm.
