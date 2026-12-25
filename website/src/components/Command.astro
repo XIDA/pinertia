@@ -17,25 +17,6 @@ const { text, primary = false } = Astro.props
 </div>
 
 <script>
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
-    const { dataset } = button.parentElement!
-    const status = button.parentElement!.querySelector('.status')!
-    button.hidden = false
-    button.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(button.dataset['copy']!)
-      } catch {
-        // The browser does not allow it. Now the button is only as large as its icon, so that one can mark the words.
-        dataset['copy'] = 'failed'
-        status.textContent = 'The browser did not copy it. Mark the command, and copy it by hand.'
-        return
-      }
-      dataset['copy'] = 'done'
-      status.textContent = 'Copied'
-      setTimeout(() => {
-        delete dataset['copy']
-        status.textContent = ''
-      }, 2000)
-    })
-  }
+  import { copyOn } from '../table/copy.ts'
+  for (const button of document.querySelectorAll<HTMLElement>('[data-copy]')) copyOn(button)
 </script>

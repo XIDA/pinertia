@@ -1,10 +1,13 @@
 // The way of a new ball, and the sleep of the table.
 import assert from 'node:assert/strict'
+import './fake-page.ts'
 import { test } from 'node:test'
 import { createWorld, STEPS_PER_SECOND } from 'pinertia'
-import { freeAt, GOAL, Hero, heroSolids } from '../src/table/hero.ts'
+import { freeAt, GOAL, Hero, heroSolids, RAIL } from '../src/table/hero.ts'
+import { rise } from '../src/table/hero-view.ts'
 import { DISTANCE, LEAN } from '../src/table/lens.ts'
 import { LAST_DOT, LETTERS, onTable } from '../src/table/logo.ts'
+import { geometryOf } from '../src/table/mesh.ts'
 import { chanceOf, layoutAt, TALL, WIDE } from './play-hero.ts'
 
 test('a new ball rolls along the swoosh and comes to the dot of the last i', () => {
@@ -161,6 +164,26 @@ test('the lower corners meet in the picture: the front of the plate and the wall
     const { shapes } = new Hero(layoutAt(width, height)).world.solids.find(({ id }) => id === 'rails')!
     const tops = shapes.flatMap((shape) => (shape.is === 'wall' && shape.path.some(([x, y]) => Math.abs(x) === end && y === edge) ? [`${shape.top} ${shape.thick}`] : []))
     assert.ok(tops.length === 3 && new Set(tops).size === 1, tops.join())
+  }
+})
+
+test('the walls beside the plate meet the rails above them and the front below them', () => {
+  for (const [width, height] of [...WIDE, ...TALL]) {
+    const layout = layoutAt(width, height)
+    const { shapes } = heroSolids(layout).find(({ id }) => id === 'rails')!
+    const geometry = geometryOf(shapes)
+    const tenth = (high: number): number => Math.round(high * 10) / 10
+    const front = Math.max(...shapes.map((shape) => ('top' in shape ? shape.top : 0)))
+    rise(geometry, layout)
+    const places = geometry.getAttribute('position')
+    const topsNear = (y: number): Set<number> => {
+      const all = new Set<number>()
+      for (let i = 0; i < places.count; i++) if (Math.abs(Math.abs(places.getX(i)) - layout.end) < 3.1 && Math.abs(places.getY(i) - y) < 0.01 && places.getZ(i) > 0) all.add(tenth(places.getZ(i)))
+      return all
+    }
+    assert.deepEqual([...topsNear(layout.pivot[1] + 12)], [RAIL.high])
+    // The front has a lower edge, too. Below it, a ball rolls under the plate.
+    assert.deepEqual([...topsNear(layout.edge)].sort(), [tenth(front - 4), tenth(front)].sort())
   }
 })
 

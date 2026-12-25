@@ -1,8 +1,8 @@
 // The picture of the first screen: its solids, the ball, and the letters that sink into the page.
-import { Group, Mesh, PlaneGeometry, type Material } from 'three'
+import { Group, Mesh, PlaneGeometry, type BufferGeometry, type Material } from 'three'
 import type { Sensor, Solid } from 'pinertia'
 import { Play } from 'pinertia/play'
-import { Hero, type HeroLayout } from './hero.ts'
+import { Hero, RAIL, type HeroLayout } from './hero.ts'
 import { sayHit } from './live.ts'
 import { LETTERS, type Letter } from './logo.ts'
 import { ballMesh, meshOf } from './mesh.ts'
@@ -39,6 +39,7 @@ export class HeroView {
     for (const solid of this.hero.world.solids) {
       if (solid.id === 'floor' || solid.id === 'fence') continue
       const group = meshOf(solid, paintsOf(solid))
+      if (solid.id === 'rails') rise((group.children[0] as Mesh).geometry, layout)
       this.parts.set(solid.id, group)
       this.heights.set(solid.id, this.hero.down.has(solid.id as Letter) ? 0 : 1)
       this.group.add(group)
@@ -81,6 +82,19 @@ export class HeroView {
   /** Something still moves in the picture. */
   get isMoving(): boolean {
     return !this.hero.isAsleep || [...this.kicks.values()].some((kick) => kick > 0)
+  }
+}
+
+/** The walls beside the plate are higher than the rails that lead to them. So their tops rise on the way down, and both of their ends meet the next wall. This changes only the picture: above a rail, a ball hits the fence, which nobody sees. */
+export function rise(geometry: BufferGeometry, { pivot, edge }: HeroLayout): void {
+  const places = geometry.getAttribute('position')
+  const from = pivot[1] + 12
+  for (let i = 0; i < places.count; i++) {
+    const z = places.getZ(i)
+    if (z <= RAIL.high || places.getY(i) < edge) continue
+    // The front of the plate begins above the floor. It stays as it is.
+    const share = Math.min(1, Math.max(0, (from - places.getY(i)) / (from - edge)))
+    places.setZ(i, RAIL.high + (z - RAIL.high) * share)
   }
 }
 

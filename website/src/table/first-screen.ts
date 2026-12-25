@@ -65,18 +65,19 @@ export function firstScreen(page: Page): Station {
     if (now === known) return
     known = now
     hero.style.setProperty('--mm', `${pixelsOf(screen)}px`)
+    const layoutOf = (text: number): HeroLayout => heroLayout({ ...screen, text } satisfies HeroScreen)
+    // On a phone, there may be no room for the goal between the flippers. Then it stands with the other words.
+    const isElsewhere = layoutOf(0).goal === undefined
+    if (isElsewhere && screen.isWide) keys.prepend(goal)
+    else hero.querySelector('.field')!.before(goal)
+    goal.classList.toggle('beside', isElsewhere && screen.isWide)
+    goal.classList.toggle('below', isElsewhere && !screen.isWide)
     // Beside the flippers, there may be room only for less text, or for one line that says how to play. Then the rest comes below the table.
     delete hero.dataset['text']
     const room = CARD * pixelsOf(screen)
     for (const text of ['short', 'shorter', 'shortest', 'line', 'below'])
       if (screen.isWide && (hero.dataset['text'] === 'line' ? keys.offsetHeight > room * 0.75 : cards.offsetHeight > room)) hero.dataset['text'] = text
-    const layoutOf = (text: number): HeroLayout => heroLayout({ ...screen, text } satisfies HeroScreen)
-    layout = layoutOf(cards.offsetHeight)
-    // On a small phone, there may be no room for the goal between the flippers. Then it stands with the words below the table.
-    const isBelow = !screen.isWide && layout.goal === undefined
-    goal.classList.toggle('below', isBelow)
-    goal.classList.toggle('sr-only', screen.isWide && layout.goal === undefined)
-    if (isBelow) layout = { ...layoutOf(cards.offsetHeight + goal.offsetHeight), goal: undefined }
+    layout = isElsewhere ? { ...layoutOf(cards.offsetHeight + (screen.isWide ? 0 : goal.offsetHeight)), goal: undefined } : layoutOf(cards.offsetHeight)
     const { pixels, logo, height } = layout
     hero.style.setProperty('--logo', `${304 * logo.scale * pixels}px`)
     texts.forEach(fitText)

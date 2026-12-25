@@ -49,6 +49,9 @@ test('the colors of the design are those of the page, and words can be read', ()
 test('the button of the first station does not get smaller when its words do, because the second press is at the same place', () =>
   assert.match(read('src/styles/home.css'), /#shot-go \{[^}]*min-width: /))
 
+test('what waits for a script is not there without one, whatever its own style says', () =>
+  assert.match(read('src/styles/home.css'), /^\[hidden\] \{ display: none !important; \}$/m))
+
 test('the accent is the same everywhere', () => {
   const docs = colorsOf('src/styles/docs.css')
   const [coral, press] = ['--coral', '--press'].map((name) => home.map((colors) => colors.get(name)!)) as [string[], string[]]

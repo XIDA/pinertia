@@ -64,13 +64,13 @@ const TIP = 13
 const NARROW = 442
 /** In a wider window, the side walls stand inside of it, in mm. So a ball is soon back at the flippers. Chosen. */
 const WIDEST = 1800
-/** Half of the size of the words below the lights, in mm. Measured. And the paper above them. Chosen. */
-export const GOAL = { half: 43, high: 7, free: 9 } as const
+/** Half of the size of the words below the lights when their letters are `size` high, all in mm. Measured. The paper above them, in mm, and the least size of the letters that one can read, in pixels. Both chosen, and the style has both sizes, too. */
+export const GOAL = { half: 43, high: 7, size: 9.5, free: 9, least: 11 } as const
 /** The share of the slope that a rolling ball feels. The rest turns it. */
 const ROLLING = 5 / 7
 
 /** The rails: how thick and how high they are, and how much paper one sees between them and the edge of the window, all in mm. Chosen. */
-const RAIL = { thick: 6, high: 15, free: 4 } as const
+export const RAIL = { thick: 6, high: 15, free: 4 } as const
 /** The top of the upper wall is drawn at most so much higher in the window than its foot, in mm. */
 const LEANS = (RAIL.high * (0.5 + LEAN)) / DISTANCE
 
@@ -107,7 +107,8 @@ export function heroLayout(screen: HeroScreen): HeroLayout {
   const light = isWide ? 11 : 8
   const lights = lightsOf(slogan - (isWide ? 12 : 11), pivot[1] + (isWide ? 40 : 34), light)
   // The words lie below every light that is above them, with some paper between them, and over the flippers.
-  const goal = Math.min(...lights.filter(([x]) => Math.abs(x) < GOAL.half + light).map(([, y]) => y)) - light - GOAL.free - GOAL.high
+  const larger = Math.max(1, GOAL.least / (GOAL.size * pixels))
+  const goal = Math.min(...lights.filter(([x]) => Math.abs(x) < GOAL.half * larger + light).map(([, y]) => y)) - light - GOAL.free - GOAL.high * larger
   return {
     pixels,
     width,
@@ -129,7 +130,7 @@ export function heroLayout(screen: HeroScreen): HeroLayout {
     slogan,
     light,
     lights,
-    goal: lights.length > 0 && goal - GOAL.high > pivot[1] + 34 ? goal : undefined,
+    goal: lights.length > 0 && goal - GOAL.high * larger > pivot[1] + 34 ? goal : undefined,
   }
 }
 
