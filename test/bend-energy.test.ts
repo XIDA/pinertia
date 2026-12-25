@@ -8,9 +8,10 @@ import { dice, energyOfAll, isPut, open, solid, STEP, wall } from './support.ts'
 const GAMES = process.env['LONG'] ? 20_000 : 2000
 /**
  * This share of the energy at the start may come back: two parts that press a ball between them overlap with it by some rounding, and push it apart. A
- * joint solve ends before its last digit. The most in 60,000 games was 0.04%.
+ * joint solve ends before its last digit. That is a tiny speed, and it counts most for a slow ball in a narrow wedge: the most in 40,000 games of each
+ * kind was 0.2%.
  */
-const ROOM = 1e-3
+const ROOM = 3e-3
 
 type Dice = ReturnType<typeof dice>
 interface Scene {

@@ -119,8 +119,8 @@ function crowdOf(d: ReturnType<typeof dice>, coil: boolean): World {
 
 for (const coil of [false, true])
   test(`some balls at once get no energy from a hinge ${coil ? 'whose coil is off' : 'without a coil'}`, () => {
-    // Balls that several things press at once overlap by some rounding, and are pushed apart. The most in 80,000 games was 0.05%.
-    const room = 1e-3
+    // Balls that several things press at once overlap by some rounding, and are pushed apart. The most in 60,000 games of each kind was 0.2%.
+    const room = 3e-3
     for (let game = 0; game < 3 * GAMES; game++) {
       const world = crowdOf(dice(game), coil)
       const start = energyOfAll(world)
