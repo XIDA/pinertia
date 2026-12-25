@@ -66,6 +66,7 @@ export class PlacedSolid {
   /** Of a solid that balls push: its place and speed in the solver, see pushed.ts. */
   body: Ball | null = null
   private ownMark: number | null = null
+  private ownBars: readonly DistanceTo[] | null = null
   private readonly distance: DistanceTo
   /** Null for a solid that moves. */
   private readonly box: Box | null
@@ -124,6 +125,10 @@ export class PlacedSolid {
   leastDistance(point: XYZ): Mm {
     return this.box === null ? -Infinity : leastDistance(this.box, point) - ROUNDING
   }
+  /** The straight pieces of its walls, each one without a dent. None for a solid that moves. */
+  get bars(): readonly DistanceTo[] {
+    return (this.ownBars ??= this.solid.motion ? [] : distancesTo(this.solid.shapes.filter(({ is }) => is === 'wall')))
+  }
   /** From a point to its surface. Below 0 is inside. */
   gap(point: XYZ, q = this.q): Mm {
     return this.distance(seenBy(this.solid.motion, point, q, this.middle))
@@ -178,6 +183,8 @@ export class Solids {
   /** What each step looks at, in the order of `all`. Most solids are none of both. */
   moving: readonly PlacedSolid[] = []
   sensors: readonly PlacedSolid[] = []
+  /** Those of the sensors that move. */
+  movingSensors: readonly PlacedSolid[] = []
 
   private hasGrounds = false
 
@@ -250,11 +257,12 @@ export class Solids {
     this.world.gridReady = false
   }
 
-  /** Fills `moving` and `sensors`. */
+  /** Fills `moving`, `sensors`, and `movingSensors`. */
   private sort(): void {
     const all = [...this.all]
     this.moving = all.filter(({ movement }) => movement)
     this.sensors = all.filter(({ solid }) => solid.sensor && !isGround(solid))
+    this.movingSensors = this.sensors.filter(({ movement }) => movement)
   }
 
   private addParts(placed: PlacedSolid, parts: Part[]): void {

@@ -25,7 +25,7 @@ import { impact } from './impact.ts'
 import { blockMover, calmHeldBalls, giveUp, holdBall, holdBusiest } from './hold.ts'
 import { solveAround, solveAtStart, solveCarried } from './joint-solve.ts'
 import { aMotorWorks, arriveAtStop, chooseTickLength, letGoAtRest, runMotor } from './motor.ts'
-import { moveOn } from './moving.ts'
+import { moveOn, standsStill } from './moving.ts'
 import { boxMovers } from './near-movers.ts'
 import { isSqueezed } from './push-limit.ts'
 import { findNextEvent, finishSearch, next } from './next-event.ts'
@@ -68,8 +68,7 @@ export function step(world: SolverWorld, time: number): void {
     else handleContact(world)
   }
   finishForces(world)
-  calmHeldBalls(world)
-  forgetPushesOfHeldBalls(world)
+  if (calmHeldBalls(world)) forgetPushesOfHeldBalls(world)
   world.time += time
   settleContacts(world)
   world.now = time
@@ -82,6 +81,7 @@ export function step(world: SolverWorld, time: number): void {
  * of the step away from all balls. Counted from what is in the world, so that a loaded game has the same limit.
  */
 function mostEvents(world: SolverWorld): number {
+  if (world.there.length <= ENOUGH_FOR && world.movers.length <= ENOUGH_FOR) return world.maxEvents
   let balls = 0
   for (const ball of world.balls) if (ball.active) balls++
   return Math.ceil(world.maxEvents * Math.max(1, balls / ENOUGH_FOR) + Math.max(0, world.movers.length - ENOUGH_FOR))
@@ -155,7 +155,7 @@ function startMotorTick(world: SolverWorld): void {
     if (!world.movers[i]!.waiting) runMotor(world, i, world.nextMotorTick - world.now)
   }
   world.moversChanged = true
-  if (world.now === 0 && world.contacts.length > 1) {
+  if (world.now === 0 && world.contacts.length > 0) {
     solveAtStart(world)
     wakeMotors(world)
   }
@@ -185,7 +185,10 @@ function pushCarried(world: SolverWorld): void {
 /** To the next event, or to the end of the step. */
 function moveToNext(world: SolverWorld): void {
   const time = Math.min(next.time, world.stepLength)
-  if (time <= world.now) return
+  const { now } = world
+  if (time <= now) return
+  // Then this way has no more pieces.
+  const isLast = time === world.stepLength
   for (const id of world.there) {
     const ball = world.balls[id]!
     if (ball.held || !ball.active) continue
@@ -193,13 +196,19 @@ function moveToNext(world: SolverWorld): void {
     // All pieces of a straight way are counted from its beginning. So the events of others, which cut the time into other pieces, do not change the
     // last bits of its places.
     if (line.vx !== vx || line.vy !== vy || line.vz !== vz) {
+      if (isLast) {
+        ball.x += vx * (time - now)
+        ball.y += vy * (time - now)
+        ball.z += vz * (time - now)
+        continue
+      }
       line.x = ball.x
       line.y = ball.y
       line.z = ball.z
       line.vx = vx
       line.vy = vy
       line.vz = vz
-      line.since = world.now
+      line.since = now
     }
     const way = time - line.since
     ball.x = line.x + vx * way
@@ -209,7 +218,11 @@ function moveToNext(world: SolverWorld): void {
   for (let i = 0; i < world.movers.length; i++) {
     const mover = world.movers[i]!
     if (mover.waiting) continue
-    moveOn(mover, world.now, time)
+    if (standsStill(mover)) {
+      mover.line.speed = NaN
+      continue
+    }
+    moveOn(mover, now, time, isLast)
     if (mover.position > mover.high) mover.position = mover.high
     else if (mover.position < mover.low) mover.position = mover.low
   }
