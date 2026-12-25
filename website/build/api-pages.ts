@@ -133,7 +133,7 @@ export const WORLD_PARTS: readonly { readonly title: string; readonly words: str
   {
     title: 'What happened in the last step',
     words: '',
-    names: ['hits', 'crossings', 'ballHits', 'pushedHits', 'freed', 'strained'],
+    names: ['hits', 'crossings', 'ballHits', 'pushedHits', 'events', 'freed', 'strained'],
   },
   {
     title: 'Questions',

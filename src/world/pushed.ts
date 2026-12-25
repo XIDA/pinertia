@@ -233,7 +233,7 @@ export class Pushed {
     const isJammed = ({ body }: PlacedSolid): boolean => body !== null && isSqueezed(body) && this.jammed.includes(body)
     const heard = this.pairs.filter(({ solid, other }) => !isJammed(solid) && !isJammed(other))
     return heard.flatMap(({ solid: a, other: b, speed, at, place, away }): PushedHit[] => {
-      const told = { speed, after: at, place }
+      const told = { what: 'pushedHit' as const, speed, after: at, place }
       return [
         { ...told, solid: a.solid.id, other: b.solid.id, otherTag: b.solid.tag ?? '', away },
         { ...told, solid: b.solid.id, other: a.solid.id, otherTag: a.solid.tag ?? '', away: times(away, -1) },

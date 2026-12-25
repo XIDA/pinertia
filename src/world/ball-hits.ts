@@ -27,7 +27,7 @@ export class BallHits {
     // A new ball takes the place of one that is gone, so the second place can have the smaller id.
     const isFirst = a.id < b.id
     const [ball, other] = isFirst ? [a.id, b.id] : [b.id, a.id]
-    const hit: BallHit = { ball, other, speed, after: at, place, away: isFirst ? away : times(away, -1) }
+    const hit: BallHit = { what: 'ballHit', ball, other, speed, after: at, place, away: isFirst ? away : times(away, -1) }
     const same = this.found.findIndex((old) => old.ball === ball && old.other === other)
     if (same < 0) this.found = [...this.found, hit]
     else if (speed > this.found[same]!.speed) this.found = this.found.map((old, i) => (i === same ? hit : old))

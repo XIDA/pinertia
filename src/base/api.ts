@@ -391,6 +391,8 @@ export interface NewBall extends BallState, BallSize, OwnValues {}
 
 /** A ball bounced from a solid in the last step. The same side of a solid gives a ball at most one hit in a step, the fastest one. */
 export interface Hit {
+  /** What it is, in `world.events`. */
+  readonly what: 'hit'
   /** The id of the ball. */
   readonly ball: number
   /** The id of the solid. */
@@ -425,6 +427,8 @@ export interface Crossing {
 
 /** Two solids hit each other in the last step, and at least one of them is 'pushed'. Each of them hears it on its own. */
 export interface PushedHit {
+  /** What it is, in `world.events`. */
+  readonly what: 'pushedHit'
   /** The one that hears it. */
   readonly solid: string
   /** The id of the other one. */
@@ -443,6 +447,8 @@ export interface PushedHit {
 
 /** Two balls hit each other in the last step. The same two give at most one hit in a step, the fastest one. */
 export interface BallHit {
+  /** What it is, in `world.events`. */
+  readonly what: 'ballHit'
   /** The smaller id. */
   readonly ball: number
   /** The larger id. */
@@ -523,6 +529,11 @@ export interface World {
   readonly pushedHits: readonly PushedHit[]
   /** Hits between two balls in the last step, by time. Balls that lie on each other are silent. */
   readonly ballHits: readonly BallHit[]
+  /**
+   * The four lists above in one, by time. At the same moment, hits come first, then crossings, ballHits, and pushedHits. For rules in which the order counts, such as
+   * a hole that takes the ball away. It is made when you read it. As in `hits`, only the fastest hit of each side in a step is there.
+   */
+  readonly events: readonly (Hit | Crossing | BallHit | PushedHit)[]
   /** Balls that a 'carried' solid lets pass from the end of the last step on, see `letsGo`. */
   readonly freed: readonly {
     /** The id of the ball. */

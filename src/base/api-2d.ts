@@ -242,7 +242,7 @@ export type WorldOptions2D = Omit<WorldOptions, 'gravity' | 'is2D'> &
   )
 
 type Other =
-  | ('is2D' | 'balls' | 'solids' | 'hits' | 'crossings' | 'pushedHits' | 'ballHits' | 'strained' | 'gravity' | 'force')
+  | ('is2D' | 'balls' | 'solids' | 'hits' | 'crossings' | 'pushedHits' | 'ballHits' | 'events' | 'strained' | 'gravity' | 'force')
   | ('put' | 'pull' | 'ball' | 'add' | 'place' | 'push' | 'change' | 'isFree' | 'room' | 'ahead' | 'fit')
 
 /**
@@ -264,6 +264,8 @@ export interface World2D extends Omit<World, Other> {
   readonly pushedHits: readonly PushedHit2D[]
   /** Hits between two balls in the last step. */
   readonly ballHits: readonly BallHit2D[]
+  /** The four lists above in one, by time, see `World.events`. */
+  readonly events: readonly (Hit2D | Crossing2D | BallHit2D | PushedHit2D)[]
   /** Normally null, see `World.strained`. */
   readonly strained: {
     /** The id of the ball. */

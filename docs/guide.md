@@ -454,13 +454,26 @@ for (const { what, solid } of world.crossings) if (what === 'enter' && solid ===
 
 **A wide area** is one thick wall, or several side by side that overlap. A step costs almost nothing for a ball that stays inside of one of them, so a few thick ones are better than many thin ones. An `arc` has no such short way.
 
-`what` is `'enter'` or `'leave'` for a sensor, and `'pass'` for a ball that went through a solid because its [`decide`](#rules-of-a-solid) let it. A ball that you `remove` inside of a sensor gives no `leave`, and neither does a sensor that you switch off. A held ball gives neither of the two: what changed is told when you let it go. Crossings are reported at any speed, and none of them is in `hits`. If your game needs both lists in one order of time, for example because a hole takes the ball away and nothing after that counts:
-
-```js
-const met = [...world.hits, ...world.crossings].sort((a, b) => a.after - b.after) // at the same moment, hits come first
-```
+`what` is `'enter'` or `'leave'` for a sensor, and `'pass'` for a ball that went through a solid because its [`decide`](#rules-of-a-solid) let it. A ball that you `remove` inside of a sensor gives no `leave`, and neither does a sensor that you switch off. A held ball gives neither of the two: what changed is told when you let it go. Crossings are reported at any speed, and none of them is in `hits`.
 
 `world.ballHits` has the hits between two balls, where `away` points from `other` to `ball`, and `world.pushedHits` those of `pushed` solids with other solids.
+
+**When the order counts,** read `world.events` in place of these lists: everything in one list by time, and `what` tells the kind of each. It is `'hit'`, `'enter'`, `'leave'`, `'pass'`, `'ballHit'`, or `'pushedHit'`. At the same moment, they come in the order `hits`, `crossings`, `ballHits`, `pushedHits`. A ball that falls into a hole counts nothing after that, but the step goes on, and the lists still tell what it met. So stop at the hole:
+
+```js
+function lookAtStep() {
+  const gone = new Set()
+  for (const event of world.events) {
+    if (event.what === 'pushedHit' || gone.has(event.ball)) continue
+    if (event.what === 'enter' && event.solid === 'hole') gone.add(event.ball)
+    else if (event.what === 'hit') points += 10
+    // For a 'ballHit', also look whether `gone` has its `other`.
+  }
+  for (const ball of gone) world.remove(ball)
+}
+```
+
+`hits` has only the fastest hit of a ball on each side of a solid in a step, and `ballHits` only the fastest of two balls. So a slower one before it is missing in `events`, too.
 
 ## Rules of a solid
 

@@ -110,11 +110,18 @@ function oncePerSide(hits: Hit[]): Hit[] {
 /** In most steps there is nothing to sort, and to ask for it takes longer than to look. */
 const sorted = <T>(list: T[], order: (a: T, b: T) => number): T[] => (list.length < 2 ? list : list.sort(order))
 
+/** By time, and at the same moment in the order of these lists. */
+function inOne(...[hits, crossings, ballHits, pushedHits]: readonly World['events'][]): World['events'] {
+  // Most steps have none, or one kind of them.
+  return sorted([...hits!, ...crossings!, ...ballHits!, ...pushedHits!], byAfter)
+}
+
 export class RunningWorld implements World {
   hits: readonly Hit[] = []
   crossings: readonly Crossing[] = []
   pushedHits: readonly PushedHit[] = []
   ballHits: World['ballHits'] = []
+  private allEvents: World['events'] | null = null
   strained: World['strained'] = null
   freed: World['freed'] = []
   private ownForce: World['force'] = null
@@ -198,6 +205,9 @@ export class RunningWorld implements World {
     return solid.decide || solid.kick || arrives > REST_SPEED ? this.decide(solid, ball, arrives, [x, y, z]) : NORMAL_BOUNCE
   }
 
+  get events(): World['events'] {
+    return (this.allEvents ??= inOne(this.hits, this.crossings, this.ballHits, this.pushedHits))
+  }
   get balls(): readonly Ball[] {
     return this.ballList.forGame() as readonly Ball[]
   }
@@ -634,6 +644,7 @@ export class RunningWorld implements World {
       this.pushed.hits(),
       (a, b) => a.after - b.after || compare(a.solid, b.solid) || compare(a.other, b.other),
     )
+    this.allEvents = null
     this.ballList.look()
     this.checkNumbers()
     this.pushed.finish()
@@ -715,6 +726,7 @@ export class RunningWorld implements World {
     this.crossings = []
     this.pushedHits = []
     this.ballHits = []
+    this.allEvents = null
     this.freed = []
     this.strained = null
     this.waited.clear()
@@ -884,6 +896,7 @@ export class RunningWorld implements World {
   private decide(solid: Solid, place: number, speed: number, away: XYZ): number {
     const ball = this.ballList.at(place)
     const hit: Hit = {
+      what: 'hit',
       ball: ball.id,
       solid: solid.id,
       speed,
@@ -899,7 +912,7 @@ export class RunningWorld implements World {
     if (answer !== 'pass' && answer !== 'bounce' && !(isNormal(answer) && answer >= 0))
       no('bad-answer', solid.id, `decide answered ${answer}`, "answer 'bounce', 'pass', or a speed from 0 on in m/s")
     // A ball that lies there can be kicked away. An answer that leaves it at rest comes in each step, and is as silent as the touch.
-    if (answer === 'pass') this.newCrossings.push({ what: 'pass', ...hit })
+    if (answer === 'pass') this.newCrossings.push({ ...hit, what: 'pass' })
     else if (speed > REST_SPEED || out > REST_SPEED) this.newHits.push(hit)
     return out
   }
@@ -995,5 +1008,6 @@ function kicked(kick: Solid['kick'], speed: Speed): Answer {
 }
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
-const byAfter = (a: Press, b: Press): number => a.after - b.after
-const byTime = (a: Hit, b: Hit): number => a.after - b.after || compare(a.solid, b.solid) || a.ball - b.ball
+const byAfter = (a: Pick<Press, 'after'>, b: Pick<Press, 'after'>): number => a.after - b.after
+type OfBall = Pick<Hit, 'after' | 'solid' | 'ball'>
+const byTime = (a: OfBall, b: OfBall): number => a.after - b.after || compare(a.solid, b.solid) || a.ball - b.ball

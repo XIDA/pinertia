@@ -23,10 +23,19 @@ import type {
 import { box } from './pushed-shapes.ts'
 
 type Names<T> = Record<keyof Required<T>, true>
-const HIT: Names<Hit2D> = { ball: true, solid: true, after: true, speed: true, place: true, away: true }
+const HIT: Names<Hit2D> = { what: true, ball: true, solid: true, after: true, speed: true, place: true, away: true }
 const CROSSING: Names<Crossing2D> = { ball: true, solid: true, after: true, what: true, speed: true, place: true, away: true }
-const PUSHED: Names<PushedHit2D> = { solid: true, other: true, otherTag: true, after: true, speed: true, place: true, away: true }
-const BALLS: Names<BallHit2D> = { ball: true, other: true, after: true, speed: true, place: true, away: true }
+const PUSHED: Names<PushedHit2D> = {
+  what: true,
+  solid: true,
+  other: true,
+  otherTag: true,
+  after: true,
+  speed: true,
+  place: true,
+  away: true,
+}
+const BALLS: Names<BallHit2D> = { what: true, ball: true, other: true, after: true, speed: true, place: true, away: true }
 const AHEAD: Names<Ahead2D> = { solid: true, ball: true, share: true, at: true, place: true, away: true }
 const POSE: Names<PoseNow> = { at: true, angle: true, velocity: true }
 const BALL: Names<Ball2D> = { id: true, tag: true, x: true, y: true, layer: true, vx: true, vy: true, spin: true, radius: true, mass: true, held: true, gravity: true, bounce: true, grip: true, ignores: true } // prettier-ignore
@@ -82,6 +91,7 @@ test('every member of a 2D world answers without a height, and none is unknown',
     crossings: () => all('crossings', world.crossings, CROSSING),
     pushedHits: () => all('pushedHits', world.pushedHits, PUSHED),
     ballHits: () => all('ballHits', world.ballHits, BALLS),
+    events: () => look(world.events, 'events'),
     freed: () => all('freed', world.freed, { ball: true, solid: true }),
     strained: () => world.strained && all('strained', [world.strained], { ball: true, at: true }),
     gravity: () => look(world.gravity, 'gravity'),
