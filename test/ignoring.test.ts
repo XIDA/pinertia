@@ -152,9 +152,62 @@ test('every question knows it: a free place, a new ball, a growing one, and what
   assert.ok(hits > 0)
 })
 
-test('a step asks only the balls that are inside of each other whether they still ignore each other', () => {
+test('whoever comes, goes, and changes: each ball goes through exactly those that it should, in the order of their places', () => {
+  const d = dice(8)
+  for (let game = 0; game < 40; game++) {
+    let physics = open([], STILL, 8)
+    const { solver } = physics as unknown as { solver: { balls: { through: number[] }[] } }
+    const wanted = new Map<string, boolean>()
+    let list = solver
+    for (let i = 0; i < 40; i++) {
+      const { balls } = physics
+      const own = { tag: d.pick(['', 'a', 'b']), ignores: d.pick([[], [''], ['a'], ['a', 'b']]) }
+      const what = d.next()
+      if (balls.length < 8 && what < 0.4) {
+        const at: XYZ = [d.between(-60, 60), 0, 0]
+        if (
+          balls.every(
+            (other) => own.ignores.includes(other.tag) || other.ignores.includes(own.tag) || Math.abs(other.x - at[0]) > 2 * R,
+          )
+        )
+          physics.add({ at, ...own })
+      } else if (balls.length > 0 && what < 0.5) physics.remove(d.pick(balls).id)
+      else if (balls.length > 0 && what < 0.8) physics.change(d.pick(balls).id, own)
+      else if (what < 0.9) {
+        const next = open([], STILL, 8)
+        next.load(JSON.parse(JSON.stringify(physics.save())) as SavedWorld)
+        physics = next
+        list = (next as unknown as { solver: typeof solver }).solver
+      } else for (const { id } of balls) physics.push(id, [d.between(-2, 2), 0, 0])
+      if (what >= 0.9) physics.step()
+      const { names } = (physics as unknown as { ballList: { names: ({ id: number } | null)[] } }).ballList
+      const placeOf = new Map(names.flatMap((one, place) => (one ? [[place, byId(physics, one.id)] as const] : [])))
+      const now = new Map<string, boolean>()
+      list.balls.forEach(({ through }, a) => {
+        assert.deepEqual(
+          through,
+          [...new Set(through)].sort((x, y) => x - y),
+          'in order, and each one once',
+        )
+        for (const [b, other] of placeOf) {
+          const ball = placeOf.get(a)
+          if (!ball || a === b) continue
+          const key = `${ball.id} ${other.id}`
+          const ignores = ball.ignores.includes(other.tag) || other.ignores.includes(ball.tag)
+          now.set(key, ignores || (wanted.get(key) === true && apart(ball, other) < 2 * R - 1e-3))
+          assert.equal(through.includes(b), now.get(key), `game ${game}, ${i}: ${key}`)
+        }
+        if (!placeOf.has(a)) assert.deepEqual(through, [])
+      })
+      wanted.clear()
+      for (const [key, value] of now) wanted.set(key, value)
+    }
+  }
+})
+
+test('a step asks nobody whether two balls still ignore each other, however many do', () => {
   const physics = open([floor()], LEVEL, 100)
-  for (let i = 0; i < 60; i++) physics.add({ ...state([(i % 10) * 40 - 200, Math.floor(i / 10) * 40, R]), ignores: ['nobody'] })
+  for (let i = 0; i < 60; i++) physics.add({ ...state([(i % 10) * 40 - 200, Math.floor(i / 10) * 40, R]), ignores: [''] })
   const { ballList } = physics as unknown as { ballList: { names: { ignores: readonly string[] }[] } }
   let asked = 0
   for (const names of ballList.names) {
@@ -162,7 +215,7 @@ test('a step asks only the balls that are inside of each other whether they stil
     Object.defineProperty(names, 'ignores', { get: () => (asked++, ignores) })
   }
   for (let step = 0; step < 10; step++) physics.step()
-  assert.ok(asked < 60 * 10 * 5, `${asked} questions`)
+  assert.equal(asked, 0)
 })
 
 test('the list is copied, and a wrong one is refused', () => {

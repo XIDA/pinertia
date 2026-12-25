@@ -17,44 +17,52 @@ export const ignoreEachOther = (a: Wishes, b: Wishes): boolean => a.ignores.incl
 
 const overlap = (a: Ball, b: Ball): boolean => lengthOf(a.x - b.x, a.y - b.y, a.z - b.z) < a.radius + b.radius - ROUNDING
 
-/**
- * After balls have moved. Only those that go through each other can change: some of them are apart now. Who ignores whom is as before, so this
- * looks at no other pair. It drops them in the order in which updateWhoGoesThrough() would.
- */
-export function endWhoIsApart(world: SolverWorld, wishes: readonly (Wishes | null)[]): void {
+/** Two balls, by their places, that no longer ignore each other but are not apart yet. */
+export type Leaving = readonly [first: number, second: number]
+
+/** After balls have moved. Who ignores whom is as before, so only those that wait to be apart can change. Returns those that still wait. */
+export function endWhoIsApart(world: SolverWorld, leaving: readonly Leaving[]): readonly Leaving[] {
+  if (leaving.length === 0) return leaving
   const { balls } = world
-  for (let i = 0; i < balls.length; i++) {
-    const ball = balls[i]!
-    if (ball.through.length === 0) continue
-    const goesOn = (j: number): boolean => ignoreEachOther(wishes[i]!, wishes[j]!) || overlap(ball, balls[j]!)
-    for (const j of ball.through.filter((other) => other < i && !goesOn(other))) {
-      ball.through = ball.through.filter((other) => other !== j)
-      balls[j]!.through = balls[j]!.through.filter((other) => other !== i)
-      forgetPair(world, i, j)
-    }
-  }
+  return leaving.filter(([i, j]) => {
+    const [a, b] = [balls[i]!, balls[j]!]
+    if (overlap(a, b)) return true
+    a.through = a.through.filter((other) => other !== j)
+    b.through = b.through.filter((other) => other !== i)
+    return false
+  })
 }
 
 /**
- * After a change of the balls, their tags, or what they ignore. Tells the solver which balls go through each other from now on. Two that no longer ignore each other, but are inside of each other, go
- * on until they are apart, as in a gate. `wishes` has null for a place without a ball.
+ * After a change of the ball in this place, of its tag, or of what it ignores: only its own pairs can change. Tells the solver which balls it goes through from
+ * now on. Two that no longer ignore each other, but are inside of each other, go on until they are apart, as in a gate: it returns all of these.
+ * `wishes` has null for a place without a ball.
  */
-export function updateWhoGoesThrough(world: SolverWorld, wishes: readonly (Wishes | null)[]): void {
-  const { balls } = world
-  if (wishes.every((one) => !one?.ignores.length) && balls.every(({ through }) => !through.length)) return
-  const before = balls.map(({ through }) => through)
-  for (const ball of balls) ball.through = []
-  for (const [i, a] of balls.entries())
-    for (let j = 0; j < i; j++) {
-      const b = balls[j]!
-      const [mine, yours] = [wishes[i], wishes[j]]
-      const did = before[i]!.includes(j)
-      const does = !!mine && !!yours && (ignoreEachOther(mine, yours) || (did && overlap(a, b)))
-      if (does) {
-        a.through.push(j)
-        b.through.push(i)
-      }
-      if (does === did) continue
-      if (does) forgetPair(world, i, j)
-    }
+export function updateWhoGoesThrough(
+  world: SolverWorld,
+  wishes: readonly (Wishes | null)[],
+  place: number,
+  leaving: readonly Leaving[],
+): readonly Leaving[] {
+  const ball = world.balls[place]!
+  const before = ball.through
+  if (before.length === 0 && wishes.every((one) => !one?.ignores.length)) return leaving
+  const mine = wishes[place]
+  const now = leaving.filter((pair) => !pair.includes(place))
+  ball.through = []
+  for (const [i, other] of world.balls.entries()) {
+    if (i === place) continue
+    const yours = wishes[i]
+    const did = before.includes(i)
+    const ignores = !!mine && !!yours && ignoreEachOther(mine, yours)
+    const isLeaving = !!mine && !!yours && !ignores && did && overlap(ball, other)
+    if (isLeaving) now.push([place, i])
+    const does = ignores || isLeaving
+    if (does) ball.through.push(i)
+    // Always in the order of the places, because it is in each save.
+    if (other.through.includes(place) !== does)
+      other.through = does ? [...other.through, place].sort((x, y) => x - y) : other.through.filter((one) => one !== place)
+    if (does && !did) forgetPair(world, place, i)
+  }
+  return now
 }

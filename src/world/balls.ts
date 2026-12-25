@@ -1,7 +1,7 @@
 // The balls of a world: their ids and tags, and their state in the units of the interface.
 import type { Ball, BallState, NewBall, OwnValues } from '../base/api.ts'
 import type { Mm, XYZ } from '../base/units.ts'
-import { endWhoIsApart, ignoreEachOther, updateWhoGoesThrough, type Wishes } from './ignoring.ts'
+import { endWhoIsApart, ignoreEachOther, updateWhoGoesThrough, type Leaving, type Wishes } from './ignoring.ts'
 import { BALL_KG } from './movement.ts'
 import { no } from '../base/errors.ts'
 import { letPass } from '../solver/ask-game.ts'
@@ -55,6 +55,7 @@ export class Balls {
   private readonly world: SolverWorld
   readonly most: number
   private names: (Names | null)[] = []
+  private leaving: readonly Leaving[] = []
   private nextId = 1
 
   constructor(world: SolverWorld, most: number) {
@@ -108,7 +109,7 @@ export class Balls {
     this.names[place] = { id, tag, held: false, ignores: ownList(ignores) }
     Object.assign(this.world.balls[place]!, sizeInSolver(radius, mass), gravityOf(gravity), { bounce, grip, owed: 0 })
     this.put(id, state)
-    this.lookAtAll()
+    this.lookAt(place)
     return id
   }
 
@@ -122,7 +123,7 @@ export class Balls {
     if (gravity !== undefined) Object.assign(ball, gravityOf(gravity))
     if (bounce !== undefined) ball.bounce = bounce
     if (grip !== undefined) ball.grip = grip
-    if (tag !== undefined || ignores) this.lookAtAll()
+    if (tag !== undefined || ignores) this.lookAt(place)
     this.haveMoved()
   }
 
@@ -185,10 +186,10 @@ export class Balls {
   take(id: number): void {
     const place = this.placeOf(id)
     forgetContactsOf(this.world, place)
+    this.names[place] = null
+    this.lookAt(place)
     // The next new ball gets this place. Nothing that happened to the old one may stay there, such as the force that pulled it.
     this.world.balls[place] = emptyPlace()
-    this.names[place] = null
-    this.lookAtAll()
   }
 
   get(id: number): Ball {
@@ -279,13 +280,13 @@ export class Balls {
 
   /** After each step, and after a change of a place or size between two steps. */
   look(): void {
-    endWhoIsApart(this.world, this.names)
+    this.leaving = endWhoIsApart(this.world, this.leaving)
     this.haveMoved()
   }
 
-  /** After a change of who is there, or of who ignores whom. */
-  private lookAtAll(): void {
-    updateWhoGoesThrough(this.world, this.names)
+  /** After a change of who is in this place, or of whom it ignores. */
+  private lookAt(place: number): void {
+    this.leaving = updateWhoGoesThrough(this.world, this.names, place, this.leaving)
     this.haveMoved()
   }
 
@@ -311,7 +312,9 @@ export class Balls {
   load({ names, nextId }: SavedBalls): void {
     this.names = copyOf(names)
     this.nextId = nextId
-    this.lookAtAll()
+    this.leaving = []
+    this.world.balls.forEach((_, place) => this.lookAt(place))
+    this.haveMoved()
   }
 
   /** What the solver knows of the ball in this place. */
