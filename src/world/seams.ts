@@ -3,7 +3,7 @@ import type { XYZ } from '../base/units.ts'
 import type { Part } from '../solver/world.ts'
 import { SURELY } from '../solver/shapes.ts'
 import { heightOf, type Triangle } from './geometry.ts'
-import { dot, lengthOf, minus, plus, times, unit } from '../base/vectors.ts'
+import { dot, lengthOf, minus, plus, unit } from '../base/vectors.ts'
 
 /** Corners closer than this (m) are one corner, so rounded points of a floor still meet. */
 const SAME_PLACE = 1e-7
@@ -15,10 +15,12 @@ interface Piece {
   /** From which corner to which one. */
   readonly edges: readonly (readonly [from: number, to: number])[]
   /** The ways into its surface from one of its corners, and from the edge between two of them. */
-  readonly fromCorner: (at: number) => readonly XYZ[]
+  readonly fromCorner: readonly (readonly XYZ[])[]
   readonly fromEdge: (a: number, b: number) => XYZ
   /** 1, or less if it is so narrow that rounding turns these ways. */
   readonly trust: number
+  /** Its longest side. */
+  readonly longest: number
 }
 
 /** Fills `beside` of all triangles and of the ends of bends, see world.ts. The parts must be measured. */
@@ -26,27 +28,30 @@ export function joinSeams(parts: readonly Part[]): void {
   const pieces = parts.flatMap((part) =>
     part.kind === 'triangle' ? [triangle(part)] : part.kind === 'line' && part.beside.length > 0 ? [endOfBend(part)] : [],
   )
-  // Every piece asks for every other one, so the boxes lie in one list. A long road has hundreds of triangles.
-  const boxes = Float64Array.from(pieces.flatMap(({ part: { minX, minY, minZ, maxX, maxY, maxZ } }) => [minX, minY, minZ, maxX, maxY, maxZ])) // prettier-ignore
-  for (const [me, { part, corners, edges }] of pieces.entries()) {
+  const near = nearPieces(pieces)
+  for (const [me, { part, corners, edges, longest }] of pieces.entries()) {
     // For each edge and then for each corner. The end of a bend knows its own ways already, see pieces.ts.
     const beside: number[][] = part.kind === 'line' ? part.beside.map((ways) => [...ways]) : [[], [], [], [], [], []]
-    for (let k = 0; k < pieces.length; k++) {
-      if (k === me || isApart(boxes, 6 * me, 6 * k)) continue
+    for (const k of near[me]!) {
       const other = pieces[k]!
       // Rounding grows with the length. So in triangles over 1 m, the ways are shorter, and a neighbor must be nearer to be surely nearer.
-      const size = Math.min(other.trust, 1 / Math.max(1, longestSide(corners), longestSide(other.corners)))
+      const size = Math.min(other.trust, 1 / Math.max(1, longest, other.longest))
       const meets = corners.map((corner) => cornerAt(other.corners, corner))
       meets.forEach((at, i) => {
-        if (at >= 0) for (const way of other.fromCorner(at)) beside[edges.length + i]!.push(...times(way, size))
+        if (at >= 0) for (const way of other.fromCorner[at]!) addWay(beside[edges.length + i]!, way, size)
       })
       edges.forEach(([i, j], edge) => {
         const [a, b] = [meets[i]!, meets[j]!]
-        if (a >= 0 && b >= 0 && a !== b) beside[edge]!.push(...times(other.fromEdge(a, b), size))
+        if (a >= 0 && b >= 0 && a !== b) addWay(beside[edge]!, other.fromEdge(a, b), size)
       })
     }
     if (beside.some((ways) => ways.length > 0)) part.beside = beside
   }
+}
+
+/** A round floor has a million of them, so this makes no list for each. */
+function addWay(list: number[], [x, y, z]: XYZ, size: number): void {
+  list.push(x * size, y * size, z * size)
 }
 
 function triangle(part: Part): Piece {
@@ -56,7 +61,8 @@ function triangle(part: Part): Piece {
     corners,
     trust: trustIn(corners),
     edges: EDGES,
-    fromCorner: (at) => corners.filter((_, i) => i !== at).map((to) => unit(minus(to, corners[at]!))),
+    longest: longestSide(corners),
+    fromCorner: corners.map((from, at) => corners.filter((_, i) => i !== at).map((to) => unit(minus(to, from)))),
     fromEdge: (a, b) => {
       const along = unit(minus(corners[b]!, corners[a]!))
       const across = minus(corners[3 - a - b]!, corners[a]!)
@@ -69,12 +75,14 @@ function triangle(part: Part): Piece {
 function endOfBend(part: Part): Piece {
   const at: XYZ = [part.ox, part.oy, part.oz]
   const own = part.beside.map(threes)
+  const corners = [at, plus(at, [part.xx, part.xy, part.xz], part.length)]
   return {
     part,
-    corners: [at, plus(at, [part.xx, part.xy, part.xz], part.length)],
+    corners,
     edges: [[0, 1]],
     trust: 1,
-    fromCorner: (i) => own[1 + i]!,
+    longest: longestSide(corners),
+    fromCorner: [own[1]!, own[2]!],
     fromEdge: () => own[0]![0]!,
   }
 }
@@ -108,21 +116,53 @@ function trustIn(corners: Triangle): number {
 }
 
 /** Which of these is at this place, or -1. A very narrow piece has two of them there, and then the nearest one counts. */
-function cornerAt(corners: readonly XYZ[], place: XYZ): number {
+function cornerAt(corners: readonly XYZ[], [x, y, z]: XYZ): number {
   let [nearest, found] = [SAME_PLACE, -1]
-  corners.forEach((corner, i) => {
-    const far = lengthOf(minus(place, corner))
-    if (far < nearest) [nearest, found] = [far, i]
-  })
+  for (let i = 0; i < corners.length; i++) {
+    const corner = corners[i]!
+    const far = lengthOf([x - corner[0], y - corner[1], z - corner[2]])
+    if (far < nearest) {
+      nearest = far
+      found = i
+    }
+  }
   return found
 }
 
 const longestSide = ([a, b, c = a]: readonly XYZ[]): number =>
   Math.max(lengthOf(minus(a!, b!)), lengthOf(minus(b!, c!)), lengthOf(minus(c!, a!)))
 
-/** Are the boxes that begin at these places of the list apart? */
-function isApart(boxes: Float64Array, a: number, b: number): boolean {
-  for (let i = 0; i < 3; i++)
-    if (boxes[a + i]! > boxes[b + i + 3]! + SAME_PLACE || boxes[b + i]! > boxes[a + i + 3]! + SAME_PLACE) return true
-  return false
+type Axis = 0 | 1 | 2
+
+/**
+ * For each piece, the others whose box touches its own, in their order. A long road has thousands of pieces. So they stand in a row along the longest side
+ * of the solid, and each looks only at those that begin before it ends.
+ */
+function nearPieces(pieces: readonly Piece[]): number[][] {
+  const near: number[][] = pieces.map(() => [])
+  const boxes = pieces.map(({ part: { minX, minY, minZ, maxX, maxY, maxZ } }) => [[minX, maxX], [minY, maxY], [minZ, maxZ]] as const) // prettier-ignore
+  const longs = ([0, 1, 2] as const).map((axis) => {
+    const ends = boxes.map((box) => box[axis])
+    return (
+      ends.reduce((most, [, to]) => Math.max(most, to), -Infinity) -
+      ends.reduce((least, [from]) => Math.min(least, from), Infinity)
+    )
+  })
+  const [first, second, third] = ([0, 1, 2] as [Axis, Axis, Axis]).sort((a, b) => longs[b]! - longs[a]!)
+  const row = pieces.map((_, i) => i).sort((a, b) => boxes[a]![first][0] - boxes[b]![first][0] || a - b)
+  for (const [i, me] of row.entries()) {
+    const mine = boxes[me]!
+    for (let k = i + 1; k < row.length; k++) {
+      const other = boxes[row[k]!]!
+      if (other[first][0] > mine[first][1] + SAME_PLACE) break
+      if (isApart(mine[second], other[second]) || isApart(mine[third], other[third])) continue
+      near[me]!.push(row[k]!)
+      near[row[k]!]!.push(me)
+    }
+  }
+  for (const list of near) list.sort((a, b) => a - b)
+  return near
 }
+
+const isApart = (a: readonly [number, number], b: readonly [number, number]): boolean =>
+  a[0] > b[1] + SAME_PLACE || b[0] > a[1] + SAME_PLACE
