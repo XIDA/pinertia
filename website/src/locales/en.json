@@ -1,7 +1,7 @@
 {
   "page": {
-    "title": "Pinertia: Open-source 3D physics engine for pinball and other fast-paced ball games",
-    "description": "Open-source 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.",
+    "title": "Pinertia: Open-source 3D and 2D physics engine for pinball and other fast-paced ball games",
+    "description": "Open-source 3D and 2D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.",
     "picture": "The logo of Pinertia as solids on a pinball table, with a coral ball in its P",
     "skip": "Skip the table",
     "newTab": "(opens in a new tab)"
@@ -26,7 +26,7 @@
     "theme": "Change between light and dark"
   },
   "hero": {
-    "line": "Open-source 3D physics engine for pinball <span>and other fast-paced ball games</span>",
+    "line": "Open-source 3D and 2D physics engine <span>for pinball and other fast-paced ball games</span>",
     "slogan": "A ball in motion stays in play.",
     "why": "Precise, lightweight, and written in TypeScript. {size} kB after gzip, no dependencies. Free, under the MIT License.",
     "whyShort": "{size} kB, no dependencies, MIT License.",

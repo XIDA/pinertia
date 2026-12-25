@@ -351,7 +351,8 @@ export class Hero {
     for (const side of old.held) this.press(side, true)
     this.old = old.old
     if (old.isAsleep) this.rest()
-    this.unplayed = old.unplayed
+    // The new ball takes the place of the one that was in play. So it is for the press that shot that one.
+    this.unplayed = old.isOneByOne && old.phase === 'play' ? 0 : old.unplayed
   }
 
   /** The button of a flipper goes down or up, `after` this many seconds. */

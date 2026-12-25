@@ -1,7 +1,7 @@
 {
   "page": {
-    "title": "Pinertia: pinball ve diğer hızlı top oyunları için açık kaynaklı 3B fizik motoru",
-    "description": "Pinball ve diğer hızlı top oyunları için açık kaynaklı 3B fizik motoru. Hassas, hafif ve TypeScript ile yazıldı.",
+    "title": "Pinertia: pinball ve diğer hızlı top oyunları için açık kaynaklı 3B ve 2B fizik motoru",
+    "description": "Pinball ve diğer hızlı top oyunları için açık kaynaklı 3B ve 2B fizik motoru. Hassas, hafif ve TypeScript ile yazıldı.",
     "picture": "Bir pinball masasının üzerinde katı parçalar halinde Pinertia logosu; P harfinin içinde mercan rengi bir top",
     "skip": "Masayı atla",
     "newTab": "(yeni sekmede açılır)"
@@ -26,7 +26,7 @@
     "theme": "Açık ve koyu görünüm arasında geçiş yap"
   },
   "hero": {
-    "line": "Pinball ve diğer hızlı top oyunları için <span>açık kaynaklı 3B fizik motoru</span>",
+    "line": "Pinball ve diğer hızlı top oyunları için <span>açık kaynaklı 3B ve 2B fizik motoru</span>",
     "slogan": "Hareket eden top oyunda kalır.",
     "why": "Hassas, hafif ve TypeScript ile yazıldı. gzip sonrası {size} kB, bağımlılık yok. MIT Lisansı ile ücretsiz.",
     "whyShort": "{size} kB, bağımlılık yok, MIT Lisansı.",

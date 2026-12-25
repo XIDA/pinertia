@@ -114,8 +114,8 @@ export function firstScreen(page: Page): Station {
     drawLights(layout)
     view = new HeroView(stage, layout, sayLetters, old)
     if (old) forget(old.group)
-    // While everything stands, no new ball comes. So one lies there from the start.
-    if (page.isStill && !view.hero.isAsleep) view.hero.rest()
+    // While everything stands, no new ball comes. So one lies there from the start. But with "reduce motion", somebody may play on a table that does not start by itself.
+    if (page.isStill && !view.hero.isAsleep && !(old && clock.runs(part))) view.hero.rest()
     sayLetters()
     group.add(view.group)
   }

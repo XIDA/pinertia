@@ -1,7 +1,7 @@
 {
   "page": {
-    "title": "Pinertia: motor de física 3D de código aberto para pinball e outros jogos rápidos com bolas",
-    "description": "Motor de física 3D de código aberto para pinball e outros jogos rápidos com bolas. Preciso, leve e escrito em TypeScript.",
+    "title": "Pinertia: motor de física 3D e 2D de código aberto para pinball e outros jogos rápidos com bolas",
+    "description": "Motor de física 3D e 2D de código aberto para pinball e outros jogos rápidos com bolas. Preciso, leve e escrito em TypeScript.",
     "picture": "O logotipo do Pinertia em peças sólidas sobre uma mesa de pinball, com uma bola coral dentro do P",
     "skip": "Pular a mesa",
     "newTab": "(abre em uma nova aba)"
@@ -26,7 +26,7 @@
     "theme": "Alternar entre claro e escuro"
   },
   "hero": {
-    "line": "Motor de física 3D de código aberto para pinball <span>e outros jogos rápidos com bolas</span>",
+    "line": "Motor de física 3D e 2D de código aberto <span>para pinball e outros jogos rápidos com bolas</span>",
     "slogan": "Uma bola em movimento permanece em jogo.",
     "why": "Preciso, leve e escrito em TypeScript. {size} kB com gzip, sem dependências. Grátis, sob a licença MIT.",
     "whyShort": "{size} kB, sem dependências, licença MIT.",
