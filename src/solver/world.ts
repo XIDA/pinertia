@@ -123,6 +123,8 @@ export type MoverKind = 'turn' | 'slide'
 
 /** Something that moves and carries parts: flipper, gate, spinner, lift. It has one way to move, and its middle can go straight as well. */
 export class Mover extends Frame {
+  /** Its place in SolverWorld.movers, since wakeMover() was called for it. */
+  id = -1
   kind: MoverKind = 'turn'
   /** True: the game sets the speed (drive). A ball cannot push it back. */
   drivenByCode = false
@@ -448,9 +450,10 @@ export class SolverWorld {
   movers: Mover[] = []
   /**
    * The movers that a step looks at, from low to high: all that a motor or a ball can move, and those that the game moves in this step or that still
-   * have something of the last one. All others stand still, and a table with hundreds of them costs no more for that. See wakeMover().
+   * have something of the last one. All others stand still, and a table with hundreds of them costs no more for that. Not their places: to look each one up in
+   * `movers` made a step of one ball 7% longer. See wakeMover().
    */
-  readonly awake: number[] = []
+  readonly awake: Mover[] = []
   /** Also the shapes that balls push, see places.ts. */
   balls: Ball[] = []
   /** The balls that are in the world since the start of the step. Most places are empty, and the loops of a step need not visit them. */

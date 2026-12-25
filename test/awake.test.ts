@@ -161,8 +161,8 @@ test('a solid that is blocked by a ball, is free again, and sleeps', () => {
 })
 
 test('a solid that was stopped comes back to its full speed also while it stands', () => {
-  const { world, asleep } = twins([floor(), bar('bar', 0, 0), rock], [[[0, 80, R]]], 60, (one, i) => {
-    // As after a push that was too hard.
+  const { world, asleep } = twins([floor(), bar('bar', 0, 0), rock], [[[0, 28, R]]], 60, (one, i) => {
+    // As after a push that was too hard. It goes to a ball that is near, or it would be fast again at once.
     if (i === 10) solverOf(one).movers[0]!.slowed = 0
     if (i <= 10 || i === 13 || i > 40) move(one, 'bar', [0, 0.5])
   })
@@ -193,6 +193,21 @@ test('a load into a world that had more solids a moment ago', () => {
   world.load(saved)
   world.step()
   assert.deepEqual(solverOf(world).awake, [])
+})
+
+test('a load in which the solids have other numbers than here', () => {
+  const bats = [flipper('one', -200, 0, 1), flipper('two', 100, 0, -1)]
+  const [world, other] = [open([floor(), ...bats], LEVEL, 8), open([floor(), ...bats], LEVEL, 8)]
+  // The number that was free last is taken first.
+  for (const { id } of bats) other.remove(id)
+  for (const bat of bats) other.put(bat)
+  other.power('one', true)
+  other.step()
+  assert.equal(solverOf(other).awake[0], solverOf(other).movers[0])
+  world.load(other.save())
+  assert.deepEqual(forgottenMovers(solverOf(world)), [])
+  for (const one of [world, other]) for (let i = 0; i < 30; i++) one.step()
+  assert.deepEqual(world.save(), other.save())
 })
 
 test('a gate and a turning solid that the game aims, and leaves alone, and a ball that changes its size beside them', () => {

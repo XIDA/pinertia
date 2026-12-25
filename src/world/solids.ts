@@ -289,7 +289,7 @@ export class Solids {
     this.freeParts.push(...placed.partIds)
     if (placed.moverId >= 0) {
       world.movers[placed.moverId] = offMover()
-      const place = world.awake.indexOf(placed.moverId)
+      const place = world.awake.indexOf(placed.movement!.mover)
       if (place >= 0) world.awake.splice(place, 1)
       this.freeMovers.push(placed.moverId)
     }

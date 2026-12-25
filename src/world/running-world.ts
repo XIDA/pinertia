@@ -566,10 +566,8 @@ export class RunningWorld implements World {
     this.applyForce()
     this.runWithPresses()
     if (this.waited.size > 0) this.waited.clear()
-    for (const id of this.solver.awake) {
-      const { timesBlocked, parts } = this.solver.movers[id]!
+    for (const { timesBlocked, parts } of this.solver.awake)
       if (timesBlocked > 0) this.waited.add(this.solidList.ofPart(parts[0]!).solid.id)
-    }
     if (this.pushed.hasAny) for (const { solid } of this.pushed.squeezed()) this.waited.add(solid.id)
     this.newHits = oncePerSide(this.newHits)
     if (jammed.length > 0) this.silence(jammed)
@@ -711,10 +709,9 @@ export class RunningWorld implements World {
   }
 
   private driveSolids(): void {
-    const { awake, movers } = this.solver
+    const { awake } = this.solver
     let stillAwake = 0
-    for (const id of awake) {
-      const mover = movers[id]!
+    for (const mover of awake) {
       if (mover.drivenByCode) {
         const { speed, middleVx, middleVy, timesBlocked, slowed } = mover
         // One that moved or waited needs one more look, which clears what is left of that.
@@ -722,7 +719,7 @@ export class RunningWorld implements World {
         mover.speed = mover.middleVx = mover.middleVy = 0
       }
       mover.timesBlocked = 0
-      awake[stillAwake++] = id
+      awake[stillAwake++] = mover
     }
     while (awake.length > stillAwake) awake.pop()
     // A look into an empty map leaves garbage, too.
@@ -742,7 +739,7 @@ export class RunningWorld implements World {
       }
       this.places.clear()
     }
-    for (const id of awake) easeIn(this.solver, id)
+    for (const mover of awake) easeIn(this.solver, mover.id)
   }
 
   /** The movement of a solid that the game moves in this step. */
@@ -791,8 +788,7 @@ export class RunningWorld implements World {
 
   /** Everything that comes in is checked, so this is a fault of the engine. Without this, the ball would silently stand still. */
   private checkNumbers(): void {
-    for (const id of this.solver.awake) {
-      const mover = this.solver.movers[id]!
+    for (const mover of this.solver.awake) {
       if (Number.isFinite(mover.position + mover.speed + mover.ox + mover.oy)) continue
       const broken = [...this.solidList.all].find(({ movement }) => movement?.mover === mover)!
       no('lost-number', broken.solid.id, 'its place or speed is not a number after this step', FIX_NUMBERS)

@@ -73,8 +73,7 @@ export function giveUp(world: SolverWorld): void {
     ball.vz -= ball.az * timeLeft
     if (busiest < 0 || ball.stepContacts > world.balls[busiest]!.stepContacts) busiest = id
   }
-  for (const id of world.awake) {
-    const mover = world.movers[id]!
+  for (const mover of world.awake) {
     if (mover.drivenByCode) continue
     // The motor must not push for that time either.
     mover.speed += mover.acceleration * (world.now - mover.speedTime)

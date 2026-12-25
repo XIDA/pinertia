@@ -18,8 +18,7 @@ const HAS_LEFT = 5e-5
 
 /** Is there a mover that its motor can move? If not, the whole step is one tick. */
 export function aMotorWorks(world: SolverWorld): boolean {
-  for (const id of world.awake) {
-    const mover = world.movers[id]!
+  for (const mover of world.awake) {
     if (mover.waiting || mover.drivenByCode) continue
     // A free one or one without stops rests wherever it is.
     if (mover.speed === 0 && (mover.isFree || mover.low === -FAR)) continue

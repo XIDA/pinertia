@@ -12,8 +12,7 @@ export const ROOM = 0.03
  * makes them faster in a step.
  */
 export function boxMovers(world: SolverWorld): void {
-  for (const id of world.awake) {
-    const mover = world.movers[id]!
+  for (const mover of world.awake) {
     // What a motor moves only turns.
     if (mover.drivenByCode) boxMover(world, mover, ROOM)
   }
@@ -41,10 +40,12 @@ export function boxMover(world: SolverWorld, mover: Mover, room: number): void {
 }
 
 /** The steps look at this mover from now on. Only this puts one into `awake`. driveSolids() takes out what stands still again, and Solids.remove() what is gone. */
-export function wakeMover({ awake }: SolverWorld, id: number): void {
+export function wakeMover({ awake, movers }: SolverWorld, id: number): void {
   let place = awake.length
-  while (place > 0 && awake[place - 1]! > id) place--
-  if (awake[place - 1] !== id) awake.splice(place, 0, id)
+  while (place > 0 && awake[place - 1]!.id > id) place--
+  const mover = movers[id]!
+  mover.id = id
+  if (awake[place - 1] !== mover) awake.splice(place, 0, mover)
 }
 
 /** Can no part of this mover touch the ball within `most` seconds? Ask once for all of its parts, and before lookAtMover(). */

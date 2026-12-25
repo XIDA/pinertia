@@ -8,6 +8,7 @@ import { canUse } from '../base/math.ts'
 import { FAR, SHORTEST_PIECE } from './constants.ts'
 import { buildGrid } from './grid.ts'
 import { Meetings } from './meetings.ts'
+import { empty } from './math.ts'
 import { boxMover, wakeMover } from './near-movers.ts'
 import { Ball, Contact, Mover, SolverWorld } from './world.ts'
 
@@ -209,6 +210,7 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
   arrange()
   write(world, WORLD_FIELDS, saved.world)
   if (!world.gridReady) buildGrid(world)
+  empty(world.awake)
   saved.movers.forEach((row, id) => {
     const mover = Object.assign(write(world.movers[id]!, MOVER_FIELDS, row), { maxX: -FAR })
     boxMover(world, mover, 0)
