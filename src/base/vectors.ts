@@ -15,6 +15,9 @@ const ROUNDING = 1e-12
 /** The same direction, exactly 1 long. One that is so but for the last digits stays, so that nothing depends on how often this is asked. */
 export const exactly = (a: XYZ): XYZ => (Math.abs(lengthOf(a) - 1) < ROUNDING ? a : unit(a))
 
+/** How far a point is from the line through `at` along `axis`, which is 1 long. Where on this line `at` is does not count. */
+export const awayFrom = (point: XYZ, at: XYZ, axis: XYZ): number => lengthOf(cross(minus(point, at), axis))
+
 /** Turns a point around the line through `at` along `axis`, which is 1 long. */
 export function turned(point: XYZ, at: XYZ, axis: XYZ, angle: Degrees): XYZ {
   const c = cos(angle)

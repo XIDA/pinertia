@@ -14,6 +14,13 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - A pile of balls of very different sizes could tremble without end. Now such piles came to rest in all games that were tried.
 - How high a flipper or another solid that turns is changes nothing any more for a ball that rolls against its side. Before, two tables that differed only in such a height played two games after a while.
 - In a pile, two hits a few microseconds apart can change their order, and then the balls behind them go another way than before.
+- A ball that stays inside of a wide sensor made of walls costs almost nothing. On a PC, a step with one ball in an area of 40 walls takes about 43% less time, and with 100 balls about 49% less. Without any sensor, a step with 100 balls that are spread out takes about 23% less.
+- Calls with the `id` of a ball, such as `place` and `push`, take the same time with 10 and with 1000 balls.
+
+**Repaired**
+
+- More than 200 flippers that reached their stops in one step took the rest of this step away from all balls. In a world without a ball, that was a `TypeError`.
+- The height of a ball above the axis point of a sensor that turns made the search for the moment of an event much slower, and could change that moment.
 
 ## 0.12.0
 

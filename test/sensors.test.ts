@@ -4,6 +4,7 @@ import test from 'node:test'
 import type { Shape } from '../src/index.ts'
 import type { XYZ } from '../src/base/units.ts'
 import { crossings } from '../src/world/crossings.ts'
+import type { RunningWorld } from '../src/world/running-world.ts'
 import { PlacedSolid } from '../src/world/solids.ts'
 import { crossed, dice, near, open, R, run, sensor, solid, state, STEP, wall } from './support.ts'
 
@@ -231,4 +232,32 @@ test('a ball that goes over the border of a wall in a flat angle crosses it, whi
       assert.deepEqual(look(true), slow, `${wasInside ? 'out' : 'in'}, way ${i}`)
     }
   assert.ok(looksAt.size > 50, `${looksAt.size}`)
+})
+
+test('where the axis of a sensor that turns has its point changes nothing, only its line counts', () => {
+  const lean = Math.SQRT1_2
+  for (const axis of [
+    [0, 0, 1],
+    [0, 1, 0],
+    [lean, 0, lean],
+  ] as const) {
+    // prettier-ignore
+    const seen = [0, 100_000].map((far) => {
+      const at: XYZ = [axis[0] * far, axis[1] * far, axis[2] * far]
+      const world = open([sensor('arm', wall([[10, 0], [90, 0]], 5, -300, 300), { motion: { is: 'turn', at, axis } })]) // prettier-ignore
+      const [placed] = (world as RunningWorld)['solidList'].sensors
+      const gap = placed!.gap.bind(placed)
+      let looks = 0
+      placed!.gap = (point, q) => (looks++, gap(point, q))
+      world.add(state([50, 30, 20], [0, -1.5, 0]))
+      const events = crossed(world, 12, () => world.aim('arm', world.moved('arm') + 1))
+      return { events, looks }
+    })
+    const [close, far] = seen
+    assert.equal(close!.events.length, 2)
+    assert.ok(far!.looks <= close!.looks + 2 && close!.looks < 100, `${close!.looks} and ${far!.looks} looks`)
+    // Straight up, not one digit changes. In another direction, a place so far away has fewer digits for the same point.
+    if (axis[2] === 1) assert.deepEqual(far!.events, close!.events)
+    else far!.events.forEach(({ after }, i) => assert.ok(Math.abs(after - close!.events[i]!.after) < 1e-8))
+  }
 })

@@ -257,6 +257,23 @@ const ramps: Scene = {
   },
 }
 
+/** The room of a crowd with these sensors. */
+function sensing(base: Scene, sensors: readonly Sensor[]): Scene {
+  const build = (create: Create): World => {
+    const world = base.build(create)
+    for (const one of sensors) world.put(one)
+    return world
+  }
+  return { ...base, build }
+}
+
+/** Small ones in rows, and a ball is in one now and then. */
+const LIGHTS = Array.from({ length: 60 }, (_, i) =>
+  sensor(`light${i}`, post(-225 + (i % 10) * 50, 100 + Math.floor(i / 10) * 160, 12)),
+)
+/** An area made of many bars side by side, over most of the room. */
+const AREA = sensor('area', Array.from({ length: 40 }, (_, i) => wall([[-230, 200 + i * 15], [230, 200 + i * 15]], 15))) // prettier-ignore
+
 export const scenes: Readonly<Record<string, Scene>> = {
   'one-ball': table(1, 2400),
   'six-balls': table(6, 1440),
@@ -266,6 +283,9 @@ export const scenes: Readonly<Record<string, Scene>> = {
   '100-spread': crowd(100, 240, 'spread'),
   '100-pile': crowd(100, 240, 'pile'),
   '100-shaken': crowd(100, 240, 'shaken'),
+  '100-lights': sensing(crowd(100, 240, 'spread'), LIGHTS),
+  'one-in-area': sensing(crowd(1, 720, 'spread'), [AREA]),
+  '100-in-area': sensing(crowd(100, 240, 'spread'), [AREA]),
   'pins-moving': pins(480, true),
   'pins-rest': pins(480, false),
   carried,
