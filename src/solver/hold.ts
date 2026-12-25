@@ -66,7 +66,7 @@ export function holdBusiest(world: SolverWorld): boolean {
  */
 export function giveUp(world: SolverWorld): void {
   const timeLeft = world.stepLength - world.now
-  let busiest = 0
+  let busiest = -1
   for (let id = 0; id < world.balls.length; id++) {
     const ball = world.balls[id]!
     if (!ball.active) continue
@@ -74,7 +74,7 @@ export function giveUp(world: SolverWorld): void {
     ball.vx -= ball.ax * timeLeft
     ball.vy -= ball.ay * timeLeft
     ball.vz -= ball.az * timeLeft
-    if (ball.stepContacts > world.balls[busiest]!.stepContacts) busiest = id
+    if (busiest < 0 || ball.stepContacts > world.balls[busiest]!.stepContacts) busiest = id
   }
   for (const mover of world.movers) {
     if (mover.drivenByCode) continue
@@ -83,7 +83,8 @@ export function giveUp(world: SolverWorld): void {
     mover.speedToCome = mover.acceleration = 0
   }
   world.stepsGivenUp++
-  reportStrain(world, busiest)
+  // Without a ball in play, there is none to name.
+  if (busiest >= 0) reportStrain(world, busiest)
 }
 
 function reportStrain(world: SolverWorld, ballId: number): void {

@@ -36,8 +36,8 @@ import type { Ball, SolverWorld } from './world.ts'
 
 /** After too many contacts in a step, the busiest ball waits, and the others get so many more. */
 const EVENTS_AFTER_HOLD = 20
-/** SolverWorld.maxEvents is enough for so many balls. */
-const BALLS_FOR_MOST_EVENTS = 32
+/** SolverWorld.maxEvents is enough for so many balls, and for the arrivals of so many movers at their stops. */
+const ENOUGH_FOR = 32
 
 /** Moves the game on by `time` seconds, for example 1 / 240. */
 export function step(world: SolverWorld, time: number): void {
@@ -75,12 +75,15 @@ export function step(world: SolverWorld, time: number): void {
   if (world.recordWays) recordAllWays(world)
 }
 
-/** More balls need more contacts. Counted from the balls in play, so that a loaded game has the same limit. */
+/**
+ * More balls need more contacts, and each mover can arrive at its stop. Without room for that, many flippers that arrive together would take the rest
+ * of the step away from all balls. Counted from what is in the world, so that a loaded game has the same limit.
+ */
 function mostEvents(world: SolverWorld): number {
-  if (world.there.length <= BALLS_FOR_MOST_EVENTS) return world.maxEvents
+  if (world.there.length <= ENOUGH_FOR && world.movers.length <= ENOUGH_FOR) return world.maxEvents
   let balls = 0
   for (const ball of world.balls) if (ball.active) balls++
-  return Math.ceil(world.maxEvents * Math.max(1, balls / BALLS_FOR_MOST_EVENTS))
+  return Math.ceil(world.maxEvents * Math.max(1, balls / ENOUGH_FOR) + Math.max(0, world.movers.length - ENOUGH_FOR))
 }
 
 function startStep(world: SolverWorld, time: number): void {
