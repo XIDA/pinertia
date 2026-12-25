@@ -3,7 +3,7 @@ import { Application, Converter, type JSONOutput, type LogLevel } from 'typedoc'
 import { join } from 'node:path'
 import { isPropertySignature, type Node, type TypeNode } from 'typescript'
 import { ERROR_CODES } from '../../src/base/errors.ts'
-import { REPOSITORY } from '../site.ts'
+import { COMMIT, REPOSITORY } from '../site.ts'
 import { API_PAGES, WORLD_PARTS } from './api-pages.ts'
 
 type Entry = JSONOutput.DeclarationReflection
@@ -92,6 +92,8 @@ export class Writer {
   /** The same for each field and call, as `Hit.at` and `World.step`. */
   private readonly members = new Map<string, string>()
   readonly missing: string[] = []
+  /** Comments whose tags are on a page. */
+  private readonly seen = new Set<JSONOutput.Comment>()
   /** Names of fields and arguments. Alone, such a name does not mean the call or field of the world that has the same name. */
   private readonly common: ReadonlySet<string>
 
@@ -193,8 +195,43 @@ export class Writer {
     const [place] = sources ?? []
     if (!place) throw new Error(`Nobody knows where ${where} is written. Fix: look at website/build/api.ts.`)
     // TypeDoc names a file from the folder that all files have in common.
-    const address = `${REPOSITORY}/blob/main/src/${place.fileName}#L${place.line}`
-    return `<p>${this.words(comment?.summary, where, others)} <a class="source" href="${address}" aria-label="Source of ${where}">Source</a></p>`
+    const address = `${REPOSITORY}/blob/${COMMIT}/src/${place.fileName}#L${place.line}`
+    return `<p>${this.words(comment?.summary, where, others)} <a class="source" href="${address}" aria-label="Source of ${where}">Source</a></p>${this.tags(comment)}`
+  }
+
+  /** The errors that a call throws, and its example. */
+  private tags(comment: JSONOutput.Comment | undefined): string {
+    const { blockTags = [] } = comment ?? {}
+    if (!comment || !blockTags.every(({ tag }) => tag === '@throws' || tag === '@example')) return ''
+    this.seen.add(comment)
+    return blockTags
+      .map(({ tag, content }) => {
+        if (tag === '@example') return `\n\n${content.map(({ text }) => text).join('').trim()}`
+        const words = content.map(({ kind, text }) => {
+          const code = text.replaceAll('`', '')
+          if (kind !== 'code') return escape(text)
+          return ERROR_CODES.some((one) => one === code) ? `<code><a href="%BASE%/guide/errors/">${code}</a></code>` : this.code(code, this.common)
+        })
+        return `\n\n<p class="throws">Throws ${words.join('').replace(/\s*\n\s*/g, ' ').trim()}</p>`
+      })
+      .join('')
+  }
+
+  /** The tags of comments that no page shows. Ask after all pages are written. */
+  lost(): string[] {
+    const lost: string[] = []
+    const look = (one: unknown, name = ''): void => {
+      if (!one || typeof one !== 'object') return
+      const own = 'name' in one && typeof one.name === 'string' ? one.name : name
+      if ('comment' in one && one.comment) {
+        const comment = one.comment as JSONOutput.Comment
+        const tags = [...(comment.blockTags ?? []).map(({ tag }) => tag), ...(comment.modifierTags ?? [])]
+        if (tags.length > 0 && !this.seen.has(comment)) lost.push(`${own}: ${tags.join(', ')}`)
+      }
+      for (const inner of Object.values(one)) look(inner, own)
+    }
+    look([...this.entries.values()])
+    return lost
   }
 
   /** The fields of an object, each with its type and its words. */
@@ -322,5 +359,7 @@ export async function apiPages(root: string): Promise<Page[]> {
   }))
   if (writer.missing.length > 0)
     throw new Error(`These public names have no comment in src:\n  ${writer.missing.join('\n  ')}\nFix: write a /** comment */ above each of them.`)
+  const lost = writer.lost()
+  if (lost.length > 0) throw new Error(`No page shows these tags of comments in src:\n  ${lost.join('\n  ')}\nFix: write it as a sentence, or teach website/build/api.ts to show the tag. It knows @throws and @example at a name or a call.`)
   return pages
 }
