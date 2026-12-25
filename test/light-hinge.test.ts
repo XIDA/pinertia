@@ -121,7 +121,8 @@ for (const coil of [false, true])
   test(`some balls at once get no energy from a hinge ${coil ? 'whose coil is off' : 'without a coil'}`, () => {
     // Balls that several things press at once overlap by some rounding, and are pushed apart. The most in 60,000 games of each kind was 0.2%.
     const room = 3e-3
-    for (let game = 0; game < 3 * GAMES; game++) {
+    // In the last one, a flipper that turns 190 times a second comes to its stop below a ball that touches it beside its axis.
+    for (const game of [...Array(3 * GAMES).keys(), 81_335]) {
       const world = crowdOf(dice(game), coil)
       const start = energyOfAll(world)
       let last = energyWithCoil(world)

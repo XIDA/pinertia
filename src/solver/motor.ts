@@ -120,7 +120,8 @@ export function arriveAtStop(world: SolverWorld, moverId: number): void {
   const mover = world.movers[moverId]!
   mover.position = mover.speed > 0 ? mover.high : mover.low
   const timeLeft = Math.max(0, world.nextMotorTick - world.now)
-  if (!mover.drivenByCode) shareSpeed(world, moverId, speedNow(world, mover), forceOf(mover))
+  // With its coil off, the ball lacks nothing, see `rest` in hit-part.ts. And a light part that turns fast would throw it with its friction, for nothing.
+  if (mover.on) shareSpeed(world, moverId, speedNow(world, mover), forceOf(mover))
   mover.speed = mover.speedToCome = mover.acceleration = 0
   world.moversChanged = true
   if (mover.drivenByCode) return
