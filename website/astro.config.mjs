@@ -53,7 +53,7 @@ export default defineConfig({
   ],
   vite: {
     // The site always runs the engine as it is in this repository.
-    resolve: { alias: Object.fromEntries([['pinertia/play', 'play'], ['pinertia', 'index']].map(([name, file]) => [name, fileURLToPath(new URL(`../src/${file}.ts`, import.meta.url))])) },
+    resolve: { alias: Object.fromEntries([['pinertia/play', 'play'], ['pinertia/debug', 'debug'], ['pinertia', 'index']].map(([name, file]) => [name, fileURLToPath(new URL(`../src/${file}.ts`, import.meta.url))])) },
     server: { fs: { allow: ['..'] } },
   },
 })

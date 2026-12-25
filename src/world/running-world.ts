@@ -145,6 +145,8 @@ export class RunningWorld implements World {
   private isInStep = false
   /** Time in this step before the piece that the solver runs now. */
   private before: Seconds = 0
+  /** Only while somebody asks for `debugLines`: it looks at each step, and forgets the time before a load. */
+  private notes: { add(isNew?: boolean): void } | null = null
 
   /** `show`: only for the inside of a 2D world, what its game sees of a ball. */
   constructor(options: WorldOptions, show?: (ball: Ball) => Shown) {
@@ -629,6 +631,7 @@ export class RunningWorld implements World {
     this.checkNumbers()
     this.pushed.finish()
     this.isInStep = false
+    this.notes?.add()
   }
 
   save(): SavedWorld {
@@ -712,6 +715,7 @@ export class RunningWorld implements World {
     this.ballList.load(data.balls)
     this.pulls = true
     this.isInStep = false
+    this.notes?.add(true)
   }
 
   private loadChanged(saved: SavedWorld, data: Saved, changed: readonly string[]): void {

@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { ERROR_CODES } from '../src/base/errors.ts'
 import { createWorld, type Solid2D } from '../src/index.ts'
 import { floor, open, post, solid } from './support.ts'
-import { ROOT } from './files.ts'
+import { loadedBy, ROOT } from './files.ts'
 
 /** Where `pinertia` is found: this package, or an empty project in which its packed file is installed. */
 const PROJECT = process.env['PINERTIA_PROJECT'] ?? ROOT
@@ -91,6 +91,36 @@ test('all code of the guide is one program that runs', () => {
   run(blocks.join('\n'))
 })
 
+test('the two pages of the guide that draw what the engine knows play, and draw each line', () => {
+  const pages = blocksOf(read('docs/guide.md'), 'html')
+  assert.equal(pages.length, 2)
+  const [flat, deep] = pages.map((page) => scriptOf(page.replace(/import \* as THREE from 'three'/, ''), ''))
+  const all = '{ const list = debugLines(play), points = list.flatMap((one) => [...one.points]), kinds = new Set(list.map(({ kind }) => kind))'
+  /** What it prints after the 200 frames of the page. */
+  const after = (page: string, code: string): string[] => run(`${pageWith([' '])}\n${page}\nsetTimeout(() => ${all}\nconsole.log(${code}) })`).trim().split('\n').at(-1)!.split(' ') // prettier-ignore
+
+  const own = `let ends = []\n${flat!.replace('pen.clearRect', 'ends = [], pen.clearRect').replace('pen.lineTo(', 'ends.push(points[i], points[i + 1]), ends.push(')}`
+  const [isSame, kinds, isElsewhere] = after(own, `ends.join() === points.join(), kinds.size, Math.abs(world.ball(ball).y - 500) > 1`)
+  assert.deepEqual([isSame, isElsewhere], ['true', 'true'], 'it draws all lines, and the ball moves')
+  assert.ok(Number(kinds) >= 5, `it draws only ${kinds} kinds`)
+
+  // As much of Three.js as this page hands its lines to.
+  const three = `const THREE = new Proxy({
+    LineSegments: class { constructor(geometry) { this.geometry = geometry } },
+    BufferGeometry: class { attributes = {}; dispose() {} setAttribute(name, own) { this.attributes[name] = own } setDrawRange(from, count) { this.count = count } },
+    BufferAttribute: class { constructor(array) { this.array = array } },
+    Color: class { set(color) { this.color = color } toArray(array, at) { array.fill(this.color, at, at + 3) } },
+  }, { get: (own, name) => own[name] ?? anything })\n`
+  const [areSame, areColored, count] = after(three + deep!, `lines.geometry.attributes.position.array.slice(0, points.length).join() === points.join(),
+    lines.geometry.attributes.color.array.slice(0, points.length).every((one) => Object.values(COLORS).includes(one)), lines.geometry.count * 3 - points.length`)
+  assert.deepEqual([areSame, areColored, count], ['true', 'true', '0'])
+})
+
+test('the guide says how many files `pinertia/debug` loads beside the short file', () => {
+  const [, count] = /the browser then loads (\d+) more files/.exec(read('docs/guide.md'))!
+  assert.equal(Number(count), loadedBy('dist/debug.js').size)
+})
+
 test('the judge of flat tables in docs/2d.md prints what stands there', () => {
   const page = read('docs/2d.md')
   assert.equal(run(blocksOf(page, 'js').join('\n')), blocksOf(page, 'text')[0])
@@ -98,10 +128,10 @@ test('the judge of flat tables in docs/2d.md prints what stands there', () => {
 
 test('the examples in the comments of the source run, one after the other', () => {
   const examplesOf = (...names: string[]): string[] => names.flatMap((name) => [...read(name).matchAll(/^ *\* @example\n([^]*?)\*\//gm)].flatMap(([, text]) => blocksOf(text!.replace(/^ *\* ?/gm, ''), 'js')))
-  const [three, two] = [examplesOf('src/base/api.ts', 'src/play.ts'), examplesOf('src/world/create-world.ts', 'src/base/api-2d.ts')]
+  const [three, two] = [examplesOf('src/base/api.ts', 'src/play.ts', 'src/debug.ts'), examplesOf('src/world/create-world.ts', 'src/base/api-2d.ts')]
   assert.ok(three.length > 3 && three.length <= 6, 'only what a reader needs most')
   assert.equal(two.length, 3, 'how a 2D world opens, and what is new in it')
-  run(["import { createWorld } from 'pinertia'", "import { Play } from 'pinertia/play'", 'const world = createWorld()', 'const play = new Play(world)', ...three].join('\n'))
+  run(["import { createWorld } from 'pinertia'", "import { Play } from 'pinertia/play'", "import { debugLines } from 'pinertia/debug'", 'const world = createWorld()', 'const play = new Play(world)', ...three].join('\n'))
   run(["import { createWorld, slope } from 'pinertia'", 'const world = createWorld({ is2D: true })', ...two].join('\n'))
 })
 
@@ -293,6 +323,7 @@ test('each public name and each field has a comment in the source, which is the 
     for (const [, list, from] of read(entry).matchAll(/^export (?:type )?(\*|\{[^}]+\}) from '\.\/(.+)'/gm))
       look(`src/${from}`, (name) => list === '*' || new RegExp(`\\b${name}\\b`).test(list!))
   look('src/play.ts', () => true)
+  look('src/debug.ts', () => true)
   for (const name of ['createWorld', 'World.step', 'Motion.tipSpeed', 'Mm', 'limits.restSpeed', 'ErrorCode', 'Play.go', 'Watch.step']) assert.ok(names.includes(name), `it looks at ${name}`)
   assert.deepEqual(missing, [], 'Fix: write a /** comment */ above each of them.')
 })

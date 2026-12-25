@@ -4,9 +4,12 @@ import assert from 'node:assert/strict'
 import { Session } from 'node:inspector/promises'
 import test from 'node:test'
 import type { HeapProfiler } from 'node:inspector'
+import { steer, table90 } from './debug-table.ts'
 import { play, small } from './small-game.ts'
 import { R } from './support.ts'
-import { createWorld, STEPS_PER_SECOND } from '../src/index.ts'
+import { debugLines } from '../src/debug.ts'
+import { createWorld, STEPS_PER_SECOND, type World } from '../src/index.ts'
+import { Play } from '../src/play.ts'
 
 /** An older V8 leaves other garbage for the same code, and on Node 24 how much is chance: from 3,680 to 4,450 bytes in the solver. */
 const IS_OLD_V8 = Number(process.versions.node.split('.')[0]) < 25
@@ -103,3 +106,55 @@ test('a game that goes through the lists of the world leaves almost no garbage',
     `${bytes.toFixed(0)} bytes for each look.\nFix: do not freeze a list that a game goes through.`,
   )
 })
+
+/**
+ * For one picture with `debugLines`, of 90 solids and 6 balls, middle of many moments. Measured: 620 in 3D and 250 in 2D, for a `Play` and for a world.
+ * Almost all of it is what the engine leaves when it measures how a ball lies: about 80 for each contact. Chosen for an older V8, where nobody has measured it.
+ */
+const MOST_FOR_LINES = IS_OLD_V8 ? 1_500 : 1_000
+
+for (const [name, is2D, asks] of [
+  ['a `Play`', false, 'play'],
+  ['a world', false, 'world'],
+  ['a 2D `Play`', true, 'play'],
+  ['a 2D world', true, 'world'],
+] as const)
+  test(`debugLines leaves less than ${MOST_FOR_LINES} bytes for ${name}`, async () => {
+    const world = table90(is2D)
+    const drawn = new Play(world as World)
+    const from = asks === 'play' ? drawn : world
+    let k = 0
+    const goOn = (pictures: number, looks: number): void => {
+      for (let i = 0; i < pictures; i++) {
+        drawn.go(4.3 / STEPS_PER_SECOND, (step) => {
+          steer(world, k++)
+          step()
+        })
+        for (let look = 0; look < looks; look++) debugLines(from)
+      }
+    }
+    // As the guide says: the first call comes before the game.
+    debugLines(from)
+    goOn(600, 5)
+    const session = new Session()
+    session.connect()
+    let bytes = 0
+    const [moments, looks] = [15, 1000]
+    for (let i = 0; i < moments; i++) {
+      goOn(17, 0)
+      // Only the looks count, and not the steps between them.
+      await session.post('HeapProfiler.startSampling', {
+        samplingInterval: 1024,
+        includeObjectsCollectedByMajorGC: true,
+        includeObjectsCollectedByMinorGC: true,
+      })
+      for (let look = 0; look < looks; look++) debugLines(from)
+      const { profile } = await session.post('HeapProfiler.stopSampling')
+      bytes += bytesOf(profile.head, ({ url }) => url.includes('/src/')) / (moments * looks)
+    }
+    session.disconnect()
+    assert.ok(debugLines(from).length > 100, 'there is much to see')
+    // A flat table has almost no contacts, and then nothing is left.
+    if (!is2D) assert.ok(bytes > 100, 'the profile must see it')
+    assert.ok(bytes < MOST_FOR_LINES, `${bytes.toFixed(0)} bytes.\nFix: give no fractions and no new lists to a function.`)
+  })

@@ -18,10 +18,10 @@ export interface Page {
   readonly body: string
 }
 
-/** Reads both entries of the package. A public name without a comment stops the build. */
+/** Reads all entries of the package. A public name without a comment stops the build. */
 export async function read(root: string): Promise<Entry[]> {
   const app = await Application.bootstrapWithPlugins({
-    entryPoints: ['src/index.ts', 'src/play.ts', 'src/testing.ts'].map((name) => join(root, name).replaceAll('\\', '/')),
+    entryPoints: ['src/index.ts', 'src/play.ts', 'src/debug.ts', 'src/testing.ts'].map((name) => join(root, name).replaceAll('\\', '/')),
     tsconfig: join(root, 'website/tsconfig.engine.json'),
     excludePrivate: true,
     excludeExternals: true,
