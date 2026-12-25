@@ -4,6 +4,7 @@ import { defineConfig } from 'astro/config'
 import { rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import engine from '../package.json' with { type: 'json' }
+import { openOutsideInNewTabs } from './build/outside.ts'
 import { BASE, REPOSITORY, SITE } from './site.ts'
 
 export default defineConfig({
@@ -23,7 +24,7 @@ export default defineConfig({
         { label: 'Guide', items: [{ autogenerate: { directory: 'guide' } }] },
         { label: 'API', items: [{ autogenerate: { directory: 'api' } }] },
       ],
-      components: { Footer: './src/components/Footer.astro' },
+      components: { Footer: './src/components/Footer.astro', ThemeProvider: './src/components/ThemeStart.astro', ThemeSelect: './src/components/Theme.astro' },
       credits: false,
       // A long line of code is easier to read with a break than behind the edge.
       expressiveCode: { defaultProps: { wrap: true } },
@@ -32,6 +33,7 @@ export default defineConfig({
         { tag: 'meta', attrs: { property: 'og:image:alt', content: 'The logo of Pinertia as solids on a pinball table' } },
       ],
     }),
+    { name: 'outside-in-new-tabs', hooks: { 'astro:build:done': ({ dir }) => openOutsideInNewTabs(fileURLToPath(dir)) } },
     {
       // Pagefind also writes other windows for its search. Starlight has its own, so no page loads them.
       name: 'without-unused-search-windows',

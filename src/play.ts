@@ -1,4 +1,4 @@
-// The third entry of the package, for a game that draws: as many steps as a picture needs, and where everything is between the last two of them.
+// The third entry of the package, for a game that draws: as many steps as a frame needs, and where everything is between the last two of them.
 import type { Pose, World } from './base/api.ts'
 import { no } from './base/errors.ts'
 import { checkWorld } from './base/world.ts'
@@ -12,7 +12,7 @@ export type Quaternion = [x: number, y: number, z: number, w: number]
 /** Of a ball: x, y, z. Of a solid: q, and for a 'carried' or 'pushed' one, also x and y. And the number of the look that saw it, see `looks`. */
 type Seen = [a: number, b: number, c: number, look: number]
 
-/** One ball or moving solid just before and just after the last step. The lists are used again, so that no picture leaves garbage. */
+/** One ball or moving solid just before and just after the last step. The lists are used again, so that no frame leaves garbage. */
 class Track {
   readonly before: Seen = [0.5, 0.5, 0.5, 0]
   readonly after: Seen = [0.5, 0.5, 0.5, 0]
@@ -28,7 +28,7 @@ export class Play {
   private readonly world: World
   /** So much of the next step is over already, 0 to 1. */
   private due = 0
-  /** Steps that nobody looked at, because more of them came before the next picture. */
+  /** Steps that nobody looked at, because more of them came before the next frame. */
   private skipped = 0
   /** How often it looked before and after a step. */
   private looks = 0
@@ -46,7 +46,14 @@ export class Play {
   /**
    * Goes on by this time: as many steps as are due, and what is left counts for the next call. `each` is called once for each step and calls
    * `step` once. Read `hits` and all other events in it, because they hold only the last step. There is no limit: 60 are a minute, so give at most
-   * 0.1 for a picture that comes late. A negative time counts as 0, because the clock of the first picture may be a little behind yours.
+   * 0.1 for a frame that comes late. A negative time counts as 0, because the clock of the first frame may be a little behind yours.
+   * @example
+   * ```js
+   * play.go(1 / 60, (step) => {
+   *   step()
+   *   for (const { solid, speed } of world.hits) console.log(solid, speed)
+   * })
+   * ```
    */
   go(seconds: Seconds, each: (step: () => void) => void = (step) => step()): void {
     if (!Number.isFinite(seconds)) no('bad-input', 'go', `the time is ${seconds}`, 'give the seconds since the last call')
@@ -71,7 +78,7 @@ export class Play {
     return Math.max(0, this.due * STEP + seconds)
   }
 
-  /** Where to draw a ball now, and how it is turned. Null if it is not in the world. Through the steps between two pictures, it turns evenly. In its first picture, it is not turned. */
+  /** Where to draw a ball now, and how it is turned. Null if it is not in the world. Through the steps between two frames, it turns evenly. In its first frame, it is not turned. */
   ball(id: number): { readonly at: XYZ; readonly turned: Quaternion } | null {
     const now = this.world.ball(id)
     if (!now) return null
@@ -110,7 +117,7 @@ export class Play {
   }
 
   private step(): void {
-    // Only the last step before the picture is drawn.
+    // Only the last step before the frame is drawn.
     if (this.due >= 1) {
       this.skipped++
       return this.world.step()

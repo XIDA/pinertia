@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { apiPages, read, Writer } from '../build/api.ts'
+import { COMMIT } from '../site.ts'
 
 const ROOT = join(import.meta.dirname, '../..')
 const entries = await read(ROOT)
@@ -53,8 +54,42 @@ test('two shapes of the same kind have their own names, and nobody reads of a fi
   assert.doesNotMatch(plain(html), /undefined/)
 })
 
+/** Writes everything public, and says which tags no page shows. */
+const lostOf = (writer: Writer): string[] => {
+  for (const [name, entry] of writer.entries) if (name !== 'World') writer.entry(entry)
+  writer.world()
+  return writer.lost()
+}
+
+/** The world with this comment at one of its calls. */
+const withComment = (call: string, change: (comment: NonNullable<(typeof entries)[number]['comment']>) => void) => {
+  const all = structuredClone(entries)
+  change(all.find(({ name }) => name === 'World')!.children!.find(({ name }) => name === call)!.signatures![0]!.comment!)
+  return new Writer(all)
+}
+
+test('an example and an error of a comment are on the page', () => {
+  const own = withComment('step', (comment) => {
+    comment.blockTags = [
+      { tag: '@throws', content: [{ kind: 'code', text: '`place-taken`' }, { kind: 'text', text: ' if a ball is <there>.' }] },
+      { tag: '@example', content: [{ kind: 'code', text: "```js\nworld.step() // a & b\n```" }] },
+    ]
+  })
+  const html = own.world()
+  assert.match(html, /<p class="throws">Throws <code><a href="%BASE%\/guide\/errors\/">place-taken<\/a><\/code> if a ball is &lt;there&gt;\.<\/p>\n\n```js\nworld\.step\(\) \/\/ a & b\n```/)
+  assert.deepEqual(lostOf(own), [])
+})
+
+test('a tag that the page does not show is found', () => {
+  const one = withComment('step', (comment) => { comment.blockTags = [{ tag: '@remarks', content: [{ kind: 'text', text: 'Hello' }] }] })
+  assert.deepEqual(lostOf(one), ['step: @remarks'])
+  const all = structuredClone(entries)
+  all.find(({ name }) => name === 'Hit')!.children!.find(({ name }) => name === 'speed')!.comment!.blockTags = [{ tag: '@example', content: [{ kind: 'text', text: '1' }] }]
+  assert.deepEqual(lostOf(new Writer(all)), ['speed: @example'])
+})
+
 test('objects that differ only by their fields are not mixed', () => {
-  assert.match(show('RoadPiece'), /\{ go: Mm; width\?: Mm \} \| \{ up: Degrees; radius: Mm[^]*#### go\n\nStraight on\.[^]*#### up\n\nA bend\.[^]*radius Mm/)
+  assert.match(show('RoadPiece'), /\{ go: Mm; width\?: Mm \} \| \{ up: Degrees; radius: Mm[^]*#### go\n\nA straight piece\.[^]*#### up\n\nA bend\.[^]*radius Mm/)
 })
 
 test('no two things of a page have the same name in an address, so each link leads to its own', async () => {
@@ -65,9 +100,9 @@ test('no two things of a page have the same name in an address, so each link lea
   }
 })
 
-test('each name leads to its own place in the source', () => {
-  assert.match(writer.entry(writer.entries.get('limits')!), /blob\/main\/src\/base\/limits\.ts#L\d+/)
-  assert.match(writer.entry(writer.entries.get('gapTo')!), /blob\/main\/src\/testing\/reference\.ts#L\d+/)
+test('each name leads to its own place in the source, in the commit of the site', () => {
+  for (const [name, file] of [['limits', 'base/limits'], ['gapTo', 'testing/reference']] as const)
+    assert.ok(writer.entry(writer.entries.get(name)!).includes(`/blob/${COMMIT}/src/${file}.ts#L`), name)
   assert.match(writer.world(), /src\/base\/api\.ts#L\d+" aria-label="Source of World\.gravity"/)
 })
 

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <style>path { stroke: #17202b } @media (prefers-color-scheme: dark) { path { stroke: #f1f4f8 } }</style>
-  <path d="M16 27V16" fill="none" stroke-width="6" stroke-linecap="round" />
-  <circle cx="16" cy="6.5" r="5" fill="#e2492f" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>path { stroke: #17202b } circle { fill: #e2492f } @media (prefers-color-scheme: dark) { path { stroke: #f1f4f8 } circle { fill: #ff6b4a } }</style>
+  <path d="M14 56V14H26M14 42H34A20 20 0 0 0 50 34" fill="none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="46" cy="14" r="10" />
 </svg>

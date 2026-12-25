@@ -13,7 +13,8 @@ npm test                 # plays the tables of the homepage in Node
 npm run build            # the finished site in out/
 npm run preview          # looks at it. Astro may need 20 seconds to start
 npm run types            # after a build
-npm run check            # after a build: does each link inside of the site work, and does nothing come from another server?
+npm run check            # after a build: does each link inside of the site work, does nothing come from another server, and is the homepage still small?
+npm run llms             # writes the names of the API into ../llms.txt
 ```
 
 ## Where the words come from
@@ -26,7 +27,9 @@ npm run check            # after a build: does each link inside of the site work
 | Examples | `examples/`, running as they are |
 | Homepage | `src/pages/index.astro` |
 
-The comments cost a game nothing: the published JavaScript has none, and only the types keep them.
+The comments cost a game nothing: the build of the engine takes them out of the JavaScript, and only the types keep them.
+
+`llms.txt` in the root of the repository is written by hand, but for three parts: the description comes from `package.json`, the install from `README.md`, and all names from the same reader as the API pages. After a change there, run `npm run llms` here. A test fails until then.
 
 ## The homepage
 
@@ -40,7 +43,15 @@ One canvas lies above the whole page, and the page is the floor of the table. Th
 | `src/table/stage.ts`, `clock.ts` | The one canvas, and the one clock. Only a table on the screen runs |
 | `src/table/pace.ts` | A simpler picture for a slow device. The game stays the same |
 | `src/table/first-screen.ts`, `*-station.ts` | The buttons, sliders, and touches of each table |
-| `src/table/home.ts` | Builds a table when the visitor comes near it, and gives it the keys |
+| `src/table/lead.ts` | Which table plays now, and when it plays its next round by itself |
+| `src/table/home.ts` | Builds a table when the visitor comes near it |
+| `src/table/keys.ts` | Gives the keys to the table that plays now |
+| `src/table/page.ts` | What all tables need: a slider, a button that is held, a press on a table, and the values of the show |
+| `src/table/bar.ts` | Marks the part of the page that one sees |
+| `src/components/Source.astro` | The code of a table, cut out of its file |
+| `src/components/Command.astro` | A command with a button that copies it |
+| `src/components/ThemeStart.astro`, `Theme.astro` | Light and dark, for the homepage and the documentation |
+| `build/outside.ts` | Links to other servers open in a new tab |
 
 Without WebGL or a script, the page still has its words, the outlines of the smaller tables, and the lines of the shots.
 

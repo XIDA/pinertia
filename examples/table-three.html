@@ -106,11 +106,11 @@
     // The controls.
     const play = new Play(world)
     let last = performance.now()
-    /** Seconds since the last picture. After a pause, the game goes on without a rush. */
+    /** Seconds since the last frame. After a pause, the game goes on without a rush. */
     const since = (time) => Math.min((time - last) / 1000, 0.1)
     const press = (id, on, event) => world.power(id, on, play.after(since(event.timeStamp))) // it keeps its exact time
     const canvas = document.querySelector('canvas')
-    controls(canvas, { ArrowLeft: 'left', ArrowRight: 'right' }, press)
+    controls(canvas, { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }, press)
     canvas.addEventListener('pointerdown', launch)
     addEventListener('keydown', (event) => {
       if (event.key !== ' ') return

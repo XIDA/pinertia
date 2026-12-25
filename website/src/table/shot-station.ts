@@ -1,102 +1,153 @@
 // "One millisecond changes the shot": the button, the slider, and the words beside the table.
-import { find, inArea, isCalm, onHold, Slider, type Page, type Station } from './page.ts'
-import { atNextPicture, inMs, PRESSES, SHOT_TABLE, shotWords } from './shot.ts'
+import { find, inArea, onHold, say, Show, Slider, type Page, type Station } from './page.ts'
+import { atNextFrame, inMs, PRESSES, resultOf, SHOT_TABLE, shotWords, SHOW } from './shot.ts'
 import { ShotView } from './shot-view.ts'
 
-/** So many shots lie between two pictures of a screen, 1 ms apart. */
+/** So many shots lie between two frames of a screen, 1 ms apart. */
 const FAN = 17
 /** The slider counts in steps of 0.1 ms. */
 const TICKS = 10_000
 
-export function shotStation({ stage, clock }: Page): Station {
-  const shot = new ShotView(stage, find('shot-table'), true)
+export function shotStation(page: Page): Station {
+  const { stage, clock } = page
+  const view = new ShotView(stage, find('shot-table'), true)
   const [go, hint, result] = [find('shot-go'), find('shot-hint'), find('shot-result')]
   const slider = new Slider('shot-press', (value) => inMs(value / TICKS))
-  let picture = -1
-  /** When the ball started, in ms. */
-  let started = 0
+  const show = new Show('shot')
+  /** The press that one sees, in seconds after the start. The slider shows it only to 0.1 ms. */
+  let moment: number = PRESSES.normal
+  let frame = -1
+  /** A ball of the visitor rolls since this time in ms. */
+  let started: number | undefined
   /** The moment of a press whose finger is still down. */
   let pressed: number | undefined
+  /** The one who has pressed then. It may be another one than the one who has rolled the ball. */
+  let hand: unknown
+  /** A finger is down that wants to roll a ball, or only to scroll. */
+  let isUnsure = false
 
-  /** All shots between the two pictures around this moment. They stay while the press stays between them. */
+  /** All shots between the two frames around this moment. They stay while the press stays between them. */
   const fan = (moment: number): void => {
     const now = Math.ceil(moment * 60 - 1e-9) - 1
-    if (now === picture) return
-    picture = now
+    if (now === frame) return
+    frame = now
     let i = 0
     clock.work((isLate) => {
       do {
-        if (now !== picture) return true
-        shot.line(`fan ${i}`, shot.table.shot(Math.round((now / 60 + i / 1000) * 1e6) / 1e6), 'fan')
+        if (now !== frame) return true
+        view.line(`fan ${i}`, view.table.shot(Math.round((now / 60 + i / 1000) * 1e6) / 1e6).way, 'fan')
       } while (++i < FAN && !isLate())
       return i === FAN
     })
   }
-  const show = (moment: number, before = ''): void => {
-    const { table } = shot
-    const [own, later, next] = [table.shot(moment), table.shot(moment + 0.001), table.shot(atNextPicture(moment))]
-    shot.line('own', own, 'own')
-    shot.line('next', next, 'next')
+  /** Shows this press, with these words before the others if somebody made it. */
+  const put = (press: number, before = ''): void => {
+    moment = press
+    const { table } = view
+    const [own, later, next] = [table.shot(press), table.shot(press + 0.001), table.shot(atNextFrame(press))]
+    view.own(own)
+    view.line('next', next.way, 'next')
     // A reader for the screen says it after a press, but not for each step of the slider, which says its own value.
     result.ariaLive = before ? 'polite' : 'off'
-    result.textContent = before + shotWords(own, later, next)
-    fan(moment)
+    say(result, before || show.isChosen ? before + shotWords(own, later, next) : resultOf(own))
+    fan(press)
   }
+  /** The ball that one sees now does not wait for the visitor. */
   const wait = (): void => {
-    go.textContent = 'Roll the ball'
-    hint.textContent = 'Then press again when the ball is on the flipper.'
+    started = pressed = undefined
+    say(go, 'Roll your ball')
+    say(hint, 'Then press again when it is on the flipper.')
   }
-  shot.onEnd = wait
-  onHold(go, (on, event) => {
-    if (on) {
-      const since = clock.since(event)
-      if (shot.time === null || shot.isPressed) {
-        shot.start(since)
-        started = event.timeStamp
-        go.textContent = 'Flip!'
-        hint.textContent = 'Now, when the ball is on the flipper.'
-        return
-      }
-      pressed = shot.flip(since)
-      // When the page had to wait, the ball waited, too. Then the visitor cannot know when to press.
-      if (Math.abs((event.timeStamp - started) / 1000 - pressed) < 0.001) return
-      pressed = undefined
-      shot.stop()
-      wait()
-      result.ariaLive = 'polite'
-      result.textContent = 'The page stood still for a moment, so this try does not count.'
-    } else if (event.type === 'pointercancel' && pressed === undefined) {
-      // The finger only wanted to scroll. But one that has made the shot may slide away.
-      shot.stop()
-      wait()
-    } else if (pressed !== undefined) {
-      const moment = pressed
-      pressed = undefined
-      const { first, last } = PRESSES
-      // The slider cannot show a press that is far too early or too late, so it says only this.
-      slider.set(Math.round(moment * TICKS), moment < first ? `before ${inMs(first)}` : moment > last ? `after ${inMs(last)}` : inMs(moment))
-      show(moment, `You pressed after ${inMs(moment)}. `)
-      wait()
+  /** No ball rolls any more, and the last try does not count. */
+  const stop = (): void => {
+    view.stop()
+    wait()
+    put(moment)
+  }
+  view.onEnd = () => {
+    // A press counts when the finger goes up, also after the end.
+    if (started === undefined || pressed !== undefined) return
+    stop()
+    result.ariaLive = 'polite'
+    say(result, 'You did not press, so the ball is gone. Roll another one.')
+  }
+
+  const roll = (event: Event): void => {
+    view.start(clock.since(event))
+    started = event.timeStamp
+    pressed = undefined
+    say(go, 'Flip!')
+    say(hint, 'Now, when the ball is on the flipper.')
+    result.ariaLive = 'off'
+    say(result, 'The line still shows the last shot.')
+  }
+  const flip = (event: Event, started: number): void => {
+    pressed = view.flip(clock.since(event))
+    // When the page had to wait, the ball waited, too. Then the visitor cannot know when to press.
+    if (Math.abs((event.timeStamp - started) / 1000 - pressed) < 0.001) return
+    stop()
+    result.ariaLive = 'polite'
+    say(result, 'The page stood still for a moment, so this try does not count.')
+  }
+  const count = (press: number): void => {
+    const { first, last } = PRESSES
+    // The slider cannot show a press that is far too early or too late. The words say so, and then the show goes on.
+    show.isChosen = press >= first && press <= last
+    slider.set(Math.round(press * TICKS), press < first ? `before ${inMs(first)}` : press > last ? `after ${inMs(last)}` : inMs(press))
+    put(press, `You pressed after ${inMs(press)}. `)
+    // The ball still flies. The button says already what comes next.
+    wait()
+  }
+  /** The first press rolls a ball of the visitor, and the second one is for the flipper. What moved by itself before never counts. */
+  const press = (on: boolean, event: Event, who: unknown): void => {
+    // As long as somebody holds the flipper up, nobody else counts.
+    if (pressed !== undefined && (on || who !== hand)) return
+    if (on && started !== undefined) {
+      hand = who
+      return flip(event, started)
     }
-  })
+    // Only the second press needs its exact time. So the first one of a finger or a pen waits until it is sure that it is no swipe.
+    const wasUnsure = isUnsure
+    isUnsure = on && event.type === 'pointerdown' && (event as PointerEvent).pointerType !== 'mouse'
+    if (on ? !isUnsure : wasUnsure && event.type === 'pointerup') return roll(event)
+    if (on || pressed === undefined) return
+    if (event.type === 'pointercancel') stop()
+    else count(pressed)
+  }
+  for (const one of [go, view.element]) onHold(one, (on, event) => press(on, event, one))
   slider.on(
     (value) => {
-      // The slider takes the place of a try that still runs.
-      if (shot.time !== null) shot.stop()
+      // The slider takes the place of what still runs.
+      view.stop()
       wait()
-      show(value / TICKS)
+      show.isChosen = true
+      put(value / TICKS)
     },
-    (value) => {
-      if (isCalm.matches) return
-      shot.replay(value / TICKS)
+    (_, isDragged) => {
+      if (!isDragged || page.isStill) return
+      view.replay(moment)
       clock.wake()
     },
   )
   slider.set(PRESSES.normal * TICKS)
-  if (isCalm.matches) fan(PRESSES.normal)
+  if (page.isStill) fan(PRESSES.normal)
   return {
-    part: shot,
+    part: view,
     corner: inArea(SHOT_TABLE),
-    show: () => shot.replay(PRESSES.normal),
+    next: () => {
+      // Somebody still holds the flipper. Their shot counts first.
+      if (pressed !== undefined) return
+      const press = show.next(SHOW)
+      if (press !== undefined) {
+        slider.set(press * TICKS)
+        put(press)
+      }
+      view.replay(moment, 0)
+      clock.wake()
+    },
+    stop: () => {
+      if (started !== undefined) stop()
+    },
+    press: (_, on, event, who) => press(on, event, who),
   }
 }

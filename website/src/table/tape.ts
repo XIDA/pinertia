@@ -195,6 +195,7 @@ export class Tape {
     if (this.now % EVERY === 0) this.saves.set(this.now, this.world.save())
   }
 
+  // On the page: from here
   private advance(step = (): void => this.world.step()): void {
     const { world } = this
     for (const press of this.presses) if (press.step === this.now) world.power(press.side, press.on, press.after)
@@ -213,6 +214,7 @@ export class Tape {
     this.now = from
     while (this.now < goal) this.advance()
   }
+  // On the page: to here
 
   /** How the ball is turned now, x, y, z, w. The engine does not know it, but the same step must look the same after a way back. */
   get turned(): readonly [number, number, number, number] {

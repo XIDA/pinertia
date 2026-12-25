@@ -18,7 +18,7 @@ import {
 } from 'three'
 import type { Levels } from './pace.ts'
 
-/** The canvas is higher than the window by this share, half of it on each side, so that a fast scroll shows no empty edge before the next picture. */
+/** The canvas is higher than the window by this share, half of it on each side, so that a fast scroll shows no empty edge before the next frame. */
 const MORE = 0.3
 /** Distance of the eye from the page, in heights of the window. */
 const DISTANCE = 2.1
