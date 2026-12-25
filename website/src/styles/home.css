@@ -380,9 +380,9 @@ footer p + p { margin-top: 0.6em; }
   .bar :is(.parts, .sites) a { white-space: nowrap; }
   .bar .parts { flex: 1; }
   /* Where the row goes on, its edge is soft. */
-  .bar .parts { --from: 0rem; --to: 0rem; mask-image: linear-gradient(to right, transparent, #000 var(--from), #000 calc(100% - var(--to)), transparent); }
-  .bar .parts.before { --from: 1.5rem; }
-  .bar .parts.after { --to: 1.5rem; }
+  .bar :is(.parts, .sites) { --from: 0rem; --to: 0rem; mask-image: linear-gradient(to right, transparent, #000 var(--from), #000 calc(100% - var(--to)), transparent); }
+  .bar .before { --from: 1.5rem; }
+  .bar .after { --to: 1.5rem; }
 }
 @media (max-width: 37rem) {
   .bar { padding: 0 0.25rem; }

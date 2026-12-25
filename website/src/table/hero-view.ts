@@ -2,7 +2,7 @@
 import { Group, Mesh, PlaneGeometry, type BufferGeometry, type Material } from 'three'
 import type { Sensor, Solid } from 'pinertia'
 import { Play } from 'pinertia/play'
-import { Hero, RAIL, type HeroLayout } from './hero.ts'
+import { Hero, RAIL, STOPS, type HeroLayout } from './hero.ts'
 import { sayHit } from './live.ts'
 import { LETTERS, type Letter } from './logo.ts'
 import { ballMesh, meshOf } from './mesh.ts'
@@ -82,9 +82,9 @@ export class HeroView {
 
   /** Something still moves in the picture. */
   get isMoving(): boolean {
-    const { world, isAsleep } = this.hero
-    // Also a flipper that somebody has let go, on its way down.
-    return !isAsleep || [...this.kicks.values()].some((kick) => kick > 0) || ['left', 'right'].some((side) => !world.isPowered(side) && this.play.moved(side) !== 0)
+    const { hero, kicks, play } = this
+    // Also a flipper that somebody has let go, until it lies at its lower stop.
+    return !hero.isAsleep || [...kicks.values()].some((kick) => kick > 0) || (['left', 'right'] as const).some((side) => !hero.isUp(side) && Math.abs(play.moved(side)) !== -STOPS[0])
   }
 }
 

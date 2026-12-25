@@ -101,6 +101,64 @@ test('a letter that falls while the first finger is down stays with the visitor,
   assert.ok(tries > 5, `only ${tries} letters`)
 })
 
+test('a long first touch keeps its letter, also when all eight are down until the finger goes up', () => {
+  let tries = 0
+  for (let seed = 1; seed <= 60 && tries < 4; seed++) {
+    const hero = new Hero(layoutAt(390, 844), {}, chanceOf(seed))
+    while (hero.down.size < LETTERS.length - 1) {
+      hero.unplayed = 0
+      hero.step()
+    }
+    if (hero.down.size === LETTERS.length) continue
+    hero.press('left', true)
+    hero.press('right', true)
+    for (let step = 0; step < 3 * STEPS_PER_SECOND; step++) hero.step()
+    if (hero.down.size < LETTERS.length) continue
+    tries++
+    for (const side of SIDES) hero.press(side, false)
+    hero.begin()
+    assert.equal(hero.down.size, 1)
+    assert.equal(hero.wins, 0)
+  }
+  assert.ok(tries > 0)
+})
+
+test('a flipper that the table holds up stays up when a visitor takes it over', () => {
+  for (const side of SIDES) {
+    const hero = new Hero(layoutAt(1440, 900), {}, chanceOf(1))
+    while (!hero.isUp(side)) hero.step()
+    hero.step()
+    // The press belongs to a moment inside of a later step.
+    hero.press(side, true, 0.008)
+    hero.begin()
+    for (let step = 0; step < 10; step++) {
+      hero.step()
+      assert.ok(hero.world.isPowered(side), `step ${step}`)
+    }
+  }
+})
+
+test('its first shot with a ball meets a letter nearly each time, also when it comes back after a visitor', () => {
+  for (const [width, height] of [[390, 844], [412, 830], [1440, 900]] as const) {
+    let lost = 0
+    for (let seed = 1; seed <= 60; seed++) {
+      const hero = new Hero(layoutAt(width, height), {}, chanceOf(seed * 7919))
+      while (!hero.isUp('left') && !hero.isUp('right')) hero.step()
+      // Somebody presses once, and goes away.
+      if (seed % 2 === 0) {
+        hero.press('left', true)
+        hero.begin()
+        hero.press('left', false)
+        while (hero.isPlayed) hero.step()
+      }
+      const before = hero.down.size
+      while (hero.phase !== 'gone' && hero.down.size === before) hero.step()
+      if (hero.phase === 'gone') lost++
+    }
+    assert.ok(lost <= 4, `${width} x ${height}: ${lost} of 60 balls met no letter`)
+  }
+})
+
 test('nobody wins with what the table has hit', () => {
   for (let seed = 1; seed <= 6; seed++) {
     const hero = new Hero(layoutAt(1440, 900), {}, chanceOf(seed))

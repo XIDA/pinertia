@@ -108,7 +108,8 @@ test('the P does not come up again in front of a ball that rolls into it', () =>
 
 test('a ball that nobody plays goes to sleep in the P, and a press wakes it up', () => {
   const hero = new Hero(layoutAt(1440, 900), {}, chanceOf(3))
-  for (let step = 0; step < 90 * STEPS_PER_SECOND && !hero.isAsleep; step++) hero.step()
+  // The table lets each of its three balls go after 30 seconds. In 240 games at six sizes, all three together were gone after 102 seconds at the latest.
+  for (let step = 0; step < 3 * 40 * STEPS_PER_SECOND && !hero.isAsleep; step++) hero.step()
   assert.ok(hero.isAsleep)
   hero.press('left', true)
   assert.ok(!hero.isAsleep)

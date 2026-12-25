@@ -114,7 +114,8 @@ export function firstScreen(page: Page): Station {
     drawLights(layout)
     view = new HeroView(stage, layout, sayLetters, old)
     if (old) forget(old.group)
-    if (!old && page.isStill) view.hero.rest()
+    // While everything stands, no new ball comes. So one lies there from the start.
+    if (page.isStill && !view.hero.isAsleep) view.hero.rest()
     sayLetters()
     group.add(view.group)
   }

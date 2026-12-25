@@ -72,7 +72,7 @@
     "agents": "Listo para agentes de IA y LLM",
     "agentsValue": "la API en {size} kB de texto plano",
     "flat": "Juegos de bolas en 2D",
-    "flatValue": "desde arriba o de lado"
+    "flatValue": "vistos desde arriba o de lado"
   },
   "shot": {
     "title": "Un milisegundo cambia el tiro",

@@ -6,7 +6,7 @@ Your game runs on Pinertia? Show the badge in it, or on its page. It is free, al
 
 "Made with Pinertia" for your game, its page, or its README. It has its own background, so it stands on any color. Take the one that fits better.
 
-| Preview | Best for | Download |
+| Preview | Best for | Files |
 | --- | --- | --- |
 | <img src="https://xida.github.io/pinertia/brand/made-with-dark.svg" width="204" height="40" alt="Made with Pinertia, dark"> | Dark games and pages | [SVG](https://xida.github.io/pinertia/brand/made-with-dark.svg) · [PNG](https://xida.github.io/pinertia/brand/made-with-dark.png) |
 | <img src="https://xida.github.io/pinertia/brand/made-with-light.svg" width="204" height="40" alt="Made with Pinertia, light"> | Light games and pages | [SVG](https://xida.github.io/pinertia/brand/made-with-light.svg) · [PNG](https://xida.github.io/pinertia/brand/made-with-light.png) |
@@ -31,7 +31,7 @@ Your game runs on Pinertia? Show the badge in it, or on its page. It is free, al
 
 These have a transparent background. `light` and `dark` in a name say for which background it is.
 
-| Preview | Best for | Download |
+| Preview | Best for | Files |
 | --- | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://xida.github.io/pinertia/brand/logo-dark.svg"><img src="https://xida.github.io/pinertia/brand/logo-light.svg" width="252" alt="The logo of Pinertia"></picture> | Headers, slides, and articles, from 160 px on | On light [SVG](https://xida.github.io/pinertia/brand/logo-light.svg) · [PNG](https://xida.github.io/pinertia/brand/logo-light.png)<br>On dark [SVG](https://xida.github.io/pinertia/brand/logo-dark.svg) · [PNG](https://xida.github.io/pinertia/brand/logo-dark.png) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://xida.github.io/pinertia/brand/word-dark.svg"><img src="https://xida.github.io/pinertia/brand/word-light.svg" width="140" alt="The logo of Pinertia without the swoosh"></picture> | Small places, such as a footer or a list of tools | On light [SVG](https://xida.github.io/pinertia/brand/word-light.svg) · [PNG](https://xida.github.io/pinertia/brand/word-light.png)<br>On dark [SVG](https://xida.github.io/pinertia/brand/word-dark.svg) · [PNG](https://xida.github.io/pinertia/brand/word-dark.png) |
@@ -40,7 +40,7 @@ These have a transparent background. `light` and `dark` in a name say for which 
 
 The P of the logo with the ball in its open bow, with thicker lines, so that it stays clear in a tab of a browser.
 
-| Preview | Best for | Download |
+| Preview | Best for | Files |
 | --- | --- | --- |
 | <img src="https://xida.github.io/pinertia/brand/icon.svg" width="72" alt="The icon of Pinertia on its own background"> | Profile pictures, launchers, and square links | [SVG](https://xida.github.io/pinertia/brand/icon.svg) · [PNG 1024 px](https://xida.github.io/pinertia/brand/icon-1024.png) · [512 px](https://xida.github.io/pinertia/brand/icon-512.png) · [192 px](https://xida.github.io/pinertia/brand/icon-192.png) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://xida.github.io/pinertia/brand/icon-dark.svg"><img src="https://xida.github.io/pinertia/brand/icon-light.svg" width="56" alt="The icon of Pinertia"></picture> | On your own background | On light [SVG](https://xida.github.io/pinertia/brand/icon-light.svg) · [PNG](https://xida.github.io/pinertia/brand/icon-light.png)<br>On dark [SVG](https://xida.github.io/pinertia/brand/icon-dark.svg) · [PNG](https://xida.github.io/pinertia/brand/icon-dark.png) |

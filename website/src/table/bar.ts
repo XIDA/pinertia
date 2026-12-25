@@ -24,10 +24,12 @@ const watcher = new IntersectionObserver(
 )
 for (const part of [first, ...parts.keys()]) watcher.observe(part)
 
-/* The edge of the row says that there is more. */
-const soften = (): void => {
-  row.classList.toggle('before', row.scrollLeft > 1)
-  row.classList.toggle('after', row.scrollLeft + row.clientWidth < row.scrollWidth - 1)
+/* The edge of a row says that there is more. With large letters, the other pages need more room than a phone has, too. */
+for (const one of [row, document.querySelector('#bar .sites')!]) {
+  const soften = (): void => {
+    one.classList.toggle('before', one.scrollLeft > 1)
+    one.classList.toggle('after', one.scrollLeft + one.clientWidth < one.scrollWidth - 1)
+  }
+  one.addEventListener('scroll', soften, { passive: true })
+  new ResizeObserver(soften).observe(one)
 }
-row.addEventListener('scroll', soften, { passive: true })
-new ResizeObserver(soften).observe(row)

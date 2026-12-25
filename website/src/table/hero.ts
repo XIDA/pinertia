@@ -59,7 +59,7 @@ export interface HeroScreen {
 /** The table leans by 6.5 degrees, as a real one. */
 const GRAVITY = slope(6.5)
 /** Angle of a flipper at rest and pressed, in degrees. */
-const STOPS = [-28, 26] as const
+export const STOPS = [-28, 26] as const
 const REST = (STOPS[0] * Math.PI) / 180
 /** The thickness of a flipper at its pivot and at its tip, in mm. */
 const [THICK, TIP] = [20, 13] as const
@@ -356,12 +356,10 @@ export class Hero {
 
   /** The button of a flipper goes down or up, `after` this many seconds. */
   press(side: Side, on: boolean, after = 0): void {
-    // The table keeps its hands off for as long as a visitor holds a button.
-    if (on && this.held.size === 0 && !this.isPlayed) {
-      this.old = [...this.down]
-      this.letGo()
-    }
+    if (on && this.held.size === 0 && !this.isPlayed) this.old = [...this.down]
     this.move(this.held, side, on, after)
+    // The table keeps its hands off for as long as a visitor holds a button. A flipper that both hold stays up.
+    if (on) this.letGo()
     // Between two balls, a press is for the next one. A ball is unplayed only from the last release on.
     if (on) this.unplayed = this.isOneByOne && this.phase === 'play' ? 1 : 0
     else if (!this.isOneByOne) this.unplayed = 0
@@ -551,9 +549,9 @@ export class Hero {
     }
   }
 
-  /** When all letters are down, they come up again after a moment. */
+  /** When all letters are down, they come up again after a moment. While a finger may still turn out to be a swipe, nobody knows whose letters they are. */
   private rise(): void {
-    if (this.down.size === LETTERS.length && (this.waited += 1 / STEPS_PER_SECOND) >= PAUSE) this.raise([...this.down])
+    if (this.down.size === LETTERS.length && (this.isPlayed || this.held.size === 0) && (this.waited += 1 / STEPS_PER_SECOND) >= PAUSE) this.raise([...this.down])
     for (const letter of this.rising) if (!(letter === 'P' && this.isOpen) && this.world.switch(letter, true)) this.rising.delete(letter)
   }
 }
