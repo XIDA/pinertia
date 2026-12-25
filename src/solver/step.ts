@@ -9,7 +9,14 @@ import {
   SAME_MOMENT,
 } from './constants.ts'
 import { endPassing, stops } from './ask-game.ts'
-import { findOverlaps, forgetPushesOfHeldBalls, isThere, rememberContact, settleContacts } from './contacts.ts'
+import {
+  findOverlaps,
+  findOverlapsWithBalls,
+  forgetPushesOfHeldBalls,
+  isThere,
+  rememberContact,
+  settleContacts,
+} from './contacts.ts'
 import { applyForces, finishForces, pullMovers } from './forces.ts'
 import { buildGrid } from './grid.ts'
 import { hitBalls } from './hit-balls.ts'
@@ -109,7 +116,8 @@ function startStep(world: SolverWorld, time: number): void {
     ball.startSpeedSquared = ball.vx * ball.vx + ball.vy * ball.vy + ball.vz * ball.vz
     ball.startSpinSquared = ball.wx * ball.wx + ball.wy * ball.wy + ball.wz * ball.wz
     applyForces(world, ball, time)
-    if (ball.justPlaced) findOverlaps(world, id)
+    // A pushed solid is never put where another solid is, only where a ball may be.
+    if (ball.justPlaced) (ball.outline ? findOverlapsWithBalls : findOverlaps)(world, id)
     if (ball.curvePart >= 0 && hasLeftCurve(world, ball)) ball.curvePart = -1
   }
   world.there.length = there

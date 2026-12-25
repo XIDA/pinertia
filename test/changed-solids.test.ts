@@ -153,6 +153,21 @@ test('a ball and a new pushed solid that are a little inside of each other part 
       }
 })
 
+test('a pushed solid close beside a turning part goes on in a changed table, and nothing moves it', () => {
+  // The corners of the crate reach farther than its sides, so the wheel stands in the circle around them.
+  const table = (more: Solid[]): Solid[] => [
+    floor(),
+    solid('wheel', wall([[27, -15], [27, 15]], 2), { motion: { is: 'turn', at: [27, 0, 0] } }),
+    pushed('crate', [0, 0], box(-20, -20, 20, 20)),
+    ...more,
+  ] // prettier-ignore
+  const world = open(table([]), LEVEL)
+  run(world, 10)
+  const next = goOn(world, table([solid('post', post(300, 0, 5))]))
+  run(next, 60)
+  assert.deepEqual(next.where('crate'), world.where('crate'))
+})
+
 test('with its middle inside of a changed solid, a ball has no side: an error, and nothing changes', () => {
   const world = open([floor(), solid('post', post(200, 0, 20))], LEVEL)
   world.add(state([0, 0, R]))
