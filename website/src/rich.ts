@@ -11,5 +11,6 @@ export const to = (address: string): { readonly href: string; readonly hreflang?
 export function rich(words: Words, key: WhisperKey, values: Values = {}, address = ''): string {
   const safe = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, typeof value === 'string' ? escaped(value) : value]))
   const link = Object.entries(to(address)).map(([name, value]) => ` ${name}="${escaped(value)}"`).join('')
-  return words.t(key, safe).replace('<a>', `<a${link}>`)
+  // As a function, because a `$` in a text would be a command.
+  return words.t(key, safe).replace('<a>', () => `<a${link}>`)
 }
