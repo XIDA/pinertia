@@ -52,6 +52,11 @@ test('each text keeps its values, its markup, and its numbers', () => {
     }
 })
 
+test('no line breaks between a number and its unit', () => {
+  const broken = LANGUAGES.flatMap(({ tag, texts }) => textsOf(texts).filter(([, text]) => /[\d}](?:<\/span>)? (?:ms|mm|m\/s|kB|ko|s|%)(?!\p{L})/u.test(text)).map(([name]) => `${tag}: ${name}`))
+  assert.deepEqual(broken, [])
+})
+
 test('the words after eight letters are not longer than the goal, because the lights make room for the goal', () => {
   for (const { tag } of LANGUAGES) assert.ok(wordsIn(tag).t('table.wonAgain', { times: 10 }).length <= wordsIn(tag).t('table.goal').length, tag)
 })

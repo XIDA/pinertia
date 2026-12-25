@@ -172,7 +172,7 @@ test('what the page says of a shot is what the ball does', () => {
   assert.match(wordsAt(1.085), /would not reach the back wall at all/)
   for (const press of [1.09, 1.1, 1.12]) assert.match(wordsAt(press), /is late: .* does not reach/)
   assert.match(wordsAt(1.3), /too late/)
-  assert.match(wordsAt(0.9821), /less than 0\.1 mm farther to the/)
+  assert.match(wordsAt(0.9821), /less than 0\.1\u00a0mm farther to the/)
   for (const press of [0.3, 0.7, 0.87]) assert.match(wordsAt(press), /too early/)
 })
 

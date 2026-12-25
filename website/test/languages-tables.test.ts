@@ -96,8 +96,8 @@ test('the list of features and the buttons for copying do, too', async () => {
   wait(4000)
   sayHit('t', 1.26)
   isGerman()
-  assert.match(said('live-game'), /^10 s in \d+,\d\d s gespielt$/)
-  assert.equal(said('live-hit'), 'Buchstabe t, 1,3 m/s')
+  assert.match(said('live-game'), /^10\u00a0s in \d+,\d\d\u00a0s gespielt$/)
+  assert.equal(said('live-hit'), 'Buchstabe t, 1,3\u00a0m/s')
 
   const status = new Fake()
   let press = async (): Promise<void> => {}

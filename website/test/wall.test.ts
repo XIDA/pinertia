@@ -42,7 +42,7 @@ test('many shots at the thin wall: each hits it, none goes through, and all of i
       assert.ok(Math.abs(to[0] + RADIUS + THICK / 2) < 0.001, `it is at the wall: ${to}`)
       for (const [x, y] of [from, to]) assert.ok(x >= -most && x < 0 && Math.abs(y) < 60, `${x}, ${y}`)
     }
-    assert.match(read(manyWords(shots, 0.5)), /^2,000 balls, one after the other, each with another speed \(20 to 300 m\/s\), place, and direction: 2,000 hits, 0 through\. That was \d+ seconds of game, and your device needed 0\.50 seconds for it\.$/)
+    assert.match(read(manyWords(shots, 0.5)), /^2,000 balls, one after the other, each with another speed \(20 to 300\u00a0m\/s\), place, and direction: 2,000 hits, 0 through\. That was \d+ seconds of game, and your device needed 0\.50 seconds for it\.$/)
   }
   // It counts what happened, and not what should happen.
   assert.match(read(manyWords([{ from: [-9, 0], to: undefined, isThrough: true, steps: 240 }])), /^1 balls.* 0 hits, 1 through\.$/)
