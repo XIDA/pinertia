@@ -26,6 +26,15 @@ test('the README says the size of today', async () => {
   assert.ok(Math.abs(Number(said) - now) <= 1, `It says ${said} kB, and the engine has ${now} kB.\nFix: write the new number into README.md.`)
 })
 
+test('each table that the README names is on the homepage, with the same words', () => {
+  const named = [...read('README.md').matchAll(/^- \[\*\*(.+?)\.\*\*\]\(https:\/\/xida\.github\.io\/pinertia\/#(\w+)\)/gm)]
+  assert.ok(named.length > 0)
+  for (const [, words, id] of named) {
+    const [, heading] = new RegExp(`<section [^>]*id="${id}">.*?<h2>(.*?)</h2>`).exec(page) ?? []
+    assert.equal(words, heading, 'Fix: write the heading of the homepage into README.md.')
+  }
+})
+
 test('the README and the homepage say the same about when to use it', () => {
   const table = /## When to use it\n\n([^]*?)\n\n/.exec(read('README.md'))![1]!
   const rows = [...table.matchAll(/^\| (?!Use |---)(.*?) \| (.*?) \|$/gm)]
