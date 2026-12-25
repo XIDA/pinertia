@@ -1,6 +1,7 @@
 // Drawings of the shapes with the names of their fields, as SVG in the pages of the guide. Each one is calculated from numbers like those of a solid.
 import { lineOf } from '../../src/index.ts'
-import type { RoadPiece } from '../../src/base/api.ts'
+import type { RoadPiece, Shape, Solid } from '../../src/base/api.ts'
+import { printOf } from '../src/table/print.ts'
 
 type Point = readonly [x: number, y: number]
 type Place = readonly [x: number, y: number, z: number]
@@ -42,6 +43,12 @@ class Drawing {
     const far = word.length * 6.6
     this.put([[x - (side === 'right' ? 0 : side === 'left' ? far : far / 2), y - 5], [x + (side === 'left' ? 0 : side === 'right' ? far : far / 2), y + 9]])
     this.parts.push(`<text x="${round(x)}" y="${round(-y)}" text-anchor="${anchor}">${word}</text>`)
+    return this
+  }
+
+  /** The outline of these solids, seen from above, so many times as large. */
+  print(solids: readonly Solid[], scale: number): this {
+    this.parts.push(`<g class="table" transform="scale(${scale})">${printOf(solids)}</g>`)
     return this
   }
 
@@ -248,10 +255,26 @@ function hinge(): string {
     .svg('A flipper, seen from above, in three positions: at its rest, 25 degrees to the right of the angle 0, at the angle 0, as its shapes stand, and at its end, 25 degrees to the left. It turns around at.')
 }
 
+/** The table that the guide builds, made from its own code. */
+function wholeTable(text: string): string {
+  const [, code] = /^```js\n([^]*?)^```/m.exec(text)!
+  const table = new Function(`${code}\nreturn table`)() as Solid[]
+  const scale = 0.36
+  const at = (x: number, y: number): Point => [x * scale, y * scale]
+  const drawing = new Drawing().print(table, scale)
+  // What only counts has no outline.
+  for (const { shapes, sensor } of table) if (sensor) for (const { path } of shapes as Extract<Shape, { is: 'wall' }>[]) drawing.line('ghost', ...path.map(([x, y]) => at(x, y)))
+  const [left, right] = [-280, 324]
+  for (const [word, x, y] of [['targets', -238, 375], ['outlane', -226, 205], ['inlane', -184, 165], ['flipper', -75, 82], ['drain', -245, -20]] as const) drawing.line('size', at(left, y), at(x, y)).name(word, [at(left, y)[0] - 5, at(left, y)[1] - 3], 'left')
+  for (const [word, x, y] of [['bumper', 85, 710], ['ramp', 215, 585], ['slingshot', 136, 205], ['plunger', 280, 40]] as const) drawing.line('size', at(right, y), at(x, y)).name(word, [at(right, y)[0] + 5, at(right, y)[1] - 3])
+  // The walls are thicker than their lines, and the arc is above them.
+  return drawing.line('size', at(22, 980)).svg('The whole table, seen from above: three bumpers at the top, a ramp on the right, three targets on the left, and at the bottom two flippers with a slingshot, an inlane, and an outlane on each side. The plunger has its own lane on the right.')
+}
+
 const figure = (svg: string, words: string): string => `<figure class="drawing">${svg}<figcaption>${words}</figcaption></figure>`
 
-/** The drawings of a part of the guide, each group before the line that starts with `before`. */
-export const DRAWINGS: Readonly<Record<string, readonly { readonly before: string; readonly figures: () => readonly string[] }[]>> = {
+/** The drawings of a part of the guide, each group before the line that starts with `before`. They get the text of the part. */
+export const DRAWINGS: Readonly<Record<string, readonly { readonly before: string; readonly figures: (text: string) => readonly string[] }[]>> = {
   'Solids and their shapes': [
     {
       before: '| Shape | What it is |',
@@ -262,5 +285,6 @@ export const DRAWINGS: Readonly<Record<string, readonly { readonly before: strin
       figures: () => [figure(loop(), 'A loop'), figure(halfPipe(), 'A half pipe'), figure(hill(), 'A hill')],
     },
   ],
+  'A whole table': [{ before: '```js', figures: (text) => [figure(wholeTable(text), 'The table of this page, from above')] }],
   'Moving solids': [{ before: '**`turn` and `slide`**', figures: () => [figure(hinge(), 'A flipper is a <code>hinge</code>, here from above')] }],
 }

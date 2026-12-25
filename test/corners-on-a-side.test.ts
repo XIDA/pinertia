@@ -34,7 +34,7 @@ for (const [build, outlines] of [
     test(`a ${build === level ? 'level' : 'leaning'} floor with corners on a line is the same floor: ${name}`, () => {
       const [plain, more] = [build(...PLAIN), build(...outline)]
       const worlds = [plain, more].map((one) => open([one], SLOPE))
-      const watch = new Watch(worlds[1]!, [more])
+      const watch = new Watch(worlds[1]!)
       const [exact, seen] = [gapTo(plain), gapTo(more)]
       for (const at of [[0, 0, 20], [0, -100, 5], [0, -120, 0], [-130, 10, -9], [20, 30, -40]] as const) {
         assert.ok(near(seen(at), exact(at), 1e-9))

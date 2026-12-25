@@ -89,6 +89,22 @@ test('the game on the tape plays, goes over the ramp, and is the same again in e
   }
 })
 
+test('the game on the tape is worth a look: it meets all bumpers and both flippers, and goes on until the end', () => {
+  const tape = new Tape()
+  tape.play()
+  tape.seek(0)
+  const met: { step: number; solid: string }[] = []
+  while (tape.now < LENGTH) {
+    tape.step(() => {
+      tape.world.step()
+      for (const { solid } of tape.world.hits) met.push({ step: tape.now, solid })
+    })
+  }
+  const names = new Set(met.map(({ solid }) => solid))
+  for (const name of ['bumper 1', 'bumper 2', 'bumper 3', 'left', 'right']) assert.ok(names.has(name), `it never meets ${name}: change LAUNCH in src/table/tape.ts`)
+  assert.ok(met.some(({ step, solid }) => step > LENGTH - 2 * STEPS_PER_SECOND && solid.startsWith('bumper')), 'nothing happens at the end: change LAUNCH in src/table/tape.ts')
+})
+
 test('the ball on the tape is turned as the engine would draw it, also after a way back', () => {
   const tape = new Tape()
   const play = new Play(tape.world)
@@ -216,7 +232,7 @@ test('a flipper stays up until the last one lets go', () => {
 
 test('the judge finds no fault on the tables of the stations', () => {
   const tape = new Tape()
-  const watch = new Watch(tape.world, tape.world.solids)
+  const watch = new Watch(tape.world)
   let step = 0
   const { world } = tape
   for (; step < 6 * STEPS_PER_SECOND; step++) {
@@ -231,6 +247,6 @@ test('the judge finds no fault on the tables of the stations', () => {
   for (const solid of shots.world.solids) other.put(solid)
   other.add({ at: [-215, 243, 13.5] })
   other.power('flipper', true, TARGET.x > 0 ? 1.03 : 1)
-  const judge = new Watch(other, other.solids)
+  const judge = new Watch(other)
   for (let i = 0; i < 1.4 * STEPS_PER_SECOND; i++) assert.equal(judge.step(), undefined)
 })

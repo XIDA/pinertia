@@ -20,9 +20,9 @@
 | `src/world/` | The interface around the solver: names, checks, and questions, in mm |
 | `src/testing/` | The judge for tests, with its own geometry |
 | `test/` | Tests. A slow file is called `*.slow.test.ts` |
-| `tools/` | Makes the one file for pages without a bundler |
+| `tools/` | Makes the one file for pages without a bundler, and writes a new version |
 | `docs/`, `examples/` | For users |
-| `website/` | The homepage and the documentation, a package of its own. See its [README](website/README.md) |
+| `website/` | The homepage and the documentation, a package of its own. See its [README](website/README.md), and its [design](website/DESIGN.md) before you change what a visitor sees |
 
 Imports go only down: `testing`, `play`, and `index`, `world`, `solver`, `base`. A test checks it.
 
@@ -70,6 +70,7 @@ npm run bench:shots # does a ball go through a wall or a flipper? The documents 
 
 - Conventional Commits: `type(scope): imperative summary`. One logical change for each commit, with the reason in the body if it is not obvious.
 - Never commit a secret, and never force-push `main`.
+- Each merge into `main` that changes `src` raises the version: `npm version patch` for a repair or more speed, `npm version minor` for anything new, renamed, or with a new `behavior`. 1.0.0 comes when it is ready for production.
 
 ## License
 

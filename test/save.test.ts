@@ -1,7 +1,7 @@
 // A saved game goes on with the same bits in a new table.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Solid, World } from '../src/index.ts'
+import type { Motion, Solid, World, XYZ } from '../src/index.ts'
 import { play, small } from './small-game.ts'
 import { open, post, R, run, sensor, SLOPE, solid, state } from './support.ts'
 
@@ -69,6 +69,56 @@ test('the save after a load is the same to the last letter, also with solids in 
   assert.equal(texts[1], texts[0])
 })
 
+test('a save fits the same solids with their fields in another order', () => {
+  const backwards = <T>(value: T): T => {
+    if (Array.isArray(value)) return value.map(backwards) as T
+    if (typeof value !== 'object' || value === null) return value
+    return Object.fromEntries(
+      Object.entries(value)
+        .reverse()
+        .map(([name, inside]) => [name, backwards(inside)]),
+    ) as T
+  }
+  const flipper = solid('flipper', post(0, 0), {
+    motion: { is: 'hinge', at: [50, 0, 0], stops: [0, 40], tipSpeed: { up: 2, down: 1 } },
+    bounce: { slow: 0.8, fast: 0.5 },
+  })
+  const saved = open([flipper]).save()
+  const world = open([backwards(flipper)])
+  world.load(saved)
+  assert.deepEqual(world.save(), saved)
+  // Points of a list have an order.
+  const floor = (outline: XYZ[]): Solid => solid('flipper', { is: 'floor', outline })
+  const points: XYZ[] = [
+    [0, 0, 0],
+    [100, 0, 0],
+    [100, 100, 0],
+    [0, 100, 0],
+  ]
+  assert.throws(() => open([floor(points.toReversed())]).load(open([floor(points)]).save()), { code: 'wrong-save' })
+})
+
+test('a save fits a solid whose direction was written with a few digits', () => {
+  const half = Math.sqrt(0.5)
+  for (const motion of [
+    (way: XYZ): Motion => ({ is: 'slide', along: way }),
+    (way: XYZ): Motion => ({ is: 'turn', at: [0, 0, 0], axis: way }),
+    (way: XYZ): Motion => ({ is: 'hinge', at: [0, 0, 0], axis: way, stops: [0, 40] }),
+  ]) {
+    const door = (way: XYZ): Solid => solid('door', post(50, 0), { motion: motion(way) })
+    const first = open([door([0.707, 0.707, 0])])
+    first.add(state([0, 200, R]))
+    first.step()
+    for (const solids of [[door([0.707, 0.707, 0])], [door([half, half, 0])], first.solids as Solid[]])
+      for (const options of [{}, { solidsMayDiffer: true }]) {
+        const world = open(solids)
+        world.load(first.save(), options)
+        assert.deepEqual(world.save(), first.save())
+      }
+    assert.throws(() => open([door([1, 0, 0])]).load(first.save()), { code: 'wrong-save' })
+  }
+})
+
 test('a world with other solids refuses a save, and stays as it was', () => {
   const first = open(abc)
   first.add(state([0, 200, R]))
@@ -111,7 +161,7 @@ test('a saved game shares nothing with the running one', () => {
   linesOf(first, 0, 200)
   // Something in every list: a held and a named ball, a goal, and a press that waits for a later step.
   first.hold(first.balls[0]!.id, true)
-  first.tag(first.balls[1]!.id, 'blue')
+  first.change(first.balls[1]!.id, { tag: 'blue' })
   first.aim('arm', first.moved('arm') + 1)
   first.power('left', true, 0.02)
   const saved = first.save()
@@ -122,7 +172,7 @@ test('a saved game shares nothing with the running one', () => {
   for (const part of before) Object.freeze(part)
   second.load(saved)
   for (const physics of [first, second]) {
-    physics.tag(physics.balls[1]!.id, 'green')
+    physics.change(physics.balls[1]!.id, { tag: 'green' })
     physics.power('right', true, 0.01)
     physics.remove(physics.balls[2]!.id)
     physics.add({ ...state([0, 800, R]), tag: 'new' })

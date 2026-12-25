@@ -5,7 +5,7 @@
 import { no } from '../base/errors.ts'
 import { buildGrid } from './grid.ts'
 import { Meetings } from './meetings.ts'
-import { Ball, Contact, Mover, type SolverWorld } from './world.ts'
+import { Ball, Contact, Mover, SolverWorld } from './world.ts'
 
 const WORLD_FIELDS = [
   'gravityX',
@@ -133,27 +133,53 @@ export function saveGame(world: SolverWorld): SavedGame {
   }
 }
 
-/** A number that is not finite becomes null in JSON. It would spread through the whole game. */
-function refuseHoles(kind: string, rows: readonly Row[], fields: readonly string[]): void {
+export function noSave(what: string): never {
+  return no(
+    'wrong-save',
+    'This saved game',
+    what,
+    'use another save. If the game wrote this one, look for the step that broke it',
+  )
+}
+
+/** Each field has the type that it has in `like`. A number that is not finite becomes null in JSON, and would spread through the whole game. */
+function checkRows<T extends object>(kind: string, rows: readonly Row[], fields: readonly (keyof T & string)[], like: T): void {
+  if (!Array.isArray(rows)) noSave(`it has no list for each ${kind}`)
   rows.forEach((row, i) => {
-    const hole = fields.findIndex((_, k) => row[k] === null || (typeof row[k] === 'number' && !Number.isFinite(row[k])))
-    if (hole >= 0) {
-      const what = `"${fields[hole]}" of ${kind} ${i + 1} is not a number`
-      no('wrong-save', 'This saved game', what, 'use another save. If the game wrote this one, look for the step that broke it')
-    }
+    if (!Array.isArray(row) || row.length !== fields.length) noSave(`${kind} ${i + 1} is cut or too long`)
+    const isRight = (value: unknown, meant: unknown): boolean =>
+      value === MINUS_ZERO
+        ? typeof meant === 'number'
+        : typeof value === typeof meant && (typeof value !== 'number' || Number.isFinite(value))
+    const wrong = fields.find((field, k) => !isRight(row[k], like[field]))
+    if (wrong)
+      noSave(`"${wrong}" of ${kind} ${i + 1} is ${typeof like[wrong] === 'number' ? 'not a number' : 'neither true nor false'}`)
   })
 }
 
+/** An error if something in it is missing or has another type. Whether it fits the solids is for the caller to know. */
+export function checkGame({ world, movers, balls, passing, through, contacts, turns }: SavedGame): void {
+  checkRows('world', [world], WORLD_FIELDS, new SolverWorld())
+  checkRows('mover', movers, MOVER_FIELDS, new Mover())
+  checkRows('ball', balls, BALL_FIELDS, new Ball())
+  checkRows('contact', contacts, CONTACT_FIELDS, new Contact())
+  if (turns) checkRows('contact', turns, TURN_FIELDS, new Contact())
+  const areLists = (lists: readonly number[][], isRight: (one: number) => boolean): boolean =>
+    Array.isArray(lists) && lists.length === balls.length && lists.every((list) => Array.isArray(list) && list.every(isRight))
+  const isBall = (place: number): boolean => balls[place] !== undefined
+  if (
+    !areLists(passing, Number.isInteger) ||
+    (through && !areLists(through, isBall)) ||
+    (turns && turns.length !== contacts.length)
+  )
+    noSave('its lists for each ball are broken')
+}
+
 /**
- * Either all of it or, with an error, nothing. `arrange` gives the parts and movers their places of the save. The parts and the outlines of balls
+ * After `checkGame`. `arrange` gives the parts and movers their places of the save. The parts and the outlines of balls
  * belong to the solids, so the caller sets what is switched off and the outlines, and then calls listAgain().
  */
 export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => void): void {
-  refuseHoles('world', [saved.world], WORLD_FIELDS)
-  refuseHoles('mover', saved.movers, MOVER_FIELDS)
-  refuseHoles('ball', saved.balls, BALL_FIELDS)
-  refuseHoles('contact', saved.contacts, CONTACT_FIELDS)
-  refuseHoles('contact', saved.turns ?? [], TURN_FIELDS)
   arrange()
   write(world, WORLD_FIELDS, saved.world)
   if (!world.gridReady) buildGrid(world)
@@ -192,13 +218,6 @@ function read<T>(from: T, fields: readonly (keyof T)[]): Row {
 }
 
 function write<T>(to: T, fields: readonly (keyof T)[], row: Row): void {
-  if (row.length !== fields.length)
-    no(
-      'wrong-save',
-      'This saved game',
-      `it has ${row.length} values instead of ${fields.length}`,
-      'load it with the version that saved it',
-    )
   fields.forEach((field, i) => {
     to[field] = (row[i] === MINUS_ZERO ? -0 : row[i]!) as T[keyof T]
   })

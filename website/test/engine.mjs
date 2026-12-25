@@ -1,4 +1,4 @@
-// Lets the tests in Node find the engine by its name, as the bundler does: it is the source of this repository.
+// Lets Node find the engine by its name, as the bundler does: it is the source of this repository. For the tests, and for the build of the pages.
 import { registerHooks } from 'node:module'
 const source = (name) => new URL(`../../src/${name}.ts`, import.meta.url).href
 const ENGINE = { pinertia: source('index'), 'pinertia/play': source('play'), 'pinertia/testing': source('testing') }

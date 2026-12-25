@@ -43,7 +43,7 @@ function withDrawings(title: string, text: string): string {
   return (DRAWINGS[title] ?? []).reduce((all, { before, figures }) => {
     const at = all.indexOf(`\n${before}`)
     if (at < 0) throw new Error(`docs/guide.md has no line "${before}" in "${title}".\nFix: change DRAWINGS in website/build/drawings.ts.`)
-    return `${all.slice(0, at)}\n<div class="drawings">${figures().join('')}</div>\n${all.slice(at)}`
+    return `${all.slice(0, at)}\n<div class="drawings">${figures(text).join('')}</div>\n${all.slice(at)}`
   }, text)
 }
 

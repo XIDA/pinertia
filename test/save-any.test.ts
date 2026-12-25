@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createWorld } from '../src/index.ts'
 import { randomGame } from './random-game.ts'
-import { dice, open } from './support.ts'
+import { dice, open, STILL } from './support.ts'
 
 const GAMES = process.env['LONG'] ? 600 : 12
 
@@ -18,7 +18,7 @@ test('a game goes on with the same bits in a world with the same solids in any o
       assert.deepEqual(often, never, `game ${seed}`)
       const saved = JSON.stringify(often)
       const { solids } = worlds[1]!
-      if (d.next() < 0.7) worlds[1] = open(d.next() < 0.5 ? solids : solids.toReversed())
+      if (d.next() < 0.7) worlds[1] = open(d.next() < 0.5 ? solids : solids.toReversed(), STILL, 99)
       // It is in use already.
       assert.equal(worlds[1]!.solids.length, solids.length)
       worlds[1]!.save()

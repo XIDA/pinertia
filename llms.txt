@@ -33,8 +33,8 @@ world.put({ id: 'floor', shapes: [{ is: 'floor', outline: [[-250, 0], [250, 0], 
 world.put({
   id: 'sides',
   shapes: [
-    wall([[-105, 100], [-250, 190], [-250, 750]]),
-    wall([[105, 100], [250, 190], [250, 750]]),
+    wall([[-105, 105], [-250, 190], [-250, 750]]),
+    wall([[105, 105], [250, 190], [250, 750]]),
     { is: 'arc', at: [0, 750], radius: 250, start: 0, sweep: 180, thick: 10, top: 40 },
   ],
   ...steel,
@@ -67,7 +67,7 @@ const { x, y } = world.balls[0] // draw the ball here, and a flipper with the an
 console.log({ score, x, y })
 ```
 
-Shapes: `wall`, `arc`, `road` (a ramp along a `path`, or a loop, half pipe, or hill from `pieces` such as `{ go: 60 }` and `{ up: 360, radius: 80, shift: 60 }`; `lineOf` gives its line to draw it), `floor`, `block`. Motions: `hinge` (flipper: `power`), `turn` and `slide` (`aim`), `carried` (`carry`), `pushed` (balls push it).
+Shapes: `wall`, `arc`, `road` (a ramp along a `path`, or a loop, half pipe, or hill from `pieces` such as `{ go: 60 }` and `{ up: 360, radius: 80, shift: 60 }`; `lineOf` gives its line to draw it), `floor`, `block`. Motions: `hinge` (flipper: `power`. Without `tipSpeed`, balls move it: a gate between `stops`, or a spinner without them, with `brake` and `hang` so that it comes to rest upright), `turn` and `slide` (`aim`), `carried` (`carry`), `pushed` (balls push it).
 
 A game that draws lets `Play` do the steps, and draws between the last two of them:
 
@@ -80,10 +80,10 @@ play.moved(id) // the angle of a flipper, and play.pose(id) for `carried` and `p
 world.power('left', true, play.after(secondsSinceGo)) // a press at its exact time
 ```
 
-A test in Node can replace `world.step()` with `new Watch(world, solids).step()` from `pinertia/testing`, on one `Watch` for the whole game. It returns a text if a ball got into something.
+For tests in Node, `pinertia/testing` has two judges. `const watch = new Watch(world)`, then `watch.step()` in place of `world.step()`, returns a text if a ball got into something. `const stuck = new Stuck(world)`, then `stuck.look()` after each step, returns one if a ball stayed at one place for 10 s. Use one of each for the whole game.
 
 ## Docs
 
-- [Guide](https://github.com/XIDA/pinertia/blob/main/docs/guide.md): everything with short pieces of code
+- [Guide](https://github.com/XIDA/pinertia/blob/main/docs/guide.md): everything with short pieces of code, and a whole table as plain data. It is in the package, too, as `docs/guide.md`
 - [API](https://xida.github.io/pinertia/api/): each public name with all of its fields
 - [Examples](https://github.com/XIDA/pinertia/tree/main/examples)

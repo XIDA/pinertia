@@ -5,6 +5,7 @@ import type { AnySolid, Ball, Solid, World } from '../base/api.ts'
 import type { XY, XYZ } from '../base/units.ts'
 import { lieAbout, ROUNDED } from './honest.ts'
 import { insideStep, type MomentInStep } from './inside-step.ts'
+import { no } from '../base/errors.ts'
 import { gapTo } from './reference.ts'
 import { STEP } from '../base/limits.ts'
 import { copyOfSolid } from '../world/copy.ts'
@@ -43,20 +44,43 @@ interface Watched {
   readonly portion: number
 }
 
+const watchedOf = (solid: Solid): Watched => ({
+  solid,
+  gap: gapTo(solid),
+  reach: reachOf(solid),
+  outside: outsideOf(solid),
+  portion: portionOf(solid),
+})
+
+/** For `Watch`. */
+export interface WatchOptions {
+  /** What the judge believes to stand there, in place of `world.solids`. To try the judge: a solid that only it knows must give a fault. */
+  readonly solids?: readonly AnySolid[]
+  /** How far a ball may be inside of something, in mm. Normally 0.0105. */
+  readonly deep?: number
+  /** How it does a step and looks into it. Normally `insideStep`. */
+  readonly inside?: (world: World) => readonly MomentInStep[]
+}
+
 /**
  * Judges a world with its own geometry: it finds a ball that is inside of a solid or of another ball, or that went through one. It follows each ball inside of
- * each step, so it is slow, and only for tests. Give it what `createWorld` returned and all solids, and use one for the whole game.
+ * each step, so it is slow, and only for tests. Give it what `createWorld` returned, and use one for the whole game.
  */
 export class Watch {
   private readonly world: World
   private readonly deep: number
   private readonly inside: (world: World) => readonly MomentInStep[]
-  private readonly watched: readonly Watched[]
+  /** Given by the options, so the world may not know them. */
+  private readonly own: readonly AnySolid[] | undefined
+  /** The list that `all` was made from. */
+  private seen: readonly AnySolid[] = []
+  private all: readonly Watched[] = []
+  /** Those of them that are switched on. */
+  private watched: readonly Watched[] = []
   /** Balls that a solid lets through, until they have left it. */
   private readonly passing = new Set<string>()
   /** Two balls that go through each other, until they are apart, as `pairOf` names them. */
   private readonly through = new Set<string>()
-  private readonly off: ReadonlySet<string>
   /** The way inside of the step before. */
   private before: readonly MomentInStep[] = []
   /** The deepest place at the end of a step so far, in mm. */
@@ -64,32 +88,29 @@ export class Watch {
   /** Steps in which the solver gave up. */
   strained = 0
 
-  /**
-   * `deep`: how far in is a fault, in mm, normally 0.0105. `inside`: how the judge looks into a step, normally `insideStep`. `off`: solids that a game took away
-   * for now, which the judge hears from the game and not from the solver.
-   */
-  constructor(world: World, solids: readonly AnySolid[], deep = DEEP, inside = insideStep, off: ReadonlySet<string> = new Set()) {
+  /** It asks the world itself which solids there are, and which of them are on. */
+  constructor(world: World, options: WatchOptions = {}) {
+    if (Array.isArray(options))
+      no('bad-input', 'Watch', 'it got a list', 'leave the solids out, because it reads `world.solids`: `new Watch(world)`')
+    const { solids, deep = DEEP, inside = insideStep } = options
     this.world = world
     this.deep = deep
     this.inside = inside
-    this.off = off
-    this.watched = solids
-      .filter((solid): solid is Solid => !solid.sensor)
-      // As the world does it: the game may use its lists again.
-      .map((solid) => copyOfSolid(solid))
-      .map((solid) => ({ solid, gap: gapTo(solid), reach: reachOf(solid), outside: outsideOf(solid), portion: portionOf(solid) }))
+    // As the world does it: the game may use its lists again.
+    this.own = solids?.map((solid) => copyOfSolid(solid))
     this.seeThrough()
   }
 
   /** Does one step, in place of that of the world. Returns the first fault as a text, or undefined. */
   step(): string | undefined {
     const { world } = this
+    this.lookAround()
     for (const { ball, solid } of world.freed) this.passing.add(`${ball} ${solid}`)
     this.seeThrough()
     // The first and the last moment come from the interface, so the way must begin and end where everybody sees the ball.
     const start = this.now(0)
     // Asked before the step, as the solver does: the force may depend on the speed of the ball.
-    const forces = new Map(world.balls.map((ball) => [ball.id, world.force?.(ball)]))
+    const forces = new Map(world.balls.map((ball) => [ball.id, ball.held ? null : world.force?.(ball)]))
     const trail = [start, ...this.inside(world), this.now(STEP)]
     if (world.strained) this.strained++
     for (const id of start.balls.keys()) if (!world.balls.some((ball) => ball.id === id)) return `ball ${id} is gone`
@@ -106,10 +127,8 @@ export class Watch {
       const now = trail.at(-1)!.balls.get(id)!
       const length = trail.slice(1).reduce((sum, { balls }, i) => sum + distance(balls.get(id)!, trail[i]!.balls.get(id)!), 0)
       // Exact distances are slow, so far solids are left out.
-      const near = this.watched.filter(
-        // Written so that a solid whose place is no number counts as near.
-        ({ solid, outside }) => !this.off.has(solid.id) && !(outside(now) > length + ball.radius + LEFT),
-      )
+      // Written so that a solid whose place is no number counts as near.
+      const near = this.watched.filter(({ outside }) => !(outside(now) > length + ball.radius + LEFT))
       // Solids go through a held ball, see `hold`.
       for (const watched of ball.held ? [] : near) {
         const bad = this.follow(ball, watched, trail)
@@ -120,6 +139,18 @@ export class Watch {
     }
     this.before = trail
     return this.betweenBalls(trail)
+  }
+
+  /** What stands there in the next step. Between two steps, a game may put, remove, and switch solids. */
+  private lookAround(): void {
+    const { world, own = world.solids } = this
+    if (own !== this.seen) {
+      const known = new Map(this.all.map((watched) => [watched.solid, watched]))
+      this.all = own.filter((solid): solid is Solid => !solid.sensor).map((solid) => known.get(solid) ?? watchedOf(solid))
+      this.seen = own
+    }
+    const isThere = (id: string): boolean => (this.own && !world.solids.some((solid) => solid.id === id)) || world.isOn(id)
+    this.watched = this.all.filter(({ solid }) => isThere(solid.id))
   }
 
   private now(at: number): MomentInStep {

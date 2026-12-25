@@ -6,11 +6,11 @@ import { pointsOf } from './lines.ts'
 export function printOf(solids: readonly Solid[], skip: readonly string[] = ['floor', 'fence', 'end']): string {
   return solids
     .filter(({ id, sensor }) => !skip.includes(id) && !sensor)
-    .flatMap(({ shapes, motion, tag }) => {
+    .flatMap(({ shapes, motion, kick }) => {
       const at = motion && 'at' in motion ? motion.at : undefined
       const angle = motion?.is === 'hinge' ? (motion.stops?.[0] ?? 0) : 0
       const turn = at && angle ? ` transform="rotate(${-angle} ${at[0]} ${-at[1]})"` : ''
-      const kind = motion ? 'moves' : tag === 'bumper' ? 'moves' : 'stands'
+      const kind = motion || kick ? 'moves' : 'stands'
       return shapes.map((shape) => {
         if (shape.is === 'wall') {
           const [first] = shape.path

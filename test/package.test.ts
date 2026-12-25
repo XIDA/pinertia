@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import type { createWorld } from '../src/index.ts'
 import { commentsOf, loadedBy, ROOT } from './files.ts'
@@ -30,7 +30,7 @@ test('three entries give everything, and nothing more', async () => {
     'version',
   ])
   assert.deepEqual(Object.keys(await load('pinertia/play')), ['Play'])
-  assert.deepEqual(Object.keys(await load('pinertia/testing')).sort(), ['Watch', 'gapTo', 'insideStep'])
+  assert.deepEqual(Object.keys(await load('pinertia/testing')).sort(), ['Stuck', 'Watch', 'gapTo', 'insideStep'])
   assert.equal(entry['version'], own.version, 'Fix: write the same version in package.json and in src/base/version.ts.')
   assert.ok(Number.isInteger(entry['behavior']))
 })
@@ -65,9 +65,16 @@ test('the package needs no other one and holds only its own files', () => {
   const needed = ['index.js', 'play.js', 'testing.js', 'index.d.ts', 'play.d.ts', 'testing.d.ts'].flatMap((name) => [
     ...loadedBy(`dist/${name}`).keys(),
   ])
-  const texts = ['dist/pinertia.min.js', 'package.json', 'README.md', 'LICENSE', 'CHANGELOG.md', 'llms.txt']
+  const texts = ['dist/pinertia.min.js', 'package.json', 'README.md', 'LICENSE', 'CHANGELOG.md', 'docs/guide.md', 'llms.txt']
   assert.deepEqual(files.sort(), [...new Set([...needed, ...texts])].sort(), 'Fix: change `files` in package.json.')
 })
+
+test('no link in a text of the package leads to a file that is not in it', () => {
+  const files = packed()
+  for (const name of files.filter((file) => /\.(md|txt)$/.test(file)))
+    for (const [, link] of readFileSync(join(ROOT, name), 'utf8').matchAll(/(?:\]\(|src(?:set)?=")(?!https?:|#)([^)#"]+)/g))
+      assert.ok(files.includes(join(dirname(name), link!).replaceAll('\\', '/')), `${name} links to ${link}.\nFix: link to its address on GitHub.`)
+}) // prettier-ignore
 
 test('the code has no comments, and the types have all that the source has', () => {
   assert.deepEqual(commentsOf("a = '//' // b\n/* c */ `/* d */`"), ['// b', '/* c */'], 'comments are found')
@@ -109,12 +116,12 @@ for (const module of [
         join(folder, 'game.ts'),
         "import { createWorld, limits, type Solid, type World } from 'pinertia'\nimport { Play } from 'pinertia/play'\nimport { gapTo, Watch } from 'pinertia/testing'\n" +
           "const post: Solid = { id: 'post', shapes: [{ is: 'wall', path: [[0, 0]], thick: 10, bottom: 0, top: 40 }], bounce: 0.5, grip: 0.2 }\n" +
-          'export const world: World = createWorld({ maxBalls: 4 })\nworld.put(post)\nexport const watch = new Watch(world, [post])\n' +
+          'export const world: World = createWorld({ maxBalls: 4 })\nworld.put(post)\nexport const watch = new Watch(world)\n' +
           'export const gap: number = gapTo(post)([0, 0, 0])\nexport const speed: 12 = limits.solidSpeed\n' +
           'export const at: number | undefined = new Play(world).ball(1)?.at[0]\n' +
           'const [any] = world.solids\nif (any) world.put(any)\nexport const { decide, kick, bounce, grip } = any!\n' +
           '// @ts-expect-error: for a sensor, this has a `bounce` that is undefined, and `put` refuses it.\nworld.put({ id: any!.id, shapes: any!.shapes, sensor: any!.sensor, bounce })\n' +
-          '// @ts-expect-error: an own object is not the world.\nnew Watch({ ...world, load: (saved: string) => world.load(JSON.parse(saved)) }, [post])\n' +
+          '// @ts-expect-error: an own object is not the world.\nnew Watch({ ...world, load: (saved: string) => world.load(JSON.parse(saved)) })\n' +
           '// @ts-expect-error: the types are real, and not `any`.\nworld.put({ id: 5 })\n',
       )
       execFileSync('npx tsc --project ' + JSON.stringify(folder), { cwd: ROOT, shell: true, encoding: 'utf8' })

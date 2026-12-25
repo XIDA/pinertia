@@ -20,7 +20,7 @@ test('a ball that rolls off the tip of a powered flipper is no fault, also witho
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
     const [far, fast] = [9 + R + 0.01, d.between(0, 10)]
     world.add(state([along * cos - far * sin, along * sin + far * cos, R], [fast * cos, fast * sin, 0]))
-    const watch = new Watch(world, [bat])
+    const watch = new Watch(world)
     world.power('bat', true, d.between(0, STEP))
     for (let step = 0; step < 40; step++) {
       const fault = watch.step()

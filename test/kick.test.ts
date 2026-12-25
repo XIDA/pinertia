@@ -58,6 +58,8 @@ test('only a hit faster than `above` is kicked, and a ball that lies there is no
     [0.04, 1.6, 0],
     [0.14, { speed: 1.6, above: 0.15 }, 0.07],
     [0.16, { speed: 1.6, above: 0.15 }, 1.6],
+    // Not faster, so it is not kicked.
+    [0.15, { speed: 1.6, above: 0.15 }, 0.075],
   ] as [number, Kick, number][]) {
     // prettier-ignore
     const physics = open([solid('kicker', wall([[-50, 0], [50, 0]]), { kick })], STILL) // prettier-ignore

@@ -144,7 +144,7 @@ test('no hit and no brake gives energy, and no ball gets into its plate', () => 
     // Without gravity, the energy of the balls and the plate is exact.
     const world = open(solids, STILL, 3)
     for (const [x, y] of [[-50, 40], [50, 40], [0, -50]] as const) world.add(state([x, y, R], [d.between(-3, 3), d.between(-3, 3), 0])) // prettier-ignore
-    const watch = new Watch(world, solids)
+    const watch = new Watch(world)
     let most = Infinity
     for (let step = 0; step < 480; step++) {
       assert.equal(watch.step(), undefined, `seed ${seed}, step ${step}`)
@@ -242,7 +242,7 @@ test('a ball that leans on a plate that hangs comes to rest with it', () => {
       const plate = solid('spinner', wall([[-15, 0], [15, 0]], 1, 5, 45), { bounce, grip, motion: { is: 'hinge', at: [0, 0, 45], axis: [1, 0, 0], hang: 1, brake: 0.1, tipWeight: 5 } }) // prettier-ignore
       const solids = [floor(), plate, solid('wall', wall([[-40, -30], [40, -30]], 3))] // prettier-ignore
       const world = open(solids, gravity)
-      const watch = new Watch(world, solids)
+      const watch = new Watch(world)
       world.add(state([0, 25, R]))
       for (let step = 0; step < 1200; step++) assert.equal(watch.step(), undefined, `step ${step}`)
       const { vx, vy, vz } = world.balls[0]!

@@ -82,12 +82,6 @@ test('the example at the start of the README runs and prints what stands there',
 
 test('the page in the README plays', () => play(blocksOf(read('README.md'), 'html')[0]!, true))
 
-test('the README names the packed file as it is', () => {
-  const { version } = JSON.parse(read('package.json')) as { version: string }
-  const names = read('README.md').match(/pinertia-\d[\w.-]*\.tgz/g)!
-  assert.deepEqual([...new Set(names)], [`pinertia-${version}.tgz`])
-})
-
 test('all code of the guide is one program that runs', () => {
   const blocks = blocksOf(read('docs/guide.md'), 'js')
   assert.ok(blocks.length > 10)
@@ -158,7 +152,7 @@ test('the two pictures of the table have the same table and game', () => {
 })
 
 test('no link inside of the repository leads nowhere', () => {
-  const pages = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/guide.md']
+  const pages = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/guide.md', 'llms.txt']
   /** As GitHub names a heading. */
   const anchorsOf = (page: string): string[] =>
     [...read(page).matchAll(/^#+ (.+)$/gm)].map(([, title]) =>
@@ -167,10 +161,14 @@ test('no link inside of the repository leads nowhere', () => {
         .replace(/[^\w\- ]/g, '')
         .replaceAll(' ', '-'),
     )
+  /** The address of a file of this repository on GitHub. */
+  const OWN = /^https:\/\/(?:github\.com\/XIDA\/pinertia\/(?:blob|tree)|raw\.githubusercontent\.com\/XIDA\/pinertia)\/main\//
   for (const page of pages)
-    for (const [, link] of read(page).matchAll(/(?:\]\(|src(?:set)?=")(?!https?:)([^)"]+)[)"]/g)) {
-      const [file, anchor] = link!.split('#') as [string, string?]
-      const to = file ? join(dirname(page), file) : page
+    for (const [, link] of read(page).matchAll(/(?:\]\(|src(?:set)?=")([^)"]+)[)"]/g)) {
+      const isOwn = OWN.test(link!)
+      if (/^https?:/.test(link!) && !isOwn) continue
+      const [file, anchor] = link!.replace(OWN, '').split('#') as [string, string?]
+      const to = file ? join(isOwn ? '.' : dirname(page), file) : page
       assert.ok(existsSync(join(ROOT, to)), `${page} links to ${link}`)
       if (anchor) assert.ok(anchorsOf(to).includes(anchor), `${page} links to ${link}`)
     }

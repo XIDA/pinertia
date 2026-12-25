@@ -307,7 +307,7 @@ export interface Sensor {
  */
 export type AnySolid = Solid | (Sensor & { readonly [Name in Exclude<keyof Solid, keyof Sensor>]?: never })
 
-/** A ball, read only. `place`, `push`, `tag`, `change`, and `hold` act on it. */
+/** A ball, read only. `place`, `push`, `change`, and `hold` act on it. */
 export interface Ball {
   /** The number that `add` returned. */
   readonly id: number
@@ -359,6 +359,8 @@ export interface BallState {
 
 /** What a ball brings with it wherever it goes. */
 export interface OwnValues {
+  /** Free for the game. Normally ''. */
+  readonly tag?: string
   /** Its own gravity in place of that of the world, in m/s². Null, the normal value: it follows the world. `force` comes on top. */
   readonly gravity?: XYZ | null
   /** Share of what each solid gives back, 0 to 1. Normally 1. */
@@ -378,10 +380,7 @@ export interface BallSize {
 }
 
 /** A new ball. With only a place, it is a normal steel ball that lies still. */
-export interface NewBall extends BallState, BallSize, OwnValues {
-  /** Free for the game. Normally ''. */
-  readonly tag?: string
-}
+export interface NewBall extends BallState, BallSize, OwnValues {}
 
 /** A ball bounced from a solid in the last step. The same side of a solid gives a ball at most one hit in a step, the fastest one. */
 export interface Hit {
@@ -479,8 +478,9 @@ export interface SavedWorld {
 export interface LoadOptions {
   /**
    * True: go on although the solids have changed. It is for tools that change a table while it runs, not a way to bring the save of a player into a new
-   * version of a game. A changed solid with the same id and motion goes on as it was, in its new form, and all others start as after `put`. If the middle
-   * of a ball is inside of a changed solid, it is an error, and nothing changes. `load` does not know the way from the old to the new place: a wall that
+   * version of a game. A changed solid with the same id and motion goes on as it was, in its new form, and all others start as after `put`. It is an
+   * error, and nothing changes, if the middle of a ball is inside of a changed solid, or if a 'pushed' solid is inside of another one or outside of its `within`. A goal of
+   * `aim` or `carry` that is too far for the new form does not count. `load` does not know the way from the old to the new place: a wall that
    * jumps over a ball leaves it on the other side, and a floor that rises above the middle of a ball lets it fall. Normally false.
    */
   readonly solidsMayDiffer?: boolean
@@ -530,7 +530,7 @@ export interface World {
   force: ((ball: Ball) => XYZ | null) | null
   /** Adds a solid or a sensor, or replaces the one with the same id. An error, and nothing changes, if a ball or a 'pushed' solid is in its place. For a solid that comes and goes during the game, use `switch`. */
   put(solid: Solid | Sensor): void
-  /** Takes a solid or a ball out of the world. The id of a solid is a text, and that of a ball is a number. */
+  /** Takes a solid or a ball out of the world. The id of a solid is a text, and that of a ball is a number. A ball that is taken out of a sensor gives no 'leave'. */
   remove(id: string | number): void
   /** Switches a solid. Returns false, and it stays off, while something is in its place. */
   switch(id: string, on: boolean): boolean
@@ -561,26 +561,24 @@ export interface World {
   ball(id: number): Ball | null
   /** Puts a new ball into the world and returns its id, which no other ball of this world had since the last `load`. An error, and no ball, if a solid or a ball is in its place, or if the world has `maxBalls` already. */
   add(ball: NewBall): number
-  /** Puts a ball somewhere else, where it lies still or gets a new speed and spin. An error if its place is taken. */
+  /** Puts a ball somewhere else, where it lies still or gets a new speed and spin. An error if its place is taken, see `isFree`. A solid that lets it pass now goes on to do so if the ball is still in it. */
   place(ball: number, to: BallState): void
   /** Adds to the speed of a ball, or of a 'pushed' solid, where only x and y count. */
   push(what: number | string, by: XYZ): void
-  /** Gives a ball another tag. */
-  tag(ball: number, tag: string): void
   /**
-   * Gives a ball another size, weight, or other own values. It keeps its speed and goes on rolling. Shrinking works everywhere and does not move it. One that grows comes
+   * Gives a ball another size, weight, tag, or other own values. It keeps its speed and goes on rolling. Shrinking works everywhere and does not move it. One that grows comes
    * out of what it touches, by at most three times as much as its radius grows, and never on the other side of a wall. Returns false and changes nothing
    * if it finds no free place, if another ball is there, or if the ball grows while it passes a solid.
    */
   change(ball: number, to: BallSize & OwnValues): boolean
   /** Holds a ball, or lets it go. A held ball stays where it is: balls bounce off it, a 'pushed' solid stops at it, and all others go through it. Returns false, and still holds it, if it shall go while a solid or a ball is in its place. To touch one is no reason. */
   hold(ball: number, on: boolean): boolean
-  /** Is this place free for a ball of this size? `but` is a ball that does not count, because it will move here. */
-  isFree(at: XYZ, radius: Mm, but?: number): boolean
+  /** Is this place free for a ball of this size? With `ball`, it is asked for this ball: its own place and what it passes now do not count, so the answer is that of `place`. */
+  isFree(at: XYZ, radius: Mm, ball?: number): boolean
   /** Free space around a ball of this size, up to the nearest solid. Below 0, a solid is there. With `ball`, solids that this ball passes now do not count. */
   room(at: XYZ, radius: Mm, ball?: number): Mm
-  /** What a ball of this size, more than 0, hits first if it goes straight from `from` by `by`, or null. Everything stands still, and gravity does not count. `but` is the ball that asks. No number of a place may be more than 1,000 km. */
-  ahead(from: XYZ, by: XYZ, radius: Mm, but?: number): Ahead | null
+  /** What a ball of this size, more than 0, hits first if it goes straight from `from` by `by`, or null. Everything stands still, and gravity does not count. With `ball`, the same as in `isFree`. No number of a place may be more than 1,000 km. */
+  ahead(from: XYZ, by: XYZ, radius: Mm, ball?: number): Ahead | null
   /**
    * Where a ball of this size, more than 0, can lie here if only the solids count that never move: `at` if it is free, or else, for a ball that grew here from the
    * radius `from`, the nearest free place on its side of every wall. Null if it finds none. `except` names solids that do not count either, and no ball
@@ -594,7 +592,7 @@ export interface World {
   /** Never changes the world. */
   save(): SavedWorld
   /**
-   * Goes back to a save, in a world with the same solids, in any order. If one of them differs, it is an error, and nothing changes. Gravity, `ballBounce`,
+   * Goes back to a save, in a world with the same solids, in any order. If one of them differs, if the save is broken, or if it has more balls than `maxBalls`, it is an error, and nothing changes. Gravity, `ballBounce`,
    * and `ballGrip` come from the save, too. The events of the last step are gone afterwards.
    */
   load(saved: SavedWorld, options?: LoadOptions): void

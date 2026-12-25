@@ -168,7 +168,18 @@ test('a pushed solid brings its new weight, and one that is new starts as it was
   run(gone, 60)
 })
 
+/** Nothing if a place is taken. */
+function isIn(goesOn: () => World): World | null {
+  try {
+    return goesOn()
+  } catch (error) {
+    assert.equal((error as { code?: string }).code, 'place-taken')
+    return null
+  }
+}
+
 test('without a change, the option changes no bit. After one, the game is a normal one', () => {
+  let posts = 0
   for (let seed = 1; seed <= 8; seed++) {
     const worlds = [open(), open()]
     const d = dice(seed)
@@ -183,12 +194,16 @@ test('without a change, the option changes no bit. After one, the game is a norm
         if (dice < 0.1 && one.id !== 'room' && one.id !== 'floor') return []
         return dice < 0.4 && !one.sensor ? [{ ...one, bounce: 0.55 }] : [one]
       })
-      const next = goOn(never, [...changed, solid(`new ${step}`, post(d.between(-200, 200), d.between(-200, 200)))])
+      // The middle of a ball, or a pushed solid, may be where the new post shall stand. Without the post, nothing is in the way.
+      const nextWith = (post_: readonly Solid[]): World => goOn(never, [...changed, ...post_])
+      const next = isIn(() => nextWith([solid(`new ${step}`, post(d.between(-200, 200), d.between(-200, 200)))])) ?? nextWith([])
+      if (next.solids.at(-1)!.id.startsWith('new')) posts++
       worlds[0] = next
-      worlds[1] = open(next.solids)
+      worlds[1] = open(next.solids, STILL_GRAVITY, 40)
       worlds[1].load(JSON.parse(JSON.stringify(next.save())))
     })
   }
+  assert.ok(posts > 20, `${posts} new posts`)
 })
 
 test('a table whose numbers differ by the last digit is the same table', () => {
@@ -242,4 +257,70 @@ test('a ball in a loop goes on in a table with one more post', () => {
     }
   }
   assert.ok(inBend > 60, `only ${inBend} saves`)
+})
+
+test('what does not fit the changed solids is refused, and the world stays as it was, also what it tells of its last step', () => {
+  const pin = (most: number, more: Partial<Solid> = {}): Solid =>
+    pushed('pin', [0, 0], box(-10, -10, 10, 10), { r: 2, weight: 1, brake: 0, within: box(-most, -most, most, most), more })
+  const post_ = (x: number): Solid => solid('post', post(x, 0, 20))
+  const game = open([floor(), pin(400), post_(300)], LEVEL)
+  game.push('pin', [4, 0, 0])
+  run(game, 5)
+  assert.ok(game.where('pin').at[0] > 70)
+  const cases: [Solid[], string, RegExp][] = [
+    [[floor(), pin(50), post_(300)], 'bad-input', /^pin: its corner at .* is outside of `within`/],
+    [[floor(), pin(400), post_(90)], 'place-taken', /^post: it is inside of pin now/],
+    [[floor(), pin(400, { bounce: 0.1 }), post_(90)], 'place-taken', /^(post|pin): it is inside of (pin|post) now/],
+  ]
+  for (const [solids, code, message] of cases) {
+    const world = open(solids, LEVEL)
+    world.add(state([-200, 60, R], [0, 0, -1]))
+    world.step()
+    assert.equal(world.hits.length, 1)
+    const see = (): unknown => [world.save(), world.hits, world.balls, world.blocked('pin')]
+    const before = see()
+    assert.throws(() => world.load(game.save(), { solidsMayDiffer: true }), { code, message })
+    assert.deepEqual(see(), before)
+  }
+  // It touches the post, and is let in where it fits.
+  assert.equal(goOn(game, [floor(), pin(100), post_(300)]).where('pin').at[0], game.where('pin').at[0])
+})
+
+test('a goal that is too far for the new form of a solid does not count', () => {
+  const door = (length: number): Solid =>
+    solid('door', wall([[0, 0], [length, 0]]), { motion: { is: 'turn', at: [0, 0, 0] } }) // prettier-ignore
+  const lift = (length: number): Solid =>
+    solid('lift', wall([[0, 300], [length, 300]]), { motion: { is: 'carried', at: [0, 300, 0] } }) // prettier-ignore
+  const world = open([door(10), lift(10)])
+  world.aim('door', 90)
+  world.carry('lift', { at: [0, 300], angle: 90 })
+  const same = goOn(world, [door(10), lift(10), solid('new', post(300, 300))])
+  const longer = goOn(world, [door(100), lift(100)])
+  for (const [one, angle] of [[same, 90], [longer, 0]] as const) {
+    one.step()
+    assert.deepEqual([one.moved('door'), one.where('lift').angle].map(Math.round), [angle, angle])
+  } // prettier-ignore
+})
+
+test('a world whose last step was stopped can go on in a changed table, too', () => {
+  const world = open([floor()], LEVEL)
+  world.add(state([0, 0, 50]))
+  const saved = world.save()
+  world.force = () => {
+    throw new Error('a fault of the game')
+  }
+  assert.throws(() => world.step())
+  world.put(solid('new', post(200, 0)))
+  world.load(saved, { solidsMayDiffer: true })
+  world.force = null
+  world.step()
+})
+
+test('a save with more balls than the world may have is refused', () => {
+  const world = open([floor()], LEVEL, 2)
+  for (const x of [0, 100]) world.add(state([x, 0, R]))
+  const small = open([floor()], LEVEL, 1)
+  for (const options of [{}, { solidsMayDiffer: true }])
+    assert.throws(() => small.load(world.save(), options), { code: 'too-many-balls', message: /full with 1 balls/ })
+  assert.equal(small.balls.length, 0)
 })

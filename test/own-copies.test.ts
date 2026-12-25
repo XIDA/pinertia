@@ -194,7 +194,7 @@ test('a judge goes on with the solids that it got, also when the game builds the
   const path: [number, number][] = [[-100, 0], [100, 0]] // prettier-ignore
   const one = solid('wall', wall(path))
   const world = open([one])
-  const watch = new Watch(world, [one])
+  const watch = new Watch(world, { solids: [one] })
   const gap = gapTo(one)
   path[0] = [900, 0]
   path[1] = [900, 100]

@@ -118,7 +118,7 @@ for (const [kind, make] of Object.entries(KINDS)) {
           physics.add(state([x, y, R + 0.1], [d.between(-0.7, 0.7), d.between(-0.7, 0.7), 0]))
       }
       assert.ok(physics.balls.length >= 3, `jam ${i} has only ${physics.balls.length} balls`)
-      const watch = new Watch(physics, solids)
+      const watch = new Watch(physics)
       const fault = watchFor(watch, 3, (step) => jam.act(physics, step, d))
       if (fault) faults.push(`jam ${i}: ${fault}`)
       if (watch.strained > MOST_STRAINED) faults.push(`jam ${i}: the solver gave up ${watch.strained} times`)

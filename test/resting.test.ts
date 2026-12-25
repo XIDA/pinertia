@@ -124,7 +124,7 @@ for (const [kind, make] of Object.entries(KINDS)) {
         for (let k = 0; k < 60; k++) physics.step()
       }
       for (const place of at) physics.add(state(place))
-      const watch = new Watch(physics, all)
+      const watch = new Watch(physics)
       const aim = turns ? () => physics.aim('it', physics.moved('it') + turns) : undefined
       const first = watchFor(watch, SECONDS * 0.75, aim)
       const places = physics.balls.map((ball) => ({ ...ball }))

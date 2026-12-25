@@ -72,6 +72,9 @@
 .drawing .ground { stroke: var(--sl-color-gray-4); stroke-width: 1; stroke-dasharray: 2 4; }
 .drawing .ghost { stroke: var(--sl-color-gray-4); stroke-dasharray: 4 3; }
 .drawing .dot { fill: var(--sl-color-accent); }
+.drawing .table path { fill: none; stroke: var(--sl-color-gray-3); stroke-linecap: round; stroke-linejoin: round; }
+.drawing .table .moves { stroke: var(--sl-color-accent); }
+.drawing .table .road { stroke: var(--sl-color-gray-5); stroke-linecap: butt; }
 .drawing text { fill: var(--sl-color-white); font: 10.5px var(--values); }
 
 .legal { margin-block-start: 2rem; font-size: 0.9rem; color: var(--sl-color-gray-3); }

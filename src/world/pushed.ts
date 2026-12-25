@@ -1,6 +1,6 @@
 // The solids that balls push. In the solver, each one is a ball with an outline, in the same list as the balls.
 import type { PoseNow, Sensor, Solid, Touch } from '../base/api.ts'
-import type { Speed, XY, XYZ } from '../base/units.ts'
+import type { Mm, Speed, XY, XYZ } from '../base/units.ts'
 import { REST_SPEED } from '../base/limits.ts'
 import { checkWithin } from './check.ts'
 import { heightsOf, type Block } from './geometry.ts'
@@ -129,6 +129,8 @@ export class Pushed {
     // Most of them are far from each other, and an outline for each pair would take most of the time to build a table.
     if (a.body && b.body) return !this.isFar(a.body, b.body) && meet(a.body, b.body) < -NEAR * M
     const { body, parts } = a.body ? { body: a.body, parts: b.partIds } : { body: b.body!, parts: a.partIds }
+    // Only a 'carried' solid lets one pass, see letting-go.ts.
+    if (body.passing.includes((a.body ? b : a).number)) return false
     return parts.some((id) => roomBetween(this.world, body, this.world.parts[id]!) < -NEAR * M)
   }
 
@@ -143,9 +145,9 @@ export class Pushed {
   }
 
   /** An error if it would stand outside of its area there. */
-  checkWithin({ solid }: PlacedSolid, [x, y]: XY): void {
+  checkWithin({ solid }: PlacedSolid, [x, y]: XY, over?: Mm): void {
     const { at, within } = solid.motion as Extract<Solid['motion'], { is: 'pushed' }>
-    checkWithin(solid.id, solid.shapes[0] as Block, within, [x - at[0], y - at[1]])
+    checkWithin(solid.id, solid.shapes[0] as Block, within, [x - at[0], y - at[1]], over)
   }
 
   /** It forgets what it touched, stands still, and nothing pulls it. */

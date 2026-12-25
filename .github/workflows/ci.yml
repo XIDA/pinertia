@@ -19,44 +19,39 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The tests are TypeScript, which Node 20 does not run. The next job tries the package there.
-        node: [22, 24]
+        node: [22, 24, 26]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-      - run: npm ci
+      # Without scripts, because the tests build it.
+      - run: npm ci --ignore-scripts
       - run: npm run types
       # With the size, the borders between the layers, and the code in the documents.
       - run: npm run test:all
 
   package:
-    name: Packed file in an empty project (Node ${{ matrix.node }})
+    name: Installed from Git in an empty project (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        node: [20, 22, 24]
+        # The first one that package.json allows, and newer ones.
+        node: ['22.18', 24, 26]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm pack --pack-destination "$RUNNER_TEMP"
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
           node-version: ${{ matrix.node }}
-      - name: Install it and play an example
+          cache: npm
+      - name: Install it as the README says, and play an example
         run: |
           mkdir "$RUNNER_TEMP/project" && cd "$RUNNER_TEMP/project"
           npm init --yes
-          npm install "$RUNNER_TEMP"/pinertia-*.tgz
+          npm install "git+file://$GITHUB_WORKSPACE"
           cp "$GITHUB_WORKSPACE/examples/aim.mjs" .
           node aim.mjs
       - name: Run all code of the documents there
-        if: matrix.node != 20
         run: PINERTIA_PROJECT="$RUNNER_TEMP/project" node --test test/docs.test.ts

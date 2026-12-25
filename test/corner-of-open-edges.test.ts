@@ -26,7 +26,7 @@ test('a ball at the corner between two open edges stays outside', () => {
     spin: [0, 0, 0],
   })
   // Watch itself may not stop at the first fault: the depth is the answer.
-  const watch = new Watch(physics, [road], 1e9)
+  const watch = new Watch(physics, { deep: 1e9 })
   for (let i = 0; i < 5; i++) watch.step()
   assert.ok(watch.deepest <= 0.0105, `the ball was ${watch.deepest} mm in the road`)
 })

@@ -48,7 +48,7 @@ export function playAt(windows: readonly (readonly [number, number])[], large = 
     test(`a window of ${name}: no ball is ever inside of anything`, () => {
       const chance = chanceOf(7919)
       const hero = new Hero(layout, {}, chance)
-      const watch = new Watch(hero.world, hero.world.solids)
+      const watch = new Watch(hero.world)
       const play = finger(hero, chance)
       for (let step = 0; step < 12 * STEPS_PER_SECOND; step++) {
         play()

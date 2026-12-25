@@ -99,7 +99,7 @@ test('without a bottom, a shape starts at height 0', () => {
         one.is === 'block' ? { motion } : one.is === 'wall' ? { motion: { is: 'turn', at: [0, 0, 0], axis: [1, 0, 0] } } : {},
       )
       const world = open([floor(), it], [0, 0, -9.81], 40)
-      const watch = new Watch(world, [floor(), it])
+      const watch = new Watch(world)
       const d = dice(9)
       const said: unknown[] = []
       for (let i = 0; i < 15; i++) {

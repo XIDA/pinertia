@@ -26,7 +26,7 @@ for (const [name, motion] of Object.entries({ slide, turn, hinge }))
       const solids = [lane(motion(given))]
       const world = open(solids)
       world.add(state([0, 0, 0], [3, 0, 0]))
-      const watch = new Watch(world, solids)
+      const watch = new Watch(world, { solids })
       for (let step = 0; step < 240; step++) assert.equal(watch.step(), undefined, `${given}, step ${step}`)
       const { vx, vy, vz } = ballOf(world)
       // A hinge without a coil gives way and takes some of the speed. It never gives any.

@@ -1,6 +1,6 @@
 {
   "name": "pinertia",
-  "version": "0.1.0-dev.4",
+  "version": "0.8.0",
   "private": true,
   "description": "3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.",
   "keywords": [
@@ -26,7 +26,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18"
   },
   "exports": {
     ".": {
@@ -47,13 +47,15 @@
     "!dist/base/{api,units}.js",
     "dist/*.d.ts",
     "dist/base/{api,errors,limits,slope,units,version}.d.ts",
-    "dist/testing/{inside-step,reference,watch}.d.ts",
+    "dist/testing/{inside-step,reference,stuck,watch}.d.ts",
     "dist/world/{line-of,running-world}.d.ts",
     "CHANGELOG.md",
+    "docs/guide.md",
     "llms.txt"
   ],
   "scripts": {
     "build": "node --eval \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc --project tsconfig.build.json && tsc --project tsconfig.build.json --declaration --emitDeclarationOnly --removeComments false && node tools/one-file.ts",
+    "dev": "tsc --project tsconfig.build.json --watch --declaration --noEmitOnError",
     "types": "tsc",
     "test": "npm run build && node --test \"test/!(*.slow).test.ts\"",
     "test:all": "npm run build && node --test \"test/*.test.ts\"",
@@ -62,7 +64,8 @@
     "bench:pair": "node bench/pair.ts",
     "bench:browser": "node bench/browser.ts",
     "bench:shots": "node bench/shots.ts",
-    "prepack": "npm run build"
+    "version": "node tools/version.ts",
+    "prepare": "npm run build"
   },
   "devDependencies": {
     "@types/node": "^25.0.0",

@@ -90,7 +90,7 @@ export const API_PAGES: readonly ApiPage[] = [
     title: 'pinertia/testing',
     description: 'A judge with its own geometry that finds a ball inside of a solid, for tests of games.',
     words: 'An entry of its own, for tests. It is slow, and a game never loads it.',
-    names: ['Watch', 'insideStep', 'MomentInStep', 'gapTo'],
+    names: ['Watch', 'WatchOptions', 'Stuck', 'StuckOptions', 'insideStep', 'MomentInStep', 'gapTo'],
   },
 ]
 
@@ -99,7 +99,7 @@ export const WORLD_PARTS: readonly { readonly title: string; readonly words: str
   { title: 'Rules for all balls', words: '', names: ['gravity', 'ballBounce', 'ballGrip', 'force'] },
   { title: 'All solids', words: '', names: ['solids', 'put', 'remove', 'switch', 'isOn', 'moved', 'where', 'blocked'] },
   { title: 'Moving solids', words: '', names: ['power', 'isPowered', 'aim', 'carry', 'pull', 'jump'] },
-  { title: 'All balls', words: '', names: ['balls', 'ball', 'add', 'place', 'push', 'hold', 'change', 'tag'] },
+  { title: 'All balls', words: '', names: ['balls', 'ball', 'add', 'place', 'push', 'hold', 'change'] },
   {
     title: 'What happened in the last step',
     words: '',
