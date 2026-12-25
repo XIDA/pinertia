@@ -30,7 +30,8 @@ export const next: { time: number; kind: EventKind; first: number; second: numbe
  * and that costs no look at the others. They keep their marks for the next search.
  */
 export function findNextEvent(world: SolverWorld): void {
-  setNext(world.nextMotorTick, 'tick', -1, -1)
+  const { crowds } = world
+  setNext(crowds ? Math.min(world.nextMotorTick, crowds.nextTick) : world.nextMotorTick, 'tick', -1, -1)
   findNextStop(world)
   if (world.moversChanged)
     for (const id of world.there) {
@@ -232,14 +233,15 @@ function noteChanges(world: SolverWorld): number {
 
 /** Searches each pair in which one of the first `changes` bodies of `meetings.changed` is. */
 function searchMeetings(world: SolverWorld, changes: number): void {
-  const { there, meetings } = world
+  const { there, meetings, balls, crowds } = world
   const { changed, isChanged } = meetings
   meetings.dropChanged()
-  if (changes > FEW) sweepMeetings(world)
+  const outside = crowds && crowds.nextTick < FAR ? crowds.outside : there
+  if (changes > FEW && (outside === there || outside.length > SOME)) sweepMeetings(world)
   else
     for (let i = 0; i < changes; i++) {
       const id = changed[i]!
-      for (const other of there) {
+      for (const other of balls[id]!.inCrowd ? outside : there) {
         // Two that have changed find each other only once.
         if (id === other || (isChanged[other] === 1 && other < id) || meetings.areApart(id, other)) continue
         searchMeeting(world, Math.max(id, other), Math.min(id, other))
@@ -250,6 +252,8 @@ function searchMeetings(world: SolverWorld, changes: number): void {
 
 /** So many balls still look at all others. For more, it is faster to sort all of them first. */
 const FEW = 3
+/** Beside a crowd, all of its balls change at once. So many others are still asked one by one. Chosen. */
+const SOME = 32
 
 /** From left to right, each one looks only at those that begin before it ends. */
 function sweepMeetings(world: SolverWorld): void {
@@ -272,6 +276,7 @@ function searchMeeting(world: SolverWorld, id: number, otherId: number): void {
   const { meetings } = world
   const ball = world.balls[id]!
   const other = world.balls[otherId]!
+  if (ball.inCrowd && other.inCrowd) return
   // One of the two must move, and the place of the other one may be empty.
   if (!((ball.active && isThere(other)) || (other.active && ball.parked)) || goesThrough(ball, otherId)) return
   const time =

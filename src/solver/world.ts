@@ -266,6 +266,9 @@ export class Ball {
   readonly line = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, since: 0 }
   /** In this step, it belongs to a pile, see groups.ts. */
   inPile = false
+  /** In this step, it belongs to a crowd, see crowd.ts. And did it in the last one? */
+  inCrowd = false
+  wasInCrowd = false
 
   /** Next contact with a fixed part and with a carried part. Hit -1: the search gave up early, move there and look again. */
   partTime = 0
@@ -445,7 +448,24 @@ export class Groups {
   readonly all: Contact[][] = []
 }
 
+/** What solves very large piles in another way, see crowd.ts. Without it, a step finds the exact moment of each touch, also in a pile. */
+export interface CrowdSolver {
+  /** When tick() is due next. FAR if there is no crowd in this step. */
+  readonly nextTick: number
+  /** All that is in the world and in no crowd. Two balls in a crowd are never searched for a meeting. */
+  readonly outside: readonly number[]
+  start(world: SolverWorld): void
+  tick(world: SolverWorld): void
+  motorPushed(world: SolverWorld): void
+  hit(world: SolverWorld, id: number, other: number): void
+  settle(world: SolverWorld): void
+}
+
+/** A world that is made while `make` is set gets crowds. Only tests and measurements set it. */
+export const crowdsIn: { make: (() => CrowdSolver) | null } = { make: null }
+
 export class SolverWorld {
+  readonly crowds = crowdsIn.make ? crowdsIn.make() : null
   parts: Part[] = []
   movers: Mover[] = []
   /**

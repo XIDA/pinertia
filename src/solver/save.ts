@@ -99,6 +99,7 @@ const BALL_FIELDS = [
   'nearMinY',
   'nearMaxX',
   'nearMaxY',
+  'wasInCrowd',
 ] as const
 const CONTACT_FIELDS = ['ball', 'part', 'other', 'corner', 'lastPush', 'lastRubX', 'lastRubY', 'lastRubZ'] as const
 const TURN_FIELDS = ['lastTurnX', 'lastTurnY', 'lastTurnZ'] as const
