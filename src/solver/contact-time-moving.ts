@@ -146,18 +146,6 @@ function staysOffLayer(part: Part, mover: Mover, ball: Ball, vx: number, vy: num
   return v >= -pressLimitAt(gap, ball.pressLimit) || gap + v * most > TOUCH
 }
 
-/** Can no part of this mover touch the ball within `most` seconds? Ask once for all of its parts: most movers are far away, and this saves time. */
-export function isOutOfReach(mover: Mover, ball: Ball, most: number): boolean {
-  const dx = ball.x - mover.ox
-  const dy = ball.y - mover.oy
-  const dz = ball.z - mover.oz
-  // The way along the three axes together is never shorter than the real way, and needs no root.
-  let reach = mover.reach + ball.radius + (Math.abs(ball.vx) + Math.abs(ball.vy) + Math.abs(ball.vz)) * most
-  if (mover.kind === 'slide') reach += Math.abs(mover.position) + Math.abs(mover.speed) * most
-  else reach += (Math.abs(mover.middleVx) + Math.abs(mover.middleVy)) * most
-  return dx * dx + dy * dy + dz * dz > reach * reach
-}
-
 /** What the ball can reach on a mover, seen from it: a box around its middle now. Set by lookAtMover(). */
 const near = { x: 0, y: 0, z: 0, reach: 0 }
 
