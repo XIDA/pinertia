@@ -197,6 +197,8 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 | 1,000 shots changed only a sentence | Whatever a button starts must be seen on the table |
 | The line of a shot stopped at the back wall, and the ball flew on | A line shows the whole way, or says where it ends |
 | A slider hardly changed anything, and it looked like a fault of the engine | Measure what each value of a slider does before you build it |
+| "Roll your ball" became "Flip!", the button got half as wide, and the second press at the same place missed it | What one presses twice keeps its size and its place |
+| Near the limit of the loop, 204 mm did it and 205 mm did not | A number that you choose may not lie in the noise of what it measures. Look at the values on both sides of it |
 | A press that a swipe, a second finger, or the pause cut in half left something behind | `test/hands.test.ts` plays such sequences. Add the new one there first |
 
 ## Before a change goes online
