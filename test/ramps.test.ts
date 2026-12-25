@@ -51,7 +51,8 @@ const CASES: Record<string, (d: Dice) => Shot> = {
   }),
   'a fast ball goes through the whole loop': (d) => ({
     balls: [state([-120 + d.between(-8, 8), 235, R], flat(d.between(2.6, 7), UP + d.between(-0.05, 0.05)))],
-    seconds: 2,
+    // One that hits the bridge from below goes slowly around the bend, and needs more than 2 seconds.
+    seconds: 3,
     end: ({ x, y }) => x > -60 || y < 260,
   }),
   'shots from the flippers at both mouths': (d) => {
