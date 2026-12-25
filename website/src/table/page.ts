@@ -31,7 +31,6 @@ export interface Station {
 export const find = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T
 /** The visitor asks for less motion, so nothing moves by itself. */
 export const isCalm = matchMedia('(prefers-reduced-motion: reduce)')
-export const inWords = new Intl.NumberFormat('en-US').format
 
 /** Puts words into the page, but only new ones: a reader for the screen may say each change. */
 export function say(element: HTMLElement, words: string): void {

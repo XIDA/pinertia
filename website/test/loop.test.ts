@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { createWorld, STEPS_PER_SECOND, type XYZ } from 'pinertia'
 import { Watch } from 'pinertia/testing'
 import { FAR, HEIGHTS, IDEAL, leastHeight, LOOP_AREA, LoopTable, loopWords, MIDDLE, RADIUS, ROAD } from '../src/table/loop.ts'
+import { read } from './english.ts'
 
 const table = new LoopTable()
 const least = leastHeight(table)
@@ -48,7 +49,7 @@ test('the words and the line are what the ball does', () => {
   const seen = { around: 0, almost: 0, lands: 0, falls: 0 }
   for (const { height, places } of runs) {
     const one = table.try(height)
-    const words = loopWords(height, one)
+    const words = read(loopWords(height, one))
     const say = `${height} mm: ${words}`
     assert.ok(one.way.length > 100 && one.way.every((place, i) => String(place) === String(places[i])), say)
     assert.equal(numberIn(words, /^From (\d+) mm,/), height)

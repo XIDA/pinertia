@@ -3,10 +3,13 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import en from '../src/locales/en.json' with { type: 'json' }
+import { SPEEDS, THICK } from '../src/table/thin.ts'
+import { english } from './english.ts'
 
 const HERE = join(import.meta.dirname, '..')
 const read = (name: string): string => readFileSync(join(HERE, name), 'utf8')
-const [design, page] = [read('DESIGN.md'), read('src/pages/index.astro').replaceAll('&nbsp;', ' ')]
+const [design, page] = [read('DESIGN.md'), read('src/components/Home.astro')]
 /** The colors of a style, light and dark. */
 const colorsOf = (name: string): readonly [light: Map<string, string>, dark: Map<string, string>] => {
   const [light, dark] = read(name).split(":root[data-theme='dark']") as [string, string]
@@ -46,8 +49,10 @@ test('the colors of the design are those of the page, and words can be read', ()
   }
 })
 
-test('the button of the first station does not get smaller when its words do, because the second press is at the same place', () =>
-  assert.match(read('src/styles/home.css'), /#shot-go \{[^}]*min-width: /))
+test('the button of the first station does not get smaller when its words do, because the second press is at the same place', () => {
+  assert.match(page, /id="shot-go" data-widest=\{`\$\{t\('table\.shot\.roll'\)\}\\n\$\{t\('table\.shot\.flip'\)\}`\}/)
+  assert.match(read('src/styles/home.css'), /\.button\[data-widest\]::after \{ content: attr\(data-widest\);[^}]*white-space: pre-line;/)
+})
 
 test('what waits for a script is not there without one, whatever its own style says', () =>
   assert.match(read('src/styles/home.css'), /^\[hidden\] \{ display: none !important; \}$/m))
@@ -65,21 +70,22 @@ test('the accent is the same everywhere', () => {
 })
 
 test('the stations of the design are those of the page, in the same order', () => {
-  const [overview, ...stations] = [...page.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map(([, title]) => title!)
+  const [overview, ...stations] = [...page.matchAll(/<h2[^>]*>\{t\('(\w+)\.title'/g)].map(([, name]) =>
+    english.t(`${name as 'wall'}.title`, { thick: THICK, speed: SPEEDS.most }).replaceAll('\u00a0', ' '),
+  )
   assert.ok(design.includes(`"${overview}"`))
   const rows = design.split('\n## The stations\n')[1]!.trim().split('\n\n')[0]!.split('\n').slice(2).map((row) => row.split('|')[1]!.trim())
   assert.deepEqual(rows, stations.slice(0, rows.length))
   assert.deepEqual(stations.slice(rows.length), ['Is it for your game?', 'Get it'])
 })
 
-test('the slogan and the description are on the page, word for word', () => {
+test('the slogan and the description are in the English texts, word for word', () => {
   const [, slogan] = /the slogan "([^"]+)"/.exec(design)!
-  const textOf = (kind: string): string => new RegExp(`<p class="${kind}">(.*?)</p>`).exec(page)![1]!.replace(/<[^>]+>/g, '')
-  assert.equal(textOf('slogan'), slogan)
+  assert.equal(en.hero.slogan, slogan)
   const { description } = JSON.parse(read('../package.json')) as { description: string }
   const [what, how] = description.split(/(?<=\.) /) as [string, string]
-  assert.equal(`${textOf('line')}.`, what)
-  assert.ok(textOf('why').startsWith(how))
-  assert.ok(page.includes(`const title = 'Pinertia: ${what.slice(0, -1)}'`))
-  assert.ok(page.includes('content={description}'))
+  assert.equal(`${en.hero.line.replace(/<[^>]+>/g, '')}.`, what)
+  assert.ok(en.hero.why.startsWith(how))
+  assert.equal(en.page.title, `Pinertia: ${what.slice(0, -1)}`)
+  assert.equal(en.page.description, description)
 })

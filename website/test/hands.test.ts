@@ -16,7 +16,6 @@ const { onKeys } = await import('../src/table/keys.ts')
 const { Lead } = await import('../src/table/lead.ts')
 const { Tape, LENGTH } = await import('../src/table/tape.ts')
 const { firstGame, sayHit, sayTimes } = await import('../src/table/live.ts')
-const { inMs } = await import('../src/table/shot.ts')
 type Station = import('../src/table/page.ts').Station
 type Page = import('../src/table/page.ts').Page
 type ShotView = import('../src/table/shot-view.ts').ShotView
@@ -63,7 +62,7 @@ test('a try far outside of the slider is told, and then the show goes on', () =>
   wait(300)
   click('shot-go', { at: start + 320 })
   assert.match(said('shot-result'), /^You pressed after 320\.0 ms\. That is too early/)
-  assert.equal(said('shot-press-value'), `under ${inMs(0.9)}`)
+  assert.equal(said('shot-press-value'), 'under 900.0 ms')
   wait(6000)
   station.next()
   assert.equal(said('shot-result'), 'A press after 1,036.0 ms misses the target.')

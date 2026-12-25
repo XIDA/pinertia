@@ -1,12 +1,13 @@
 // The first screen: its size, the lights that count the letters, and every press on it.
 import { Group } from 'three'
 import { drawn } from './lines.ts'
-import { extraOf, freeAt, heroLayout, outsideAt, pixelsOf, type HeroLayout, type HeroScreen, type Side } from './hero.ts'
+import { extraOf, freeAt, GOAL, heroLayout, outsideAt, pixelsOf, type HeroLayout, type HeroScreen, type Side } from './hero.ts'
 import { HeroView } from './hero-view.ts'
 import { Holds } from './holds.ts'
 import { LETTERS } from './logo.ts'
 import { forget } from './mesh.ts'
 import { find, onSides, type Page, type Station } from './page.ts'
+import { words } from './words.ts'
 
 /** Beside the flippers, a card has so much room below the rail, in mm. */
 const CARD = 104
@@ -28,8 +29,8 @@ export function firstScreen(page: Page): Station {
     const { down, wins, isPlayed } = view.hero
     const isWon = down.size === LETTERS.length
     // One sees the lights, and a reader for the screen says the number, but only to somebody who plays: what the ball hits alone does not count.
-    const words = wins > 0 ? `All eight!${wins > 1 ? ` ×${wins}` : ''}` : 'Hit all eight letters.'
-    goal.innerHTML = isPlayed && down.size > 0 && !isWon ? `${words}<span class="sr-only"> ${down.size} of 8 hit.</span>` : words
+    const text = wins > 1 ? words.t('table.wonAgain', { times: wins }) : words.t(wins > 0 ? 'table.won' : 'table.goal')
+    goal.innerHTML = isPlayed && down.size > 0 && !isWon ? `${text}<span class="sr-only"> ${words.t('table.hit', { hit: down.size })}</span>` : text
     goal.ariaLive = isPlayed ? 'polite' : 'off'
     lights.classList.toggle('won', isWon)
     LETTERS.forEach((letter, i) => lights.children[i]?.classList.toggle('lit', down.has(letter)))
@@ -45,12 +46,15 @@ export function firstScreen(page: Page): Station {
     })
   }
 
+  const boxOf = (one: HTMLElement): DOMRect => {
+    const range = document.createRange()
+    range.selectNodeContents(one)
+    return range.getBoundingClientRect()
+  }
   /** A text that is longer than its place between the rails gets smaller. The rest of its size stands in the style. */
   const fitText = (one: HTMLElement): void => {
     one.style.fontSize = ''
-    const range = document.createRange()
-    range.selectNodeContents(one)
-    const { width, bottom } = range.getBoundingClientRect()
+    const { width, bottom } = boxOf(one)
     const low = layout.height - (bottom - hero.getBoundingClientRect().top) / layout.pixels
     const room = 2 * freeAt(layout, low) * layout.pixels
     if (width > room) one.style.fontSize = `${(parseFloat(getComputedStyle(one).fontSize) * room) / width}px`
@@ -66,11 +70,14 @@ export function firstScreen(page: Page): Station {
     if (now === known) return
     known = now
     hero.style.setProperty('--mm', `${pixelsOf(screen)}px`)
-    const layoutOf = (text: number): HeroLayout => heroLayout({ ...screen, text } satisfies HeroScreen)
     // First, everything goes back to its place. Else it is measured as the last window has left it.
     for (const name of ['text', 'command']) delete hero.dataset[name]
     goal.classList.remove('beside', 'below')
     hero.querySelector('.field')!.before(goal)
+    // How wide the words of the goal are depends on the language. The later ones, after eight letters, are shorter.
+    goal.textContent = words.t('table.goal')
+    const half = (boxOf(goal).width / 2 / parseFloat(getComputedStyle(goal).fontSize)) * GOAL.size
+    const layoutOf = (text: number): HeroLayout => heroLayout({ ...screen, text, goal: half } satisfies HeroScreen)
     // On a phone, there may be no room for the goal between the flippers. The words below the table take some of it. Then the goal stands with the other words.
     const isElsewhere = layoutOf(screen.isWide ? 0 : cards.offsetHeight).goal === undefined
     if (isElsewhere && screen.isWide) keys.prepend(goal)

@@ -1,17 +1,17 @@
 // "A wall of 0.1 mm stops a ball at 300 m/s": one flight, shown slowly, and a thousand of them.
 import { find, say, Show, Slider, tapOn, type Page, type Station } from './page.ts'
-import { firstSpeed, ManyShots, manyWords, shortWordsOf, SPEEDS, START, wordsOf, type OneShot } from './thin.ts'
+import { firstSpeed, MANY, ManyShots, manyWords, shortWordsOf, SPEEDS, START, wordsOf, type OneShot } from './thin.ts'
 import { thinSize, ThinView } from './thin-view.ts'
+import { words } from './words.ts'
 
 /** The height of the lane in mm. Its width goes with the window. */
 const HEIGHT = 130
-const MANY = 1000
 
 export function wallStation(page: Page): Station {
   const { stage, clock } = page
   const [station, lane, result] = [find('wall'), find('wall-table'), find('wall-result')]
   const wall = new ThinView(stage, lane)
-  const slider = new Slider('wall-slider', (value) => `${value} m/s`)
+  const slider = new Slider('wall-slider', (speed) => words.t('table.speed', { speed }))
   const show = new Show('wall')
   const pixels = (): number => lane.clientHeight / HEIGHT
   let width = 0
@@ -23,7 +23,7 @@ export function wallStation(page: Page): Station {
     game = undefined
     const flight = wall.shoot(slider.value, isShown)
     delete station.dataset['many']
-    say(result, (show.isChosen ? wordsOf : shortWordsOf)(slider.value, flight, wall.size.wall))
+    say(result, words.tell((show.isChosen ? wordsOf : shortWordsOf)(slider.value, flight, wall.size.wall)))
     clock.wake()
   }
   const act = (): void => {
@@ -40,7 +40,7 @@ export function wallStation(page: Page): Station {
     lane.querySelector('svg')!.setAttribute('viewBox', `0 ${-HEIGHT} ${width} ${HEIGHT}`)
     // The lines that were made with the site are for another width. Now they are drawn here.
     lane.querySelector('.print')!.innerHTML = `<path class="wall" d="M${wall.size.wall},-14V${14 - HEIGHT}" />`
-    say(find('wall-slower'), String(wall.slower))
+    say(find('wall-slower'), words.number(wall.slower))
     if (!show.isChosen) slider.set(firstSpeed(width))
     // The wall has another place now, so the many shots begin again, too.
     if (game || station.dataset['many'] !== undefined) shootMany()
@@ -77,7 +77,7 @@ export function wallStation(page: Page): Station {
       wall.drawMany(shots, !page.isStill, (seen) => {
         const isDone = seen.length === MANY
         result.setAttribute('aria-busy', String(!isDone))
-        say(result, manyWords(seen, isDone ? spent / 1000 : undefined))
+        say(result, words.tell(manyWords(seen, isDone ? spent / 1000 : undefined)))
       })
       clock.wake()
       return true

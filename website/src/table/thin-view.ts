@@ -4,8 +4,10 @@ import type { Part } from './clock.ts'
 import { drawn } from './lines.ts'
 import { ballMesh, forget, meshOf } from './mesh.ts'
 import type { Stage } from './stage.ts'
+import { words } from './words.ts'
 import { blindTime, circlesOf, fly, NARROW, RADIUS, slowerIn, START, THICK, THICKER, wallAt, type Flight, type OneShot } from './thin.ts'
 import { STEPS_PER_SECOND } from 'pinertia'
+import { exact } from '../words.ts'
 
 /** The width and the height of the picture in mm, and where the wall and the start are. It is wider in a wide window. */
 export interface ThinSize {
@@ -79,7 +81,8 @@ export class ThinView implements Part {
     if (far > width - RADIUS) {
       const end = width - 10
       mark(blindTime(flight), drawn(this.piece('far'), 'path', 'arrow', { class: 'far', d: `M${wall + 10},${y}H${end}m-9,-7l9,7l-9,7` }))
-      mark(blindTime(flight), drawn(this.piece('far'), 'text', 'how far', { class: 'far', x: (wall + end) / 2, y: y - 10 })).textContent = `${width < NARROW ? '' : 'Without this check: '}${Math.round(far - wall).toLocaleString('en-US')} mm`
+      mark(blindTime(flight), drawn(this.piece('far'), 'text', 'how far', { class: 'far', x: (wall + end) / 2, y: y - 10 })).textContent =
+        width < NARROW ? words.t('table.mm', { mm: exact(far - wall, 0) }) : words.t('table.wall.far', { far: exact(far - wall, 0) })
     }
     this.show()
     return flight

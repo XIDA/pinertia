@@ -7,6 +7,7 @@ import { gapTo, Watch } from 'pinertia/testing'
 import { Holds } from '../src/table/holds.ts'
 import { atNextFrame, isOnTarget, isOver, LENGTHS, NORMAL, PRESSES, SHOT_TABLE, ShotTable, shotWords, SHOW, TARGET } from '../src/table/shot.ts'
 import { LENGTH, Tape } from '../src/table/tape.ts'
+import { read } from './english.ts'
 
 test('one millisecond moves the shot, and more time moves it more', () => {
   const table = new ShotTable()
@@ -166,7 +167,7 @@ test('what the page says of a shot is what the ball does', () => {
     assert.equal(arrives === null, really === null, `${ms} ms`)
     assert.equal(isMet, met, `${ms} ms`)
   }
-  const wordsAt = (press: number): string => shotWords(table.shot(press), table.shot(press + 0.001), table.shot(atNextFrame(press)))
+  const wordsAt = (press: number): string => read(shotWords(table.shot(press), table.shot(press + 0.001), table.shot(atNextFrame(press))))
   assert.match(wordsAt(1.036), /would arrive/)
   assert.match(wordsAt(1.085), /would not reach the back wall at all/)
   for (const press of [1.09, 1.1, 1.12]) assert.match(wordsAt(press), /is late: .* does not reach/)

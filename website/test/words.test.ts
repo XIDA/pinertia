@@ -5,16 +5,20 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { STEPS_PER_SECOND } from 'pinertia'
 import { engineKilobytes } from '../build/facts.ts'
-import { FAR, IDEAL } from '../src/table/loop.ts'
+import en from '../src/locales/en.json' with { type: 'json' }
+import { TEN } from '../src/table/crowd.ts'
+import { LETTERS } from '../src/table/logo.ts'
 import { NORMAL, PRESSES, SHOT_START, shotSolids } from '../src/table/shot.ts'
 import { fly, RADIUS, SPEEDS, START, THICK, wallAt, wordsOf } from '../src/table/thin.ts'
+import { exact } from '../src/words.ts'
+import { english, read as told } from './english.ts'
 
-const page = readFileSync(join(import.meta.dirname, '../src/pages/index.astro'), 'utf8').replaceAll('&nbsp;', ' ').replace(/\s+/g, ' ')
+const page = readFileSync(join(import.meta.dirname, '../src/components/Home.astro'), 'utf8').replace(/\s+/g, ' ')
 
 test('the typed numbers are those of the tables', () => {
-  assert.ok(page.includes(`<h2>A wall of ${THICK} mm stops a ball at ${SPEEDS.most} m/s</h2>`))
-  assert.ok(page.includes(`in steps of 1/${STEPS_PER_SECOND} of a second`))
-  assert.ok(page.includes(`${(IDEAL / FAR).toFixed(1)} times as high as the radius`))
+  // All others are values, and the page takes them from the tables.
+  for (const text of [en.table.balls.add, en.balls.back, en.table.liveBalls]) assert.equal(/\d+/.exec(text)?.[0], String(TEN), text)
+  assert.equal(/\d+/.exec(en.table.hit)?.[0], String(LETTERS.length))
 })
 
 const ROOT = join(import.meta.dirname, '../..')
@@ -30,7 +34,8 @@ test('each table that the README names is on the homepage, with the same words',
   const named = [...read('README.md').matchAll(/^- \[\*\*(.+?)\.\*\*\]\(https:\/\/xida\.github\.io\/pinertia\/#(\w+)\)/gm)]
   assert.ok(named.length > 0)
   for (const [, words, id] of named) {
-    const [, heading] = new RegExp(`<section [^>]*id="${id}">.*?<h2>(.*?)</h2>`).exec(page) ?? []
+    assert.match(page, new RegExp(`<section class="station[^"]*" id="${id}">`))
+    const heading = english.t(`${id as 'wall'}.title`, { thick: THICK, speed: SPEEDS.most }).replaceAll('\u00a0', ' ')
     assert.equal(words, heading, 'Fix: write the heading of the homepage into README.md.')
   }
 })
@@ -38,10 +43,9 @@ test('each table that the README names is on the homepage, with the same words',
 test('the README and the homepage say the same about when to use it', () => {
   const table = /## When to use it\n\n([^]*?)\n\n/.exec(read('README.md'))![1]!
   const rows = [...table.matchAll(/^\| (?!Use |---)(.*?) \| (.*?) \|$/gm)]
-  const inPage = [...page.matchAll(/<h3>Use (?:Pinertia|another engine) when<\/h3> <ul>(.*?)<\/ul>/g)].map(([, list]) =>
-    // One of them goes on with a link to the numbers in the README.
-    [...list!.matchAll(/<li>(.*?)(?:: that is <a.*?)?<\/li>/g)].map(([, words]) => words),
-  )
+  const { fast, parts, same, few, bodies, towers, many, meshes } = en.use
+  // One of them goes on with a link to the station with the balls.
+  const inPage = [[fast, parts, same, few], [bodies, towers, many.replace(/: that is <a>.*/, ''), meshes]]
   assert.deepEqual([1, 2].map((side) => rows.map((row) => row[side])), inPage)
 })
 
@@ -59,13 +63,13 @@ test('the versions that the documents name are those of the package files', () =
 })
 
 test('the values in the list of features are those of the stations', () => {
-  const [, code] = /<code>\{`(world\.put\(\{[^]*?\n\}\))/.exec(read('website/src/pages/index.astro'))!
-  assert.ok(page.includes(`'a flipper in ${code!.split('\n').length} lines'`))
-  assert.ok(page.includes(`\`${THICK} mm at \${SPEEDS.most} m/s\``))
+  const [, code] = /<code>\{`(world\.put\(\{[^]*?\n\}\))/.exec(read('website/src/components/Home.astro'))!
+  assert.ok(page.includes(`t('features.partsValue', { lines: ${code!.split('\n').length} })`))
 })
 
 test('without a script, the station with the balls says what the README says', () => {
-  const said = /id="balls-result"[^>]*>([^<]+)</.exec(page)![1]!
+  const [, time] = /t\('balls\.result', \{ time: exact\(([\d.]+), 1\) \}\)/.exec(page)!
+  const said = english.t('balls.result', { time: exact(Number(time), 1) }).replaceAll('\u00a0', ' ')
   assert.ok(read('README.md').includes(said), said)
 })
 
@@ -93,7 +97,7 @@ test('the sentence of the wall is true at every speed of the slider', () => {
     for (let speed = SPEEDS.least; speed <= SPEEDS.most; speed++) {
       // Nothing slows this ball down, so its way to the wall is one division.
       const [way, each] = [wall - RADIUS - THICK / 2 - START, (speed * 1000) / STEPS_PER_SECOND]
-      const words = wordsOf(speed, fly(speed, START, wall), wall)
+      const words = told(wordsOf(speed, fly(speed, START, wall), wall))
       const [, flies, moment, behind] = /flies ([\d,]+) mm\. The wall stops it after ([\d.]+) ms\. A look only at the end of each step would find it (.+)\.$/.exec(words)!
       const near = (said: string, really: number, by: number): void => assert.ok(Math.abs(Number(said.replace(',', '')) - really) <= by, `${width} mm, ${speed} m/s: ${words} Really ${really}`)
       near(flies!, each, 0.501)

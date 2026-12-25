@@ -1,4 +1,5 @@
 // Just enough of a browser to press buttons, swipe, and drag sliders without one. The frames come when the test says so.
+import en from '../src/locales/en.json' with { type: 'json' }
 import { Clock } from '../src/table/clock.ts'
 import type { Page, Station } from '../src/table/page.ts'
 import type { Stage } from '../src/table/stage.ts'
@@ -71,13 +72,17 @@ export const byId = (id: string): Fake => {
   if (!elements.has(id)) elements.set(id, new Fake(/-(go|many|left|right)$/.test(id) ? 'button' : 'div'))
   return elements.get(id)!
 }
+/** Everything that the page says now. */
+export const texts = (): string[] => [...elements.values()].flatMap(({ textContent, innerHTML }) => [textContent, innerHTML]).filter(Boolean)
+// The tables read their texts from the page as soon as they are loaded.
+byId('words').textContent = JSON.stringify({ table: en.table })
 const everywhere = new Fake('window')
 export const body = new Fake('body')
 let frames: ((now: number) => void)[] = []
 /** The time of the last frame, in ms. */
 export let now = 0
 Object.assign(globalThis, {
-  document: { hidden: false, body, addEventListener() {}, getElementById: byId, createElementNS: (_: string, tag: string) => new Fake(tag) },
+  document: { hidden: false, body, documentElement: { lang: 'en' }, addEventListener() {}, getElementById: byId, createElementNS: (_: string, tag: string) => new Fake(tag) },
   matchMedia: () => ({ matches: false, addEventListener() {} }),
   addEventListener: (type: string, hear: Hear) => everywhere.addEventListener(type, hear),
   requestAnimationFrame: (frame: (now: number) => void) => frames.push(frame),

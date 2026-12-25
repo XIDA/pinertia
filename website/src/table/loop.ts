@@ -1,5 +1,6 @@
 // "Start too low, and the ball falls out of the loop": a ramp, a loop, and another ramp, seen from the side. Without a picture.
 import { createWorld, STEPS_PER_SECOND, type Road, type SavedWorld, type World, type XY, type XYZ } from 'pinertia'
+import { exact, type Sentence } from '../words.ts'
 
 export const RADIUS = 13.5
 /** Of the floor of the loop, in mm. */
@@ -164,11 +165,10 @@ export function leastHeight(table: LoopTable): number {
 export const fromSide = ([x, , z]: XYZ): XY => [x, z]
 
 /** What there is to say about a start from this height. */
-export function loopWords(height: number, { falls, isAround, other, top }: Try): string {
-  const from = `From ${height} mm,`
-  if (isAround) return `${from} the ball gets around. At the top, it still has ${top.toFixed(2)} m/s. On the other ramp, it gets only ${Math.round(other)} mm high, so it falls out on its way back.`
+export function loopWords(height: number, { falls, isAround, other, top }: Try): Sentence[] {
+  if (isAround) return [{ key: 'table.loop.around', values: { height, speed: exact(top, 2), other: exact(other, 0) } }]
   // It falls through the loop, or back on the side where it came up.
-  if (other === 0 || falls > 2 * RADIUS) return `${from} the ball is too slow. It leaves the floor before the top, and falls.`
-  if (falls >= 1) return `${from} the ball is a little too slow. It leaves the floor before the top, gets up to ${Math.round(falls)} mm away from it, and lands on it again.`
-  return `${from} the ball is almost fast enough. Near the top, it gets less than 1 mm away from the floor.`
+  if (other === 0 || falls > 2 * RADIUS) return [{ key: 'table.loop.falls', values: { height } }]
+  if (falls >= 1) return [{ key: 'table.loop.lands', values: { height, falls: exact(falls, 0) } }]
+  return [{ key: 'table.loop.almost', values: { height } }]
 }

@@ -2,6 +2,7 @@
 import { find, inArea, say, Show, Slider, tapOn, type Page, type Station } from './page.ts'
 import { arrivalWords, NORMAL, PRESSES, SHOT_TABLE } from './shot.ts'
 import { ShotView } from './shot-view.ts'
+import { words } from './words.ts'
 
 /** Nobody has touched it yet: its rounds go through these lengths. */
 const LENGTHS = [NORMAL.length, 60, 85] as const
@@ -11,9 +12,9 @@ export function codeStation(page: Page): Station {
   const view = new ShotView(stage, find('code-table'), false)
   const result = find('code-result')
   const sliders = {
-    tipSpeed: new Slider('slide-tipSpeed', (value) => `${value} m/s`),
-    end: new Slider('slide-end', (value) => `${value}°`),
-    length: new Slider('slide-length', (value) => `${value} mm`),
+    tipSpeed: new Slider('slide-tipSpeed', (speed) => words.t('table.speed', { speed })),
+    end: new Slider('slide-end', (angle) => words.t('table.angle', { angle })),
+    length: new Slider('slide-length', (mm) => words.t('table.mm', { mm })),
   }
   const show = new Show('code')
   /** The picture has not all changes yet. */
@@ -24,7 +25,7 @@ export function codeStation(page: Page): Station {
     view.change({ tipSpeed: sliders.tipSpeed.value, end: sliders.end.value, length: sliders.length.value })
     const shot = view.table.shot(PRESSES.normal)
     view.own(shot)
-    say(result, arrivalWords(shot))
+    say(result, words.tell(arrivalWords(shot)))
     clock.wake()
   }
   /** Puts the numbers of the sliders into the code, and then into the picture. */

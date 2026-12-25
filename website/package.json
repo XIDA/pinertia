@@ -15,14 +15,21 @@
     "check": "node build/check.ts",
     "preview": "astro preview --outDir out",
     "types": "astro check",
-    "test": "node --import ./test/engine.mjs --test --test-concurrency=6 \"test/*.test.ts\""
+    "test": "npm run -s check:locales && node --import ./test/engine.mjs --test --test-concurrency=6 \"test/*.test.ts\"",
+    "check:locales": "whisper-i18n check"
+  },
+  "whisper-i18n": {
+    "locales": "src/locales",
+    "source": "en"
   },
   "dependencies": {
+    "@astrojs/sitemap": "3.7.8",
     "@astrojs/starlight": "0.43.4",
     "@fontsource-variable/atkinson-hyperlegible-mono": "5.3.1",
     "@fontsource-variable/atkinson-hyperlegible-next": "5.3.1",
     "astro": "7.5.3",
-    "three": "0.188.0"
+    "three": "0.188.0",
+    "whisper-i18n": "3.1.1"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",

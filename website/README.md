@@ -13,8 +13,9 @@ npm test                 # plays the tables of the homepage in Node
 npm run build            # the finished site in out/
 npm run preview          # looks at it. Astro may need 20 seconds to start
 npm run types            # after a build
-npm run check            # after a build: does each link inside of the site work, does nothing come from another server, and is the homepage still small?
+npm run check            # after a build: does each link inside of the site work, does nothing come from another server, and is the homepage still small, and complete in each language?
 npm run llms             # writes the names of the API into ../llms.txt
+npm run check:locales    # is each text of the homepage there in each language, and made from the English one of today? npm test asks it, too
 ```
 
 ## Where the words come from
@@ -25,9 +26,11 @@ npm run llms             # writes the names of the API into ../llms.txt
 | Guide | `docs/guide.md`, one page for each `##` |
 | First steps | `README.md` |
 | Examples | `examples/`, running as they are |
-| Homepage | `src/pages/index.astro` |
+| Homepage | `src/locales/en.json`, and one file for each other language |
 
 The comments cost a game nothing: the build of the engine takes them out of the JavaScript, and only the types keep them.
+
+**To change a word of the homepage**, change it in `src/locales/en.json`. Then `npx whisper-i18n todo` lists what the other nine languages need. How to translate it, with the words of pinball and the tone of each language, stands in [TRANSLATING.md](src/locales/TRANSLATING.md). Never type a word into a component or a script: a test finds it.
 
 `llms.txt` in the root of the repository is written by hand, but for three parts: the description comes from `package.json`, the install from `README.md`, and all names from the same reader as the API pages. After a change there, run `npm run llms` here. A test fails until then.
 
@@ -37,7 +40,13 @@ One canvas lies above the whole page, and the page is the floor of the table. Th
 
 | Path | What it is |
 | --- | --- |
-| `src/table/hero.ts`, `shot.ts`, `thin.ts`, `tape.ts`, `loop.ts`, `crowd.ts` | The tables and their rules, without a picture. The tests play these |
+| `src/components/Home.astro` | The page in one language. `src/pages/` makes one address for each of them |
+| `src/languages.ts` | The languages: their names, their addresses, and all of their texts. Only for the build and the tests |
+| `src/words.ts`, `src/rich.ts` | A text with its values, as the language writes numbers, and the same with a link in it |
+| `src/table/words.ts` | The texts that the tables need, in the language of the page. The build puts them into the page |
+| `src/table/menu.ts`, `src/components/Languages.astro` | The menu of languages |
+| `build/homepages.ts` | Looks at the finished page in all languages |
+| `src/table/hero.ts`, `shot.ts`, `thin.ts`, `tape.ts`, `loop.ts`, `crowd.ts` | The tables and their rules, without a picture. They name what to say, and have no words of their own. The tests play these |
 | `src/table/*-view.ts` | Their pictures |
 | `src/table/mesh.ts` | From a shape of the engine to triangles |
 | `src/table/stage.ts`, `clock.ts` | The one canvas, and the one clock. Only a table on the screen runs. Long work without a picture is done in small pieces |

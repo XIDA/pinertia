@@ -1,8 +1,16 @@
 ---
 // Who is behind the site, on every page. What it does with a visitor stands on its own short page.
 import { BASE } from '../../site.ts'
+import { wordsIn } from '../languages.ts'
+import { to } from '../rich.ts'
+import type { Words } from '../words.ts'
+interface Props {
+  /** The documentation gives none, so it is in English. */
+  words?: Words
+}
+const { words = wordsIn('en') } = Astro.props
 ---
 
 <p>
-  XIDA GmbH · <a href="https://www.xida.de/impressum/" hreflang="de">Imprint</a> · <a href={`${BASE}/privacy/`}>Privacy</a> · <a href={`${BASE}/licenses/`}>Licenses of this site</a>
+  XIDA GmbH · <a href="https://www.xida.de/impressum/" hreflang="de">{words.t('footer.imprint')}</a> · <a {...to(`${BASE}/privacy/`)}>{words.t('footer.privacy')}</a> · <a {...to(`${BASE}/licenses/`)}>{words.t('footer.licenses')}</a>
 </p>
