@@ -1,4 +1,4 @@
-// Writes the parts of llms.txt that come from somewhere else: the description, the install, and every public name. All other parts are written by hand
+// Writes the parts of llms.txt that come from somewhere else: the description, the install, and the public names with their types. All other parts are written by hand
 // in llms.txt itself. The names come from the reader of the API pages, so both always say the same. Run: npm run llms
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -49,9 +49,12 @@ export async function llmsOf(root: string): Promise<string> {
       .join('\n')
   const parts: Record<string, string> = {
     Install: install[1]!,
-    'Every name': `\`?\` marks what may be missing. From \`pinertia\`:\n\n\`\`\`text\n${namesIn((file) => /^(base|world)\//.test(file))}\n\`\`\`\n\nFrom \`pinertia/play\`:\n\n\`\`\`text\n${namesIn((file) => file === 'play.ts')}\n\`\`\``,
+    'Names and types': `\`?\` marks what may be missing. What the world gives you is read-only: a ball changes only by calls such as \`place\` and \`push\`, and \`gravity\` only as a whole. Not here: ${ELSEWHERE.map((name) => `\`${name}\``).join(', ')}. From \`pinertia\`:\n\n\`\`\`text\n${namesIn((file) => /^(base|world)\//.test(file))}\n\`\`\`\n\nFrom \`pinertia/play\`:\n\n\`\`\`text\n${namesIn((file) => file === 'play.ts')}\n\`\`\``,
   }
-  let text = textOf('llms.txt').replace(/^> .*?(?= It only calculates)/m, () => `> ${description}`)
+  let text = textOf('llms.txt')
+  const old = /^> .*?(?= It only calculates)/m
+  if (!old.test(text)) throw new Error('llms.txt has no description that ends before "It only calculates".\nFix: write it so again, or look at website/build/llms.ts.')
+  text = text.replace(old, () => `> ${description}`)
   for (const [title, words] of Object.entries(parts)) {
     const place = new RegExp(`(\\n## ${title}\\n\\n)[^]*?(?=\\n## )`)
     if (!place.test(text)) throw new Error(`llms.txt has no part "${title}".\nFix: write this heading into it again.`)

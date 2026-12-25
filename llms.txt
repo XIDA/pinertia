@@ -104,9 +104,9 @@ Without a screen, call `world.step()` yourself, `STEPS_PER_SECOND` times for eac
 
 For tests in Node, `pinertia/testing` has two judges. `const watch = new Watch(world)`, then `watch.step()` in place of `world.step()`, returns a text if a ball got into something. `const stuck = new Stuck(world)`, then `stuck.look()` after each step, returns one if a ball stayed at one place for 10 s. Use one of each for the whole game.
 
-## Every name
+## Names and types
 
-`?` marks what may be missing. From `pinertia`:
+`?` marks what may be missing. What the world gives you is read-only: a ball changes only by calls such as `place` and `push`, and `gravity` only as a whole. Not here: `limits`, `ErrorCode`, `PinertiaError`, `version`, `behavior`. From `pinertia`:
 
 ```text
 Shape = { is: 'wall', path: XY[], thick: Mm, top: Mm, thickEnd?: Mm, bottom?: Mm }
