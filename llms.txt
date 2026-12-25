@@ -141,7 +141,7 @@ Crossing = { what: 'enter' | 'leave' | 'pass', ball: number, solid: string, spee
 Touch = { solid: string, other: string, otherTag: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
 BallHit = { ball: number, other: number, speed: Speed, after: Seconds, place: XYZ }
 Ahead = { solid: string | null, ball: number | null, share: number, at: XYZ, place: XYZ, away: XYZ }
-SavedWorld = { behavior: number, format: 2, data: unknown }
+SavedWorld = { behavior: number, format: number, data: unknown }
 LoadOptions = { solidsMayDiffer?: boolean }
 WorldOptions = { maxBalls?: number }
 World

@@ -472,7 +472,7 @@ export interface SavedWorld {
   /** The `behavior` of the engine that made it. */
   readonly behavior: number
   /** How `data` is built. */
-  readonly format: 2
+  readonly format: number
   /** Only for `load`. JSON can hold it. */
   readonly data: unknown
 }
