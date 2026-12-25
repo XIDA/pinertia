@@ -8,7 +8,9 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 - Many balls that come to rest in a pile cost much less. Counted in three games in which 40 balls fall into a box, a frame needs about a third of the work, and the slowest 1 of 100 frames a quarter to a half. On a PC, 100 balls that fall into one pile take half as long.
 - More than six balls that touch each other are a pile. Each pile is solved alone, and only as exactly as its speed needs.
-- Balls that do not touch each other do not change each other any more, not even in the last digit: a pile or a jam in one corner changes nothing for a ball in another one. Before, a jam could move a pile far away by up to 0.2 mm.
+- A pile or a jam far away changes nothing any more for a ball, not even the last digit. Before, a jam could move a pile far away by up to 0.2 mm. A flipper or another solid that moves far away still changes last digits, because all motors work in the same ticks.
+- Two balls that lie on one flipper always feel each other through it. Before, a ball on another flipper could hide that.
+- One to six balls cost as much as before: at most 2% more or less in each case that was timed, and a ball that flies alone 3% less.
 - A pile of balls of very different sizes could tremble without end. Now such piles came to rest in all games that were tried.
 - How high a flipper or another solid that turns is changes nothing any more for a ball that rolls against its side. Before, two tables that differed only in such a height played two games after a while.
 - In a pile, two hits a few microseconds apart can change their order, and then the balls behind them go another way than before.
