@@ -7,6 +7,8 @@ import { importsOf, sources, type SourceFile } from './files.ts'
 /** The lowest one first. */
 const LAYERS = ['src/base/', 'src/solver/', 'src/world/', 'src/index.ts', 'src/play.ts', 'src/testing/', 'src/testing.ts']
 const ENTRIES = ['src/index.ts', 'src/play.ts', 'src/testing.ts']
+/** Not in the package and not in the main entry: only tests and measurements switch it on, until somebody decides how a game does. See crowdsIn in world.ts. */
+const WAITING = 'src/solver/crowd.ts'
 const layerOf = (name: string): number => LAYERS.findIndex((layer) => name.startsWith(layer))
 
 function wrongImports(files: readonly SourceFile[]): string[] {
@@ -36,7 +38,7 @@ function circles(files: readonly SourceFile[]): string[] {
 test('every file is in a layer, says its job in the first line, and is used', () => {
   const files = sources()
   assert.ok(files.length > 5, `only ${files.length} files found`)
-  const used = new Set([...ENTRIES, ...files.flatMap(importsOf)])
+  const used = new Set([...ENTRIES, WAITING, ...files.flatMap(importsOf)])
   for (const { name, text } of files) {
     assert.ok(layerOf(name) >= 0, `${name} is in no layer.\nFix: move it to one of ${LAYERS.join(', ')}.`)
     assert.match(text, /^\/\/ .+/, `${name} does not say its job.\nFix: start it with one line of comment.`)

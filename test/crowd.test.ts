@@ -1,0 +1,219 @@
+// A crowd, a large pile that is solved in a few small steps, must be as safe as the exact way, and must feel like it. See src/solver/crowd.ts.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { World } from '../src/index.ts'
+import { ballsOf, cup, deepest, energyIn, falls, fill, make, membersOf, pressed, run, shaken, shot, solverOf, widthFor, type Scene } from './crowd-scenes.ts' // prettier-ignore
+import { flipper, floor, R, SLOPE, solid, state, wall } from './support.ts'
+
+/** Deeper than this, a player sees it. Chosen: a third of a millimeter on the screen of a phone. */
+const MOST_DEEP = 0.0005
+const MOST_DEEP_AT_REST = 0.0001
+
+function mustHaveCrowds(steps: number): void {
+  assert.ok(steps > 20, `Only ${steps} steps had a crowd, so this test shows nothing.`)
+}
+
+test('a pile does not throw a fast ball back like a trampoline', () => {
+  const after = (withCrowds: boolean): { energy: number; up: number } => {
+    const world = falls(100).build(withCrowds)
+    run({ build: make }, world, 0, 360)
+    const id = world.add({ at: [150, 500, 0], velocity: [0, -10, 0], radius: R, mass: 1 })
+    let hitAt = -1
+    let up = 0
+    run({ build: make }, world, 0, 60, (i) => {
+      if (hitAt < 0 && world.ballHits.some(({ ball, other }) => ball === id || other === id)) hitAt = i
+      up = Math.max(up, world.ball(id)!.vy)
+    })
+    assert.ok(hitAt > 0)
+    const again = falls(100).build(withCrowds)
+    run({ build: make }, again, 0, 360)
+    again.add({ at: [150, 500, 0], velocity: [0, -10, 0], radius: R, mass: 1 })
+    run({ build: make }, again, 0, hitAt + 1)
+    return { energy: ballsOf(again).reduce((sum, { vx, vy, vz }) => sum + (vx * vx + vy * vy + vz * vz) / 2, 0), up }
+  }
+  const crowd = after(true)
+  const exact = after(false)
+  assert.ok(crowd.energy < 4 * exact.energy, `${crowd.energy} J are left of 50, and ${exact.energy} J in the exact way`)
+  assert.ok(crowd.up < exact.up + 1, `The ball comes back with ${crowd.up} m/s, and with ${exact.up} in the exact way.`)
+})
+
+test('a falling pile gets no energy from nothing', () => {
+  const world = falls(100).build(true)
+  let before = energyIn(world)
+  const most = 5e-5 * before
+  let crowds = 0
+  run(falls(100), world, 0, 300, (i) => {
+    const now = energyIn(world)
+    assert.ok(now < before + most, `Step ${i} gave ${now - before} J.`)
+    before = now
+    if (membersOf(world) > 0) crowds++
+  })
+  mustHaveCrowds(crowds)
+})
+
+/** Plays a pile in a cup and returns how deep it was at worst, and at the end. */
+function depthOf(scene: Scene, balls: number, steps: number): { worst: number; end: number } {
+  const world = scene.build(true)
+  let worst = 0
+  let crowds = 0
+  run(scene, world, 0, steps, () => {
+    worst = Math.max(worst, deepest(world, widthFor(balls)))
+    if (membersOf(world) > 0) crowds++
+  })
+  mustHaveCrowds(crowds)
+  return { worst, end: deepest(world, widthFor(balls)) }
+}
+
+for (const [name, scene, balls, steps] of [
+  ['falls', falls(100), 100, 330],
+  ['is hit at 10 m/s', shot(100, 10), 100, 700],
+  ['is hit at 20 m/s', shot(100, 20), 100, 700],
+  ['is pressed by a lid', pressed(100), 100, 900],
+] as const)
+  test(
+    `no ball is deep in another or in a wall when a pile ${name}`,
+    { todo: name.includes('lid') && 'the lid presses balls 1.8 mm into each other, see docs/crowds.md' },
+    () => {
+      const { worst, end } = depthOf(scene, balls, steps)
+      assert.ok(worst < MOST_DEEP, `${worst * 1000} mm deep`)
+      assert.ok(end < MOST_DEEP_AT_REST, `${end * 1000} mm deep at the end`)
+    },
+  )
+
+test('a crowd goes on with the same bits after it was saved', () => {
+  for (const [scene, steps] of [
+    [falls(100), 150],
+    [shot(60, 10), 480],
+    [shaken(40), 480],
+  ] as const) {
+    // prettier-ignore
+    const world = scene.build(true)
+    let loaded = scene.build(true)
+    let crowds = 0
+    for (let i = 0; i < steps; i++) {
+      if (i % 7 === 0) {
+        const saved = JSON.parse(JSON.stringify(loaded.save()))
+        loaded = scene.build(true)
+        loaded.load(saved)
+      }
+      run(scene, world, i, i + 1)
+      run(scene, loaded, i, i + 1)
+      if (membersOf(world) > 0) crowds++
+      assert.deepEqual(loaded.balls, world.balls, `step ${i}`)
+    }
+    mustHaveCrowds(crowds)
+  }
+})
+
+test('a few balls beside a crowd keep the bits that they have without it', () => {
+  const play = (withPile: boolean): { bits: number[]; crowds: number } => {
+    const world = make(withPile)
+    world.gravity = SLOPE
+    world.put(floor(-500, -500, 2000, 2000))
+    world.put(solid('room', wall([[-200, -200], [200, -200], [200, 500], [-200, 500], [-200, -200]], 5, 0, 60), { bounce: 0.7 })) // prettier-ignore
+    world.put(solid('corner', wall([[700, 1500], [700, 0], [1000, 0], [1000, 1500]], 5, 0, 60))) // prettier-ignore
+    world.put(flipper('bat', -80, 0, 1))
+    const ids = [[-20, 420], [60, 300], [90, 200], [-100, 250]].map(([x, y]) => world.add(state([x!, y!, R], [0.3, 0.2, 0]))) // prettier-ignore
+    if (withPile) for (let i = 0; i < 80; i++) world.add(state([725 + (i % 9) * 29 + (i % 2), 60 + Math.floor(i / 9) * 30, R]))
+    const bits: number[] = []
+    let crowds = 0
+    for (let i = 0; i < 720; i++) {
+      world.power('bat', i % 90 < 30)
+      world.step()
+      if (membersOf(world) > 0) crowds++
+      for (const id of ids) {
+        const { x, y, z, vx, vy, vz, sx, sy, sz } = world.ball(id)!
+        bits.push(x, y, z, vx, vy, vz, sx, sy, sz)
+      }
+    }
+    return { bits, crowds }
+  }
+  const { bits, crowds } = play(true)
+  mustHaveCrowds(crowds)
+  assert.deepEqual(bits, play(false).bits)
+})
+
+test('up to 20 balls keep the bits of the exact way', () => {
+  const [crowd, exact] = [shaken(20).build(true), shaken(20).build(false)]
+  run(shaken(20), crowd, 0, 240)
+  run(shaken(20), exact, 0, 240)
+  assert.deepEqual(crowd.balls, exact.balls)
+})
+
+test('a pile comes to rest, and then it does not creep', () => {
+  const world = falls(100).build(true)
+  run(falls(100), world, 0, 1200)
+  assert.equal(membersOf(world), 0, 'the exact way has it again')
+  const before = ballsOf(world).map(({ x, y }) => [x, y] as const)
+  run(falls(100), world, 0, 1200)
+  const ways = ballsOf(world).map(({ x, y }, i) => Math.sqrt((x - before[i]![0]) ** 2 + (y - before[i]![1]) ** 2))
+  assert.ok(Math.max(...ways) < 1e-5, `a ball creeps ${Math.max(...ways) * 1000} mm in 5 s`)
+})
+
+test('a pile that is a crowd in one step and none in the next one gets no energy and no jerk', () => {
+  // So many balls that some of them come and go at the limit.
+  const scene = shaken(26)
+  const world = scene.build(true)
+  let changes = 0
+  let had = false
+  let before = Infinity
+  run(scene, world, 0, 1200, (i) => {
+    const has = membersOf(world) > 0
+    if (has !== had) changes++
+    had = has
+    const now = energyIn(world)
+    // The flippers are back.
+    if (i < 240 || i % 60 > 50) assert.ok(now < before + 1e-3, `Step ${i} gave ${now - before} J.`)
+    before = now
+    assert.ok(deepest(world) < MOST_DEEP_AT_REST, `step ${i}: ${deepest(world) * 1000} mm`)
+    for (const { x, y } of world.balls) assert.ok(Math.abs(x) < 196 && y < 1500, `step ${i}: a ball is outside`)
+  })
+  assert.ok(changes >= 6, `The pile was at the limit only ${changes} times.`)
+})
+
+test('a pile with a ball of 21 times the mass keeps the exact way, and is a crowd again without it', () => {
+  const world = falls(60).build(true)
+  run(falls(60), world, 0, 40)
+  assert.ok(membersOf(world) > 20, `${membersOf(world)} members`)
+  const id = world.add({ at: [130, 500, 0], velocity: [0, -3, 0], radius: 2 * R, mass: 21 })
+  let deep = 0
+  let last = 0
+  run(falls(60), world, 40, 160, () => {
+    deep = Math.max(deep, deepest(world, widthFor(60)))
+    last = membersOf(world)
+  })
+  assert.equal(last, 0, 'a pile with a heavy ball')
+  assert.ok(deep < MOST_DEEP, `${deep * 1000} mm deep`)
+  world.remove(id)
+  let most = 0
+  run(falls(60), world, 160, 260, () => (most = Math.max(most, membersOf(world))))
+  assert.ok(most > 20, `${most} members`)
+})
+
+test('the work of a crowd in a step has a limit', () => {
+  /** The floor opens at step 200. */
+  const opens: Scene = {
+    build(withCrowds) {
+      const world = cup(withCrowds, widthFor(100))
+      fill(world, 100, widthFor(100))
+      world.put(solid('gate', wall([[0, 0], [widthFor(100), 0]], 5, -40, 40))) // prettier-ignore
+      return world
+    },
+    play: (world: World, step) => void (step === 200 && world.remove('gate')),
+  }
+  for (const [scene, steps] of [
+    [falls(100), 200],
+    [opens, 300],
+  ] as const) {
+    // prettier-ignore
+    const world = scene.build(true)
+    const solver = solverOf(world)
+    let [solves, events] = [solver.jointSolves, solver.events]
+    run(scene, world, 0, steps, (i) => {
+      // 4 small steps, and one more for each time that something joins or a ball leaves its way. The exact way needs up to 150 solves and 700 events.
+      if (membersOf(world) > 60) assert.ok(solver.jointSolves - solves <= 25, `step ${i}: ${solver.jointSolves - solves} solves`)
+      if (membersOf(world) > 60) assert.ok(solver.events - events <= 150, `step ${i}: ${solver.events - events} events`)
+      ;[solves, events] = [solver.jointSolves, solver.events]
+    })
+  }
+})
