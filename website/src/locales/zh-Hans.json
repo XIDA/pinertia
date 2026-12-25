@@ -1,7 +1,7 @@
 {
   "page": {
-    "title": "Pinertia：面向弹球及其他快节奏球类游戏的开源 3D 物理引擎",
-    "description": "面向弹球及其他快节奏球类游戏的开源 3D 物理引擎。精确、轻量，用 TypeScript 编写。",
+    "title": "Pinertia：面向弹球及其他快节奏球类游戏的开源 3D 和 2D 物理引擎",
+    "description": "面向弹球及其他快节奏球类游戏的开源 3D 和 2D 物理引擎。精确、轻量，用 TypeScript 编写。",
     "picture": "Pinertia 的标志立在弹球台上，字母 P 里有一颗珊瑚色的球",
     "skip": "跳过球台",
     "newTab": "（在新标签页中打开）"
@@ -26,7 +26,7 @@
     "theme": "切换浅色和深色"
   },
   "hero": {
-    "line": "面向弹球及其他快节奏球类游戏的<span>开源 3D 物理引擎</span>",
+    "line": "面向弹球及其他快节奏球类游戏的<span>开源 3D 和 2D 物理引擎</span>",
     "slogan": "动者恒动，球仍在场。",
     "why": "精确、轻量，用 TypeScript 编写。gzip 后 {size} kB，无依赖。免费，采用 MIT 许可证。",
     "whyShort": "{size} kB，无依赖，MIT 许可证。",

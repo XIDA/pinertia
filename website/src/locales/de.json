@@ -1,7 +1,7 @@
 {
   "page": {
-    "title": "Pinertia: Open-Source-3D-Physik-Engine für Flipper und andere schnelle Kugelspiele",
-    "description": "Open-Source-3D-Physik-Engine für Flipper und andere schnelle Kugelspiele. Präzise, klein und in TypeScript geschrieben.",
+    "title": "Pinertia: Open-Source-Physik-Engine in 3D und 2D für Flipper und andere schnelle Kugelspiele",
+    "description": "Open-Source-Physik-Engine in 3D und 2D für Flipper und andere schnelle Kugelspiele. Präzise, klein und in TypeScript geschrieben.",
     "picture": "Das Logo von Pinertia als feste Körper auf einem Flippertisch, mit einer korallenroten Kugel im P",
     "skip": "Tisch überspringen",
     "newTab": "(öffnet einen neuen Tab)"
@@ -26,7 +26,7 @@
     "theme": "Zwischen Hell und Dunkel wechseln"
   },
   "hero": {
-    "line": "Open-Source-3D-Physik-Engine für Flipper <span>und andere schnelle Kugelspiele</span>",
+    "line": "Open-Source-Physik-Engine in 3D und 2D <span>für Flipper und andere schnelle Kugelspiele</span>",
     "slogan": "Eine Kugel in Bewegung bleibt im Spiel.",
     "why": "Präzise, klein und in TypeScript geschrieben. {size} kB mit gzip, ohne Abhängigkeiten. Kostenlos, MIT-Lizenz.",
     "whyShort": "{size} kB, ohne Abhängigkeiten, MIT-Lizenz.",

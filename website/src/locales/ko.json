@@ -1,7 +1,7 @@
 {
   "page": {
-    "title": "Pinertia: 핀볼 등 공이 빠른 게임을 위한 오픈 소스 3D 물리 엔진",
-    "description": "핀볼 등 공이 빠른 게임을 위한 오픈 소스 3D 물리 엔진. 정확하고 가벼우며 TypeScript로 작성했습니다.",
+    "title": "Pinertia: 핀볼 등 공이 빠른 게임을 위한 오픈 소스 3D·2D 물리 엔진",
+    "description": "핀볼 등 공이 빠른 게임을 위한 오픈 소스 3D·2D 물리 엔진. 정확하고 가벼우며 TypeScript로 작성했습니다.",
     "picture": "핀볼 테이블 위에 입체로 놓인 Pinertia 로고. P 안에 산호색 공이 있습니다",
     "skip": "테이블 건너뛰기",
     "newTab": "(새 탭에서 열림)"
@@ -26,7 +26,7 @@
     "theme": "밝은 화면과 어두운 화면 전환"
   },
   "hero": {
-    "line": "핀볼 등 공이 빠른 게임을 위한 <span>오픈 소스 3D 물리 엔진</span>",
+    "line": "핀볼 등 공이 빠른 게임을 위한 <span>오픈 소스 3D·2D 물리 엔진</span>",
     "slogan": "움직이는 공은 계속 살아 있다.",
     "why": "정확하고 가벼우며 TypeScript로 작성했습니다. gzip 후 {size} kB, 의존성 없음. MIT 라이선스로 무료입니다.",
     "whyShort": "{size} kB, 의존성 없음, MIT 라이선스.",

@@ -701,7 +701,7 @@ It needs no mode of its own: gravity lies in the plane, or is 0, and there is no
 
 A game seen from the side is the same, with the full gravity: `[0, -9.81, 0]`.
 
-Why there is no 2D engine beside it, what we tried, and what each try cost or saved: [2D](https://github.com/XIDA/pinertia/blob/main/docs/2d.md).
+Why there is no second engine for it, what we tried, and what each try cost or saved: [2D](https://github.com/XIDA/pinertia/blob/main/docs/2d.md).
 
 y may point down, as on a screen: then angles turn clockwise. And 1 px can be 1 mm: then a speed in m/s is one in px per ms.
 

@@ -1,6 +1,6 @@
 # Working on Pinertia
 
-3D physics engine for pinball and other fast-paced ball games, as the npm package `pinertia`. Read [README.md](README.md) for what it does, [docs/guide.md](docs/guide.md) for how a game uses it, and [llms.txt](llms.txt) for the shortest way in.
+3D and 2D physics engine for pinball and other fast-paced ball games, as the npm package `pinertia`. Read [README.md](README.md) for what it does, [docs/guide.md](docs/guide.md) for how a game uses it, and [llms.txt](llms.txt) for the shortest way in.
 
 ## Principles
 

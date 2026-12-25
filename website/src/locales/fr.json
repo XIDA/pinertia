@@ -1,7 +1,7 @@
 {
   "page": {
-    "title": "Pinertia : moteur physique 3D open source pour le flipper et d’autres jeux de balle rapides",
-    "description": "Moteur physique 3D open source pour le flipper et d’autres jeux de balle rapides. Précis, léger et écrit en TypeScript.",
+    "title": "Pinertia : moteur physique 3D et 2D open source pour le flipper et d’autres jeux de balle rapides",
+    "description": "Moteur physique 3D et 2D open source pour le flipper et d’autres jeux de balle rapides. Précis, léger et écrit en TypeScript.",
     "picture": "Le logo de Pinertia en relief sur une table de flipper, avec une bille corail dans le P",
     "skip": "Passer la table",
     "newTab": "(s’ouvre dans un nouvel onglet)"
@@ -26,7 +26,7 @@
     "theme": "Basculer entre clair et sombre"
   },
   "hero": {
-    "line": "Moteur physique 3D open source pour le flipper <span>et d’autres jeux de balle rapides</span>",
+    "line": "Moteur physique 3D et 2D open source <span>pour le flipper et d’autres jeux de balle rapides</span>",
     "slogan": "Une bille en mouvement reste en jeu.",
     "why": "Précis, léger et écrit en TypeScript. {size} ko avec gzip, sans dépendance. Gratuit, sous licence MIT.",
     "whyShort": "{size} ko, sans dépendance, licence MIT.",
