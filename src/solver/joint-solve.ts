@@ -64,7 +64,6 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
   world.group = contacts
   const { inPile } = world.balls[contacts[0]!.ball]!
   const rounds = inPile ? Math.max(leastRounds, ROUNDS_FOR_PILE) : leastRounds
-  round.enough = inPile ? enoughForPile(world) : GOOD_ENOUGH
   for (const mover of world.movers) {
     mover.speedBefore = mover.speed
     mover.holdBefore = mover.holdImpulse
@@ -95,6 +94,8 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
   }
   if (live === 0) return
   world.jointSolves++
+  // Not before: in its answer to a touch, the game may step another world.
+  round.enough = inPile ? enoughForPile(world) : GOOD_ENOUGH
   findWhoPaysHops(world, isOnCurve)
   if (isCarried || isOnCurve) rememberSpeeds(world)
   runRounds(world, rounds, atStepStart)

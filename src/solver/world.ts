@@ -3,6 +3,7 @@
 
 import { REST_SPEED, STEP } from '../base/limits.ts'
 import { BALL_BOUNCE, BALL_FRICTION, FAR } from './constants.ts'
+import { Groups } from './groups.ts'
 import { Meetings } from './meetings.ts'
 import type { Outline } from './outline.ts'
 
@@ -430,6 +431,7 @@ export class SolverWorld {
   spareContacts: Contact[] = []
   /** Those that the joint solve of now is about, see groups.ts. */
   group: Contact[] = []
+  readonly groups = new Groups()
   onHit: OnHit = () => -1
   onMeet: OnMeet = () => -1
   onBallHit: OnBallHit = () => {}
