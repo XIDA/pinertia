@@ -152,7 +152,7 @@ function startMotorTick(world: SolverWorld): void {
     if (!world.movers[i]!.waiting) runMotor(world, i, world.nextMotorTick - world.now)
   }
   world.moversChanged = true
-  if (world.now === 0 && world.contacts.length > 1) {
+  if (world.now === 0 && world.contacts.length > 0) {
     solveAtStart(world)
     wakeMotors(world)
   }
