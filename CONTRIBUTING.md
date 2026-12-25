@@ -17,3 +17,13 @@ What you send us for inclusion comes under the [MIT License](LICENSE), and you c
 `npm run dev` builds after each change, for a project that has this folder as a link. Stop it before `npm run build` or `npm test`, because both delete `dist`.
 
 If you want to add something larger, please open an issue first.
+
+**Version 1.0.0 comes when all of this is true:**
+
+- Two reviews in a row, each by new reviewers, find no serious fault: a ball that goes through something, a step that never ends, a number that is no number, another result for the same calls, or a guide that leads to a broken game. All tests pass, those of `npm run test:long` too.
+- The public names are reviewed. After that, three releases with real changes, and a game by somebody who only had the guide, need no renamed or removed name. The guide says what a new version means for saves and recordings.
+- A fresh install and all examples work on each supported Node version, and the results are the same in Chromium, Firefox, and WebKit.
+- Whole games run on it, and the time of a step on a real phone is below a limit that was set before the measurement.
+- It is decided and written down whether, and how, the engine supports games in 2D.
+
+From then on, a change that breaks a name, or a new `behavior`, needs a new major version.

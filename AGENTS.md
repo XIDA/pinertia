@@ -74,7 +74,7 @@ npm run bench:shots # does a ball go through a wall or a flipper? The documents 
 
 ## npm
 
-- Never publish this package, and never reserve its name, without an explicit yes of the maintainers at that moment. It goes out only from the npm account of XIDA, never from a personal one. Until then, `"private": true` stays in `package.json`, the repository variable `NPM_PUBLISH` stays unset, and nobody adds a token or a trusted publisher. A new version, also 1.0.0, is no such yes.
+- Never publish this package, and never reserve its name, without an explicit yes of the maintainers at that moment. It goes out only from the npm account of XIDA, never from a personal one. Until then, `"private": true` stays in `package.json`, and nobody adds a token or a trusted publisher. A new version, also 1.0.0, is no such yes.
 
 ## License
 
