@@ -280,8 +280,7 @@ function countContactAtThisMoment(world: SolverWorld, ball: Ball): void {
   ball.momentContacts = 1
   ball.momentRests = 0
   ball.momentTime = world.now
-  // In a pile, what the last solve left over is still no touch.
-  if (!ball.inPile) ball.pressLimit = 1e-9
+  ball.pressLimit = 1e-9
 }
 
 /** The longer a ball stays at the same moment, the more speed into a surface counts as resting. */
