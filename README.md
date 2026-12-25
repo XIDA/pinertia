@@ -75,7 +75,7 @@ It prints:
 | Use Pinertia when | Use another engine when |
 | --- | --- |
 | Balls are fast, and walls are thin | Objects other than balls must tumble, or you need joints, ropes, or cloth |
-| The game has flippers, bumpers, spinners, ramps, or gates | Bodies pile up in towers |
+| The game has flippers, bumpers, spinners, ramps, loops, or gates | Bodies pile up in towers |
 | Each shot must be the same again | More than about 100 balls move at once |
 | A few balls are in play | Shapes come from a mesh or a height map |
 

@@ -26,6 +26,16 @@ test('the README says the size of today', async () => {
   assert.ok(Math.abs(Number(said) - now) <= 1, `It says ${said} kB, and the engine has ${now} kB.\nFix: write the new number into README.md.`)
 })
 
+test('the README and the homepage say the same about when to use it', () => {
+  const table = /## When to use it\n\n([^]*?)\n\n/.exec(read('README.md'))![1]!
+  const rows = [...table.matchAll(/^\| (?!Use |---)(.*?) \| (.*?) \|$/gm)]
+  const inPage = [...page.matchAll(/<h3>Use (?:Pinertia|another engine) when<\/h3> <ul>(.*?)<\/ul>/g)].map(([, list]) =>
+    // One of them goes on with a link to the numbers in the README.
+    [...list!.matchAll(/<li>(.*?)(?:: that is <a.*?)?<\/li>/g)].map(([, words]) => words),
+  )
+  assert.deepEqual([1, 2].map((side) => rows.map((row) => row[side])), inPage)
+})
+
 test('the versions that the documents name are those of the package files', () => {
   const node = JSON.parse(read('package.json')).engines.node.replace('>=', '')
   for (const file of ['README.md', 'CONTRIBUTING.md', 'llms.txt']) {
