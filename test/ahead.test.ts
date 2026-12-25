@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Hit, World, SavedWorld, Solid, XYZ } from '../src/index.ts'
 import { ballOf, dice, flipper, floor, isPut, near, open, post, R, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
+import type { Part, SolverWorld } from '../src/solver/world.ts'
+import type { RunningWorld } from '../src/world/running-world.ts'
 import { box, LEVEL, pushed, round } from './pushed-shapes.ts'
 import { KINDS, randomShape, WITHOUT_LOOPS } from './random-shapes.ts'
 
@@ -145,6 +147,29 @@ test('the question changes nothing, not one bit, and it works directly after a g
       assert.deepEqual(loaded.ahead([x, y, z], [0, 400, 0], R, 1), asks.ahead([x, y, z], [0, 400, 0], R, 1))
     }
   }
+})
+
+test('it looks only at what is near the way', () => {
+  const posts = Array.from({ length: 400 }, (_, i) => {
+    const at = [(i % 20) * 60, Math.floor(i / 20) * 60] as const
+    return solid(`post${i}`, post(...at, 8), i % 2 ? {} : { motion: { is: 'carried', at: [...at, 0] } })
+  })
+  const physics = open(posts, STILL)
+  const { solver } = physics as RunningWorld as unknown as { solver: SolverWorld }
+  const seen = new Set<Part>()
+  const { parts } = solver
+  // Who only reads its box does not look at it.
+  const watched = (part: Part): Part =>
+    new Proxy(part, {
+      get(real, key) {
+        if (!/^(m(in|ax)[XYZ]|mover)$/.test(String(key))) seen.add(real)
+        return Reflect.get(real, key) as unknown
+      },
+    })
+  solver.parts = parts.map(watched)
+  assert.equal(physics.ahead([30, 30, 0], [60, 0, 0], R), null)
+  assert.equal(physics.ahead([30, 0, 0], [60, 0, 0], R)!.solid, 'post1')
+  assert.ok(seen.size > 0 && seen.size < 20, `${seen.size} of ${parts.length} parts`)
 })
 
 test('a way of 20 m through a round room, and wrong questions', () => {

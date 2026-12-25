@@ -15,6 +15,9 @@ import { RADIANS } from '../base/math.ts'
 const M = 0.001
 export const STEEL_RADIUS = 13.5
 
+/** The list of so few is made at once. It is the answer until something moves, so a game may ask again and again. */
+const FEW = 8
+
 interface Names {
   id: number
   tag: string
@@ -70,6 +73,13 @@ export class Balls {
   get seen(): readonly Ball[] {
     if (this.isOld) this.makeList()
     return this.list
+  }
+
+  /** One of them as it is now, or null. With many balls, a game that asks after each change does not pay for a list of all. */
+  one(id: number): Ball | null {
+    const place = this.places.get(id)
+    if (this.isOld && place !== undefined && this.names.length > FEW) return Object.freeze(this.at(place))
+    return this.seen.find((ball) => ball.id === id) ?? null
   }
 
   /**

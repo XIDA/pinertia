@@ -11,7 +11,7 @@ function table(count: number): World {
   return world
 }
 
-test('to place one of many balls builds no object for each of the others', () => {
+test('to place one of many balls, and to look at it then, builds no object for each of the others', () => {
   const world = table(200)
   const [ball] = world.balls
   const { freeze } = Object
@@ -21,12 +21,15 @@ test('to place one of many balls builds no object for each of the others', () =>
     return freeze(one)
   }
   try {
-    for (let i = 1; i <= 10; i++) world.place(ball!.id, { at: [i, 0, 0] })
+    for (let i = 1; i <= 10; i++) {
+      world.place(ball!.id, { at: [i, 0, 0] })
+      assert.equal(world.ball(ball!.id)!.x, i)
+    }
   } finally {
     Object.freeze = freeze
   }
   assert.ok(frozen < 200, `${frozen} objects`)
-  assert.equal(world.ball(ball!.id)!.x, 10)
+  assert.equal(world.ball(201), null)
 })
 
 test('a push finds its ball among 3000 about as fast as among 100', () => {

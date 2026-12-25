@@ -11,6 +11,7 @@ import { blockMover } from './hold.ts'
 import { prepareContact } from './joint-prepare.ts'
 import { improve, round } from './joint-solve.ts'
 import { gapNow } from './moving.ts'
+import { tellBalls } from './near-movers.ts'
 import { isPushedByGame, stopTooHard, takeBack } from './push-limit.ts'
 import { surface } from './shapes.ts'
 import type { Contact, Mover, SolverWorld } from './world.ts'
@@ -82,7 +83,13 @@ export function solveCrowd(world: SolverWorld, lists: Lists, time: number, isFir
     ball.pressLimit = Math.max(ball.pressLimit, GOOD_ENOUGH)
   }
   finish(world, lists, contacts, time, isFirst)
-  if (slow.length > 0) world.moversChanged = true
+  for (const { part } of slow) {
+    const id = world.parts[part]!.mover
+    if (id < 0) continue
+    const mover = world.movers[id]!
+    tellBalls(world, id, mover.speedBefore)
+    mover.speedBefore = mover.speed
+  }
 }
 
 export const isMoving = ({ speed, middleVx, middleVy }: Mover): boolean => speed !== 0 || middleVx !== 0 || middleVy !== 0

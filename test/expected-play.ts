@@ -15,7 +15,7 @@ import type { Bounce } from '../src/base/api.ts'
 import { yieldNow } from '../src/solver/hit-part.ts'
 import { restSpeedOf } from '../src/solver/impact.ts'
 import { Meetings } from '../src/solver/meetings.ts'
-import { findNextEvent, next } from '../src/solver/next-event.ts'
+import { findNextEvent, listBall, next } from '../src/solver/next-event.ts'
 import { Ball, Mover, SolverWorld } from '../src/solver/world.ts'
 import { sizeInSolver } from '../src/world/balls.ts'
 import { EDGE } from '../src/world/crossings.ts'
@@ -72,7 +72,6 @@ export function meetings({ step, balls, then }: MeetingCase): unknown {
   const world = Object.assign(new SolverWorld(), {
     stepLength: step,
     nextMotorTick: step,
-    there: balls.map((_, i) => i),
     balls: balls.map(({ at: [x, y, z], way: [vx, vy, vz], radius, held = false }) =>
       Object.assign(new Ball(), {
         x,
@@ -91,6 +90,7 @@ export function meetings({ step, balls, then }: MeetingCase): unknown {
     ),
     meetings: new Meetings(balls.length),
   })
+  for (const i of balls.keys()) listBall(world, i, i)
   const found: unknown[] = []
   for (const { turn, now } of then) {
     findNextEvent(world)

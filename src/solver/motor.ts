@@ -5,6 +5,7 @@ import { slip, slipToMiddle } from './curve.ts'
 import { along, letGo, rub } from './hit-part.ts'
 import { clamp, dot, lengthOf } from './math.ts'
 import { lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
+import { tellBalls } from './near-movers.ts'
 import { gapThere, gapToPart, standAt, standBack } from './shape-touch.ts'
 import { surface } from './shapes.ts'
 import type { Ball, Mover, Part, SolverWorld } from './world.ts'
@@ -131,7 +132,7 @@ export function arriveAtStop(world: SolverWorld, moverId: number): void {
   // With its coil off, the ball lacks nothing, see `rest` in hit-part.ts. And a light part that turns fast would throw it with its friction, for nothing.
   if (mover.on) shareSpeed(world, moverId, speedNow(world, mover), forceOf(mover))
   mover.speed = mover.speedToCome = mover.acceleration = 0
-  world.moversChanged = true
+  tellBalls(world, moverId)
   if (mover.drivenByCode) return
   // Its button was let go on the way: then it turns back at once, not only in the next tick.
   if (forceOf(mover) * (mover.position === mover.high ? 1 : -1) < 0) {

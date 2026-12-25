@@ -14,6 +14,7 @@ import { prepareContact } from './joint-prepare.ts'
 import { applyImpulse, impulse } from './joint-push.ts'
 import { LEAP_EVERY, leapAhead } from './leap.ts'
 import { isPushedByGame, rememberSpeeds, stopTooHard, takeBack } from './push-limit.ts'
+import { tellBalls } from './near-movers.ts'
 import { lever, seenFromPoint, seenSpeed } from './moving.ts'
 import { surface } from './shapes.ts'
 import type { Ball, Contact, SolverWorld } from './world.ts'
@@ -395,6 +396,8 @@ function finish(world: SolverWorld, atStepStart: boolean): void {
     }
     leftOver = Math.max(leftOver, contact.wantedSpeed - speedAfterSolve(world, contact))
     const part = contact.part >= 0 ? world.parts[contact.part]! : null
+    // At the start of a tick, all balls look anyway.
+    if (part && part.mover >= 0 && !atStepStart) tellBalls(world, part.mover, world.movers[part.mover]!.speedBefore)
     if (part && (part.spinBrake > 0 || part.grounds.length > 0) && contact.nest === 0)
       brakeSpin(world.balls[contact.ball]!, part, contact.nx, contact.ny, contact.nz, contact.push, contact.brake)
   }
