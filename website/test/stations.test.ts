@@ -89,6 +89,22 @@ test('the game on the tape plays, goes over the ramp, and is the same again in e
   }
 })
 
+test('the game on the tape is worth a look: it meets all bumpers and both flippers, and goes on until the end', () => {
+  const tape = new Tape()
+  tape.play()
+  tape.seek(0)
+  const met: { step: number; solid: string }[] = []
+  while (tape.now < LENGTH) {
+    tape.step(() => {
+      tape.world.step()
+      for (const { solid } of tape.world.hits) met.push({ step: tape.now, solid })
+    })
+  }
+  const names = new Set(met.map(({ solid }) => solid))
+  for (const name of ['bumper 1', 'bumper 2', 'bumper 3', 'left', 'right']) assert.ok(names.has(name), `it never meets ${name}: change LAUNCH in src/table/tape.ts`)
+  assert.ok(met.some(({ step, solid }) => step > LENGTH - 2 * STEPS_PER_SECOND && solid.startsWith('bumper')), 'nothing happens at the end: change LAUNCH in src/table/tape.ts')
+})
+
 test('the ball on the tape is turned as the engine would draw it, also after a way back', () => {
   const tape = new Tape()
   const play = new Play(tape.world)
