@@ -448,6 +448,8 @@ world.step()
 for (const { what, solid } of world.crossings) if (what === 'enter' && solid === 'drain') console.log('The ball is lost.')
 ```
 
+**A wide area** is one thick wall, or several side by side that overlap. A step costs almost nothing for a ball that stays inside of one of them, so a few thick ones are better than many thin ones. An `arc` has no such short way.
+
 `what` is `'enter'` or `'leave'` for a sensor, and `'pass'` for a ball that went through a solid because its [`decide`](#rules-of-a-solid) let it. A ball that you `remove` inside of a sensor gives no `leave`, and neither does a sensor that you switch off. Crossings are reported at any speed, and none of them is in `hits`. If your game needs both lists in one order of time, for example because a hole takes the ball away and nothing after that counts:
 
 ```js
