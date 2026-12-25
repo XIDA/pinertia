@@ -81,8 +81,11 @@ export function seenFrom(motion: Motion | undefined, point: XYZ, q: number, midd
     if (!middle) no('bad-input', 'gapTo', 'nobody said where the middle of this pushed solid is', 'give it, see `where`')
     return [point[0] - middle[0] + motion.at[0], point[1] - middle[1] + motion.at[1], point[2]]
   }
-  if (motion.is === 'slide') return add(point, motion.along, -q)
-  return rotate(point, motion.at, motion.axis ?? [0, 0, 1], -q)
+  // A direction with a few digits is meant to be 1 long.
+  const way = motion.is === 'slide' ? motion.along : (motion.axis ?? [0, 0, 1])
+  const long = size(way)
+  if (motion.is === 'slide') return add(point, way, -q / long)
+  return rotate(point, motion.at, [way[0] / long, way[1] / long, way[2] / long], -q)
 }
 
 /**
