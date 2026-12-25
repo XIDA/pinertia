@@ -23,7 +23,8 @@
     "github": "Pinertia sur GitHub",
     "languages": "Langue",
     "auto": "Automatique : {language}",
-    "theme": "Basculer entre clair et sombre"
+    "theme": "Basculer entre clair et sombre",
+    "more": "Plus"
   },
   "hero": {
     "line": "Moteur physique 3D et 2D open source <span>pour le flipper et d’autres jeux de balle rapides</span>",
@@ -160,7 +161,7 @@
   "get": {
     "title": "Installer",
     "text": "Pour JavaScript et TypeScript, dans le navigateur et dans Node. {size} ko dans un bundle avec gzip, sans dépendance. Pinertia en est à ses débuts, et son API peut encore changer : le <a>journal des modifications</a> cite chaque changement.",
-    "newest": "Ce site décrit l’état le plus récent, qui peut avoir un peu d’avance sur npm. Il s’installe <a>depuis GitHub</a>.",
+    "newest": "npm propose encore une version plus ancienne, et une partie du code de ce site demande la plus récente, qui s’installe <a>depuis GitHub</a>.",
     "examples": "Exemples"
   },
   "footer": {

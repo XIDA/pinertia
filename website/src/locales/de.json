@@ -23,7 +23,8 @@
     "github": "Pinertia auf GitHub",
     "languages": "Sprache",
     "auto": "Automatisch: {language}",
-    "theme": "Zwischen Hell und Dunkel wechseln"
+    "theme": "Zwischen Hell und Dunkel wechseln",
+    "more": "Mehr"
   },
   "hero": {
     "line": "Open-Source-Physik-Engine in 3D und 2D <span>für Flipper und andere schnelle Kugelspiele</span>",
@@ -160,7 +161,7 @@
   "get": {
     "title": "Loslegen",
     "text": "Für JavaScript und TypeScript, im Browser und in Node. {size} kB im Bundle mit gzip, ohne Abhängigkeiten. Das ist eine frühe Version, und ihre API kann sich noch ändern: Das <a>Änderungsprotokoll</a> nennt jede Änderung.",
-    "newest": "Diese Seite beschreibt den neuesten Stand, der npm etwas voraus sein kann. Den gibt es <a>auf GitHub</a>.",
+    "newest": "npm hat noch eine ältere Version, und mancher Code auf dieser Website braucht den neuesten Stand. Den gibt es <a>auf GitHub</a>.",
     "examples": "Beispiele"
   },
   "footer": {
