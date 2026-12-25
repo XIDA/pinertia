@@ -2,6 +2,8 @@
 import type { Ball, World } from '../base/api.ts'
 import type { Seconds, XYZ } from '../base/units.ts'
 import { STEP } from '../base/limits.ts'
+import { checkWorld } from '../base/world.ts'
+import { checkOptions } from './options.ts'
 
 /** For `Stuck`. */
 export interface StuckOptions {
@@ -22,7 +24,10 @@ export class Stuck {
   private readonly stays = new Map<number, { readonly at: XYZ; steps: number }>()
 
   /** Without options, no ball may stay at one place for 10 s. */
-  constructor(world: World, { seconds = 10, mayRest = () => false }: StuckOptions = {}) {
+  constructor(world: World, options: StuckOptions = {}) {
+    checkWorld('Stuck', world)
+    checkOptions('Stuck', options, ['seconds', 'mayRest'])
+    const { seconds = 10, mayRest = () => false } = options
     this.world = world
     this.seconds = seconds
     this.mayRest = mayRest

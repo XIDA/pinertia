@@ -6,6 +6,8 @@ import type { XY, XYZ } from '../base/units.ts'
 import { lieAbout, ROUNDED } from './honest.ts'
 import { insideStep, type MomentInStep } from './inside-step.ts'
 import { no } from '../base/errors.ts'
+import { checkWorld } from '../base/world.ts'
+import { checkOptions } from './options.ts'
 import { gapTo } from './reference.ts'
 import { STEP } from '../base/limits.ts'
 import { copyOfSolid } from '../world/copy.ts'
@@ -92,8 +94,10 @@ export class Watch {
 
   /** It asks the world itself which solids there are, and which of them are on. */
   constructor(world: World, options: WatchOptions = {}) {
+    checkWorld('Watch', world)
     if (Array.isArray(options))
       no('bad-input', 'Watch', 'it got a list', 'leave the solids out, because it reads `world.solids`: `new Watch(world)`')
+    checkOptions('Watch', options, ['solids', 'deep', 'inside'])
     const { solids, deep = DEEP, inside = insideStep } = options
     this.world = world
     this.deep = deep

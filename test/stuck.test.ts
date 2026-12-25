@@ -42,6 +42,21 @@ test('a ball in a corner is stuck, and the text says where, for how long, and at
   assert.ok(lookFor(wedge(), 5, { seconds: 2 }))
 })
 
+test('a judge says so if it gets no world, or an option that it does not know', () => {
+  const world = open()
+  for (const Judge of [Stuck, Watch] as (new (...given: unknown[]) => unknown)[]) {
+    for (const given of [[], [null], [{}], [world, null], [world, 5], [world, { mayrest: true }], [world, { deeep: 1 }]])
+      assert.throws(
+        () => new Judge(...given),
+        /^PinertiaError: (Stuck|Watch): [^]*Fix: /,
+        `${Judge.name}: ${JSON.stringify(given[1])}`,
+      )
+    new Judge(world, {})
+  }
+  assert.throws(() => new Stuck(world, { seconds: NaN }), /"seconds" is NaN[^]*Fix: /)
+  assert.throws(() => new Watch(world, { deep: NaN }), /"deep" is NaN[^]*Fix: /)
+})
+
 test('a ball that may rest, is held, or goes slowly is not stuck', () => {
   assert.equal(lookFor(wedge(), 20, { mayRest: ({ y }) => y < 100 }), undefined)
   const held = wedge()

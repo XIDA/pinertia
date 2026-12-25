@@ -274,6 +274,8 @@ test('what goes wrong is said', () => {
   const play = new Play(world)
   const isSaid = (error: unknown): boolean =>
     error instanceof PinertiaError && error.code === 'bad-input' && /Fix: /.test(error.message)
+  assert.throws(() => new Play(undefined as never), isSaid)
+  assert.throws(() => new Play({} as never), isSaid)
   assert.throws(() => play.go(NaN), isSaid)
   assert.throws(() => play.go(Infinity), isSaid)
   assert.throws(() => play.go(0.01, () => {}), isSaid)

@@ -1,6 +1,7 @@
 // The third entry of the package, for a game that draws: as many steps as a picture needs, and where everything is between the last two of them.
 import type { Pose, World } from './base/api.ts'
 import { no } from './base/errors.ts'
+import { checkWorld } from './base/world.ts'
 import { STEP, STEPS_PER_SECOND } from './base/limits.ts'
 import { cos, sin } from './base/math.ts'
 import type { Seconds, XYZ } from './base/units.ts'
@@ -38,6 +39,7 @@ export class Play {
 
   /** One for each world that is drawn. */
   constructor(world: World) {
+    checkWorld('Play', world)
     this.world = world
   }
 
