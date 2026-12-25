@@ -2,7 +2,7 @@
   "page": {
     "title": "Pinertia: 핀볼 등 공이 빠른 게임을 위한 오픈 소스 3D 물리 엔진",
     "description": "핀볼 등 공이 빠른 게임을 위한 오픈 소스 3D 물리 엔진. 정확하고 가벼우며 TypeScript로 작성했습니다.",
-    "picture": "핀볼 테이블 위에 입체로 놓인 Pinertia 로고. 마지막 i의 점은 산호색 공입니다",
+    "picture": "핀볼 테이블 위에 입체로 놓인 Pinertia 로고. P 안에 산호색 공이 있습니다",
     "skip": "테이블 건너뛰기",
     "newTab": "(새 탭에서 열림)"
   },
@@ -19,8 +19,10 @@
     "get": "설치",
     "docs": "문서",
     "examples": "예제",
+    "npm": "npm의 Pinertia",
     "github": "GitHub의 Pinertia",
     "languages": "언어",
+    "auto": "자동: {language}",
     "theme": "밝은 화면과 어두운 화면 전환"
   },
   "hero": {
@@ -44,7 +46,9 @@
     "copyTitle": "명령 복사"
   },
   "features": {
-    "title": "공을 위해, 오직 공만을 위해",
+    "header": "특징",
+    "title": "쇠구슬, 유리구슬, 고무공까지",
+    "text": "공마다 크기, 무게, 반발, 마찰을 따로 정합니다.",
     "press": "정확한 시점의 입력",
     "pressValue": "1 ms 차이로 도착점이 {far} mm 달라질 수 있음",
     "wall": "빠른 공을 막는 얇은 벽",
@@ -60,11 +64,15 @@
     "hits": "점수와 소리에 쓰는 충돌",
     "hitsValue": "부딪힌 속도 포함",
     "materials": "모래, 얼음, 고무",
-    "materialsValue": "반발, 접지, 제동",
+    "materialsValue": "반발, 마찰, 제동",
     "tests": "스스로 테스트하는 테이블",
     "testsValue": "Node에서, 화면 없이",
     "errors": "고치는 방법을 알려 주는 오류",
-    "errorsValue": "“{repair}”"
+    "errorsValue": "“{repair}”",
+    "agents": "AI 에이전트와 LLM에 맞게",
+    "agentsValue": "API를 {size} kB 텍스트 하나에",
+    "flat": "2D 공 게임",
+    "flatValue": "위에서 보거나, 옆에서 보거나"
   },
   "shot": {
     "title": "1밀리초가 샷을 바꿉니다",
@@ -161,12 +169,14 @@
     "agents": "AI 에이전트용 llms.txt",
     "imprint": "사이트 정보",
     "privacy": "개인정보 보호",
+    "brand": "브랜드",
     "licenses": "이 사이트의 라이선스"
   },
   "table": {
     "pause": "움직이는 것 모두 멈추기",
     "go": "테이블 다시 움직이기",
     "goal": "8글자를 모두 맞히세요.",
+    "demo": "데모 중. 해 보세요!",
     "won": "8글자 완성!",
     "wonAgain": "8글자 완성! ×{times}",
     "hit": "8글자 중 {hit}글자 맞힘.",

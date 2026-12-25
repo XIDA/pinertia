@@ -2,10 +2,10 @@
 import type { Shape, XY } from 'pinertia'
 
 /** The size of the picture docs/logo-light.svg, and half of the thickness of its strokes. */
-export const LOGO = { width: 304, height: 104, r: 4.5 } as const
-/** The dots of the two letters i, in units of the logo. The first one is where a ball comes from, and the second one is the ball. */
-export const FIRST_DOT = { at: [65, 40], r: 5.5 } as const
-export const LAST_DOT = { at: [247, 36], r: 10 } as const
+export const LOGO = { width: 315, height: 104, r: 4.5 } as const
+/** In units of the logo: the dot of the last i, where a new ball comes from, and its home in the open bow of the P. */
+export const LAST_DOT = { at: [257, 40], r: 5.5 } as const
+export const HOME = { at: [29, 73.5], r: 10 } as const
 
 export const LETTERS = ['P', 'i', 'n', 'e', 'r', 't', 'i2', 'a'] as const
 export type Letter = (typeof LETTERS)[number]
@@ -28,14 +28,14 @@ const line = (...points: (readonly [number, number])[]): Stroke => ({ line: poin
 const round = (x: number, y: number, rx: number, ry: number, start: number, sweep: number): Stroke => ({ at: [x, y], rx, ry, start, sweep })
 
 const STROKES: Readonly<Record<Letter, readonly Stroke[]>> = {
-  P: [line([16, 90], [16, 38], [29, 38]), round(29, 52, 14, 14, -90, 180), line([29, 66], [16, 66])],
-  i: [line([65, 90], [65, 58])],
-  n: [line([86, 90], [86, 58]), round(99, 71, 13, 13, 0, 180), line([112, 71], [112, 90])],
-  e: [line([133, 74], [163, 74]), round(148, 74, 15, 16, 0, 314)],
-  r: [line([184, 90], [184, 58]), round(198, 72, 14, 14, 86, 94)],
-  t: [line([218, 44], [218, 80]), round(228, 80, 10, 10, 180, 90), line([209, 58], [228, 58])],
-  i2: [line([247, 90], [247, 58])],
-  a: [line([293, 90], [293, 58]), round(278.5, 74, 14.5, 16, 0, 360)],
+  P: [line([12, 90], [12, 38], [33.5, 38]), round(33.5, 55, 17, 17, -43.5, 133.5)],
+  i: [line([71, 90], [71, 58])],
+  n: [line([92, 90], [92, 58]), round(105, 71, 13, 13, 0, 180), line([118, 71], [118, 90])],
+  e: [line([139, 74], [169, 74]), round(154, 74, 15, 16, 0, 314)],
+  r: [line([190, 90], [190, 58]), round(204, 72, 14, 14, 86, 94)],
+  t: [line([228, 44], [228, 80]), round(238, 80, 10, 10, 180, 90), line([219, 58], [238, 58])],
+  i2: [line([257, 90], [257, 58])],
+  a: [line([303, 90], [303, 58]), round(288.5, 74, 14.5, 16, 0, 360)],
 }
 
 /** The shapes of a letter that stands `height` mm high. */

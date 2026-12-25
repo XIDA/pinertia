@@ -2,7 +2,7 @@
   "page": {
     "title": "Pinertia: motor de física 3D de código aberto para pinball e outros jogos rápidos com bolas",
     "description": "Motor de física 3D de código aberto para pinball e outros jogos rápidos com bolas. Preciso, leve e escrito em TypeScript.",
-    "picture": "O logotipo do Pinertia em peças sólidas sobre uma mesa de pinball, com uma bola coral como pingo do último i",
+    "picture": "O logotipo do Pinertia em peças sólidas sobre uma mesa de pinball, com uma bola coral dentro do P",
     "skip": "Pular a mesa",
     "newTab": "(abre em uma nova aba)"
   },
@@ -19,8 +19,10 @@
     "get": "Instalar",
     "docs": "Docs",
     "examples": "Exemplos",
+    "npm": "Pinertia no npm",
     "github": "Pinertia no GitHub",
     "languages": "Idioma",
+    "auto": "Automático: {language}",
     "theme": "Alternar entre claro e escuro"
   },
   "hero": {
@@ -44,7 +46,9 @@
     "copyTitle": "Copiar o comando"
   },
   "features": {
-    "title": "Feito para bolas, e só para bolas",
+    "header": "Recursos",
+    "title": "Para bolas de aço, bolas de gude, bolas de borracha e mais",
+    "text": "Cada bola tem seu próprio tamanho, peso, quique e aderência.",
     "press": "Toques no momento exato",
     "pressValue": "1 ms pode desviar a bola {far} mm",
     "wall": "Paredes finas detêm bolas rápidas",
@@ -64,7 +68,11 @@
     "tests": "Mesas que se testam sozinhas",
     "testsValue": "no Node, sem tela",
     "errors": "Erros que dizem como corrigir",
-    "errorsValue": "“{repair}”"
+    "errorsValue": "“{repair}”",
+    "agents": "Pronto para agentes de IA e LLMs",
+    "agentsValue": "a API em {size} kB de texto puro",
+    "flat": "Jogos com bolas em 2D",
+    "flatValue": "vistos de cima ou de lado"
   },
   "shot": {
     "title": "Um milissegundo muda a jogada",
@@ -161,12 +169,14 @@
     "agents": "llms.txt para agentes de IA",
     "imprint": "Aviso legal",
     "privacy": "Privacidade",
+    "brand": "Marca",
     "licenses": "Licenças deste site"
   },
   "table": {
     "pause": "Pausar tudo o que se move",
     "go": "Deixar as mesas jogarem",
     "goal": "Acerte as oito letras.",
+    "demo": "Demo. É a sua vez!",
     "won": "Todas as oito!",
     "wonAgain": "Todas as oito! ×{times}",
     "hit": "Você acertou {hit} de 8.",

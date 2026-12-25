@@ -57,8 +57,8 @@ test('no line breaks between a number and its unit', () => {
   assert.deepEqual(broken, [])
 })
 
-test('the words after eight letters are not longer than the goal, because the lights make room for the goal', () => {
-  for (const { tag } of LANGUAGES) assert.ok(wordsIn(tag).t('table.wonAgain', { times: 10 }).length <= wordsIn(tag).t('table.goal').length, tag)
+test('what else stands in the place of the goal is not longer, because the lights make room for the goal', () => {
+  for (const { tag } of LANGUAGES) for (const other of [wordsIn(tag).t('table.wonAgain', { times: 10 }), wordsIn(tag).t('table.demo')]) assert.ok(other.length <= wordsIn(tag).t('table.goal').length, `${tag}: ${other}`)
 })
 
 test('each text is used, and the page has no words of its own', () => {
@@ -181,16 +181,74 @@ test('a choice comes before the language of the browser, English too', () => {
   assert.equal(visit({ languages: ['de'], from: 'https://example.com/pinertia/de/' }), `${HOME}de/`)
 })
 
-test('what the menu keeps is what the next visit reads, in each language', async () => {
-  let kept: string | undefined
-  const hears: (readonly [tag: Tag, type: string, hear: () => void])[] = []
-  const links = LANGUAGES.map(({ tag }) => ({ hreflang: tag, addEventListener: (type: string, hear: () => void) => hears.push([tag, type, hear]) }))
-  Object.assign(globalThis, { addEventListener() {}, document: { querySelector: () => ({}), querySelectorAll: (what: string) => (what.includes('.languages a') ? links : []) } })
-  Object.defineProperty(globalThis, 'localStorage', { value: { setItem: (name: string, value: string) => name === FIRST_VISIT.kept && (kept = value) } })
-  await import('../src/table/menu.ts')
-  for (const { tag } of LANGUAGES) {
-    kept = undefined
-    for (const [own, type, hear] of hears) if (own === tag && type === 'click') hear()
-    assert.equal(visit({ languages: [tag === 'de' ? 'fr' : 'de'], stored: kept }), tag === 'en' ? undefined : `${HOME}${partOf(tag)}`, tag)
+/** The menu of the page in this language, in a browser with these languages that has kept this choice. */
+async function menuOf(here: Tag, languages: readonly string[], stored?: string | null) {
+  let kept = stored
+  const link = (hreflang: string, textContent: string) => {
+    const hears: ((event: object) => void)[] = []
+    return {
+      hreflang, textContent, href: '', hash: '', lang: '', hidden: true,
+      ariaCurrent: hreflang === here ? 'page' : null,
+      addEventListener: (type: string, hear: (event: object) => void) => void (type === 'click' && hears.push(hear)),
+      /** False if the browser does not follow it. */
+      click: (): boolean => {
+        let isFollowed = true
+        for (const hear of hears) hear({ detail: 1, preventDefault: () => (isFollowed = false) })
+        return isFollowed
+      },
+    }
   }
+  const links = LANGUAGES.map(({ tag, name }) => Object.assign(link(tag, name), { href: `${HOME}${partOf(tag)}` }))
+  const [auto, name, line] = [link('', ''), { textContent: '', lang: '' }, { hidden: true }]
+  Object.assign(auto, { querySelector: () => name, parentElement: line })
+  const menu = { open: true, contains: () => true, querySelector: () => auto, querySelectorAll: () => links }
+  Object.assign(globalThis, { addEventListener() {}, document: { querySelector: () => menu, querySelectorAll: (what: string) => (what.includes('.languages') ? links : []) } })
+  const no = () => {
+    throw new Error('This browser stores nothing.')
+  }
+  const storage = { getItem: () => kept ?? null, setItem: (at: string, value: string) => at === FIRST_VISIT.kept && (kept = value), removeItem: (at: string) => at === FIRST_VISIT.kept && (kept = undefined) }
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: stored === null ? { getItem: no, setItem: no, removeItem: no } : storage })
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { languages } })
+  await import(`../src/table/menu.ts?${Math.random()}`)
+  return { menu, auto, name, line, links, kept: () => kept }
+}
+
+test('what the menu keeps is what the next visit reads, in each language', async () => {
+  const { links, kept } = await menuOf('en', ['en'])
+  for (const link of links) {
+    assert.equal(link.click(), link.hreflang !== 'en', 'the page is there already, or it is another one')
+    const tag = link.hreflang as Tag
+    assert.equal(visit({ languages: [tag === 'de' ? 'fr' : 'de'], stored: kept()! }), tag === 'en' ? undefined : `${HOME}${partOf(tag)}`, tag)
+  }
+})
+
+test('the first line of the menu follows the browser, and names the language that it finds', async () => {
+  for (const [languages, tag, name] of [[['de-AT', 'en'], 'de', 'Deutsch'], [['pt-PT'], 'pt-BR', 'Português (Brasil)'], [['zh-TW'], 'zh-Hans', '简体中文'], [['nl', 'fr'], 'fr', 'Français'], [['nl'], 'en', 'English'], [[], 'en', 'English']] as const) {
+    const one = await menuOf('ko', languages, 'ko')
+    assert.deepEqual([one.auto.href, one.auto.hreflang, one.name.textContent, one.name.lang], [`${HOME}${partOf(tag)}`, tag, name, tag], languages.join())
+    assert.equal(one.line.hidden, false, 'it needs a script, so only the script shows it')
+    // The next visit does the same as this line.
+    assert.equal(visit({ languages }), tag === 'en' ? undefined : one.auto.href, languages.join())
+  }
+})
+
+test('the menu marks its first line while nothing else is chosen, and that line forgets a choice', async () => {
+  const isMarked = async (...one: Parameters<typeof menuOf>) => (await menuOf(...one)).auto.ariaCurrent === 'page'
+  assert.equal(await isMarked('de', ['de']), true)
+  assert.equal(await isMarked('de', ['de'], null), true, 'also if the browser stores nothing')
+  assert.equal(await isMarked('de', ['de'], 'de'), false, 'chosen by hand')
+  assert.equal(await isMarked('de', ['fr']), false, 'somebody has followed a link to the German page')
+  const other = await menuOf('ko', ['de'], 'ko')
+  assert.equal(other.auto.click(), true)
+  assert.equal(other.kept(), undefined)
+  assert.equal(visit({ languages: ['de'], stored: other.kept() ?? undefined! }), `${HOME}de/`)
+  // The page is in this language already, so nothing has to be loaded.
+  const own = await menuOf('de', ['de'], 'de')
+  assert.equal(own.auto.click(), false)
+  const marked = (): (string | null)[] => [own.auto, ...own.links].filter(({ ariaCurrent }) => ariaCurrent).map(({ textContent }) => textContent)
+  assert.deepEqual([own.kept(), own.auto.ariaCurrent, own.menu.open, marked().length], [undefined, 'page', false, 1])
+  // And back to a choice of the same language.
+  own.menu.open = true
+  assert.equal(own.links.find(({ hreflang }) => hreflang === 'de')!.click(), false)
+  assert.deepEqual([own.kept(), own.auto.ariaCurrent, own.menu.open, marked()], ['de', null, false, ['Deutsch']])
 })

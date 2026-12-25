@@ -45,6 +45,6 @@ export function licensesPage(folder: string): Page {
     path: 'licenses',
     title: 'Licenses of this site',
     description: 'The licenses of the libraries and fonts that this site uses.',
-    body: `Pinertia itself needs no other package. This site uses the following ones. All of them come from this server.\n\n${[...parts, ...inside].join('\n\n')}`,
+    body: `Pinertia itself needs no other package. This site uses the following ones. All of them come from this server.\n\n${[...parts, ...inside].join('\n\n')}\n\n## Names of others\n\nnpm is a registered trademark of npm, Inc. GitHub is a trademark of GitHub, Inc. Their names and the mark of GitHub stand here only for the links that lead there.`,
   }
 }

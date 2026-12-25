@@ -25,6 +25,7 @@ npm run check:locales    # is each text of the homepage there in each language, 
 | API | The `/** comments */` in `src`, read by TypeDoc. A public name or field without one stops the build. Each name has a link to its line in the source. The constructor of `PinertiaError` is not shown, because only the engine calls it |
 | Guide | `docs/guide.md`, one page for each `##` |
 | First steps | `README.md` |
+| 2D, the brand | `docs/2d.md`, `docs/brand.md` |
 | Examples | `examples/`, running as they are |
 | Homepage | `src/locales/en.json`, and one file for each other language |
 
@@ -49,6 +50,8 @@ One canvas lies above the whole page, and the page is the floor of the table. Th
 | `src/components/FirstVisit.astro` | The root address leads a new visitor to their language |
 | `build/homepages.ts` | Looks at the finished page in all languages |
 | `src/table/hero.ts`, `shot.ts`, `thin.ts`, `tape.ts`, `loop.ts`, `crowd.ts` | The tables and their rules, without a picture. They name what to say, and have no words of their own. The tests play these |
+| `src/table/bot.ts` | Plays the first table while nobody else does |
+| `src/table/logo.ts` | The logo as solids and as a way for the ball |
 | `src/table/*-view.ts` | Their pictures |
 | `src/table/mesh.ts` | From a shape of the engine to triangles |
 | `src/table/stage.ts`, `clock.ts` | The one canvas, and the one clock. Only a table on the screen runs. Long work without a picture is done in small pieces |
@@ -65,8 +68,15 @@ One canvas lies above the whole page, and the page is the floor of the table. Th
 | `src/components/Source.astro` | The code of a table, cut out of its file, or any other code that opens and closes |
 | `src/components/Command.astro` | A command. A press on it copies it |
 | `src/components/ThemeStart.astro`, `Theme.astro` | Light and dark, for the homepage and the documentation |
+| `src/components/Sites.astro` | The links to npm and GitHub, for both, too |
 | `build/outside.ts` | Links to other servers open in a new tab |
 
 Without WebGL or a script, the page still has its words, the outlines of the smaller tables, and the lines of the shots.
 
 A push to `main` puts the site online if the variable `PAGES` of the repository is `on`, see `.github/workflows/pages.yml`.
+
+## The brand
+
+`build/brand.ts` makes the badge, the logo, and the icon that [docs/brand.md](../docs/brand.md) offers, in all sizes. It reads `docs/logo-light.svg` and `public/favicon.svg`, and writes into `public/brand/`, which is not committed. So change one of those two, and all files follow. Their addresses are in games and pages of others: never change one.
+
+`public/share.png` is taken by hand. GitHub shows the same file for the repository, and only somebody with the right to its settings can put it there: Settings, General, Social preview.

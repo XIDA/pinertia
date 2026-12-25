@@ -2,7 +2,7 @@
   "page": {
     "title": "Pinertia：ピンボールなど、ボールの速いゲームのためのオープンソース3D物理エンジン",
     "description": "ピンボールなど、ボールの速いゲームのためのオープンソース3D物理エンジン。正確で軽く、TypeScriptで書かれています。",
-    "picture": "ピンボール台の上に立体になったPinertiaのロゴ。最後のiの点は珊瑚色のボール",
+    "picture": "ピンボール台の上に立体になったPinertiaのロゴ。Pの中に珊瑚色のボール",
     "skip": "台をスキップ",
     "newTab": "（新しいタブで開きます）"
   },
@@ -19,8 +19,10 @@
     "get": "導入",
     "docs": "ドキュメント",
     "examples": "サンプル",
+    "npm": "npmのPinertia",
     "github": "GitHubのPinertia",
     "languages": "言語",
+    "auto": "自動：{language}",
     "theme": "ライトとダークを切り替える"
   },
   "hero": {
@@ -44,7 +46,9 @@
     "copyTitle": "コマンドをコピー"
   },
   "features": {
-    "title": "ボールのため、ボールだけのために",
+    "header": "特長",
+    "title": "鋼球にも、ビー玉にも、ゴムボールにも",
+    "text": "大きさ、重さ、反発、グリップは、ボールごとに決められます。",
     "press": "正確な時刻のボタン入力",
     "pressValue": "1 msの差で、届く位置が{far} mmずれることも",
     "wall": "薄い壁が速いボールを止める",
@@ -64,7 +68,11 @@
     "tests": "自分でテストする台",
     "testsValue": "Nodeで、画面なしに",
     "errors": "直し方を教えるエラー",
-    "errorsValue": "「{repair}」"
+    "errorsValue": "「{repair}」",
+    "agents": "AIエージェントとLLMに対応",
+    "agentsValue": "APIを{size} kBのテキストに",
+    "flat": "2Dのボールゲーム",
+    "flatValue": "上からでも、横からでも"
   },
   "shot": {
     "title": "1ミリ秒でショットが変わる",
@@ -161,12 +169,14 @@
     "agents": "AIエージェント向けllms.txt",
     "imprint": "運営者情報",
     "privacy": "プライバシー",
+    "brand": "ブランド",
     "licenses": "このサイトのライセンス"
   },
   "table": {
     "pause": "動きをすべて止める",
     "go": "台を動かす",
     "goal": "8文字すべてに当てよう。",
+    "demo": "デモ中。あなたの番！",
     "won": "8文字達成！",
     "wonAgain": "8文字達成！ ×{times}",
     "hit": "8文字中{hit}文字に命中。",

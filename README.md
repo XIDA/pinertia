@@ -274,6 +274,10 @@ A game with 60 frames in a second has 16.7 ms for each. On a desktop PC, 100 bal
 
 Pinertia collects nothing and sends nothing. It uses no network, no storage, no clock, and no random numbers, and [a test](https://github.com/XIDA/pinertia/blob/main/test/no-side-effects.test.ts) checks this in the source.
 
+## Made with Pinertia
+
+Your game runs on Pinertia? The [brand page](https://github.com/XIDA/pinertia/blob/main/docs/brand.md) has a badge for it, and the logo and the icon.
+
 ## Contributing
 
 See [CONTRIBUTING.md](https://github.com/XIDA/pinertia/blob/main/CONTRIBUTING.md). Report a security problem as [SECURITY.md](https://github.com/XIDA/pinertia/blob/main/SECURITY.md) says.
