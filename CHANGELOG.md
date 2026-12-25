@@ -27,6 +27,8 @@ Since 0.1.0-dev.4:
   - Balls that lie on each other do not jump any more when a press comes at the very start or end of a step.
   - A solid that you move and that starts at once hits the ball that lies on it, with its `bounce`. A plunger at 2.4 m/s with `bounce: 0.8` shoots it with 4.3 m/s. Until now, that was so only for a ball that touched nothing else, and one that also lay on the floor left with 2.4 m/s.
   - The `brake` of a pushed solid gives no energy back when the solid turns around at the border of its area.
+  - A new ball gets nothing from a removed one. It felt the `force` that had pulled that ball, if the game took the force away after it.
+  - An `axis` or `along` with a few digits, such as `[0.707, 0.707, 0]`, is made exactly 1 long. A ball got faster or slower at each bounce on such a solid, and `room` was wrong by up to 0.5 mm.
 - Many names are new, so a table from before needs these changes. The names alone move nothing in another way.
   - `wall` and `arc`: `thick` in place of `r`, and it is the whole thickness, so twice as large. The same for `thickEnd` in place of `rEnd`.
   - `block`: `round` in place of `r`, with the same value.
