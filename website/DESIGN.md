@@ -74,7 +74,7 @@ One sees a table that one can play at once, and reads what it is: name, one line
 - **Letters sink when they are hit.** The ball is the dot of the i, so the logo gives its size, and no gap between the letters lets it through. In a trial with 400 balls, 264 got stuck on letters that stay up, 79 on letters that only kick, and none on letters that sink. It also gives the game a goal: hit all eight. The lights over the flippers count them, one for each letter, so no sentence has to.
 - **The new ball** leaves the first dot, grows along the swoosh, and lands as the last dot. The engine rolls it there, so it has to start with its spin. Then it hops off, so one sees at once that the table is 3D.
 - **A lost ball rolls under a plate.** The opening below the flippers is one ball high, and there is no hole to look into. The plate has the color of the page and hides the ball, which still rolls there in the engine. When the last bit of it is gone, the next one comes.
-- **Text lies beside the flippers**, like the cards on a real table. If there is less room, it gets shorter in steps, and then moves below the table. The controls stay beside the flippers for as long as they fit. No language has a layout of its own: the page measures the words, and the same steps work for all. The lights make room for the goal, so it may be longer than in English. On a phone on its side, only the command stays there, and the goal stands with the controls, because it has no room under the lights.
+- **Text lies beside the flippers**, like the cards on a real table. If there is less room, it gets shorter in steps, and then moves below the table. The controls stay beside the flippers for as long as they fit. No language has a layout of its own: the page measures the words, and the same steps work for all. The lights make room for the goal, so it may be longer than in English. On a phone on its side, only the command stays there, and the goal stands with the controls, because it has no room under the lights. Until the table stands, a low screen hides the text that would lie on the line.
 - **The main button is the command itself.** One press copies `npm install pinertia`. A button that first opens a box with this command would be one more press for nothing. The same component stands in the part "Get it".
 - **Its code opens below it,** and not inside of it: the first screen is a table that fills the window, so whatever grows in it would build another table around a ball that rolls.
 - **One sees all of its walls.** A wall leans away from the middle of the picture, so its top is farther out than its foot. `heroLayout` leaves room for that at the bar and at both sides. The front of the plate is higher than the rails, because a ball rolls under it. So the walls beside the plate rise from the height of the rails to that of the front, and all corners meet. Only the picture rises: above each rail of this table, a ball hits a fence that nobody sees, so that it does not hop out.
@@ -128,7 +128,7 @@ Each station is built in the same way: a claim as heading, one short paragraph, 
 - A press while everything is stopped plays only what it asks for.
 - A link to another server opens in a new tab, and says so to a reader for the screen. The build adds both (`build/outside.ts`), so nobody can forget it.
 - One button changes between light and dark, everywhere the same. It starts with what the system says, and follows it until somebody presses it.
-- A slider and its table stay where they are while somebody drags. Each value has the room of its longest text from the start.
+- A slider and its table stay where they are while somebody drags. Each value has the room of its longest text from the start. So has a button whose word changes, and the result above a button that somebody holds.
 - A reader for the screen hears a result after a press, but not for each step of a slider. The canvas is hidden from it, and the table of each station has a description.
 - On the first screen, two fingers do not zoom, because two thumbs play there. Everywhere else, they do.
 - Text at 200%, high contrast, a window of 320 px, and a page without WebGL or script must all work. If the browser takes the 3D picture away, the page shows its own drawings.
@@ -151,14 +151,19 @@ The aim was an API reference that comes from the code, without making the code t
 
 The homepage is there in ten languages: English, Spanish, Simplified Chinese, Brazilian Portuguese, Japanese, German, French, Korean, Turkish, and Indonesian. The rest of the site is in English.
 
-- **Why only the homepage.** It is where somebody decides whether to stay. The reference is made from the comments of the code, and changes with each version. Ten old copies of it would be worse than one that is right. A link that leads to an English page says so with a small `EN`.
+- **Why only the homepage.** It is where somebody decides whether to stay. The reference is made from the comments of the code, and changes with each version. Ten old copies of it would be worse than one that is right. A link that leads to an English page says so with a small `EN`, and the imprint, which is in German, with `DE`.
 - **Each language has an address of its own,** made at the build, and complete without a script. So a search engine finds it, and a link that somebody shares shows the same words to everybody. Each page names all the others for search engines (`hreflang`), and so does the map of the site.
 - **The root is English, and leads a new visitor on.** Before anything is drawn, a small script looks at the languages that the browser prefers, as light and dark follow the system. A search engine asks for no language, so it reads English there. Every other address stays as it is, whatever the browser prefers.
-- **A choice counts more than the browser.** It is stored only when somebody chooses in the menu, English too. If the browser stores nothing, whoever comes to the root from another language of the page stays there, because they have just asked for English. Who comes from the documentation gets their own language again.
+- **A choice counts more than the browser.** It is stored only when somebody chooses in the menu, English too. Whoever comes to the root with the button Back stays there. So does whoever comes from another language of the page, also when the browser stores nothing, because they have just asked for English. Who comes from the documentation gets their own language again.
 - **All Chinese leads to Simplified Chinese, and all Portuguese to that of Brazil.** Somebody from Taiwan or Portugal reads them more easily than English, and the menu is one click away.
 - **The menu shows each language by its own name,** in the order of how many people here will need it. No flags: a flag is a country, and Spanish has twenty. The links keep the part of the page that one sees.
-- **The tables give the name of a sentence and its values,** not the sentence. So the rules are the same in each language, and a test can read them. Whole sentences are translated, never pieces of them, because the order of words changes.
+- **The tables give the name of a sentence and its values,** not the sentence. So the rules are the same in each language, and a test can read them. Whole sentences are translated, never pieces of them, because the order of words changes. Each number keeps its unit in the same line.
 - **The slogan is not translated word for word.** Each language says Newton's law in its own way and ends in pinball. What each word of pinball is called, and how the page speaks to its reader, stands in `src/locales/TRANSLATING.md`.
+- **What the translations taught about the English text.** One language after the other stumbled over the same few sentences. A sentence that a translator can misread is not clear in English, either:
+  - A line is the path of a ball, and not a ball. Say what the line shows, and of which ball.
+  - "The last second" and "the known game" say nothing on their own. Say which second, and which game.
+  - A time has a start and an end. Name both.
+  - A number in a sentence can be 1. The sentence has to be right then, too.
 
 ## Words
 
@@ -215,7 +220,7 @@ The homepage is there in ten languages: English, Spanish, Simplified Chinese, Br
 
 **The third version** began with 16 wishes: the overview, the station with many balls, the command as the main button, a new mark, and small faults of the first screen. Two reviewers challenged them, apart from each other, and changed much. The overview became a list with values instead of boxes with icons. The balls end by the time that they take, and not by the frames that are left, because the pictures of a slow device are late for other reasons, too. Both chose the mark without knowing who drew which, and both had read the old one as an F.
 
-**The languages** came after that. All words moved out of the page and its scripts first, and a comparison of the finished page before and after showed that no English word had changed. Only then came the translations, each read once more on its own, without the English text beside it.
+**The languages** came after that. All words moved out of the page and its scripts first, and a comparison of the finished page before and after showed that no English word had changed. Only then came the translations, each read once more on its own, without the English text beside it. Then came three reviews: two of the texts, and one of the code. After them, ten English sentences and about one translation in eight were changed.
 
 The reviews had more than 200 findings, some of them twice. These are the ones that a next change will most likely repeat:
 
