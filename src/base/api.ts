@@ -277,7 +277,7 @@ export interface Solid {
   readonly tag?: string
   /** Kicks away each ball that hits it, see `Kick`. For most bumpers, this is enough, and it is plain data. Not together with `decide`. */
   readonly kick?: Kick
-  /** Asked during the step, at the moment of the hit and before the bounce. It may only ask the world, and never change it. Without it: 'bounce'. */
+  /** Asked during the step, at the moment of the hit and before the bounce, and again in each step while a ball rolls or lies there. So it must be quick. It may only ask the world, and never change it. Without it: 'bounce'. */
   readonly decide?: (hit: Hit, ball: Ball) => Answer
 }
 
@@ -571,7 +571,8 @@ export interface World {
   /**
    * Gives a ball another size, weight, tag, or other own values. It keeps its speed and goes on rolling. Shrinking works everywhere and does not move it. One that grows comes
    * out of what it touches, by at most three times as much as its radius grows, and never on the other side of a wall. Returns false and changes nothing
-   * if it finds no free place, if another ball is there, or if the ball grows while it passes a solid.
+   * if it finds no free place, if another ball is there, or if the ball grows while it passes a solid. All else is always taken: two balls that no longer
+   * ignore each other while they are in each other go on through each other until they are apart, also if they lie still and that never comes.
    */
   change(ball: number, to: BallSize & OwnValues): boolean
   /** Holds a ball, or lets it go. A held ball stays where it is: balls bounce off it, a 'pushed' solid stops at it, and all others go through it. Returns false, and still holds it, if it shall go while a solid or a ball is in its place. To touch one is no reason. */

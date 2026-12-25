@@ -109,6 +109,22 @@ test('if it ends while they are inside of each other, they go on until they are 
   }
 })
 
+test('two that lie still in each other when it ends stay so, without a push, until something moves one of them away', () => {
+  const physics = open([], STILL, 2)
+  const one = physics.add({ ...state([0, 0, 0]), tag: 'ghost', ignores: ['still'] })
+  const other = physics.add({ ...state([5, 0, 0]), tag: 'still' })
+  assert.equal(physics.change(one, { tag: 'still', ignores: ['ghost'] }), true)
+  for (let step = 0; step < SECOND; step++) {
+    physics.step()
+    assert.deepEqual([byId(physics, one).x, byId(physics, other).x, physics.strained, physics.ballHits.length], [0, 5, null, 0])
+  }
+  physics.push(one, [-1, 0, 0])
+  while (byId(physics, one).x > -50) physics.step()
+  physics.push(one, [3, 0, 0])
+  while (physics.ballHits.length === 0 && byId(physics, one).x < 50) physics.step()
+  assert.equal(physics.ballHits.length, 1, 'they were apart, so they meet again')
+})
+
 test('every question knows it: a free place, a new ball, a growing one, and what is ahead', () => {
   const physics = open([floor()], LEVEL, 3)
   const steel = physics.add(state([0, 0, R]))

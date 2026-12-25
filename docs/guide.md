@@ -43,7 +43,7 @@ const world = createWorld()
 world.gravity = slope(6.5)
 ```
 
-A new world is empty, and its gravity is `[0, 0, -9.81]`, as on a level floor. The floor of a table stays level here too, and its slope is part of the gravity. `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees: `[0, -1.11, -9.75]`, with all digits, and the same bits in every browser.
+A new world is empty, and its gravity is `[0, 0, -9.81]`, as on a level floor. The floor of a table stays level here too, and its slope is part of the gravity. `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees: `[0, -1.11, -9.75]`, with all digits, and the same bits in every browser. If you write your own and one direction must have none, write a plain 0: `Math.cos(Math.PI / 2)` is 6e-16, and that slowly pulls a ball out of its plane.
 
 `world.step()` goes on by exactly 1/240 of a second. Call it 240 times for each second of play, however many pictures your game draws. Everything that you read afterwards, such as `world.balls` and `world.hits`, belongs to the end of this step.
 
@@ -452,7 +452,7 @@ world.put({
 
 It kicks after each hit that `world.hits` reports, so faster than `limits.restSpeed`, 0.05 m/s. A ball that only lies there is not kicked. If it should need a harder hit, say how hard: `kick: { speed: 2.5, above: 0.2 }`. A slower one bounces normally.
 
-**`decide`** is for all other rules. It is a function of a solid, in place of `kick`. The engine asks it at the moment of a hit, before the bounce. It answers with one of three things:
+**`decide`** is for all other rules. It is a function of a solid, in place of `kick`. The engine asks it at the moment of a hit, before the bounce, and again in each step while a ball rolls or lies there. So it must be quick, and it is no place to count hits. It answers with one of three things:
 
 | Answer | What happens |
 | --- | --- |
@@ -493,6 +493,7 @@ world.change(ball, { radius: 13.5, mass: 1, tag: 'silver' }) // also another tag
 
 const other = world.add({ at: [150, 600, 13.5], tag: 'ghost', gravity: [0, 0, -9.81] })
 world.change(ball, { ignores: ['ghost'] }) // the two go through each other
+world.change(ball, { ignores: [] }) // and now no more, as soon as they are apart
 world.remove(other)
 ```
 
