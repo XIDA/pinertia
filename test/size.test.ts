@@ -11,8 +11,9 @@ import { loadedBy } from './files.ts'
  * a filled `block` with dents, which no ball and no pushed solid gets into: without it, a game builds such a body from walls, and a ball that starts inside
  * is caught there. Another 4,900 are for the 2D world, and a bundler that shortens the names makes 3,150 of them: calls that take and give two numbers,
  * errors that never speak of a height, and layers. Without it, each game with a view from above or from the side writes heights that mean nothing.
+ * Another 300 are for `drag` and `events`: air as a `force` costs a step most of its time, and a game that sorts the lists by itself counts what comes after a hole.
  */
-const MOST_BYTES = 103_400
+const MOST_BYTES = 103_700
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
