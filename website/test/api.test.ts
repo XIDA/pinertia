@@ -28,7 +28,7 @@ test('what a sensor does not have is told in the type of both', () => {
 
 test('an object that the engine gives shows its fields, and the judge how it is made', () => {
   assert.match(show('limits'), /solidSpeed[^]*No solid moves faster[^]*restSpeed/)
-  assert.match(show('Watch'), /new Watch\(world: World, options\?: WatchOptions\)[^]*which solids there are/)
+  assert.match(show('Watch'), /new Watch\(world: World \| World2D, options\?: WatchOptions<World \| World2D>\)[^]*which solids there are/)
   assert.match(show('WatchOptions'), /How far a ball may be inside of something/)
 })
 

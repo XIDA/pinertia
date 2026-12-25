@@ -91,6 +91,8 @@ export class Writer {
   private readonly places = new Map<string, string>()
   /** The same for each field and call, as `Hit.at` and `World.step`. */
   private readonly members = new Map<string, string>()
+  /** What stands for a kind of world in a name such as `Play<W>`. */
+  private readonly kinds: ReadonlyMap<string, Type>
   readonly missing: string[] = []
   /** Comments whose tags are on a page. */
   private readonly seen = new Set<JSONOutput.Comment>()
@@ -99,6 +101,7 @@ export class Writer {
 
   constructor(entries: readonly Entry[]) {
     this.entries = new Map(entries.map((entry) => [entry.name, entry]))
+    this.kinds = new Map(entries.flatMap(({ typeParameters = [] }) => typeParameters).flatMap(({ name, type }) => (type ? [[name, type]] : [])))
     this.common = new Set(entries.flatMap((entry) => [entry, ...(entry.name === 'World' ? [] : (entry.children ?? []))]).flatMap((one) => [one.name, ...(one.signatures ?? []).flatMap(argumentsOf)]))
     for (const { path, names } of pagesOf(entries))
       for (const name of names) {
@@ -138,6 +141,8 @@ export class Writer {
       case 'literal':
         return typeof type.value === 'string' ? `'${escape(type.value)}'` : String(type.value)
       case 'reference': {
+        const kind = this.kinds.get(type.name)
+        if (type.refersToTypeParameter && kind) return this.type(kind)
         const more = type.typeArguments?.map((one) => this.type(one)).join(', ')
         return this.link(type.name) + (more ? `&lt;${more}&gt;` : '')
       }
@@ -169,6 +174,9 @@ export class Writer {
       }
       case 'mapped':
         return `{ [${type.parameter} in ${this.type(type.parameterType)}]${type.optionalModifier === '+' ? '?' : ''}: ${this.type(type.templateType)} }`
+      // It hangs on the kind of the world, and a reader knows which one that is.
+      case 'conditional':
+        return `${this.type(type.falseType)} | ${this.type(type.trueType)}`
       default:
         throw new Error(`No way to write the type "${type.type}". Fix: add it to website/build/api.ts.`)
     }
@@ -221,7 +229,8 @@ export class Writer {
   lost(): string[] {
     const lost: string[] = []
     const look = (one: unknown, name = ''): void => {
-      if (!one || typeof one !== 'object') return
+      // What a 2D world has as it is stands on the page of `World`.
+      if (!one || typeof one !== 'object' || ('inheritedFrom' in one && one.inheritedFrom)) return
       const own = 'name' in one && typeof one.name === 'string' ? one.name : name
       if ('comment' in one && one.comment) {
         const comment = one.comment as JSONOutput.Comment
@@ -278,7 +287,9 @@ export class Writer {
       for (const one of signatures) parts.push(this.shown(`${of}${name}${this.parameters(one)}: ${this.type(one.type)}`), words(one, of === 'world.' ? new Set(argumentsOf(one)) : undefined))
     } else if (children.length > 0) {
       const { extendedTypes = [] } = entry
-      const from = extendedTypes.map((one) => this.type(one)).join(', ')
+      // Which fields it leaves out is no news: they stand below with their own types.
+      const whole = (one: Type): string => (one.type === 'reference' && one.name === 'Omit' ? this.type(one.typeArguments![0]) : this.type(one))
+      const from = extendedTypes.map(whole).join(', ')
       parts.push(words(entry))
       if (from) parts.push(`<p class="extends">With all fields of ${from}, and:</p>`)
       const own = children.filter((one) => !one.inheritedFrom && !one.overwrites && one.name !== 'constructor')
