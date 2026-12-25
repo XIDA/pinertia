@@ -6,6 +6,9 @@ import { ballOf, dice, flipper, floor, isPut, near, open, post, R, SLOPE, solid,
 import { box, LEVEL, pushed, round } from './pushed-shapes.ts'
 import { KINDS, randomShape, WITHOUT_LOOPS } from './random-shapes.ts'
 
+/** In mm. The search goes on by at least this much in each round, so the question or the real hit may be so far behind the surface. */
+const LEAST_WAY = 1e-3
+
 const far = (a: XYZ, b: XYZ): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 test('it tells the solid, the place, and the share of the way', () => {
@@ -90,7 +93,9 @@ test('a ball that flies there really hits the same solid at the same moment', ()
     if (!ahead || !seen) continue
     hits++
     if (seen.with === 'crate') crates++
-    assert.ok(Math.abs(ahead.share - seen.at) * length < 1e-3 && far(ahead.place, seen.place) < 1e-3, what)
+    assert.ok(Math.abs(ahead.share - seen.at) * length < LEAST_WAY, what)
+    // The place goes along with the ball, and once more with how deep the ball is.
+    assert.ok(far(ahead.place, seen.place) < 2 * LEAST_WAY, what)
   }
   assert.ok(hits > 250 && crates > 20, `only ${hits} hits, and ${crates} of them with the pushed solid`)
 })
