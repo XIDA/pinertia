@@ -20,8 +20,7 @@ const solids = [
 
 /** Plays one ball that rolls down the lane. The flipper is pressed after `press` seconds. */
 function play(press) {
-  const world = createWorld()
-  world.gravity = slope(6.5)
+  const world = createWorld({ gravity: slope(6.5) })
   for (const solid of solids) world.put(solid)
   world.add({ at: [-200, 230, 13.5] })
   world.power('flipper', true, press)

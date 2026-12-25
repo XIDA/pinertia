@@ -76,8 +76,7 @@
       flipper('right', -1),
       { id: 'drain', shapes: [wall([[-200, 15], [190, 15]], 20)], sensor: true },
     ]
-    const world = createWorld()
-    world.gravity = slope(6.5) // it leans by 6.5 degrees
+    const world = createWorld({ gravity: slope(6.5) }) // it leans by 6.5 degrees
     for (const solid of solids) world.put(solid)
 
     // The game: three balls, 100 points for each bumper, and a new ball after the drain.

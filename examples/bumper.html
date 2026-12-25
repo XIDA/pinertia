@@ -17,8 +17,7 @@
     import { Play } from 'pinertia/play'
 
     const SIZE = 30
-    const world = createWorld()
-    world.gravity = slope(6.5)
+    const world = createWorld({ gravity: slope(6.5) })
     const square = [[-250, -250], [250, -250], [250, 250], [-250, 250]]
     world.put({ id: 'floor', shapes: [{ is: 'floor', outline: square, z: 0 }], bounce: 0.3, grip: 0.2 })
     const ring = { is: 'arc', at: [0, 0], radius: 245, start: 0, sweep: 360, thick: 10, top: 40 }

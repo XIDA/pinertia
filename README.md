@@ -22,7 +22,7 @@ Each of these is a table on the website, and you can try to break it:
 - [**Go back, and the same game plays again.**](https://xida.github.io/pinertia/#tape) From the same start, the same calls give the same game, to the last bit. So you can [save, load, and record](docs/guide.md#save-load-and-record) it.
 - [**Start too low, and the ball falls out of the loop.**](https://xida.github.io/pinertia/#loop) Ramps, hills, half pipes, and loops bend exactly round, and nothing holds the ball in them.
 
-About 68 kB after gzip in a bundle, with all shapes. No dependencies. For browsers and Node.
+About 72 kB after gzip in a bundle, with all shapes. No dependencies. For browsers and Node.
 
 ## Quick start
 
@@ -48,8 +48,7 @@ A floor, a wall, a flipper, and a ball that rolls down to it. When do you press 
 import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
 
 // Lengths in mm, speeds in m/s, angles in degrees. x points right, y up the table, and z up from the floor.
-const world = createWorld()
-world.gravity = slope(6.5) // a table that leans by 6.5 degrees
+const world = createWorld({ gravity: slope(6.5) }) // a table that leans by 6.5 degrees
 
 world.put({
   id: 'floor',
@@ -116,8 +115,7 @@ Save this as `index.html` in your project, start a web server there, for example
   import { createWorld, slope } from 'pinertia'
   import { Play } from 'pinertia/play'
 
-  const world = createWorld()
-  world.gravity = slope(6.5)
+  const world = createWorld({ gravity: slope(6.5) })
   const floor = { is: 'floor', outline: [[0, 0], [400, 0], [400, 600], [0, 600]], z: 0 }
   const wall = { is: 'wall', path: [[0, 0], [0, 600], [400, 600], [400, 0]], thick: 10, top: 40 }
   const bat = { is: 'wall', path: [[200, 100], [270, 100]], thick: 18, bottom: 3, top: 30 }
@@ -228,7 +226,7 @@ Pinertia only calculates, so it goes beside any drawing library or game engine t
 
 Without a screen, call `world.step()` yourself, as in the first example.
 
-Lengths are in mm, and x, y, and z are right-handed with z up. In Three.js, tell only the camera, with `camera.up.set(0, 0, 1)`, and take all places as they are: [table-three.html](https://github.com/XIDA/pinertia/blob/main/examples/table-three.html) does it. A library whose y must point up shows a place `[x, y, z]` at `[x, z, -y]`.
+Lengths are in mm, and x, y, and z are right-handed with z up. A 2D world has only x and y, and there y may also point down, as on a canvas. In Three.js, tell only the camera, with `camera.up.set(0, 0, 1)`, and take all places as they are: [table-three.html](https://github.com/XIDA/pinertia/blob/main/examples/table-three.html) does it. A library whose y must point up shows a place `[x, y, z]` at `[x, z, -y]`.
 
 ## Examples
 
@@ -260,7 +258,7 @@ The [guide](docs/guide.md) goes through everything with short pieces of code, an
 | Each shot must be the same again | More than about 100 balls move at once |
 | A few balls are in play | Shapes come from a mesh or a height map |
 
-A flat table seen from above needs no second engine: its balls keep their height to the last bit. [Here is why, and what we tried](https://github.com/XIDA/pinertia/blob/main/docs/2d.md).
+A game without heights, seen from above or from the side, opens [a 2D world](docs/guide.md#a-2d-world) with `createWorld({ gravity: [0, -9.81] })`. Its calls are the same, and the last number of each place and speed is missing. More about it is in [2D](https://github.com/XIDA/pinertia/blob/main/docs/2d.md).
 
 Balls are the only bodies that turn and fly freely. A solid can also be pushed around by balls, but then it only slides on its level and never turns.
 

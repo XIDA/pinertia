@@ -19,7 +19,8 @@ npm install git+https://github.com/XIDA/pinertia.git#main
 ## Rules that are easy to get wrong
 
 - Lengths are in mm, speeds in m/s, accelerations in m/s², angles in degrees. A steel ball has the radius 13.5.
-- x points right, y up the table, z up from the floor. The floor stays level: the slope is in the gravity, `world.gravity = slope(6.5)`. A ball that lies on the floor has z = 13.5.
+- x points right, y up the table, z up from the floor. The floor stays level: the slope is in the gravity, `createWorld({ gravity: slope(6.5) })`. A ball that lies on the floor has z = 13.5.
+- A game without heights is a 2D world. Two numbers of gravity open it: `createWorld({ gravity: [0, -9.81] })` from the side, or `createWorld({ is2D: true })` from above without gravity. The calls are the same with two numbers in place of three, also in what comes back, and a third one is an error. No `top`, `floor`, or `road`: `layer: 1` lies above layer 0, and a `block` is filled and may stand still.
 - Call `world.step()` 240 times for each second of play, and not once for each frame. A game that draws lets `Play` do that.
 - `add`, `place`, and `put` throw if the place is taken. `switch`, `change`, and `hold` return false instead, because it is normal in play. A ball without `velocity` lies still, also after `place`.
 - `aim` and `carry` count for one step only. Call them before each step, and start from `world.moved(id)` or `world.where(id)`.
@@ -42,8 +43,7 @@ Two flippers, a bumper, and a drain, for a game that draws:
 import { createWorld, slope } from 'pinertia'
 import { Play } from 'pinertia/play'
 
-const world = createWorld()
-world.gravity = slope(6.5) // it leans by 6.5 degrees
+const world = createWorld({ gravity: slope(6.5) }) // it leans by 6.5 degrees
 const wall = (path, thick = 10) => ({ is: 'wall', path, thick, top: 40 })
 const rubber = { bounce: { slow: 0.8, fast: 0.5 }, grip: 0.4 }
 const steel = { bounce: 0.4, grip: 0.2 }
@@ -104,7 +104,7 @@ For tests in Node, `pinertia/testing` has two judges. `const watch = new Watch(w
 
 ## Names and types
 
-`?` marks what may be missing. What the world gives you is read-only: a ball changes only by calls such as `place` and `push`, and `gravity` only as a whole. Not here: `limits`, `ErrorCode`, `PinertiaError`, `version`, `behavior`. From `pinertia`:
+`?` marks what may be missing. What the world gives you is read-only: a ball changes only by calls such as `place` and `push`, and `gravity` only as a whole. Not here: `limits`, `ErrorCode`, `PinertiaError`, `version`, `behavior`. In 2D, names end with `2D`, such as `World2D` and `Ball2D`: `XYZ` is `XY`, `spin` a number, solids and balls have a `layer?`, questions take a `ball` or `{ layer?, ball? }`, and `fit` takes `{ layer?, from? }` for `from`. From `pinertia`:
 
 ```text
 Shape = { is: 'wall', path: XY[], thick: Mm, top: Mm, thickEnd?: Mm, bottom?: Mm }
@@ -141,10 +141,11 @@ Crossing = { what: 'enter' | 'leave' | 'pass', ball: number, solid: string, spee
 PushedHit = { solid: string, other: string, otherTag: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
 BallHit = { ball: number, other: number, speed: Speed, after: Seconds, place: XYZ }
 Ahead = { solid: string | null, ball: number | null, share: number, at: XYZ, place: XYZ, away: XYZ }
-SavedWorld = { behavior: number, format: number, data: unknown }
+SavedWorld = { behavior: number, format: number, data: unknown, is2D?: true }
 LoadOptions = { solidsMayDiffer?: boolean }
-WorldOptions = { maxBalls?: number }
+WorldOptions = { maxBalls?: number, gravity?: [Acceleration, Acceleration, Acceleration] | undefined, is2D?: false }
 World
+  is2D: false
   balls: Ball[]
   solids: AnySolid[]
   hits: Hit[]
@@ -193,18 +194,20 @@ Acceleration = number
 Seconds = number
 XY = [x: Mm, y: Mm]
 XYZ = [x: number, y: number, z: number]
-lineOf(road: Road, off?: Mm): RoadPoint[]
+createWorld(options: WorldOptions2D): World2D
 createWorld(options?: WorldOptions): World
+lineOf(road: Road, off?: Mm): RoadPoint[]
 ```
 
 From `pinertia/play`:
 
 ```text
 Quaternion = [x: number, y: number, z: number, w: number]
-new Play(world: World)
+DrawnBall = { at: XYZ, turned: Quaternion }
+new Play(world: World | World2D)
   go(seconds: Seconds, each?: (step: () => void) => void): void
   after(seconds: Seconds): Seconds
-  ball(id: number): { at: XYZ; turned: Quaternion } | null
+  ball(id: number): DrawnBall | DrawnBall2D | null
   moved(id: string): number
   pose(id: string): Pose
 ```

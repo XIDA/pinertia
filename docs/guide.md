@@ -15,7 +15,7 @@ All pieces of code of this page, one after the other, are one program that runs 
 - [Balls](#balls)
 - [Ask the world](#ask-the-world)
 - [A whole table](#a-whole-table)
-- [A flat table seen from above](#a-flat-table-seen-from-above)
+- [A 2D world](#a-2d-world)
 - [What says no, and how](#what-says-no-and-how)
 - [Save, load, and record](#save-load-and-record)
 - [Errors](#errors)
@@ -34,18 +34,17 @@ All pieces of code of this page, one after the other, are one program that runs 
 | Time | Seconds |
 | Mass | Steel balls. 1 is a normal steel ball |
 
-x points right, y up the table, away from the player, and z up from the floor. A place is the middle of a ball, so a steel ball that lies on a floor of height 0 has z = 13.5.
+A [2D world](#a-2d-world) has no z, and all else here is true for it, too. In a 3D world, x points right, y up the table, away from the player, and z up from the floor. A place is the middle of a ball, so a steel ball that lies on a floor of height 0 has z = 13.5.
 
 ## The world and its steps
 
 ```js
 import { createWorld, PinertiaError, slope, STEPS_PER_SECOND } from 'pinertia'
 
-const world = createWorld()
-world.gravity = slope(6.5)
+const world = createWorld({ gravity: slope(6.5) })
 ```
 
-A new world is empty, and its gravity is `[0, 0, -9.81]`, as on a level floor. The floor of a table stays level here too, and its slope is part of the gravity. `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees: `[0, -1.11, -9.75]`, with all digits, and the same bits in every browser. If you write your own and one direction must have none, write a plain 0: `Math.cos(Math.PI / 2)` is 6e-16, and that slowly pulls a ball out of its plane.
+A new world is empty. Without a `gravity`, it is `[0, 0, -9.81]`, as on a level floor, and `world.gravity` changes it at any time. The floor of a table stays level here too, and its slope is part of the gravity. `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees: `[0, -1.11, -9.75]`, with all digits, and the same bits in every browser. If you write your own and one direction must have none, write a plain 0: `Math.cos(Math.PI / 2)` is 6e-16, and that slowly pulls a ball out of its plane.
 
 `world.step()` goes on by exactly 1/240 of a second. Call it 240 times for each second of play, however many frames your game draws. Everything that you read afterwards, such as `world.balls` and `world.hits`, belongs to the end of this step.
 
@@ -161,7 +160,7 @@ world.put({
 | `arc` | Upright and exactly round. It starts at the angle `start` and goes on to the left for `sweep` degrees. 360 is a ring |
 | `road` | A ramp or bridge. It is level across and has side walls that are `side` high. It goes along a `path` of points with heights, or in `pieces` that also bend up and down, exactly round: loops, half pipes, hills, see [below](#loops-half-pipes-and-round-hills) |
 | `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors. Without `z`, each corner is `[x, y, z]`, and the floor leans. Several around a hole are a funnel |
-| `block` | Filled, with rounded corners and without a dent. For a solid that balls push around, see [Moving solids](#moving-solids), and for a [sensor](#what-happened) that covers a whole area |
+| `block` | Filled, with rounded corners and without a dent. For a solid that balls push around, see [Moving solids](#moving-solids), and for a [sensor](#what-happened) that covers a whole area. In a [2D world](#a-2d-world), any solid may have one, also with dents |
 
 **`side` is measured square to the floor along the center line.** In a bend that climbs, the wall on the inside is a little lower: 3% on a road that is 45 mm wide and climbs with 20 degrees around a radius of 120 mm, and 37% in a bend that is as tight as the road is wide and climbs with 45 degrees. Take a wider bend or a higher `side` there. On a `path` steeper than 60 degrees, both walls get lower: at 75 degrees, they have half of their height. A road in `pieces` has no such end.
 
@@ -647,8 +646,7 @@ const table = [
 And its rules. A page gives `stepTable` to [`play.go`](#draw-between-two-steps), and sets `game.isPulled` while the player pulls the plunger:
 
 ```js
-const arcade = createWorld()
-arcade.gravity = slope(6.5)
+const arcade = createWorld({ gravity: slope(6.5) })
 for (const solid of table) arcade.put(solid)
 
 const start = { at: [272, 58.5, 13.5] } // on the plunger
@@ -696,52 +694,67 @@ Its sizes fit a steel ball, which is 27 mm wide:
 | Bumper | 50 mm wide, and at least 70 mm from the next one |
 | Ramp | 50 mm wide, and 60 mm high, so a ball fits under its upper end. Its start looks about at the tip of the left flipper |
 
-## A flat table seen from above
+## A 2D world
 
-It needs no mode of its own: gravity lies in the plane, or is 0, and there is no floor. Each ball keeps exactly its height, to the last bit, if two rules hold:
+`createWorld` with two numbers of gravity opens a world without heights, for a table seen from above without ramps, or for a game seen from the side. The calls are the same as in 3D, and the last number of each place, speed, and direction is missing:
 
-- **Nothing pushes along the height.** Gravity, `force`, and the speed of a new ball have a plain 0 there, and a new ball has no spin around x or y.
-- **Each wall reaches at least 1 mm past the middle of the ball, up and down**, and stays farther than one radius from balls of other heights.
+| | 3D | 2D |
+| --- | --- | --- |
+| Open a table that leans | `createWorld({ gravity: slope(6.5) })` | `createWorld({ gravity: [0, -0.79] })` |
+| A shape | `{ is: 'wall', path, thick: 10, top: 40 }` | `{ is: 'wall', path, thick: 10 }` |
+| A motion | `{ is: 'hinge', at: [0, 100, 0], stops }` | `{ is: 'hinge', at: [0, 100], stops }` |
+| A new ball | `add({ at: [0, 300, 13.5], velocity: [0, 2, 0], spin: [0, 0, 90] })` | `add({ at: [0, 300], velocity: [0, 2], spin: 90 })` |
+| A push | `push(ball, [0, 1, 0])` | `push(ball, [0, 1])` |
+| A question | `isFree([0, 300, 13.5], 13.5, ball)` | `isFree([0, 300], 13.5, ball)` |
+| Read a ball | `x, y, z, vx, vy, vz, sx, sy, sz` | `x, y, vx, vy, sz`, and its `layer` |
+| An event | `place` and `away` with three numbers | `place` and `away` with two numbers |
+| Draw a ball | `turned` is a quaternion | `turned` is one angle, in radians |
 
-A game seen from the side is the same, with the full gravity: `[0, -9.81, 0]`.
+A world stays what it is, and `world.is2D` tells which. A number too many is an error, also a 0.
 
-Why there is no second engine for it, what we tried, and what each try cost or saved: [2D](https://github.com/XIDA/pinertia/blob/main/docs/2d.md).
-
-y may point down, as on a screen: then angles turn clockwise. And 1 px can be 1 mm: then a speed in m/s is one in px per ms.
+**Which gravity?** One with two numbers makes the world 2D by itself. Only a game seen from above without gravity needs `is2D: true`:
 
 ```js
-const flat = createWorld()
-flat.gravity = [0, 1.5, 0] // y points down
-flat.force = ({ vx, vy }) => [-0.3 * vx, -0.3 * vy, 0] // air that slows the balls down
-
-const LAYERS = [0, 100]
-const inLayers = (shape, heights = LAYERS) => heights.map((height) => ({ ...shape, bottom: height - 20, top: height + 20 }))
-
-const outline = [[0, 0], [400, 0], [400, 600], [0, 600], [0, 0]]
-flat.put({ id: 'outline', shapes: inLayers({ is: 'wall', path: outline, thick: 10 }), bounce: 0.5, grip: 0.2 })
-flat.put({
-  id: 'bat',
-  shapes: inLayers({ is: 'wall', path: [[130, 500], [200, 500]], thick: 18, thickEnd: 12 }, [0]),
-  motion: { is: 'hinge', at: [130, 500, 0], stops: [25, -25], tipSpeed: { up: 3 } }, // it rests lower, and swings up
-  bounce: 0.5,
-  grip: 0.4,
-})
-const one = flat.add({ at: [180, 60, 0] })
-
-for (let step = 0; step < 2 * STEPS_PER_SECOND; step++) {
-  flat.power('bat', flat.ball(one).y > 440)
-  flat.step()
-}
-
-// To the same place in the other layer, with its speed and spin. There, it meets only the outline.
-const { x, y, vx, vy, vz, sx, sy, sz, radius } = flat.ball(one)
-if (flat.isFree([x, y, 100], radius)) flat.place(one, { at: [x, y, 100], velocity: [vx, vy, vz], spin: [sx, sy, sz] })
+const fromSide = createWorld({ gravity: [0, -9.81] }) // seen from the side
+const fromAbove = createWorld({ is2D: true }) // seen from above, and nothing pulls the balls
 ```
 
-- **Layers are heights.** Balls of different layers never meet, and a solid stops those for which it has a shape. Take whole mm for the heights: a few other numbers come back from `flat.ball` with another last digit.
-- **A `pushed` crate** needs no floor. But its `brake` counts only the gravity of the world along the height, so here it slides on. If it shall brake, set `flat.gravity = [0, 1.5, -9.81]`, and give each ball its own `gravity: [0, 1.5, 0]`.
-- **A closed thin outline is hollow.** `isFree` says true inside of it, `add` and `place` work there, and the ball never comes out. Fill an island with a thick wall or a post.
+- **A view from the side needs its gravity**, or the balls hang still. It pulls only balls: what is `pushed`, a gate, and a spinner stay where they are.
+- **A table that leans has no floor here**, on which a ball would roll. Rolling takes a share of the pull, so on a real table a ball gets only 5/7 of it. For the way that it takes on a floor with `slope(6.5)`, write `[0, -0.79]`, and for a ball that slides there without any grip, `[0, slope(6.5)[1]]`, which is about -1.11.
+- **y may point down**, as on a screen: write the gravity with a plus. Then all angles, turns, and spins go clockwise, and nothing else changes. And 1 px can be 1 mm: then a speed in m/s is one in px per ms.
+
+**Layers** say what lies above something else. A layer is a whole number from -99 to 99, and a new ball is on layer 0. A solid names one with `layer: 1`, or some with `layer: [0, 1]`, and without `layer` it is on all of them. What has no layer in common never touches. So a bridge is two rails on layer 1, and a sensor at each end that sends the ball up or down:
+
+```js
+const screen = createWorld({ gravity: [0, 1.5] }) // y points down
+const steel = { bounce: 0.5, grip: 0.2 }
+const line = (path, thick = 10) => ({ is: 'wall', path, thick })
+
+screen.put({ id: 'outline', shapes: [line([[0, 0], [400, 0], [400, 600], [0, 600], [0, 0]])], ...steel }) // on all layers
+screen.put({ id: 'street', shapes: [line([[100, 300], [300, 300]])], ...steel, layer: 0 })
+screen.put({ id: 'rails', shapes: [line([[180, 200], [180, 400]]), line([[230, 200], [230, 400]])], ...steel, layer: 1 })
+screen.put({ id: 'up', shapes: [line([[180, 210], [230, 210]])], sensor: true, layer: 0 })
+screen.put({ id: 'down', shapes: [line([[180, 420], [230, 420]])], sensor: true, layer: 1 })
+const one = screen.add({ at: [205, 100] })
+
+for (let step = 0; step < STEPS_PER_SECOND; step++) {
+  screen.step()
+  for (const { what, ball, solid } of screen.crossings)
+    if (what === 'enter') screen.change(ball, { layer: solid === 'up' ? 1 : 0 }) // false, and nothing changes, if there is no room
+}
+screen.ball(one).y // more than 400: it went over the street
+```
+
+- **A ball keeps its speed and its spin** when `change` gives it another layer. `place` without a `layer` leaves it on its own.
+- **A question** asks on the layer of the ball that it names, or on layer 0. For another one, give an object: `isFree(at, radius, { layer: 1 })`, and also `{ layer: 1, ball }`. `fit` has no ball, and takes `{ layer: 1, from: 5 }`.
+- **The shapes** are `wall`, `arc`, and `block`. A `block` is filled here, for islands and walls of any form: it may stand still or `slide`, its outline may have dents, and nothing starts inside of it. A closed outline made of thin walls is hollow: `isFree` says true in it, and a ball that starts there never comes out.
+- **What needs a height is not there**, and an error says so: `floor`, `road`, `bottom`, `top`, `axis`, `hang`, and `spinBrake`. Neither is the `brake` of something `pushed`, because it slides on nothing. Slow it with `pull`, against its `velocity` in `where`. The `brake` of a solid slows a ball that rolls along it, as on the ground in a view from the side.
 - **A sensor asks for the middle of a ball**, not for its edge. Make it larger by one radius if the edge shall count.
+- **Air** that slows the balls down is a `force`: `screen.force = ({ vx, vy }) => [-0.3 * vx, -0.3 * vy]`.
+- **A save** fits only a world of its own kind.
+- **In TypeScript**, `Play`, `Watch`, and `Stuck` find out the kind by themselves in `new Play(screen)`. Where you write the type, it is `Play<World2D>`. The types of what goes in and comes out are called `Solid2D`, `Ball2D`, `Hit2D`, and so on.
+
+It is the same engine with the same hits, because a layer is a height that nothing ever leaves. More about that is in [2D](https://github.com/XIDA/pinertia/blob/main/docs/2d.md).
 
 ## What says no, and how
 
