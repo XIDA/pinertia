@@ -18,6 +18,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - After a squeeze, a `turn`, `slide`, or `carried` solid that the game leads away from the ball goes at its full speed at once. Before, it stuck for five steps, and `blocked` was false.
 - A `Play.go` whose function fails takes no time. Before, the next call made up for the steps that did not come.
 - A field that comes from the class of a ball or solid, such as `get velocity()`, is refused with a clear error. Before, it was lost without a word, and the ball started with the speed 0.
+- `change` refuses a radius of more than 1,000 km, as `add` does.
 
 ## 0.13.0
 

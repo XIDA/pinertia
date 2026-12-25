@@ -695,6 +695,7 @@ function checkSize(who: string, { radius, mass }: BallSize): void {
       `its radius is ${radius} mm`,
       `use at least ${LEAST_RADIUS}: lengths are in mm, and a steel ball has 13.5`,
     )
+  if (radius !== undefined) checkRadius(who, radius)
 }
 
 /** Two grounds on each other would give one place two numbers. `others` are the solids that stay. */
