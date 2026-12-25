@@ -11,7 +11,7 @@ export const RADIUS = 13.5
 export const SHOT_START: XYZ = [-215, 243, RADIUS]
 
 /** The first and the last moment of a press that the slider offers, in seconds after the ball starts. */
-export const PRESSES = { first: 0.9, last: 1.1, normal: 1.036 } as const
+export const PRESSES = { first: 0.9, last: 1.1, normal: 1.038 } as const
 /** Until here, all shots are the same, so they need to be played only once. */
 const SAME = Math.floor(PRESSES.first * STEPS_PER_SECOND) - 1
 /** A shot is over when the ball has left the table, or when it still rolls so many seconds after the press. */
