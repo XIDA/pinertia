@@ -11,11 +11,13 @@ const SPARE_ROOM = 0.7
 
 export function buildGrid(world: SolverWorld): void {
   const inGrid: number[] = []
+  world.partsOf = []
   let minX = FAR
   let minY = FAR
   let maxX = -FAR
   let maxY = -FAR
   world.parts.forEach((part, id) => {
+    if (part.owner >= 0) (world.partsOf[part.owner] ??= []).push(part)
     if (part.mover >= 0) return
     inGrid.push(id)
     minX = Math.min(minX, part.minX)

@@ -191,7 +191,6 @@ export function findOverlaps(world: SolverWorld, ballId: number): void {
   findNearParts(world, ball, ball.x - r, ball.y - r, ball.x + r, ball.y + r)
   for (let id = 0; id < world.parts.length; id++) {
     const part = world.parts[id]!
-    if (!stops(ball, part)) continue
     const boxIsFar =
       part.minX > ball.x + r ||
       part.maxX < ball.x - r ||
@@ -199,7 +198,7 @@ export function findOverlaps(world: SolverWorld, ballId: number): void {
       part.maxY < ball.y - r ||
       part.minZ > ball.z + r ||
       part.maxZ < ball.z - r
-    if (part.mover < 0 && boxIsFar) continue
+    if ((part.mover < 0 && boxIsFar) || !stops(ball, part)) continue
     if (gapNow(world, part, ball.x, ball.y, ball.z, r) < -ROUNDING && surface.onPart) rememberContact(world, ballId, id, -1)
   }
   findOverlapsWithBalls(world, ballId)

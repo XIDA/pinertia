@@ -439,6 +439,8 @@ export class SolverWorld {
 
   /** A flat grid that lists the fixed parts near every place. Built again when gridReady is false. */
   gridReady = false
+  /** The parts of each owner, in the order of `parts`. Made with the grid. */
+  partsOf: Part[][] = []
   cellSize = 0.03
   gridX = 0
   gridY = 0
