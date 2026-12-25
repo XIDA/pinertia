@@ -9,7 +9,13 @@ Nothing moves in another way, so `behavior` stays 2: saves and recordings of 0.8
 - Such a `hinge` may also have a `hang`, from 0 to 1: this share of its `tipWeight` is at its far end, and the gravity of the world pulls it down. So a spinner comes to rest upright, and a flap falls back. Without `hang`, gravity does not pull it, as before.
 - The guide has a spinner that counts its half turns.
 
-Known limit, as in 0.8.0: a ball that slides along a very light `hinge` without a `brake` while it turns fast can add a very small energy (0.002 of 5.2 J per kg measured in one step, with a `tipWeight` of 0.05).
+**Repaired**
+
+- `world.touches` told the last touch of a pushed solid again in every step, if that solid was then removed and no other pushed one was left.
+
+### Known limit
+
+As in 0.8.0: a ball that slides along a very light `hinge` without a `brake` while it turns fast can add a very small energy (0.002 of 5.2 J per kg measured in one step, with a `tipWeight` of 0.05).
 
 ## 0.8.0
 

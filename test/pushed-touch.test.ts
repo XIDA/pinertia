@@ -36,6 +36,16 @@ test('what lies at something is no touch, also when a force presses it there', (
   assert.ok(physics.where('it').at[0] < -50)
 })
 
+test('its last touch is told once, also if it is removed after that step', () => {
+  for (const others of [[], [pushed('other', [0, 200], square)]]) {
+    const physics = open([solid('wall', wall([[45, -50], [45, 50]])), pushed('it', [0, 0], square), ...others], LEVEL) // prettier-ignore
+    physics.push('it', [2, 0, 0])
+    while (physics.touches.length === 0) physics.step()
+    physics.remove('it')
+    assert.deepEqual(heard(physics, 3), [], `with ${others.length} others`)
+  }
+})
+
 test('of two carried solids that squeeze it, it hears each only once, and it says that it is squeezed', () => {
   const jaw = (id: string, x: number): Solid =>
     solid(id, wall([[x, -50], [x, 50]]), { motion: { is: 'slide', along: [1, 0, 0] }, tag: id }) // prettier-ignore

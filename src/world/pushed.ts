@@ -171,9 +171,10 @@ export class Pushed {
 
   /** Before each step. */
   start(): void {
+    // First of all, because the last one may be gone since the step before.
+    if (this.pairs.length > 0) this.pairs = []
     if (!this.hasAny) return
     for (const [{ body }, pulls] of this.pulls) Object.assign(body!, { pullX: sumOf(pulls, 0), pullY: sumOf(pulls, 1) })
-    if (this.pairs.length > 0) this.pairs = []
     this.jammed = [...this.placed.values()].map(({ body }) => body!).filter(isSqueezed)
   }
 
