@@ -6,6 +6,7 @@ import { no } from '../base/errors.ts'
 import { STEP } from '../base/limits.ts'
 import { canUse } from '../base/math.ts'
 import { FAR, SHORTEST_PIECE } from './constants.ts'
+import { listContacts } from './contacts.ts'
 import { buildGrid } from './grid.ts'
 import { Meetings } from './meetings.ts'
 import { empty } from './math.ts'
@@ -224,11 +225,12 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
   })
   world.strained = null
   world.meetings = new Meetings(world.balls.length)
-  world.contacts = saved.contacts.map((row, i) => {
+  const contacts = saved.contacts.map((row, i) => {
     const contact = write(new Contact(), CONTACT_FIELDS, row)
     if (saved.turns) write(contact, TURN_FIELDS, saved.turns[i]!)
     return contact
   })
+  listContacts(world, contacts)
 }
 
 export const rowOfBall = (ball: Ball): Row => read(ball, BALL_FIELDS)

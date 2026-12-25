@@ -354,6 +354,8 @@ export class Ball {
   timesHeld = 0
   startSpeedSquared = 0
   startSpinSquared = 0
+  /** Its contacts are a chain from here on, see listContacts() in contacts.ts. */
+  firstContact: Contact | null = null
   /** Contacts that are remembered for this ball. */
   contactCount = 0
   /** Owners of the parts that let this ball through at the moment. */
@@ -394,6 +396,8 @@ export class Contact {
   other = -1
   /** The corner of a shape that touches the part, see shape-time.ts. */
   corner = -1
+  /** The next one with the same `ball`. */
+  nextOfBall: Contact | null = null
   /** Counts in the solve that runs now. */
   live = false
   nx = 0

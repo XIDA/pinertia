@@ -44,6 +44,7 @@ export function judgeSearch(world: World): string[] {
     if (faults.length < 10) {
       goTo(solver, before, () => judge(solver, say))
       judgeLists(solver, say)
+      judgeContacts(solver, say)
       judgeMarks(solver, looks, say)
     }
     before = solver.now
@@ -164,6 +165,18 @@ function judgeLists(world: SolverWorld, say: (fault: string) => void): void {
     if (real.join() !== ball.nearMovers.join())
       say(`ball ${id} lists the movers ${ball.nearMovers.join()}, and not ${real.join()}`)
   }
+}
+
+/** Is each contact once in the chain of its ball, and nothing else? */
+function judgeContacts({ balls, contacts }: SolverWorld, say: (fault: string) => void): void {
+  balls.forEach((ball, id) => {
+    const own = new Set(contacts.filter((contact) => contact.ball === id))
+    let count = 0
+    for (let one = ball.firstContact; one && count <= own.size; one = one.nextOfBall) if (own.has(one)) count++
+    if (count !== own.size) say(`ball ${id} has ${own.size} contacts, and ${count} of them are in its chain`)
+    const names = new Set([...own].map(({ part, other, corner }) => `${part} ${other} ${corner}`))
+    if (names.size !== own.size) say(`ball ${id} has a contact twice`)
+  })
 }
 
 type Inputs = Readonly<Record<string, number | string>>
