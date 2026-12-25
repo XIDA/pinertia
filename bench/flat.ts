@@ -6,7 +6,6 @@ import { pathToFileURL } from 'node:url'
 import { createWorld, version } from '../src/index.ts'
 import type { Mm, Sensor, Shape, Solid, World, XY, XYZ } from '../src/index.ts'
 import { dice, solid } from '../test/support.ts'
-import { withItsNames } from './old-names.ts'
 import { at, timeOf } from './play.ts'
 import { ROOT, unpack } from './report.ts'
 import type { Create } from './scenes.ts'
@@ -85,7 +84,6 @@ function build(create: Create, { reach = 2, heights = [0], more, gravity = [0, 1
 const engines: { name: string; create: Create }[] = []
 for (const commit of process.argv.slice(2)) {
   const old = (await import(pathToFileURL(join(ROOT, unpack(commit)!, 'src/index.ts')).href)) as typeof import('../src/index.ts')
-  withItsNames(old.createWorld)
   engines.push({ name: old.version, create: old.createWorld })
 }
 engines.push({ name: version, create: createWorld })
