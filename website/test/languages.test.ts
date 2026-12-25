@@ -82,7 +82,7 @@ test('each text is used, and the page has no words of its own', () => {
   for (const file of globSync('table/*.ts', { cwd: SRC })) {
     const lines = read(file).split('\n').filter((line) => !/^\s*(?:\/\/|\/?\*)|new Error\(|console\./.test(line)).map((line) => line.replace(/\/\/ .*/, ''))
     const sentences = lines.flatMap((line) => [...line.matchAll(/'([^'\n]*)'|`([^`\n]*)`/g)]).map(([, plain, made]) => plain ?? made!)
-    assert.deepEqual(sentences.filter((text) => !['Enter', 'Arrow', 'Escape', 'Left', 'Right'].includes(text) && /^[A-Z][a-z]+(?: [a-z]+|[!.]|$)|[a-z]{2} [a-z]{2,} [a-z]{2}/.test(text)), [], file)
+    assert.deepEqual(sentences.filter((text) => !['Enter', 'Arrow', 'Escape', 'Left', 'Right', 'Space'].includes(text) && /^[A-Z][a-z]+(?: [a-z]+|[!.]|$)|[a-z]{2} [a-z]{2,} [a-z]{2}/.test(text)), [], file)
   }
 })
 

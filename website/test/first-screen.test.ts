@@ -44,7 +44,7 @@ function screenIn(width: number, height: number, cards: number, isStill = false)
     Object.assign(page, { isStill })
     return firstScreen(page)
   })
-  const press = (side: 'left' | 'right', on: boolean): void => made.station.press!(side, on, { type: on ? 'keydown' : 'keyup', timeStamp: 0 } as Event)
+  const press = (side: 'left' | 'right', on: boolean, code?: string): void => made.station.press!(side, on, { type: on ? 'keydown' : 'keyup', timeStamp: 0 } as Event, code)
   /** So many seconds pass, but not more than until nothing moves any more. */
   const wait = (seconds: number): number => {
     let passed = 0
@@ -123,6 +123,33 @@ test('the table plays on by itself for as long as somebody is there, and rests a
   assert.equal(seen.shots, shots)
   play(5, () => seen.shots > shots, true)
   assert.equal(seen.shots, shots + 1, 'somebody comes back')
+})
+
+test('the names of the keys show what is pressed: the space bar only itself, and not the two arrows', () => {
+  const { station, page, press } = screenIn(1440, 900, 180)
+  page.isStill = true
+  const hero = byId('hero')
+  /** The rows that look pressed now. */
+  const down = (): string => {
+    station.part.show(0)
+    return [...rows].filter(([, isDown]) => isDown).map(([name]) => name).join(' ')
+  }
+  const rows = new Map<string, boolean>()
+  for (const name of ['left', 'right', 'both']) hero.querySelector(`[data-side='${name}']`)!.classList.toggle = (_?: string, on?: boolean) => void rows.set(name, on!)
+  const steps = [
+    ['left', true, 'ArrowLeft', 'left'],
+    ['right', true, 'KeyD', 'left right'],
+    ['left', false, 'ArrowLeft', 'right'],
+    ['right', false, 'KeyD', ''],
+    ['both', true, 'Space', 'both'],
+    ['left', true, 'KeyA', 'left both'],
+    ['both', false, 'Space', 'left'],
+    ['left', false, 'KeyA', ''],
+  ] as const
+  for (const [side, on, code, seen] of steps) {
+    for (const one of side === 'both' ? (['left', 'right'] as const) : [side]) press(one, on, code)
+    assert.equal(down(), seen, `${code} goes ${on ? 'down' : 'up'}`)
+  }
 })
 
 test('while everything stands, a flipper comes down when it is let go, and then nothing is drawn any more', () => {
