@@ -13,8 +13,7 @@ import {
   type XYZ,
   createWorld,
 } from '../src/index.ts'
-import assert from 'node:assert/strict'
-import { RunningWorld } from '../src/world/running-world.ts'
+import type { RunningWorld } from '../src/world/running-world.ts'
 import { dot } from '../src/base/vectors.ts'
 import { seeded } from './random.ts'
 import { STEP } from '../src/base/limits.ts'
@@ -170,7 +169,7 @@ export const near = (a: number, b: number, most: number): boolean => Math.abs(a 
 export function energyOfWay(physics: World, { id, vx, vy, vz }: Ball, gravity: XYZ): number {
   const running = physics as RunningWorld
   const { owed } = running['solver'].balls[running['ballList'].placeOf(id)]!
-  assert.ok(owed >= 0 && owed <= STEP / 2, `${owed} s`)
+  if (!(owed >= 0 && owed <= STEP / 2)) throw new Error(`Gravity owes a ball ${owed} s.`)
   const velocity: XYZ = [vx, vy, vz]
   return dot(velocity, velocity) / 2 + owed * dot(velocity, gravity)
 }
