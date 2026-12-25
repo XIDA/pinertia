@@ -5,8 +5,8 @@ import { join } from 'node:path'
 import ts from 'typescript'
 import type { Page } from './api.ts'
 import { DRAWINGS } from './drawings.ts'
-import { firstSentence, slugOf, withLinks } from './links.ts'
-import { BASE } from '../site.ts'
+import { DOCUMENTS, firstSentence, slugOf, withLinks } from './links.ts'
+import { BASE, SITE } from '../site.ts'
 
 /** The parts of a document, each from one `##` to the next. */
 export function partsOf(text: string): Map<string, string> {
@@ -97,4 +97,22 @@ export function startPage(root: string): Page {
     description: 'Install Pinertia, run the first example in Node, and play it in a browser.',
     body: withLinks(text, '.', slugs, (anchor) => `#${anchor}`),
   }
+}
+
+/** A document that is one page as a whole. Its first heading is the title. */
+export function documentPages(root: string): (Page & { readonly file: string })[] {
+  const slugs = new Set([...partsOf(readFileSync(join(root, 'docs/guide.md'), 'utf8')).keys()].map(slugOf))
+  return DOCUMENTS.map(({ file, path, description }) => {
+    const [, title, body] = /^# (.+)\n([^]*)$/.exec(readFileSync(join(root, file), 'utf8'))!
+    // Code stays as it is: somebody copies it.
+    const parts = body!.trim().split(/(^```[^]*?^```)/m)
+    return { file, path, title: title!, description, body: parts.map((part) => (part.startsWith('```') ? part : ownPictures(withLinks(part, 'docs', slugs, (anchor) => `#${anchor}`)))).join('') }
+  })
+}
+
+/** Pictures of this site by their short address. On GitHub, the system chooses between light and dark, and here the button in the bar does. */
+function ownPictures(text: string): string {
+  return text
+    .replace(/<picture><source [^>]*srcset="([^"]+)"><img src="([^"]+)"([^>]*)><\/picture>/g, (_, dark: string, light: string, rest: string) => `<img class="dark:sl-hidden" src="${light}"${rest}><img class="light:sl-hidden" src="${dark}"${rest}>`)
+    .replaceAll(`src="${SITE}`, 'src="')
 }

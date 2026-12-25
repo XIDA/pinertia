@@ -4,8 +4,9 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } f
 import { dirname, join } from 'node:path'
 import { build } from 'vite'
 import { apiPages, type Page } from './api.ts'
+import { brandFiles } from './brand.ts'
 import { engineKilobytes } from './facts.ts'
-import { guidePages, startPage } from './guide.ts'
+import { documentPages, guidePages, startPage } from './guide.ts'
 import { licensesPage } from './licenses.ts'
 import { BASE, REPOSITORY } from '../site.ts'
 
@@ -33,6 +34,7 @@ api.forEach((page, i) => write(page, i))
 guide.forEach((page, i) => write(page, i + 1, 'docs/guide.md'))
 write(startPage(ROOT), 0, 'README.md')
 write(licensesPage(HERE), 0)
+documentPages(ROOT).forEach((page, i) => write(page, i, page.file))
 mkdirSync(join(HERE, 'src/made'), { recursive: true })
 writeFileSync(join(HERE, 'src/made/facts.json'), `${JSON.stringify({ kilobytes })}\n`)
 
@@ -59,6 +61,10 @@ await build({
   },
 })
 cpSync(join(THREE, 'LICENSE'), join(PUBLIC, 'dist/three/LICENSE'))
+
+rmSync(join(PUBLIC, 'brand'), { recursive: true, force: true })
+mkdirSync(join(PUBLIC, 'brand'), { recursive: true })
+for (const [name, data] of await brandFiles(ROOT)) writeFileSync(join(PUBLIC, 'brand', name), data)
 
 cpSync(join(ROOT, 'llms.txt'), join(PUBLIC, 'llms.txt'))
 console.log(`${api.length} pages of the API, ${guide.length} of the guide, and the engine has ${kilobytes} kB`)

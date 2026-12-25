@@ -16,7 +16,7 @@ export function piecesOf(page: string): Set<string> {
 }
 
 /** Names that are the same in each language. Numbers and units have no two letters beside each other, except for these. */
-const NAMES = /\b(?:Pinertia|API|GitHub|XIDA GmbH|llms\.txt|\w+\.ts|ms|mm|kB|width=device-width|website|summary_large_image)\b|https?:\/\/\S+/g
+const NAMES = /\b(?:Pinertia|API|GitHub|npm|XIDA GmbH|llms\.txt|\w+\.ts|ms|mm|kB|width=device-width|website|summary_large_image)\b|https?:\/\/\S+/g
 const isWords = (piece: string): boolean => /\p{L}{2}/u.test(piece.replace(NAMES, ''))
 
 const textsOf = (texts: unknown): string[] => (typeof texts === 'string' ? [texts] : Object.values(texts as object).flatMap(textsOf))

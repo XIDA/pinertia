@@ -2,6 +2,14 @@
 import { posix } from 'node:path'
 import { BASE, REPOSITORY, SITE } from '../site.ts'
 
+/** The documents that are a page of the site as a whole. */
+export const DOCUMENTS = [
+  { file: 'docs/2d.md', path: '2d', description: 'A flat table is already exact in Pinertia. What we tried to make 2D cheaper or easier, and what each try brought.' },
+  { file: 'docs/brand.md', path: 'brand', description: 'The logo, the icon, the colors, and the badge of Pinertia, ready to copy for your game, your site, or a text about it.' },
+] as const
+/** A file of the repository on GitHub begins like this. */
+const HERE = `${REPOSITORY}/blob/main/`
+
 /** As GitHub names a heading. */
 export const slugOf = (title: string): string =>
   title
@@ -16,15 +24,18 @@ export const slugOf = (title: string): string =>
 export function withLinks(text: string, folder: string, parts: ReadonlySet<string>, own: (anchor: string) => string): string {
   return text.replace(/\]\(([^)\s]+)\)/g, (whole, link: string) => {
     if (link.startsWith(`${SITE}${BASE}/`)) return `](${link.slice(SITE.length)})`
-    if (/^https?:/.test(link)) return whole
-    const [name = '', anchor = ''] = link.split('#')
+    const isHere = link.startsWith(HERE)
+    if (/^https?:/.test(link) && !isHere) return whole
+    const [name = '', anchor = ''] = (isHere ? link.slice(HERE.length) : link).split('#')
     if (name === '') return `](${own(anchor)})`
-    const file = posix.join(folder, name)
+    const file = isHere ? name : posix.join(folder, name)
     if (file === 'docs/guide.md') {
       if (anchor && !parts.has(anchor)) throw new Error(`A link goes to #${anchor}, which is no part of the guide.\nFix: name a part of docs/guide.md.`)
       return `](${BASE}/guide/${anchor || 'units-and-axes'}/)`
     }
-    return `](${REPOSITORY}/blob/main/${file}${anchor && `#${anchor}`})`
+    const page = DOCUMENTS.find((one) => one.file === file)
+    if (page) return `](${BASE}/${page.path}/${anchor && `#${anchor}`})`
+    return `](${HERE}${file}${anchor && `#${anchor}`})`
   })
 }
 

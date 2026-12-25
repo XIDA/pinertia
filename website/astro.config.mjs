@@ -6,7 +6,7 @@ import { rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import engine from '../package.json' with { type: 'json' }
 import { openOutsideInNewTabs } from './build/outside.ts'
-import { BASE, REPOSITORY, SITE } from './site.ts'
+import { BASE, SHARE, SITE } from './site.ts'
 import { ALTERNATES } from './src/languages.ts'
 
 export default defineConfig({
@@ -22,18 +22,21 @@ export default defineConfig({
       logo: { light: '../docs/logo-light.svg', dark: '../docs/logo-dark.svg', replacesTitle: true },
       favicon: '/favicon.svg',
       customCss: ['./src/styles/fonts.css', './src/styles/docs.css'],
-      social: [{ icon: 'github', label: 'GitHub', href: REPOSITORY }],
       sidebar: [
         { label: 'Start', items: ['start', 'examples'] },
         { label: 'Guide', items: [{ autogenerate: { directory: 'guide' } }] },
         { label: 'API', items: [{ autogenerate: { directory: 'api' } }] },
+        { label: 'More', items: ['2d', 'brand'] },
       ],
-      components: { Footer: './src/components/Footer.astro', ThemeProvider: './src/components/ThemeStart.astro', ThemeSelect: './src/components/Theme.astro' },
+      components: { Footer: './src/components/Footer.astro', SocialIcons: './src/components/Sites.astro', ThemeProvider: './src/components/ThemeStart.astro', ThemeSelect: './src/components/Theme.astro' },
       credits: false,
       // A long line of code is easier to read with a break than behind the edge.
       expressiveCode: { defaultProps: { wrap: true } },
       head: [
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${BASE}/brand/apple-touch-icon.png` } },
         { tag: 'meta', attrs: { property: 'og:image', content: `${SITE}${BASE}/share.png` } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: String(SHARE.width) } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: String(SHARE.height) } },
         { tag: 'meta', attrs: { property: 'og:image:alt', content: 'The logo of Pinertia as solids on a pinball table' } },
       ],
     }),
