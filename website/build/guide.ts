@@ -80,7 +80,7 @@ export function guidePages(root: string): Page[] {
 }
 
 /** The parts of the README that help at the start. */
-const FIRST = ['Quick start', 'When to use it', 'With other engines and libraries', 'For AI agents']
+const FIRST = ['Quick start', 'While the game runs', 'With other engines and libraries', 'When to use it', 'For AI agents']
 
 export function startPage(root: string): Page {
   const parts = partsOf(readFileSync(join(root, 'README.md'), 'utf8'))
@@ -91,17 +91,10 @@ export function startPage(root: string): Page {
     // The first part gives the page its name, so its own headings move up.
     return title === FIRST[0] ? part.replace(/^###/gm, '##') : `## ${title}\n\n${part}`
   }).join('\n\n')
-  // The first example, and what it prints.
-  const [example] = /```js\n[^]*?```\n[^]*?```text\n[^]*?```/.exec(readFileSync(join(root, 'README.md'), 'utf8'))!
   return {
     path: 'start',
     title: 'First steps',
     description: 'Install Pinertia, run the first example in Node, and play it in a browser.',
-    body: withLinks(
-      text.replace('Save the example above as `table.mjs`', () => `Save this as \`table.mjs\``).replace(/(run `node table\.mjs`\.)/, (line) => `${line}\n\n${example}`),
-      '.',
-      slugs,
-      (anchor) => `#${anchor}`,
-    ),
+    body: withLinks(text, '.', slugs, (anchor) => `#${anchor}`),
   }
 }

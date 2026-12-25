@@ -7,11 +7,42 @@
 
 **A ball in motion stays in play.** Open-source 3D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.
 
-[**Play with it**](https://xida.github.io/pinertia/) · [npm](https://www.npmjs.com/package/pinertia) · [Quick start](#quick-start) · [Guide](docs/guide.md) · [API](https://xida.github.io/pinertia/api/) · [Examples](https://github.com/XIDA/pinertia/tree/main/examples) · [For AI agents](#for-ai-agents) · [Changelog](CHANGELOG.md)
+Your game reads the buttons, draws the table, and plays the sounds. Pinertia moves the balls and says what they hit.
+
+[**Play with it**](https://xida.github.io/pinertia/) · [Quick start](#quick-start) · [Examples](https://xida.github.io/pinertia/examples/) · [Guide](docs/guide.md) · [API](https://xida.github.io/pinertia/api/) · [npm](https://www.npmjs.com/package/pinertia) · [Changelog](CHANGELOG.md)
 
 > **Early version.** Before 1.0, the API may still change: the [changelog](CHANGELOG.md) names each change.
 
-A floor, a wall, a flipper, and a ball. The button goes down after 0.3 seconds:
+## See it work
+
+Each of these is a table on the website, and you can try to break it:
+
+- [**One millisecond changes the shot.**](https://xida.github.io/pinertia/#shot) A press counts at its exact time, also between two frames of the screen.
+- [**A wall of 0.1 mm stops a ball at 300 m/s.**](https://xida.github.io/pinertia/#wall) The engine works out the moment of each hit, so a ball does not have to be slow or a wall thick.
+- [**Go back, and the same game plays again.**](https://xida.github.io/pinertia/#tape) From the same start, the same calls give the same game, to the last bit. So you can [save, load, and record](docs/guide.md#save-load-and-record) it.
+- [**Start too low, and the ball falls out of the loop.**](https://xida.github.io/pinertia/#loop) Ramps, hills, half pipes, and loops bend exactly round, and nothing holds the ball in them.
+
+About 63 kB after gzip in a bundle, with all shapes. No dependencies. For browsers and Node.
+
+## Quick start
+
+### Install
+
+In the folder of your project:
+
+```sh
+npm install pinertia
+```
+
+**Or, in its place, the newest state from GitHub.** All documents describe it, and it can be a little ahead of npm. Here npm builds the package on your computer, so you need Git, and Node 22.18 or newer. With npm 12, first write the line `allow-git=root` into the `.npmrc` of your project.
+
+```sh
+npm install git+https://github.com/XIDA/pinertia.git#main
+```
+
+### Run it in Node
+
+A floor, a wall, a flipper, and a ball that rolls down to it. When do you press the button? Save this as `table.mjs` in your project, and run `node table.mjs`:
 
 ```js
 import { createWorld, slope, STEPS_PER_SECOND } from 'pinertia'
@@ -39,14 +70,16 @@ world.put({
   bounce: 0.5,
   grip: 0.4,
 })
-world.add({ at: [40, 160, 13.5] })
+world.add({ at: [30, 200, 13.5] })
+const start = world.save()
 
-for (let step = 0; step < 0.6 * STEPS_PER_SECOND; step++) {
-  if (step === 72) world.power('flipper', true)
-  world.step()
-  for (const { solid, speed, after } of world.hits) {
-    const time = step / STEPS_PER_SECOND + after
-    console.log(`${time.toFixed(3)} s: the ball hits the ${solid} with ${speed.toFixed(2)} m/s`)
+for (const ms of [410, 420, 421, 430]) {
+  world.load(start) // the same ball, once more
+  world.power('flipper', true, ms / 1000) // the button goes down so many seconds from now
+  for (let step = 0; step < STEPS_PER_SECOND; step++) {
+    world.step()
+    for (const { solid, place } of world.hits)
+      if (solid === 'wall') console.log(`Press at ${ms} ms: the ball hits the wall at x = ${place[0].toFixed(0)} mm`)
   }
 }
 ```
@@ -54,62 +87,22 @@ for (let step = 0; step < 0.6 * STEPS_PER_SECOND; step++) {
 It prints:
 
 ```text
-0.312 s: the ball hits the flipper with 3.23 m/s
-0.323 s: the ball hits the flipper with 2.16 m/s
-0.517 s: the ball hits the wall with 1.97 m/s
-0.576 s: the ball hits the floor with 0.28 m/s
-0.593 s: the ball hits the floor with 0.08 m/s
+Press at 410 ms: the ball hits the wall at x = -81 mm
+Press at 420 ms: the ball hits the wall at x = -34 mm
+Press at 421 ms: the ball hits the wall at x = -29 mm
+Press at 430 ms: the ball hits the wall at x = 18 mm
 ```
 
-## What it is good at
-
-- **Fast balls.** The engine works out the moment of each hit inside of a step, so a ball does not have to be slow or a wall thick.
-- **Flippers.** A turning flipper is followed inside of a step, too. A press can have its exact time, also between two steps, and it changes the shot.
-- **The same press gives the same shot.** The same calls give the same game, to the last bit. So you can record a game as a list of presses, and test a table without a screen.
-- **Made for tables.** Walls, arcs, ramps, floors, flippers, gates, sensors, one-way walls, and bumpers are a few lines each.
-- **Light.** About 63 kB after gzip in a bundle, with all shapes. No dependencies and no WebAssembly.
-- **Clear about mistakes.** A wrong value is an error that names the solid and says how to repair it.
-
-## When to use it
-
-| Use Pinertia when | Use another engine when |
-| --- | --- |
-| Balls are fast, and walls are thin | Objects other than balls must tumble, or you need joints, ropes, or cloth |
-| The game has flippers, bumpers, spinners, ramps, loops, or gates | Bodies pile up in towers |
-| Each shot must be the same again | More than about 100 balls move at once |
-| A few balls are in play | Shapes come from a mesh or a height map |
-
-Balls are the only bodies that turn and fly freely. A solid can also be pushed around by balls, but then it only slides on its level and never turns.
-
-A game with 60 frames in a second has 16.7 ms for each. On a desktop PC, 100 balls that fly around take about 1.5 ms of it. 100 balls that fall into one pile take about 6 ms, and up to 25 ms in the worst moments, so there a frame comes late. A phone needs longer.
-
-## Quick start
-
-### Install
-
-In the folder of your project:
-
-```sh
-npm install pinertia
-```
-
-**Or, in its place, the newest state from GitHub.** All documents describe it, and it can be a little ahead of npm. Here npm builds the package on your computer, so you need Git, and Node 22.18 or newer. With npm 12, first write the line `allow-git=root` into the `.npmrc` of your project.
-
-```sh
-npm install git+https://github.com/XIDA/pinertia.git#main
-```
-
-### Run it in Node
-
-Save the example above as `table.mjs` in your project, and run `node table.mjs`.
+Press at 421 ms in place of 420 ms, and the ball lands about 5 mm further to the right. Try other times, another `tipSpeed`, or a steeper table.
 
 ### Play it in a browser
 
-A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the browser where it is: `pinertia.min.js` has both entries in one short file. Save this as `index.html` in your project, start a web server there, for example with `npx http-server`, and press the space bar:
+Save this as `index.html` in your project, start a web server there, for example with `npx http-server`, and press the space bar. The import map tells the browser where the engine is: `pinertia.min.js` has both entries in one short file. A bundler such as Vite finds `pinertia` by itself and needs no map.
 
 ```html
 <!doctype html>
 <meta charset="utf-8">
+<p>Press the space bar, and hit the wall at the top. Points: <output>0</output></p>
 <canvas width="400" height="600"></canvas>
 <script type="importmap">
   {
@@ -135,28 +128,42 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
   const start = { at: [240, 400, 13.5] }
   const ball = world.add(start)
 
+  const play = new Play(world)
+  let last = performance.now()
+  const since = (time) => Math.min((time - last) / 1000, 0.1) // no rush after a pause
+
+  // The buttons: a press counts at its exact time, not at the next frame.
+  const press = (on, event) => world.power('flipper', on, play.after(since(event.timeStamp)))
   addEventListener('keydown', (event) => {
     if (event.key !== ' ') return
     event.preventDefault() // or the page scrolls
-    world.power('flipper', true)
+    press(true, event)
   })
-  addEventListener('keyup', ({ key }) => key === ' ' && world.power('flipper', false))
-  addEventListener('blur', () => world.power('flipper', false)) // another window hears the key go up
+  addEventListener('keyup', (event) => event.key === ' ' && press(false, event))
+  addEventListener('blur', (event) => press(false, event)) // another window hears the key go up
+
+  // The rules: this runs once for each step, and a frame can have several of them.
+  let points = 0
+  function rules(step) {
+    step()
+    for (const { solid, away } of world.hits) if (solid === 'wall' && away[1] < 0) points += 10 // away from the top
+    if (world.ball(ball).y < -50) world.place(ball, start)
+  }
 
   const pen = document.querySelector('canvas').getContext('2d')
+  const score = document.querySelector('output')
   pen.lineCap = 'round'
   pen.setTransform(1, 0, 0, -1, 0, 600) // y points up on the table, and down on a canvas
 
-  const play = new Play(world)
-  let last = performance.now()
   requestAnimationFrame(function frame(now) {
-    play.go(Math.min((now - last) / 1000, 0.1)) // no rush after a pause
+    play.go(since(now), rules)
     last = now
-    const [x, y] = play.ball(ball).at
-    if (y < -50) world.place(ball, start)
+    score.textContent = points
 
+    // The picture: where everything is at this moment, also between two steps.
     pen.clearRect(0, 0, 400, 600)
     pen.strokeRect(5, -10, 390, 605) // its lower edge is open
+    const [x, y] = play.ball(ball).at
     pen.beginPath()
     pen.arc(x, y, 13.5, 0, 7)
     pen.fill()
@@ -172,28 +179,78 @@ A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the b
 </script>
 ```
 
-## Guide
+## While the game runs
 
-The [guide](docs/guide.md) goes through everything with short pieces of code, and the [API](https://xida.github.io/pinertia/api/) has each name with all of its fields. The [examples](https://github.com/XIDA/pinertia/tree/main/examples) are plain files:
+You can change the world between any two steps. These lines go on with the table from [Run it in Node](#run-it-in-node):
 
-- [flipper.html](https://github.com/XIDA/pinertia/blob/main/examples/flipper.html): two flippers for keys and touch, with smooth drawing on a canvas.
-- [bumper.html](https://github.com/XIDA/pinertia/blob/main/examples/bumper.html): bumpers that kick the ball away and count.
-- [table.html](https://github.com/XIDA/pinertia/blob/main/examples/table.html): a tiny complete table with a lane, a gate, bumpers, a drain, and three balls.
-- [table-three.html](https://github.com/XIDA/pinertia/blob/main/examples/table-three.html): the same table in 3D, drawn with Three.js 0.188.0 from a CDN.
-- [controls.js](https://github.com/XIDA/pinertia/blob/main/examples/controls.js): the keys and fingers of the two flippers, for the three pages above that have some.
-- [aim.mjs](https://github.com/XIDA/pinertia/blob/main/examples/aim.mjs): finds the right moment for a shot in Node, and checks that no ball gets into a wall.
+```js
+const ball = world.add({ at: [0, 300, 13.5] }) // one more ball, and its number
+world.place(ball, { at: [0, 400, 13.5] }) // somewhere else, at once, where it lies still
+world.hold(ball, true) // it stays there, as in a hole
+world.step()
+world.hold(ball, false) // it may go again
+world.push(ball, [0, 1, 0]) // 1 m/s faster, up the table
+world.change(ball, { mass: 2 }) // twice as heavy
 
-To open an example in the repository, run `npm install`, `npm run build`, and `npx http-server`, and open `examples/flipper.html` at the address that it shows.
+world.gravity = slope(10) // a steeper table
+world.put({ id: 'post', shapes: [{ is: 'wall', path: [[100, 300]], thick: 20, top: 40 }], bounce: 0.8, grip: 0.2 })
+world.switch('post', false) // gone, until you switch it on again
+world.remove('post') // gone for good
+
+const before = world.save() // everything that moves, as plain data
+world.step()
+world.load(before) // back to that moment, to the last bit
+```
+
+And you can ask it at any time:
+
+| You want to know | Ask |
+| --- | --- |
+| Where a ball is, and how fast | `world.ball(ball)`, or `world.balls` for all of them |
+| Which solids the balls hit in the last step, where, and how fast | `world.hits` |
+| Which balls hit each other | `world.ballHits` |
+| Which balls went into a sensor or out of it, such as a lane or a drain | `world.crossings` |
+| Where the flipper stands, in degrees | `world.moved('flipper')` |
+| What a ball would hit first on a straight way, if all else stood still | `world.ahead(from, by, radius)` |
+
+A wrong call is an error that says how to repair it.
 
 ## With other engines and libraries
 
-Pinertia only calculates. It draws nothing, plays no sound, and reads no keys, so it goes beside any drawing library or game engine that runs JavaScript modules:
+Pinertia only calculates, so it goes beside any drawing library or game engine that runs JavaScript modules. `Play` from `pinertia/play` keeps it in time with your frames. The page above does all four steps:
 
-1. For each frame, call `play.go(seconds)`, as in the example above. It calls `world.step()` 240 times for each second of play. Or call that yourself.
-2. Then copy `play.ball(id).at` of each ball, `play.moved(id)` of each hinge, turn, and slide, and `play.pose(id)` of what is carried or pushed, to your pictures or meshes. `turned` is for a ball with a pattern.
-3. Play sounds and count points from `world.hits`, and lanes and drains from `world.crossings`, after each step.
+1. **Press.** Call `world.power(id, on, after)` when a button goes down or up. `play.after` makes the `after` from the time of the event, so the press counts at its exact time.
+2. **Go on.** Call `play.go(seconds, rules)` once for each frame, with the time since the last one. It does the steps that are due, 240 for each second.
+3. **Count.** `play.go` calls your `rules(step)` once for each step. Call `step()` there, and then read `world.hits` for points and sounds, and `world.crossings` for lanes and drains. After `play.go`, only those of the last step are left.
+4. **Draw.** Copy `play.ball(id).at` of each ball, `play.moved(id)` of each hinge, turn, and slide, and `play.pose(id)` of what is carried or pushed, to your pictures or meshes. `turned` is for a ball with a pattern.
+
+Without a screen, call `world.step()` yourself, as in the first example.
 
 Lengths are in mm, and x, y, and z are right-handed with z up. In Three.js, tell only the camera, with `camera.up.set(0, 0, 1)`, and take all places as they are: [table-three.html](https://github.com/XIDA/pinertia/blob/main/examples/table-three.html) does it. A library whose y must point up shows a place `[x, y, z]` at `[x, z, -y]`.
+
+## Examples
+
+[Play them in your browser](https://xida.github.io/pinertia/examples/), and then take what you need. Each one is a plain file:
+
+- **Two flippers** for keys and touch, with smooth drawing on a canvas: [flipper.html](https://github.com/XIDA/pinertia/blob/main/examples/flipper.html), with [controls.js](https://github.com/XIDA/pinertia/blob/main/examples/controls.js) for the keys and fingers.
+- **Bumpers** that kick the ball away and count: [bumper.html](https://github.com/XIDA/pinertia/blob/main/examples/bumper.html).
+- **A tiny complete table** with a lane, a gate, bumpers, a drain, and three balls: [on a canvas](https://github.com/XIDA/pinertia/blob/main/examples/table.html), or [in 3D](https://github.com/XIDA/pinertia/blob/main/examples/table-three.html) with Three.js 0.188.0.
+- **The right moment for a shot**, found in Node, with a check that no ball gets into a wall: [aim.mjs](https://github.com/XIDA/pinertia/blob/main/examples/aim.mjs).
+
+The [guide](docs/guide.md) goes through everything with short pieces of code, and the [API](https://xida.github.io/pinertia/api/) has each name with all of its fields.
+
+## When to use it
+
+| Use Pinertia when | Use another engine when |
+| --- | --- |
+| Balls are fast, and walls are thin | Objects other than balls must tumble, or you need joints, ropes, or cloth |
+| The game has flippers, bumpers, spinners, ramps, loops, or gates | Bodies pile up in towers |
+| Each shot must be the same again | More than about 100 balls move at once |
+| A few balls are in play | Shapes come from a mesh or a height map |
+
+Balls are the only bodies that turn and fly freely. A solid can also be pushed around by balls, but then it only slides on its level and never turns.
+
+A game with 60 frames in a second has 16.7 ms for each. On a desktop PC, 100 balls that fly around take about 1.5 ms of it. 100 balls that fall into one pile take about 6 ms, and up to 25 ms in the worst moments, so there a frame comes late. A phone needs longer.
 
 ## For AI agents
 
