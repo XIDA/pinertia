@@ -24,7 +24,7 @@ A decision may change when there is a better reason than the one beside it. Then
 | A table plays by itself until somebody touches it, and then it is theirs. No value under a hand changes, and no shot that somebody made is replaced by one that they did not make | The page shows what one can do. It must never look as if the visitor did what the page did |
 | A slow device gets a simpler picture, never another game | The same shot must be the same everywhere |
 | Nothing comes from another server. No cookies, no trackers | Privacy without a banner, and the site works as long as its own server does |
-| The homepage stays near 300 kB after compression, and most of it is Three.js. `npm run check` says how much it is now, and fails above 315 kB | It has to open on a phone, and the words must be there before the picture. A new station that does not fit loads its code when the visitor comes near, or takes the place of another one |
+| The homepage stays near 300 kB after compression, and most of it is Three.js. `npm run check` says how much it is now, and fails above 315 kB | It has to open on a phone, and the words must be there before the picture. The lines that the build draws have no point that nobody sees, which saves 12 kB. A new station that does not fit loads its code when the visitor comes near, or takes the place of another one |
 | Each fact has one source | See [The documentation](#the-documentation) |
 
 ## How it looks
