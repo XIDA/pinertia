@@ -89,6 +89,12 @@ test('all code of the guide is one program that runs', () => {
   run(blocks.join('\n'))
 })
 
+test('the examples in the comments of the source run, one after the other', () => {
+  const examples = ['src/base/api.ts', 'src/play.ts'].flatMap((name) => [...read(name).matchAll(/^ *\* @example\n([^]*?)\*\//gm)].flatMap(([, text]) => blocksOf(text!.replace(/^ *\* ?/gm, ''), 'js')))
+  assert.ok(examples.length > 3 && examples.length <= 6, 'only what a reader needs most')
+  run(["import { createWorld } from 'pinertia'", "import { Play } from 'pinertia/play'", 'const world = createWorld()', 'const play = new Play(world)', ...examples].join('\n'))
+})
+
 test('the table of llms.txt runs', () => {
   const blocks = blocksOf(read('llms.txt'), 'js')
   assert.equal(blocks.length, 1)

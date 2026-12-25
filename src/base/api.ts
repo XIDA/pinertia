@@ -79,7 +79,7 @@ export type Shape =
       /** Its height. */
       readonly z: Mm
     }
-  /** One that leans. */
+  /** A floor that leans: each corner has its own height. */
   | {
       readonly is: 'floor'
       /** Three or more points, each with its own height, and all in one plane. */
@@ -105,7 +105,7 @@ export type Road = Extract<Shape, { is: 'road' }>
 
 /** A piece of a road. */
 export type RoadPiece =
-  /** Straight on. */
+  /** A straight piece. It keeps the slope with which the last piece ended. */
   | {
       /** So far, in mm. */
       readonly go: Mm
@@ -116,7 +116,7 @@ export type RoadPiece =
   | {
       /** By so many degrees, below 0 downward. 360 is a loop. */
       readonly up: Degrees
-      /** That of the floor. */
+      /** Of the bend, up to the floor of the road. For a bend up, it must be more than that of the ball. */
       readonly radius: Mm
       /** How far it goes to the left on its way, or below 0 to the right, so that a loop does not run into its own start. Normally 0. */
       readonly shift?: Mm
@@ -466,7 +466,7 @@ export interface Ahead {
 
 /** The exact state of a world, as plain data. It fits only a world with the same solids and the same `behavior`. */
 export interface SavedWorld {
-  /** That of the engine that made it. */
+  /** The `behavior` of the engine that made it. */
   readonly behavior: number
   /** How `data` is built. */
   readonly format: 2
@@ -474,7 +474,7 @@ export interface SavedWorld {
   readonly data: unknown
 }
 
-/** For `load`. */
+/** What `World.load` may do. */
 export interface LoadOptions {
   /**
    * True: go on although the solids have changed. It is for tools that change a table while it runs, not a way to bring the save of a player into a new
@@ -486,7 +486,7 @@ export interface LoadOptions {
   readonly solidsMayDiffer?: boolean
 }
 
-/** For `createWorld`. */
+/** What `createWorld` takes. */
 export interface WorldOptions {
   /** 1 or more. One ball more is an error. Normally there is no limit. */
   readonly maxBalls?: number
@@ -496,7 +496,7 @@ export interface WorldOptions {
 export interface World {
   /** All balls as they are now. */
   readonly balls: readonly Ball[]
-  /** All solids and sensors as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. A frozen list, and the same one until `put` or `remove`. */
+  /** All solids and sensors as they were put, in this order, also those that are switched off. To draw the table, or for a `Watch`. A frozen list, and the same one until `put` or `remove`. */
   readonly solids: readonly AnySolid[]
   /** What balls bounced from in the last step, by time, then solid, then ball. A touch slower than `limits.restSpeed` is silent, unless `kick` or `decide` sends the ball away faster. */
   readonly hits: readonly Hit[]
@@ -528,7 +528,20 @@ export interface World {
   ballGrip: number
   /** Extra acceleration for one ball: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count. Nobody asks it for a ball that the game holds. */
   force: ((ball: Ball) => XYZ | null) | null
-  /** Adds a solid or a sensor, or replaces the one with the same id. An error, and nothing changes, if a ball or a 'pushed' solid is in its place. For a solid that comes and goes during the game, use `switch`. */
+  /**
+   * Adds a solid or a sensor, or replaces the one with the same id. For a solid that comes and goes during the game, use `switch`.
+   * @throws `place-taken` if a ball or a 'pushed' solid is in its place, and `bad-input` if a field is wrong or missing. Then nothing changes.
+   * @example
+   * ```js
+   * world.put({
+   *   id: 'left',
+   *   shapes: [{ is: 'wall', path: [[-95, 90], [-25, 90]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }],
+   *   motion: { is: 'hinge', at: [-95, 90, 0], stops: [-25, 25], tipSpeed: { up: 7 } }, // a flipper
+   *   bounce: 0.6,
+   *   grip: 0.4,
+   * })
+   * ```
+   */
   put(solid: Solid | Sensor): void
   /** Takes a solid or a ball out of the world. The id of a solid is a text, and that of a ball is a number. A ball that is taken out of a sensor gives no 'leave'. */
   remove(id: string | number): void
@@ -536,7 +549,10 @@ export interface World {
   switch(id: string, on: boolean): boolean
   /** Is this solid switched on? */
   isOn(id: string): boolean
-  /** For 'turn' and 'slide': be at q at the end of the next step. It waits instead if it would squeeze a ball, see `blocked`. */
+  /**
+   * For 'turn' and 'slide': be at q at the end of the next step. It waits instead if it would squeeze a ball, see `blocked`.
+   * @throws `too-fast` if q is too far for one step. The message says how far it may go. And `wrong-motion` for any other motion.
+   */
   aim(id: string, q: number): void
   /** For 'carried': be at this place at the end of the next step, straight there and the short way round. It waits instead if it would squeeze a ball, so always start from `where`. */
   carry(id: string, to: Pose): void
@@ -546,7 +562,15 @@ export interface World {
   pull(id: string, by: XYZ): void
   /** Puts a 'carried' or 'pushed' solid somewhere else at once. Only while it is switched off. */
   jump(id: string, to: Pose): void
-  /** Switches the coil of a hinge, `after` this time since the start of the next step: 0 or more, and normally 0. */
+  /**
+   * Switches the coil of a hinge, `after` this time since the start of the next step: 0 or more, and normally 0.
+   * @throws `wrong-motion` if it is no hinge with a `tipSpeed`.
+   * @example
+   * ```js
+   * world.power('left', true) // the button goes down
+   * world.power('left', false, 0.1) // and up again after exactly 0.1 s
+   * ```
+   */
   power(id: string, on: boolean, after?: Seconds): void
   /**
    * Is the coil of this hinge on after all calls of `power` so far, also those that still wait for the next step or their `after`? So `power(id, !isPowered(id))`
@@ -559,7 +583,14 @@ export interface World {
   blocked(id: string): boolean
   /** The ball with this id as it is now, or null if it is not in the world, for example because it was taken out. */
   ball(id: number): Ball | null
-  /** Puts a new ball into the world and returns its id, which no other ball of this world had since the last `load`. An error, and no ball, if a solid or a ball is in its place, or if the world has `maxBalls` already. */
+  /**
+   * Puts a new ball into the world and returns its id, which no other ball of this world had since the last `load`.
+   * @throws `place-taken` if a solid or a ball is in its place, see `isFree`, and `too-many-balls` if the world has `maxBalls` already. Then there is no new ball.
+   * @example
+   * ```js
+   * const ball = world.add({ at: [0, 500, 13.5], velocity: [0, 1, 0] }) // a steel ball that lies on the floor, and goes up the table
+   * ```
+   */
   add(ball: NewBall): number
   /** Puts a ball somewhere else, where it lies still or gets a new speed and spin. An error if its place is taken, see `isFree`. A solid that lets it pass now goes on to do so if the ball is still in it. */
   place(ball: number, to: BallState): void
@@ -575,7 +606,7 @@ export interface World {
   hold(ball: number, on: boolean): boolean
   /** Is this place free for a ball of this size? With `ball`, it is asked for this ball: its own place and what it passes now do not count, so the answer is that of `place`. */
   isFree(at: XYZ, radius: Mm, ball?: number): boolean
-  /** Free space around a ball of this size, up to the nearest solid. Below 0, a solid is there. With `ball`, solids that this ball passes now do not count. */
+  /** Free space around a ball of this size, up to the nearest solid. The floor under it counts, too, so for a ball that lies there it is 0. Below 0, a solid is there. With `ball`, solids that this ball passes now do not count. */
   room(at: XYZ, radius: Mm, ball?: number): Mm
   /** What a ball of this size, more than 0, hits first if it goes straight from `from` by `by`, or null. Everything stands still, and gravity does not count. With `ball`, the same as in `isFree`. No number of a place may be more than 1,000 km. */
   ahead(from: XYZ, by: XYZ, radius: Mm, ball?: number): Ahead | null
@@ -589,11 +620,20 @@ export interface World {
   touching(ball: number): readonly string[]
   /** Goes on by exactly 1/240 s, and takes no other time. After an error of `decide` or `force`, only `load` helps. */
   step(): void
-  /** Never changes the world. */
+  /**
+   * Everything that moves in the world: all balls, solids, and buttons, but not the shapes. It changes nothing.
+   * @example
+   * ```js
+   * const text = JSON.stringify(world.save())
+   * world.step()
+   * world.load(JSON.parse(text)) // back to the moment of the save, and on from there with the same bits
+   * ```
+   */
   save(): SavedWorld
   /**
-   * Goes back to a save, in a world with the same solids, in any order. If one of them differs, if the save is broken, or if it has more balls than `maxBalls`, it is an error, and nothing changes. Gravity, `ballBounce`,
-   * and `ballGrip` come from the save, too. The events of the last step are gone afterwards.
+   * Goes back to a save, in a world with the same solids, in any order. Gravity, `ballBounce`, and `ballGrip` come from the save, too. The events of the last step are gone afterwards. A tool that changes a
+   * table while it runs sets `solidsMayDiffer`.
+   * @throws `wrong-save` if a solid differs, if the save is broken or of another `behavior`, or if it has more balls than `maxBalls`. Then nothing changes.
    */
   load(saved: SavedWorld, options?: LoadOptions): void
 }
