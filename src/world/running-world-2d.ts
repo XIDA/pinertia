@@ -35,7 +35,7 @@ import type {
 import type { Mm, Seconds, Speed, XY, XYZ } from '../base/units.ts'
 import { no } from '../base/errors.ts'
 import { isNormal } from '../base/math.ts'
-import { checkFields, checkLayer, checkObject, checkPair, checkRadius, shown } from './check.ts'
+import { checkFields, checkLayer, checkObject, checkPair, checkRadius, keepsItsKind, shown } from './check.ts'
 import { copyOfSolid } from './copy.ts'
 import { RunningWorld } from './running-world.ts'
 import { heightOf, layerAt, up, withHeights } from './solid-2d.ts'
@@ -107,9 +107,16 @@ export class RunningWorld2D implements World2D {
   private seenGravity: World2D['gravity'] = frozen([0, 0])
   private readonly events = { hits: new Events(), crossings: new Events(), pushedHits: new Events(), ballHits: new Events() }
 
-  constructor({ gravity, ...options }: WorldOptions2D) {
+  constructor({ gravity = [0, 0], is2D: _, ...options }: WorldOptions2D) {
     this.world = new RunningWorld(options, false)
     this.gravity = gravity
+  }
+
+  get is2D(): true {
+    return true
+  }
+  set is2D(_: true) {
+    keepsItsKind()
   }
 
   get gravity(): World2D['gravity'] {

@@ -60,7 +60,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   change: 'radius? mass? gravity? bounce? grip? ignores? tag?',
   place: 'at velocity? spin?',
   ball: 'at velocity? spin? radius? mass? tag? gravity? bounce? grip? ignores?',
-  createWorld: 'maxBalls? gravity?',
+  createWorld: 'maxBalls? gravity? is2D?',
   load: 'solidsMayDiffer?',
   pose: 'at angle velocity?',
 }
@@ -80,7 +80,7 @@ const IN_2D: Readonly<Record<string, string>> = {
   asking: 'layer? ball?',
   growing: 'layer? from?',
 }
-const FOR_2D = 'open a 2D world with `createWorld({ gravity: [0, 0.5] })`'
+const FOR_2D = 'open a 2D world with `createWorld({ is2D: true })`'
 
 const A_BALL = 'give { at: [x, y, z], velocity: [vx, vy, vz], spin: [sx, sy, sz] } of the ball'
 const A_BALL_2D = 'give { at: [x, y], velocity: [vx, vy], spin, layer } of the ball'
@@ -96,7 +96,7 @@ const LIST = 'a list'
 /** What a field holds. All others hold a number, and '' has a check of its own. */
 const HOLDS: Readonly<Record<string, string>> = {
   ...{ id: 'a text', is: 'a text', tag: 'a text' },
-  ...{ sensor: 'true or false', letsGo: 'true or false', solidsMayDiffer: 'true or false' },
+  ...{ sensor: 'true or false', letsGo: 'true or false', is2D: 'true or false', solidsMayDiffer: 'true or false' },
   ...{ shapes: LIST, path: LIST, outline: LIST, corners: LIST, within: LIST, stops: LIST, pieces: LIST },
   ...{ at: LIST, axis: LIST, along: LIST, velocity: LIST, spin: LIST, decide: 'a function' },
   ...{ motion: 'an object', tipSpeed: 'an object', bounce: '', kick: '', layer: '' },
@@ -119,6 +119,15 @@ export function checkObject(who: string, what: string, given: unknown): void {
   if (given === null || typeof given !== 'object' || Array.isArray(given))
     no('bad-input', who, `${what} is ${Array.isArray(given) ? LIST : shown(given)}`, 'give an object with fields')
 }
+
+/** What it says whenever a game sets `is2D` of a running world. */
+export const keepsItsKind = (): never =>
+  no(
+    'bad-input',
+    'world',
+    '`is2D` cannot be set, because a world never changes its kind',
+    `${FOR_2D}, and one with heights with \`createWorld()\``,
+  )
 
 const namesOf = (names: string): string[] => names.replaceAll('?', '').split(' ')
 

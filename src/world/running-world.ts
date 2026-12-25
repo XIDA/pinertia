@@ -43,6 +43,7 @@ import {
   checkPull,
   checkVector,
   FARTHEST,
+  keepsItsKind,
 } from './check.ts'
 import { checkLayers, checkSaved } from './check-save.ts'
 import { copyOfSolid, withExactDirection } from './copy.ts'
@@ -163,6 +164,13 @@ export class RunningWorld implements World {
     }
     this.solver.onMeet = (first, second, arrives) => this.meet(first, second, arrives)
     if (gravity !== undefined) this.gravity = gravity
+  }
+
+  get is2D(): false {
+    return false
+  }
+  set is2D(_: false) {
+    keepsItsKind()
   }
 
   /** Two things met, and at least one of them is pushed. `meeting` points from the second to the first one. */

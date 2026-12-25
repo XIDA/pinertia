@@ -163,14 +163,25 @@ export interface Ahead2D extends Omit<Ahead, 'at' | 'place' | 'away'>, PlaceAndW
   readonly at: XY
 }
 
-/** What `createWorld` takes for a 2D world. */
-export interface WorldOptions2D extends Omit<WorldOptions, 'gravity'> {
-  /** Two numbers make a 2D world: [0, 0] is seen from above, and [0, -9.81] from the side. It stays 2D for ever. */
-  readonly gravity: readonly [Acceleration, Acceleration]
-}
+/** What `createWorld` takes for a 2D world: `is2D`, or a gravity of two numbers. */
+export type WorldOptions2D = Omit<WorldOptions, 'gravity' | 'is2D'> &
+  (
+    | {
+        /** For a game seen from above without gravity. One with gravity says it with its two numbers. */
+        readonly is2D: true
+        /** Without it, [0, 0]. */
+        readonly gravity?: readonly [Acceleration, Acceleration] | undefined
+      }
+    | {
+        /** Two numbers make a 2D world: [0, -1.11] is a table that leans, and [0, -9.81] a view from the side. It stays 2D for ever. */
+        readonly gravity: readonly [Acceleration, Acceleration]
+        /** Not needed beside two numbers. */
+        readonly is2D?: true
+      }
+  )
 
 type Other =
-  | ('balls' | 'solids' | 'hits' | 'crossings' | 'pushedHits' | 'ballHits' | 'strained' | 'gravity' | 'force')
+  | ('is2D' | 'balls' | 'solids' | 'hits' | 'crossings' | 'pushedHits' | 'ballHits' | 'strained' | 'gravity' | 'force')
   | ('put' | 'pull' | 'ball' | 'add' | 'place' | 'push' | 'change' | 'isFree' | 'room' | 'ahead' | 'fit')
 
 /**
@@ -178,6 +189,8 @@ type Other =
  * refused, also a 0. `spin` is one number, a wall has no `bottom` and `top`, and `layer` says what lies above something else.
  */
 export interface World2D extends Omit<World, Other> {
+  /** True: this world has no heights. It never changes. */
+  readonly is2D: true
   /** All balls as they are now. */
   readonly balls: readonly Ball2D[]
   /** All solids and sensors as they were put, see `World.solids`. */

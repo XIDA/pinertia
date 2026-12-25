@@ -500,11 +500,15 @@ export interface WorldOptions {
   /** 1 or more. One ball more is an error. Normally there is no limit. */
   readonly maxBalls?: number
   /** At the start [0, 0, -9.81], see `World.gravity`. With only two numbers, it is a 2D world, see `World2D`. */
-  readonly gravity?: readonly [Acceleration, Acceleration, Acceleration]
+  readonly gravity?: readonly [Acceleration, Acceleration, Acceleration] | undefined
+  /** True opens a 2D world, see `World2D`. */
+  readonly is2D?: false
 }
 
 /** Balls, solids, and what happens between them. */
 export interface World {
+  /** False: this world has heights. A 2D world has true, see `World2D`. It never changes, so set it in `createWorld`. */
+  readonly is2D: false
   /** All balls as they are now. */
   readonly balls: readonly Ball[]
   /** All solids and sensors as they were put, in this order, also those that are switched off. To draw the table, or for a `Watch`. A frozen list, and the same one until `put` or `remove`. */

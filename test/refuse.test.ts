@@ -348,7 +348,7 @@ test('an error about a wrong name lists all names that the types have', () => {
     [() => physics.put({ ...it, ...(wrong as object) }), fieldsOf<Solid>({ ...solidFields, bounce: true, grip: true, kick: true, decide: true })],
     [() => physics.put({ ...eye({}), ...(wrong as object) }), fieldsOf<Sensor>(solidFields)],
     [() => physics.load(physics.save(), wrong), fieldsOf<LoadOptions>({ solidsMayDiffer: true })],
-    [() => createWorld(wrong), fieldsOf<WorldOptions>({ maxBalls: true, gravity: true })],
+    [() => createWorld(wrong), fieldsOf<WorldOptions>({ maxBalls: true, gravity: true, is2D: true })],
   ] // prettier-ignore
   for (const [call, fields] of cases) assert.deepEqual(named(call), fields)
 })
