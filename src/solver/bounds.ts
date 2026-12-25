@@ -76,7 +76,6 @@ function include(part: Part, x: number, y: number, z: number, room: number): voi
 function measureTriangle(part: Part): void {
   part.sideXX = part.xx * part.xx + part.xy * part.xy + part.xz * part.xz
   part.sideYY = part.yx * part.yx + part.yy * part.yy + part.yz * part.yz
-  part.sideXY = part.xx * part.yx + part.xy * part.yy + part.xz * part.yz
   include(part, 0, 0, 0, 0)
   include(part, 1, 0, 0, 0)
   include(part, 0, 1, 0, 0)
@@ -87,6 +86,13 @@ function measureTriangle(part: Part): void {
   part.zx = cx / length
   part.zy = cy / length
   part.zz = cz / length
+  // The cross products with the normal keep their digits however narrow the triangle is. The products of the sides would lose them.
+  part.shareXx = (part.yy * part.zz - part.yz * part.zy) / length
+  part.shareXy = (part.yz * part.zx - part.yx * part.zz) / length
+  part.shareXz = (part.yx * part.zy - part.yy * part.zx) / length
+  part.shareYx = (part.zy * part.xz - part.zz * part.xy) / length
+  part.shareYy = (part.zz * part.xx - part.zx * part.xz) / length
+  part.shareYz = (part.zx * part.xy - part.zy * part.xx) / length
 }
 
 /** Walks along the arc. The pad covers what the arc sticks out between two points. */

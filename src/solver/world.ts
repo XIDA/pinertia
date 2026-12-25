@@ -87,10 +87,16 @@ export class Part extends Frame {
   /** The same for the two edges of a cylinder. `low` and `high` count in the middle of its angle. */
   lowRise = 0
   highRise = 0
-  /** Triangle: products of its two sides, worked out once. */
+  /** Triangle: the squares of the lengths of its two sides. */
   sideXX = 0
   sideYY = 0
-  sideXY = 0
+  /** Triangle: the scalar product of a place in it with these says how many of each side lead there. */
+  shareXx = 0
+  shareXy = 0
+  shareXz = 0
+  shareYx = 0
+  shareYy = 0
+  shareYz = 0
   /**
    * Triangle: the ways along its neighbors, for its three edges (into the face of each neighbor, square to the edge) and its three
    * corners (along the edges of each neighbor). Three numbers each. See isBeside() in shapes.ts, and seams.ts for the building.
