@@ -627,7 +627,7 @@ world.step()
 world.load(JSON.parse(saved)) // back to the moment of the save
 ```
 
-A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids. Everything goes on exactly as it would have without the save, to the last bit. Only a picture can differ: how a ball is turned for `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps `turned` itself.
+A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids. The order of their fields does not count, but `brake: 0` is not the same as no `brake`. Everything goes on exactly as it would have without the save, to the last bit. Only a picture can differ: how a ball is turned for `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps `turned` itself.
 
 If one solid is not as it was, `load` throws `wrong-save`: the game could not go on exactly, and a ball could be inside of a wall. But while you try out a table, you want just that: change a number, and the ball flies on. So build a second world with the changed solids, and let it take over the game:
 

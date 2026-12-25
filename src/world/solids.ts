@@ -82,17 +82,20 @@ export class PlacedSolid {
     return (this.shown ??= copyOfSolid(this.solid, Object.freeze))
   }
   /**
-   * Another one if the solid was written in another way, also if only a normal value was left out (FNV-1a, 32 bits). Of `decide`, it only knows if there
-   * is one. The last digits do not count, because `Math.sin` of the game may give others in another browser: each number is rounded to 24 bits. A number
+   * Another one if the solid was written in another way, also if only a normal value was left out (FNV-1a, 32 bits). The order of its fields does not
+   * count. Of `decide`, it only knows if there is one. The last digits do not count, because `Math.sin` of the game may give others in another browser: each number is rounded to 24 bits. A number
    * that differs by its last bit gets over a border of that rounding once in 2^29 times. For 1,000 such numbers, this is one table of 540,000.
    */
   get mark(): number {
     if (this.ownMark !== null) return this.ownMark
     // The last digits could decide how many parts it has, and those of the save must fit.
     let mark = 0x811c9dc5 ^ this.partIds.length
-    const text = JSON.stringify(this.solid, (_, value: unknown) =>
-      typeof value === 'function' ? '' : typeof value === 'number' ? rounded(value) : value,
-    )
+    const text = JSON.stringify(this.solid, (_, value: unknown) => {
+      if (typeof value === 'function') return ''
+      if (typeof value === 'number') return rounded(value)
+      if (typeof value !== 'object' || value === null || Array.isArray(value)) return value
+      return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+    })
     for (let i = 0; i < text.length; i++) mark = Math.imul(mark ^ text.charCodeAt(i), 0x01000193)
     return (this.ownMark = mark)
   }

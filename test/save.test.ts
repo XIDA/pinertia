@@ -1,7 +1,7 @@
 // A saved game goes on with the same bits in a new table.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Solid, World } from '../src/index.ts'
+import type { Solid, World, XYZ } from '../src/index.ts'
 import { play, small } from './small-game.ts'
 import { open, post, R, run, sensor, SLOPE, solid, state } from './support.ts'
 
@@ -67,6 +67,35 @@ test('the save after a load is the same to the last letter, also with solids in 
     return JSON.stringify(world.save())
   })
   assert.equal(texts[1], texts[0])
+})
+
+test('a save fits the same solids with their fields in another order', () => {
+  const backwards = <T>(value: T): T => {
+    if (Array.isArray(value)) return value.map(backwards) as T
+    if (typeof value !== 'object' || value === null) return value
+    return Object.fromEntries(
+      Object.entries(value)
+        .reverse()
+        .map(([name, inside]) => [name, backwards(inside)]),
+    ) as T
+  }
+  const flipper = solid('flipper', post(0, 0), {
+    motion: { is: 'hinge', at: [50, 0, 0], stops: [0, 40], tipSpeed: { up: 2, down: 1 } },
+    bounce: { slow: 0.8, fast: 0.5 },
+  })
+  const saved = open([flipper]).save()
+  const world = open([backwards(flipper)])
+  world.load(saved)
+  assert.deepEqual(world.save(), saved)
+  // Points of a list have an order.
+  const floor = (outline: XYZ[]): Solid => solid('flipper', { is: 'floor', outline })
+  const points: XYZ[] = [
+    [0, 0, 0],
+    [100, 0, 0],
+    [100, 100, 0],
+    [0, 100, 0],
+  ]
+  assert.throws(() => open([floor(points.toReversed())]).load(open([floor(points)]).save()), { code: 'wrong-save' })
 })
 
 test('a world with other solids refuses a save, and stays as it was', () => {
