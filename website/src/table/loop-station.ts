@@ -5,7 +5,7 @@ import { LoopView } from './loop-view.ts'
 import { find, inArea, say, Show, Slider, tapOn, type Page, type Station } from './page.ts'
 
 /** From this height, the ball falls out of the loop. From the one that stands in the page, it gets around. Chosen. */
-const LOW = 170
+const LOW = 140
 
 export function loopStation(page: Page, table: LoopTable): Station {
   const { stage, clock } = page

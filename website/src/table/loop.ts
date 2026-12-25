@@ -56,8 +56,8 @@ export interface Try {
   readonly top: number
 }
 
-/** Chosen, in mm: so far away from the floor, one sees that the ball has left it, and so near, it touches it. */
-const [OFF, NEAR] = [0.3, 0.02]
+/** Chosen, in mm: so far away from the floor, one sees that the ball has left it, and so near, it touches it. A smaller first one would lie in what the side walls do to the ball, so a ball from 204 mm would get around, and one from 205 mm would not. */
+const [OFF, NEAR] = [0.35, 0.02]
 /** Slower than this for so many steps, the ball lies still. */
 const [STILL, CALM] = [0.006, 40]
 
@@ -153,7 +153,7 @@ function turnBetween(angle: number, to: number): number {
   return turn > 180 ? turn - 360 : turn
 }
 
-/** From this height on, in whole mm, every ball gets around. Just below it, one or the other also does: it depends a little on where the ball hits the side walls. */
+/** From this height on, in whole mm, the ball gets around. */
 export function leastHeight(table: LoopTable): number {
   let height: number = HEIGHTS.most
   while (table.try(height - 1).isAround) height--
