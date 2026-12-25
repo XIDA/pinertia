@@ -53,7 +53,8 @@ export function findNextEvent(world: SolverWorld): void {
     if (lookAtCarried) searchCarriedParts(world, ball)
     if (ball.moverTime < next.time) setNext(ball.moverTime, 'carried', id, ball.moverHit)
   }
-  if (next.time > world.now) findNextMeeting(world)
+  // One ball alone meets nobody. At the start of each step, all count as changed, so nothing old is left when there are more again.
+  if (next.time > world.now && world.there.length > 1) findNextMeeting(world)
 }
 
 /**
