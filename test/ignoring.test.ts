@@ -136,6 +136,19 @@ test('every question knows it: a free place, a new ball, a growing one, and what
   assert.ok(hits > 0)
 })
 
+test('a step asks only the balls that are inside of each other whether they still ignore each other', () => {
+  const physics = open([floor()], LEVEL, 100)
+  for (let i = 0; i < 60; i++) physics.add({ ...state([(i % 10) * 40 - 200, Math.floor(i / 10) * 40, R]), ignores: ['nobody'] })
+  const { ballList } = physics as unknown as { ballList: { names: { ignores: readonly string[] }[] } }
+  let asked = 0
+  for (const names of ballList.names) {
+    const { ignores } = names
+    Object.defineProperty(names, 'ignores', { get: () => (asked++, ignores) })
+  }
+  for (let step = 0; step < 10; step++) physics.step()
+  assert.ok(asked < 60 * 10 * 5, `${asked} questions`)
+})
+
 test('the list is copied, and a wrong one is refused', () => {
   const own = open([floor()], SLOPE, 1)
   const mine = ['a']
