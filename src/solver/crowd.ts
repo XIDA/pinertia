@@ -5,7 +5,7 @@
 
 import { stops } from './ask-game.ts'
 import { FAR, REMEMBER } from './constants.ts'
-import { gapOfPart } from './contacts.ts'
+import { gapOfPart, listContacts } from './contacts.ts'
 import { Lists, ROOM_AT_MOVERS } from './crowd-lists.ts'
 import { isMoving, solveCrowd } from './crowd-solve.ts'
 import { lengthOf } from './math.ts'
@@ -122,6 +122,7 @@ export class Crowds {
       } else kept[left++] = contact
     }
     kept.length = left
+    listContacts(world, world.contacts)
     for (const id of members) balls[id]!.inCrowd = false
     members.length = 0
   }

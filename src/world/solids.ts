@@ -12,6 +12,7 @@ import { partsOf, WORLD_AXES } from './shapes.ts'
 import { minus, plus } from '../base/vectors.ts'
 import { FAR } from '../solver/constants.ts'
 import { boxMover, wakeMover } from '../solver/near-movers.ts'
+import { keepContacts } from '../solver/contacts.ts'
 import { Mover, NO_GROUNDS, Part, type Ball, type Ground, type SolverWorld } from '../solver/world.ts'
 
 /** The solver is exact. Only what is deeper than this counts as inside. */
@@ -320,7 +321,7 @@ export class Solids {
   private forget(placed: PlacedSolid): void {
     const { world } = this
     const gone = new Set(placed.partIds)
-    world.contacts = world.contacts.filter((contact) => !gone.has(contact.part))
+    keepContacts(world, (_, { part }) => !gone.has(part))
     for (const ball of world.balls) {
       ball.passing = ball.passing.filter((owner) => owner !== placed.number)
       if (gone.has(ball.curvePart)) ball.curvePart = -1

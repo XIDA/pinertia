@@ -53,7 +53,7 @@ export function pressedAt(world: SolverWorld, ballId: number, ball: Ball, partId
 }
 
 function wasThere(world: SolverWorld, ballId: number, partId: number): boolean {
-  for (const contact of world.contacts) if (contact.isOld && contact.ball === ballId && contact.part === partId) return true
+  for (let one = world.balls[ballId]!.firstContact; one; one = one.nextOfBall) if (one.isOld && one.part === partId) return true
   return false
 }
 

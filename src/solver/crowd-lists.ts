@@ -1,6 +1,7 @@
 // What a crowd keeps between its small steps: who belongs to it, which pairs and walls may meet, and the numbers of its solve. And how it lists them.
 
 import { stops } from './ask-game.ts'
+import { listContacts } from './contacts.ts'
 import { findNearParts } from './grid.ts'
 import { gapNow } from './moving.ts'
 import { listMovers } from './near-movers.ts'
@@ -218,14 +219,17 @@ export class Lists {
   }
 
   /** From now on, the contacts of the members are the crowd's. */
-  takeContacts({ contacts, balls }: SolverWorld): void {
+  takeContacts(world: SolverWorld): void {
+    const { contacts, balls } = world
     let left = 0
     for (const contact of contacts) {
       const { ball, other, part } = contact
       if (balls[ball]!.inCrowd && (other < 0 || balls[other]!.inCrowd)) this.known.set(keyOf(ball, other, part), contact)
       else contacts[left++] = contact
     }
+    if (left === contacts.length) return
     contacts.length = left
+    listContacts(world, contacts)
   }
 
   /** Forgets the contacts of the last step. */
