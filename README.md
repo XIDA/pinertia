@@ -243,9 +243,9 @@ The [guide](docs/guide.md) goes through everything with short pieces of code, an
 
 ## Used by
 
-<a href="http://games.xida.de/pinhall"><img src="https://games.xida.de/pinhall/icon.svg" width="72" height="72" alt="Logo of PinHall"></a>
+<a href="https://games.xida.net/pinhall/"><img src="https://games.xida.net/pinhall/icon.svg" width="72" height="72" alt="Logo of PinHall"></a>
 
-**[PinHall](http://games.xida.de/pinhall)**: One hall, every kind of pinball table. Each table is a different 3D pinball game with its own world, goal, and rules. Play anywhere, right in your browser.
+**[PinHall](https://games.xida.net/pinhall/)**: One hall, every kind of pinball table. Each table is a different 3D pinball game with its own world, goal, and rules. Play anywhere, right in your browser.
 
 ## When to use it
 
