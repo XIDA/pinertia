@@ -7,6 +7,7 @@ import { lieAbout, ROUNDED } from './honest.ts'
 import { insideStep, type MomentInStep } from './inside-step.ts'
 import { gapTo } from './reference.ts'
 import { STEP } from '../base/limits.ts'
+import { copyOfSolid } from '../world/copy.ts'
 import { outsideOf, reachOf } from './watch-bounds.ts'
 
 /** Steps in which the solver may give up in one scene. Everything stands still for 4 ms then, which nobody sees. */
@@ -64,6 +65,8 @@ export class Watch {
     this.off = off
     this.watched = solids
       .filter((solid): solid is Solid => !solid.sensor)
+      // As the world does it: the game may use its lists again.
+      .map((solid) => copyOfSolid(solid))
       .map((solid) => ({ solid, gap: gapTo(solid), reach: reachOf(solid), outside: outsideOf(solid) }))
     this.seeThrough()
   }

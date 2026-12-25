@@ -3,6 +3,7 @@
 // in a bend, and has upright side walls that are `side` high as seen square to the floor before and after each point, and up to 60 degrees; a road in pieces is a row of lines across its way, with walls square on them; roads and floors have no thickness. Slow and simple on purpose. Never repair it to match the engine.
 import { isInside } from '../base/math.ts'
 import { no } from '../base/errors.ts'
+import { copyOfSolid } from '../world/copy.ts'
 import type { Motion, RoadPiece, Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 
@@ -89,7 +90,9 @@ export function seenFrom(motion: Motion | undefined, point: XYZ, q: number, midd
  * Distance from the surface of a solid to a point, below 0 inside of it. `q` says where a moving solid stands, and `middle` where the middle
  * of a 'carried' or 'pushed' one is, see `where`.
  */
-export function gapTo({ shapes, motion }: Solid | Sensor): (point: XYZ, q?: number, middle?: XY) => Mm {
+export function gapTo(solid: Solid | Sensor): (point: XYZ, q?: number, middle?: XY) => Mm {
+  // The game may use its lists again for the next solid.
+  const { shapes, motion } = copyOfSolid(solid)
   const all = shapes.map(reference)
   return (point, q = 0, middle) => {
     const own = seenFrom(motion, point, q, middle)
