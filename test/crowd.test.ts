@@ -69,16 +69,13 @@ for (const [name, scene, balls, steps] of [
   ['is hit at 10 m/s', shot(100, 10), 100, 700],
   ['is hit at 20 m/s', shot(100, 20), 100, 700],
   ['is pressed by a lid', pressed(100), 100, 900],
+  ['is pressed by a lid for 5 seconds', pressed(81, 1560), 81, 1700],
 ] as const)
-  test(
-    `no ball is deep in another or in a wall when a pile ${name}`,
-    { todo: name.includes('lid') && 'the lid presses balls 1.8 mm into each other, see docs/crowds.md' },
-    () => {
-      const { worst, end } = depthOf(scene, balls, steps)
-      assert.ok(worst < MOST_DEEP, `${worst * 1000} mm deep`)
-      assert.ok(end < MOST_DEEP_AT_REST, `${end * 1000} mm deep at the end`)
-    },
-  )
+  test(`no ball is deep in another or in a wall when a pile ${name}`, () => {
+    const { worst, end } = depthOf(scene, balls, steps)
+    assert.ok(worst < MOST_DEEP, `${worst * 1000} mm deep`)
+    assert.ok(end < MOST_DEEP_AT_REST, `${end * 1000} mm deep at the end`)
+  })
 
 test('a crowd goes on with the same bits after it was saved', () => {
   for (const [scene, steps] of [

@@ -13,7 +13,7 @@ import { improve, round } from './joint-solve.ts'
 import { gapNow } from './moving.ts'
 import { isPushedByGame, stopTooHard, takeBack } from './push-limit.ts'
 import { surface } from './shapes.ts'
-import type { Contact, SolverWorld } from './world.ts'
+import type { Contact, Mover, SolverWorld } from './world.ts'
 
 /**
  * Most contacts settle after some rounds, so more of them cost little. Measured with 100 balls that fall: 10 rounds leave overlaps of 0.24 mm,
@@ -35,14 +35,16 @@ const MOST_APART = 1e-3
 const HITS = 2
 /** What the rounds leave over would press balls so far into each other until the next small step, in m. Then what presses must wait. Chosen. */
 const JAM = 2e-5
+/** The same if balls are still so deep in each other that moveApart() finds no room, in m. Without it, a lid crushes a pile little by little. Chosen. */
+const PRESSED = 5e-5
 
 /** `time`: until the next small step. `isFirst`: the first one of the step, which begins with the pushes of the last step and leaves its own. */
 export function solveCrowd(world: SolverWorld, lists: Lists, time: number, isFirst: boolean): void {
   world.jointSolves++
   readBalls(world, lists)
-  moveApart(world, lists, isFirst)
+  const tooDeep = moveApart(world, lists, isFirst)
   hitInTurn(world, lists, time)
-  const contacts = prepare(world, lists, time)
+  const contacts = prepare(world, lists, time, isFirst)
   const { slow, balls, before, members } = lists
   const numbers = OF_BALL * (members.length + 1)
   world.group = slow
@@ -50,7 +52,8 @@ export function solveCrowd(world: SolverWorld, lists: Lists, time: number, isFir
   let mayGrow = false
   for (const contact of slow) {
     isCarried ||= isPushedByGame(world, contact)
-    mayGrow ||= isMoving(world, contact.part)
+    const { mover } = world.parts[contact.part]!
+    mayGrow ||= mover >= 0 && isMoving(world.movers[mover]!)
   }
   if (isCarried) rememberAll(world, lists)
   const energy = mayGrow ? Infinity : energyOf(lists)
@@ -65,7 +68,7 @@ export function solveCrowd(world: SolverWorld, lists: Lists, time: number, isFir
     }
     if (!isCarried) break
     for (let slot = 0; slot < members.length; slot++) writeBall(world, lists, slot)
-    if (!stopTooHard(world) && !stopJam(world, lists, contacts, time)) break
+    if (!stopTooHard(world) && !stopJam(world, lists, contacts, time, tooDeep)) break
     // Again, with the part standing still. So this ends when none is left.
     takeBack(world)
     forgetPushes(lists, contacts, false)
@@ -82,12 +85,7 @@ export function solveCrowd(world: SolverWorld, lists: Lists, time: number, isFir
   if (slow.length > 0) world.moversChanged = true
 }
 
-export function isMoving({ parts, movers }: SolverWorld, part: number): boolean {
-  const id = parts[part]!.mover
-  if (id < 0) return false
-  const { speed, middleVx, middleVy } = movers[id]!
-  return speed !== 0 || middleVx !== 0 || middleVy !== 0
-}
+export const isMoving = ({ speed, middleVx, middleVy }: Mover): boolean => speed !== 0 || middleVx !== 0 || middleVy !== 0
 
 // The balls, there and back
 
@@ -181,17 +179,18 @@ function energyOf({ balls, members }: Lists): number {
 
 // Before the rounds
 
-/** Moves balls out of each other, and at last out of walls. Speed for it would be energy from nothing. */
+/** Moves balls out of each other, and at last out of walls. Speed for it would be energy from nothing. Returns how deep one still was in the last round. */
 function moveApart(
   world: SolverWorld,
   { places, one, two, balls, pairs, members, walls, slots, changedAt }: Lists,
   isFirst: boolean,
-): void {
+): number {
   // Later in a step, only what this has moved can be too deep in a wall.
   if (isFirst) changedAt.fill(1, 0, members.length)
   let hasMoved = false
+  let deepest = 0
   for (let i = 0; i < ROUNDS_APART; i++) {
-    let deepest = 0
+    deepest = 0
     for (let n = 0; n < pairs; n++) {
       const a = 4 * one[n]!
       const b = 4 * two[n]!
@@ -236,7 +235,7 @@ function moveApart(
     }
     if (deepest < GOOD_ENOUGH) break
   }
-  if (!hasMoved) return
+  if (!hasMoved) return 0
   for (let slot = 0, at = 0; slot < members.length; slot++, at += 4) {
     const ball = world.balls[members[slot]!]!
     if (ball.x === places[at] && ball.y === places[at + 1] && ball.z === places[at + 2]) continue
@@ -247,6 +246,7 @@ function moveApart(
     // Its straight way begins again.
     ball.line.vx = NaN
   }
+  return deepest
 }
 
 /**
@@ -285,7 +285,7 @@ function hitInTurn(world: SolverWorld, lists: Lists, time: number): void {
 }
 
 /** Works out what stays the same in all rounds. Returns how many contacts have a row: the pairs, and then the plain walls. */
-function prepare(world: SolverWorld, lists: Lists, time: number): number {
+function prepare(world: SolverWorld, lists: Lists, time: number, isFirst: boolean): number {
   const { members, one, two, pairs, places, balls, walls, slow, plain, slots, contacts: rows, settledAt } = lists
   for (let n = 0, at = 0; n < pairs; n++, at += OF_CONTACT) {
     const [a, b] = [one[n]!, two[n]!]
@@ -313,7 +313,8 @@ function prepare(world: SolverWorld, lists: Lists, time: number): number {
     contact.turnX = contact.turnY = contact.turnZ = contact.hop = 0
     contact.paysHops = false
     // As at the start of a step: a wall further away than REMEMBER comes as an event, because the game must be asked at the moment of the touch.
-    contact.live = prepareContact(world, contact, true)
+    // Later in it, a ball that a mover has hit is solved with the mover. Else the two hit each other again and again at one moment.
+    contact.live = prepareContact(world, contact, isFirst || world.parts[contact.part]!.mover < 0)
     if (!contact.live) continue
     const { ball, nest, brake, slipX, slipY, slipZ, wantedSpeed } = contact
     const part = world.parts[contact.part]!
@@ -576,8 +577,14 @@ function addTo(
  * The crowd cannot give way any more: what the rounds leave over would press balls into each other. Then each part that the game moves into it waits
  * for the rest of the step.
  */
-function stopJam(world: SolverWorld, { one, two, contacts: rows, balls, slow }: Lists, contacts: number, time: number): boolean {
-  let left = 0
+function stopJam(
+  world: SolverWorld,
+  { one, two, contacts: rows, balls, slow }: Lists,
+  contacts: number,
+  time: number,
+  tooDeep: number,
+): boolean {
+  let left = tooDeep > PRESSED ? Infinity : 0
   for (let n = 0, at = 0; n < contacts; n++, at += OF_CONTACT) {
     const a = OF_BALL * one[n]!
     const b = OF_BALL * two[n]!

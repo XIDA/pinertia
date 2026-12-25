@@ -3,12 +3,15 @@
 // does not foresee still is: a ball from outside, a wall, and a mover. So a ball that hits a crowd, or that a flipper shoots out of it, comes at its exact moment.
 // The main entry does not load this file. It is only used if something puts it into `crowdsIn`, see world.ts.
 
+import { stops } from './ask-game.ts'
 import { FAR, REMEMBER } from './constants.ts'
 import { gapOfPart } from './contacts.ts'
-import { Lists } from './crowd-lists.ts'
+import { Lists, ROOM_AT_MOVERS } from './crowd-lists.ts'
 import { isMoving, solveCrowd } from './crowd-solve.ts'
 import { lengthOf } from './math.ts'
-import type { Ball, SolverWorld } from './world.ts'
+import { gapNow } from './moving.ts'
+import { isOutOfReach } from './near-movers.ts'
+import type { Ball, Mover, SolverWorld } from './world.ts'
 
 /** More balls than this are a crowd. Measured: 40 balls on flippers cost the same with 10, and more with 40. */
 const MANY = 20
@@ -171,7 +174,7 @@ export class Crowds {
 
   /** Which balls touch or will meet, also over others, and what are they like? */
   private findGroups(world: SolverWorld): void {
-    const { balls, there, contacts } = world
+    const { balls, there } = world
     const { order, leaders, sizes, lightest, heaviest, fastest, lists } = this
     for (const id of there) leaders[id] = -1
     // The order of the last step is nearly right.
@@ -206,9 +209,15 @@ export class Crowds {
       heaviest[leader] = Math.max(heaviest[leader]!, mass)
       fastest[leader] = Math.max(fastest[leader]!, wasInCrowd ? startSpeedSquared : startSpeedSquared / (SUDDEN * SUDDEN))
     }
+    // Balls that something has pressed into each other cost the exact way very much, also if all of them are slow.
+    for (let i = 0; i < lists.pairs; i++) if (lists.gaps[i]! < -REMEMBER) fastest[this.leaderOf(lists.one[i]!)] = FAR
     // Under a lid that comes down, or that waits for it, a pile is slow and yet not quiet.
-    for (const { ball, part } of contacts)
-      if (part >= 0 && canJoin(balls[ball]!) && isPressing(world, part)) fastest[this.leaderOf(ball)] = FAR
+    for (const mover of world.awake)
+      for (const id of order) {
+        const leader = this.leaderOf(id)
+        if (sizes[leader]! > STILL_MANY && fastest[leader]! < QUIET * QUIET && isPressing(world, mover, balls[id]!))
+          fastest[leader] = FAR
+      }
   }
 
   private isInCrowd({ wasInCrowd }: Ball, id: number): boolean {
@@ -235,6 +244,12 @@ function mayHaveCrowd({ there, contacts }: SolverWorld): boolean {
 const canJoin = ({ active, outline, held }: Ball): boolean => active && !outline && !held
 const isEven = (light: number, heavy: number): boolean => heavy <= MOST_UNEVEN * light
 const take = (ball: Ball): void => void (ball.inCrowd = ball.wasInCrowd = ball.inPile = true)
-const isPressing = (world: SolverWorld, part: number): boolean =>
-  isMoving(world, part) || (world.movers[world.parts[part]!.mover]?.slowed ?? 1) < 1
+/** Is this mover on its way so near to the ball, or does it wait there? */
+const isPressing = (world: SolverWorld, mover: Mover, ball: Ball): boolean =>
+  (isMoving(mover) || mover.slowed < 1) &&
+  !isOutOfReach(mover, ball, world.stepLength) &&
+  mover.parts.some(
+    (id) =>
+      stops(ball, world.parts[id]!) && gapNow(world, world.parts[id]!, ball.x, ball.y, ball.z, ball.radius) < ROOM_AT_MOVERS,
+  )
 const gapBetween = (a: Ball, b: Ball): number => lengthOf(a.x - b.x, a.y - b.y, a.z - b.z) - a.radius - b.radius

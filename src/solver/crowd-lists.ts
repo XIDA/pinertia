@@ -9,7 +9,7 @@ import { Contact, type Ball, type SolverWorld } from './world.ts'
 /** Pairs nearer than this, in m, are on the list, and more if they move fast. Chosen: with less, falling piles list again in each small step. */
 const ROOM = 3e-3
 /** So much more for a mover, in m: it may go toward the ball. Chosen: the tip of a fast flipper goes 0.02 to 0.06 m in a step, and what comes later is an event. */
-const ROOM_AT_MOVERS = 0.02
+export const ROOM_AT_MOVERS = 0.02
 
 /**
  * Numbers of a member, side by side: its speed, the speed of its surface from its spin, and how easily a push changes both. One more after the last

@@ -72,7 +72,7 @@ export const shot = (balls: number, speed: number): Scene => ({
   },
 })
 /** Lies until step 360. Then the game moves a lid down into the pile, 0.72 m in a second, and up again. */
-export const pressed = (balls: number): Scene => ({
+export const pressed = (balls: number, until = 720): Scene => ({
   build(withCrowds) {
     const world = falls(balls).build(withCrowds)
     const width = widthFor(balls)
@@ -81,8 +81,8 @@ export const pressed = (balls: number): Scene => ({
   },
   play(world, step) {
     const at = world.moved('lid')
-    if (step >= 360 && step < 720) world.aim('lid', at + 3)
-    else if (step >= 720 && at > 3) world.aim('lid', at - 3)
+    if (step >= 360 && step < until) world.aim('lid', at + 3)
+    else if (step >= until && at > 3) world.aim('lid', at - 3)
   },
 })
 /** A funnel that ends above two flippers, which shoot into the pile again and again. */
