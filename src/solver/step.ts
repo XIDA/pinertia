@@ -271,10 +271,15 @@ function handleContact(world: SolverWorld): void {
   solveNow(world, first, 20)
 }
 
-function solveNow(world: SolverWorld, ball: number, rounds: number): void {
-  if (!solveAround(world, ball, rounds)) return
-  wakeMotors(world)
-  world.moversChanged = true
+function solveNow(world: SolverWorld, id: number, rounds: number): void {
+  const ball = world.balls[id]!
+  if (solveAround(world, id, rounds)) {
+    wakeMotors(world)
+    world.moversChanged = true
+  }
+  // The pile was held in the last step, too: more solves rarely end that, and the next step goes on from its pushes. Not under a press: that needs
+  // all solves, or the pile would hold it for ever.
+  else if (ball.wasHeld && ball.inPile && ball.momentContacts > CONTACTS_BEFORE_JOINT_SOLVE) holdBall(world, id)
 }
 
 /** `corner` is the one with which a shape touches the part. */
