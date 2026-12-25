@@ -67,25 +67,63 @@ function bowl(sides: number, first: number): { world: World; id: number; high: n
   return { world, high, id: world.add({ at: [-far * Math.cos(at), high, 20], radius: R, mass: 1 }) }
 }
 
-test('a ball in a bowl of many sides does not climb', () => {
-  // Each corner is reached somewhere inside a step. The pull of the rest of this step comes from the wrong side, and that is as often too much as too
-  // little. So a single ball says nothing, but the mean of many does.
-  let sum = 0
-  const firsts = Array.from({ length: 24 }, (_, i) => 290 + i * 2)
-  for (const first of firsts) {
-    const { world, id, high } = bowl(720, first)
-    let highest = -Infinity
-    for (let step = 0; step < 4 / STEP; step++) {
-      world.step()
-      const ball = world.ball(id)!
-      if (step > 3 / STEP) highest = Math.max(highest, ball.y)
+test('a ball in a bowl of straight sides does not climb', () => {
+  for (const sides of [90, 180, 720])
+    for (let i = 0; i < 8; i++) {
+      const { world, id, high } = bowl(sides, Math.round(sides * (0.41 + i * 0.01)))
+      let highest = -Infinity
+      for (let step = 0; step < 4 / STEP; step++) {
+        world.step()
+        highest = Math.max(highest, world.ball(id)!.y)
+      }
+      assert.ok(highest - high < 0.002, `with ${sides} sides, it came ${highest - high} mm higher than its start`)
     }
-    sum += highest - high
-  }
-  const mean = sum / firsts.length
-  assert.ok(mean < 0.003, `it came ${mean} mm higher than its start`)
-  assert.ok(mean > -0.1, `it lost ${-mean} mm`)
 })
+
+test('a small swing over the lowest corner of a bowl does not grow', () => {
+  // On one side beside the corner, 2 mm from it.
+  const slope = Math.PI / 180
+  const world = open([wall([[-200 * Math.cos(slope), 200 * Math.sin(slope)], [0, 0], [200 * Math.cos(slope), 200 * Math.sin(slope)]])]) // prettier-ignore
+  const id = world.add({ at: [2 - HIGH * Math.sin(slope), 2 * Math.tan(slope) + HIGH * Math.cos(slope), 20], radius: R, mass: 1 })
+  const reached = Array.from({ length: 10 }, () => {
+    let far = 0
+    for (let step = 0; step < 6 / STEP; step++) {
+      world.step()
+      far = Math.max(far, Math.abs(world.ball(id)!.x))
+    }
+    return far
+  })
+  for (const [i, far] of reached.entries())
+    assert.ok(far < Math.min(...reached.slice(0, i + 1)) + 0.2, `it reached ${reached.map((x) => x.toFixed(2))} mm`)
+})
+
+for (const [name, turn, floorPull] of [
+  ['up from a level side', 0.25, 0],
+  ['to a side that rises', 2, 0],
+  ['on a leaning table with a floor', 2, 9.7],
+] as const)
+  test(`a ball keeps the same energy at whatever moment of a step it passes a corner: ${name}`, () => {
+    const pull = floorPull ? 1.1 : G
+    const angle = (turn * Math.PI) / 180
+    const energies = Array.from({ length: 25 }, (_, i) => {
+      const path: XY[] = [[-200, 0], [0, 0], [200 * Math.cos(angle), 200 * Math.sin(angle)]] // prettier-ignore
+      const world = open([wall(path, { grip: 0 })], pull)
+      world.gravity = [0, -pull, -floorPull]
+      if (floorPull) world.put({ id: 'floor', bounce: 0, grip: 0, shapes: [{ is: 'floor', z: 6.5, outline: [[-300, -50], [300, -50], [300, 300], [-300, 300]] }] }) // prettier-ignore
+      const speed = 0.2
+      // In 25 places of the way that it goes in one step.
+      const from = -5 - (i / 25) * speed * 1000 * STEP
+      const id = world.add({ at: [from, HIGH, 20 + 1e-7], velocity: [speed, 0, 0], radius: R, mass: 1 })
+      for (let step = 0; step < 20; step++) world.step()
+      const { x, y, vx, vy } = world.ball(id)!
+      assert.ok(x > 5)
+      // A ball that touches something shows its speed without the last half step of gravity.
+      const v = vx * Math.cos(angle) + vy * Math.sin(angle) - (pull * Math.sin(angle) * STEP) / 2
+      return ((v * v) / 2 / pull) * 1000 + y
+    })
+    const spread = Math.max(...energies) - Math.min(...energies)
+    assert.ok(spread < 2e-4, `between two moments, ${spread} mm`)
+  })
 
 test('a small fast ball along a wall that kicks touches no corner', () => {
   const world = open(

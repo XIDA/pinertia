@@ -2,6 +2,14 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## 0.15.0
+
+`behavior` is 7: saves and recordings of older versions do not fit any more. Only a ball that rolls from one side onto the next one, less than 25 degrees out of line, goes another way: with the full 9.81 m/s², its speed there changes by less than 0.005 m/s.
+
+**Repaired**
+
+- In a bowl made of straight sides, a small swing over the lowest corner grew: with 90 sides for a half circle of 300 mm, from 0.3 to more than 2 mm to a side in a minute. A ball that rolled over a corner inside of a step kept a part of the speed of the old slope, too much or too little by up to half a step of the difference. Now it has the same speed at whatever moment it passes the corner.
+
 ## 0.14.0
 
 `behavior` is 6: saves and recordings of older versions do not fit any more. Three kinds of games play in another way: with `pushed` solids, with piles of more than six balls that jam, and with a ball that rolls over a corner of a wall.
