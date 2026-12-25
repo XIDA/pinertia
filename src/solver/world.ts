@@ -299,6 +299,8 @@ export class Ball {
   restX = 0
   restY = 0
   restZ = 0
+  /** Does `rest` count that the ball gets to a round end of the flipper before the tick ends, and its push ends there? */
+  pushEnds = false
 
   /** Contacts at the same moment, see CONTACTS_BEFORE_HOLD. */
   momentTime = 0

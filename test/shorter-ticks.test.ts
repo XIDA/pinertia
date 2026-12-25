@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import test from 'node:test'
-import { createWorld, type World } from '../src/index.ts'
+import { createWorld, type World, type XYZ } from '../src/index.ts'
 import type * as Engine from '../src/index.ts'
 import { FINEST_MOTOR_TICK } from '../src/solver/constants.ts'
 import { flipper, floor, R, STEP } from './support.ts'
@@ -31,6 +31,7 @@ registerHooks({
 })
 /** The engine with so many ticks in a second. */
 const engineWith = async (ticks: number): Promise<typeof Engine> => import(`../src/index.ts?ticks=${ticks}`)
+type Run = (along: number, speed: number, tipMass: number, moment: number) => XYZ
 const engines = await Promise.all([REAL, SHORT, SHORTEST].map(engineWith))
 
 interface Scene {
@@ -105,6 +106,39 @@ for (const [name, scene] of Object.entries(SCENES))
         assert.ok(short < Math.max(EXACT, real / 1.5), say)
       }
     })
+
+/** Its speed after it left, when it starts `along` mm from the axle with this speed toward the tip. */
+function runOffTip({ createWorld }: typeof Engine, along: number, speed: number, tipMass: number, moment: number): XYZ {
+  const world = createWorld()
+  world.gravity = [0, 0, 0]
+  world.put({ ...flipper('bat', 0, 0, 1, { tipMass }), bounce: 0, grip: 0 })
+  const [cos, sin, off] = [Math.cos((-25 * Math.PI) / 180), Math.sin((-25 * Math.PI) / 180), 9 + R + 0.001]
+  const id = world.add({ at: [along * cos - off * sin, along * sin + off * cos, R], velocity: [speed * cos, speed * sin, 0] })
+  world.power('bat', true, moment)
+  for (let step = 0; step < 8; step++) world.step()
+  const { vx, vy, vz } = world.ball(id)!
+  return [vx, vy, vz]
+}
+
+test('a ball that runs off the tip of a flipper while it swings gets the push until it leaves the straight side', () => {
+  // The edge to the round tip comes at any moment of a tick. Before, the ball got the speed that it had when that tick began, 0.4 to 0.6% wrong here.
+  const [real, , right] = engines.map((engine) => runOffTip.bind(null, engine)) as [Run, Run, Run]
+  for (const [along, speed, tipMass] of [
+    [20, 3, 5],
+    [20, 5, 5],
+    [40, 5, 1],
+    [40, 5, 5],
+  ] as const) {
+    // prettier-ignore
+    let sum = 0
+    for (let i = 0; i < 12; i++) {
+      const [x, y] = real(along, speed, tipMass, (i / 12) * STEP)
+      const [vx, vy] = right(along, speed, tipMass, (i / 12) * STEP)
+      sum += Math.hypot(x - vx, y - vy) / Math.hypot(vx, vy) / 12
+    }
+    assert.ok(sum < 0.002, `${along} mm, ${speed} m/s, tip ${tipMass}: ${(100 * sum).toFixed(2)}% wrong`)
+  }
+})
 
 /** Gravity in m/s², speed of the tip in m/s, place of the first ball in mm, and the moment in s. The first four find a wrong hit in hitPart(), and the last one finds one in a joint solve. */
 const LET_GO: [gravity: number, down: number, along: number, moment: number][] = [

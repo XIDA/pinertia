@@ -8,10 +8,10 @@ import { loadedBy } from './files.ts'
  * Bytes after gzip, of all files together, as they are published. A bundler that shortens the names makes it about a quarter smaller. The last 1,500 are
  * for piles of balls that cost nothing in a game with one to six, whose own short ways are worth about 500 bytes, and for wide sensors. Another 900 are
  * for near-movers.ts: with it, 100 balls between 30 flippers need a third of the time. Another 200 keep pressed
- * solids from creeping apart, 500 a ball from getting speed at the corners of a wall or of a bowl, and 300 are for faults of a squeeze, of a refused `put`, and of
- * fields that got lost.
+ * solids from creeping apart, 500 a ball from getting speed at the corners of a wall or of a bowl, 300 are for faults of a squeeze, of a refused `put`, and of
+ * fields that got lost, and 300 for the push of a flipper that ends where the ball rolls over its edge.
  */
-const MOST_BYTES = 97_900
+const MOST_BYTES = 98_200
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]

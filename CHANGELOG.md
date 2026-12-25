@@ -2,6 +2,14 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## Next
+
+`behavior` is 7: saves and recordings of older versions do not fit any more. Most games play the same as in 0.14.0, to the last digit. The ones that differ have a ball that runs over the edge between the straight side and a round end of a flipper while its coil moves it.
+
+**Repaired**
+
+- A ball that runs over the edge to a round end of a flipper while its coil moves it gets the push until it is there. Before, it left with the speed that it had when the tick of the motor began, up to half a millisecond too early. Compared with ticks 64 times as short, half of the balls that lost more than 0.12 m/s by that were more than 0.12 m/s wrong, and now 0.008. A ball that is shot from rest, rolls slowly, or is thrown onto the flipper flies as before, to the last digit.
+
 ## 0.14.0
 
 `behavior` is 6: saves and recordings of older versions do not fit any more. Most games play the same as in 0.13.0, to the last digit. Four kinds play in another way: with `pushed` solids, with piles of more than six balls that jam, with a ball that rolls over a corner of a wall less than 25 degrees out of line (with the full 9.81 m/s², its speed there changes by less than 0.005 m/s), and those in which one of the repairs below counts, from that moment on, such as a solid that goes back after a squeeze, a refused `put`, or another mass of a ball that touches something. Beside an `arc` that slides or turns, the last digits can differ, too: in 3 of 1400 games with a fast one.

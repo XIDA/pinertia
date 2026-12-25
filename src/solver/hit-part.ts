@@ -3,7 +3,7 @@
 import { brakeRolling, brakeSpin, brakeUnder } from './brake.ts'
 import { FAR, IN_LINE, TOUCH } from './constants.ts'
 import { gapOfPart } from './contacts.ts'
-import { goesOnFrom, keepEnergy, letHopEnd, outgoingSpeed, slip, slipFromTurn } from './curve.ts'
+import { goesOnFrom, keepEnergy, letHopEnd, outgoingSpeed, slip, slipFromTurn, timeToRoundEnd } from './curve.ts'
 import { askGame, NORMAL_BOUNCE, PASS } from './ask-game.ts'
 import { bouncedSpeed, correctionNow, impact, loosenessAt, pressedAt, pulledAt, restSpeedAt, speedToReport } from './impact.ts'
 import { angle, dot, sinCos } from './math.ts'
@@ -52,6 +52,7 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
   findNest(world, part, ball)
   const { nx, ny, nz } = surface
   const { strength, rests, vx: restX, vy: restY, vz: restZ } = nest
+  const { toBend } = surface
   // The push of a nest acts at the middle of the ball.
   const radius = strength > 0 ? 0 : ball.radius
   // A shape cannot roll, so grip would only stop it. Its brake does that.
@@ -130,7 +131,16 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
     // After a bounce it does not lie on the part, even while it is still very close.
     ball.leftCarrier = impact.bounced
     const share = ball.inverseMass / (ball.inverseMass + leverNormal * leverNormal * inverseInertia)
-    const rest = mover.on ? share * (leverNormal * missing - curveSpeed) : 0
+    let rest = mover.on ? share * (leverNormal * missing - curveSpeed) : 0
+    ball.pushEnds = false
+    if (rest < 0 && toBend > 0 && !impact.bounced) {
+      // The push of the tick ends at the round end, because a ball that gets there so fast hardly follows it. A touch gives half of the push of the tick, so in the middle, nothing is missing.
+      const passed = timeToRoundEnd(mover, part, toBend) / (world.nextMotorTick - world.now)
+      if (passed < 1) {
+        rest *= 1 - 2 * passed
+        ball.pushEnds = true
+      }
+    }
     ball.restX = rest * nx
     ball.restY = rest * ny
     ball.restZ = rest * nz
@@ -196,6 +206,7 @@ export function letGo(ball: Ball): void {
  * tooFast: so much slower the ball would have to be to stay on the part.
  */
 function leaveInside(ball: Ball, tooFast: number): void {
+  if (ball.pushEnds) return
   const { nx, ny, nz } = surface
   const half = -dot(ball.restX, ball.restY, ball.restZ, nx, ny, nz)
   if (half <= 0) return

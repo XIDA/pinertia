@@ -86,6 +86,7 @@ const BALL_FIELDS = [
   'restX',
   'restY',
   'restZ',
+  'pushEnds',
   'swings',
   'swingX',
   'swingY',

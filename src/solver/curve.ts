@@ -4,7 +4,7 @@
 
 import { FINEST_MOTOR_TICK, LONGEST_BEND_ANGLE, LONGEST_BEND_TIME } from './constants.ts'
 import { clamp, dot } from './math.ts'
-import { distanceNow, lever } from './moving.ts'
+import { distanceNow, lever, turnToTip } from './moving.ts'
 import { alongZ, surface } from './shapes.ts'
 import type { Ball, Mover, Part, SolverWorld } from './world.ts'
 
@@ -111,6 +111,22 @@ export function outgoingSpeed(
   surface.ny = ny
   surface.nz = nz
   return push
+}
+
+/**
+ * Seconds until the ball rolls over the edge from the straight side of a flipper to a round end. `toTip` is the way to that end at the tip. Call it
+ * after outgoingSpeed().
+ */
+export function timeToRoundEnd(mover: Mover, part: Part, toTip: number): number {
+  const { nx, ny, nz } = surface
+  const { vx, vy, vz } = middle
+  turnToTip(mover, part)
+  const tilt = dot(surface.nx, surface.ny, surface.nz, nx, ny, nz)
+  const forward = dot(surface.nx, surface.ny, surface.nz, vx, vy, vz)
+  Object.assign(surface, { nx, ny, nz })
+  const straight = Math.sqrt(1 - tilt * tilt)
+  const speed = (forward - tilt * dot(vx, vy, vz, nx, ny, nz)) / straight
+  return speed > 0 ? toTip / speed : (toTip - part.length * straight) / speed
 }
 
 /** The square of the speed of `middle` around the axis of a flipper. */
