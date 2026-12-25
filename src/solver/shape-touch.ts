@@ -3,8 +3,8 @@
 
 import { gapNow } from './moving.ts'
 import { bar, barNow, keepsWay, levelWith, pieceOfTriangle } from './obstacle.ts'
-import { grownBy, nearest, piece, toCorners, touchedPiece, type Corners } from './outline.ts'
-import { away, FIRST_END, middleOf, toBody } from './shape-time.ts'
+import { grownBy, nearest, piece, toCorners, touchedPiece, type Corners, type Outline } from './outline.ts'
+import { away, FIRST_END, middleOf, MIDDLE, toBody } from './shape-time.ts'
 import { surface } from './shapes.ts'
 import { no } from '../base/errors.ts'
 import type { Ball, Part, SolverWorld } from './world.ts'
@@ -15,6 +15,13 @@ const real = { x: 0, y: 0, z: 0, radius: 0 }
 const seen = { nx: 0, ny: 0, gap: 0 }
 /** What a shape touches is found by the direction `nearest`, and lies in the middle of the shared piece of both sides. */
 const place = { x: 0, y: 0 }
+
+/** Can this shape touch the part with this corner? Only a save can say something else. */
+export function canTouchWith(world: SolverWorld, part: Part, { xs }: Outline, corner: number): boolean {
+  const isBar = part.kind === 'flipper'
+  if (corner === MIDDLE) return !isBar || keepsWay(world, part)
+  return xs[corner] !== undefined || (isBar && (corner === FIRST_END || corner === FIRST_END + 1))
+}
 
 /** Nothing happens to a real ball. Undo it with standBack() before anything else moves or searches. */
 export function standAt(world: SolverWorld, ball: Ball, part: Part, corner: number): void {

@@ -5,15 +5,17 @@ import { REST_SPEED } from '../base/limits.ts'
 import { checkWithin } from './check.ts'
 import { heightsOf, type Block } from './geometry.ts'
 import { BALL_KG } from './movement.ts'
+import type { Saved } from './saved.ts'
 import { NEAR, type PlacedSolid, type Solids } from './solids.ts'
 import { forgetContactsOf } from '../solver/contacts.ts'
 import { largestShare, lossOf } from '../base/rubber.ts'
 import { cornersOf, growsLike, type Outline } from '../solver/outline.ts'
 import { passes } from '../solver/shape-room.ts'
 import { roomBetween } from '../solver/shape-overlap.ts'
-import { meet, meeting } from '../solver/shape-touch.ts'
+import { canTouchWith, meet, meeting } from '../solver/shape-touch.ts'
 import { emptyPlace, takePlace } from '../solver/places.ts'
-import { Ball, type SolverWorld } from '../solver/world.ts'
+import { ballIn, noSave } from '../solver/save.ts'
+import { Ball, type Part, type SolverWorld } from '../solver/world.ts'
 import { dot, times } from '../base/vectors.ts'
 
 const M = 0.001
@@ -248,6 +250,32 @@ export class Pushed {
     }))
   }
 
+  /** Before a load of the same solids. An error if the save has another size of one, or touches of it that its outline cannot have. */
+  check({ solids, pushed, engine }: Saved): void {
+    if (!this.hasAny) return
+    const parts = new Map<number, Part>()
+    for (const [id, , , , , partIds] of solids.solids)
+      this.solids.get(id).partIds.forEach((own, i) => parts.set(partIds[i]!, this.world.parts[own]!))
+    for (const { id, place } of pushed) {
+      const { outline, mass, radius } = this.solids.get(id).body!
+      const saved = ballIn(engine.balls[place]!)
+      const fits = (part: number, corner: number): boolean => {
+        const touched = parts.get(part)
+        return !touched || canTouchWith(this.world, touched, outline!, corner)
+      }
+      if (
+        !isNearly(saved.mass, mass) ||
+        !isNearly(saved.radius, radius) ||
+        saved.inverseMass !== 1 / saved.mass ||
+        saved.inverseInertia !== 0 ||
+        !fits(saved.curvePart, saved.curveCorner) ||
+        !fits(saved.carrierPart, saved.carrierCorner) ||
+        !engine.contacts.every(([ball, part, , corner]) => ball !== place || fits(part as number, corner as number))
+      )
+        noSave(`the size or a touch of ${id} does not fit its outline`)
+    }
+  }
+
   /** The solver has made new bodies and knows their places, speeds, and contacts. */
   load(saved: SavedPushed): void {
     this.pulls.clear()
@@ -273,6 +301,9 @@ export class Pushed {
     for (const ball of this.world.balls) if (passes(ball, body!)) ball.passing = ball.passing.filter((owner) => owner !== number)
   }
 }
+
+/** `Math.sin` of a game may give other last digits in another browser. */
+const isNearly = (saved: number, own: number): boolean => Math.abs(saved - own) < 1e-6 * own
 
 /** A save shares nothing with the game that goes on. */
 const copyOf = (pulls: readonly XY[]): XY[] => pulls.map(([x, y]) => [x, y])

@@ -1,6 +1,8 @@
 // Refuses a save that is broken, before a world takes anything of it: each value has its type, and each number that names a place names a real one.
+import { sizeOf } from './balls.ts'
 import type { Saved } from './saved.ts'
-import { ballIn, checkGame, noSave } from '../solver/save.ts'
+import type { Ball } from '../solver/world.ts'
+import { ballIn, canUse, checkGame, noSave } from '../solver/save.ts'
 
 /** One value of the type that is meant. A list with one of them is a list of any length, and one with more has exactly these. */
 type Form = string | number | boolean | readonly Form[] | { readonly [name: string]: Form }
@@ -27,7 +29,7 @@ const MOST_SOLIDS = 1e6
 /** The name of the first value that is not as its form says. */
 function misfit(value: unknown, form: Form, name: string): string | undefined {
   if (typeof form !== 'object')
-    return typeof value !== typeof form || (typeof value === 'number' && !Number.isFinite(value)) ? name : undefined
+    return typeof value !== typeof form || (typeof value === 'number' && !canUse(value)) ? name : undefined
   if (typeof value !== 'object' || value === null || Array.isArray(value) !== Array.isArray(form)) return name
   const forms = Object.values(form) as Form[]
   if (!Array.isArray(form))
@@ -46,10 +48,17 @@ function first<T>(list: readonly T[], look: (one: T, i: number) => string | unde
 }
 
 const areDifferent = (list: readonly unknown[]): boolean => new Set(list).size === list.length
-const isPlace = (value: number, length: number): boolean => Number.isInteger(value) && value >= 0 && value < length
+const isPlace = (value: number, length: number): boolean =>
+  Number.isInteger(value) && value >= 0 && value < length && !Object.is(value, -0)
 /** Each number from 0 on exactly once. */
 const isEach = (places: readonly number[], length = places.length): boolean =>
   places.length === length && areDifferent(places) && places.every((place) => isPlace(place, length))
+
+/** The solver divides by the size and the weight of a ball, and it keeps what comes out. */
+function hasSize({ radius, mass, inverseMass, inverseInertia }: Ball): boolean {
+  const right = sizeOf(radius, mass)
+  return radius > 0 && mass > 0 && inverseMass === right.inverseMass && inverseInertia === right.inverseInertia
+}
 
 /** Whether the solids are those of the world is another question, see `Solids.changed`. */
 export function checkSaved(saved: Saved): void {
@@ -92,6 +101,7 @@ export function checkSaved(saved: Saved): void {
     'balls',
     names.length <= engine.balls.length &&
       areDifferent(known.map(({ id }) => id)) &&
+      Number.isSafeInteger(nextId) &&
       known.every(({ id }) => isPlace(id, nextId)) &&
       pushed.length === solids.filter(([, , motion]) => motion === 'pushed').length &&
       areDifferent(pushed.map(({ id }) => id)) &&
@@ -99,9 +109,12 @@ export function checkSaved(saved: Saved): void {
       areDifferent(shapes) &&
       shapes.every((place) => isPlace(place, engine.balls.length) && !names[place]) &&
       engine.balls.every((row, place) => {
-        const { active, parked } = ballIn(row)
+        const ball = ballIn(row)
+        const { active, parked } = ball
         const name = names[place]
-        return name ? parked === name.held && active !== parked : !parked && (!active || shapes.includes(place))
+        return name
+          ? parked === name.held && active !== parked && hasSize(ball)
+          : !parked && (!active || shapes.includes(place))
       }),
   ) // prettier-ignore
 

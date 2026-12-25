@@ -33,9 +33,14 @@ const copyOf = (names: SavedBalls['names']): SavedBalls['names'] =>
 
 /** A solid sphere has the moment of inertia 2/5 x mass x radius x radius. The order of the calculation is part of `behavior`. */
 export function sizeInSolver(radius: Mm, weight: number): Pick<SolverBall, 'radius' | 'mass' | 'inverseMass' | 'inverseInertia'> {
-  const [meters, mass] = [radius * M, weight * BALL_KG]
-  return { radius: meters, mass, inverseMass: 1 / mass, inverseInertia: 2.5 / (mass * meters * meters) }
+  return sizeOf(radius * M, weight * BALL_KG)
 }
+export const sizeOf = (radius: number, mass: number): ReturnType<typeof sizeInSolver> => ({
+  radius,
+  mass,
+  inverseMass: 1 / mass,
+  inverseInertia: 2.5 / (mass * radius * radius),
+})
 
 function gravityOf(gravity: XYZ | null): Pick<SolverBall, 'ownGravity' | 'gravityX' | 'gravityY' | 'gravityZ'> {
   const [gravityX, gravityY, gravityZ] = gravity ?? [0, 0, 0]

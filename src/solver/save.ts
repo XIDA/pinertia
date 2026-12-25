@@ -3,6 +3,8 @@
 // After loading, the game goes on with the same bits as if it had never been saved.
 
 import { no } from '../base/errors.ts'
+import { STEP } from '../base/limits.ts'
+import { FAR, SHORTEST_PIECE } from './constants.ts'
 import { buildGrid } from './grid.ts'
 import { Meetings } from './meetings.ts'
 import { Ball, Contact, Mover, SolverWorld } from './world.ts'
@@ -142,6 +144,25 @@ export function noSave(what: string): never {
   )
 }
 
+/** The solver multiplies speeds and ways with each other. */
+export const canUse = (value: number): boolean => Number.isFinite(value * value)
+
+const FRESH = new SolverWorld()
+const isFresh = (value: number, field: string): boolean => value === FRESH[field as keyof SolverWorld]
+const isShare = (value: number): boolean => value >= 0 && value <= 1
+const isLength = (value: number): boolean => value > SHORTEST_PIECE && value <= STEP
+/** All that a running game can hold there. With another number, a step could last for ever, or divide by 0. */
+const RANGES: Readonly<Record<string, (value: number, field: string) => boolean>> = {
+  // No game can change these.
+  ...{ noBounceSpeed: isFresh, motorTick: isFresh, tickLength: isFresh, maxEvents: isFresh },
+  ...{ ballBounce: isShare, ballFriction: isShare, bounce: isShare, grip: isShare, slowed: isShare },
+  lastLength: isLength,
+  lastPushLength: (value) => value === FRESH.lastPushLength || isLength(value),
+  owed: (value) => value === 0 || isLength(value * 2),
+  position: (value) => Math.abs(value) <= FAR,
+  timesBlocked: Number.isSafeInteger,
+}
+
 /** Each field has the type that it has in `like`. A number that is not finite becomes null in JSON, and would spread through the whole game. */
 function checkRows<T extends object>(kind: string, rows: readonly Row[], fields: readonly (keyof T & string)[], like: T): void {
   if (!Array.isArray(rows)) noSave(`it has no list for each ${kind}`)
@@ -154,6 +175,11 @@ function checkRows<T extends object>(kind: string, rows: readonly Row[], fields:
     const wrong = fields.find((field, k) => !isRight(row[k], like[field]))
     if (wrong)
       noSave(`"${wrong}" of ${kind} ${i + 1} is ${typeof like[wrong] === 'number' ? 'not a number' : 'neither true nor false'}`)
+    const odd = fields.find((field, k) => {
+      const value = row[k] === MINUS_ZERO ? -0 : row[k]!
+      return typeof value === 'number' && !(canUse(value) && (RANGES[field]?.(value, field) ?? true))
+    })
+    if (odd) noSave(`"${odd}" of ${kind} ${i + 1} is ${row[fields.indexOf(odd)]}, and no game has that`)
   })
 }
 

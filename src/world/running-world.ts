@@ -54,6 +54,7 @@ import { NEAR, PlacedSolid, Solids } from './solids.ts'
 import { NORMAL_BOUNCE, PASS } from '../solver/ask-game.ts'
 import { easeIn } from '../solver/push-limit.ts'
 import { listAgain } from '../solver/grid.ts'
+import { SHORTEST_PIECE } from '../solver/constants.ts'
 import { loadGame, saveGame } from '../solver/save.ts'
 import { meeting } from '../solver/shape-touch.ts'
 import { step } from '../solver/step.ts'
@@ -621,6 +622,7 @@ export class RunningWorld implements World {
         'use the solids of the save, or `{ solidsMayDiffer: true }` to go on in a table that you have changed',
       )
     }
+    this.pushed.check(data)
     loadGame(this.solver, data.engine, () => this.solidList.arrange(data.solids))
     this.pushed.load(data.pushed)
     listAgain(this.solver)
@@ -734,7 +736,7 @@ export class RunningWorld implements World {
   }
 
   private runUntil(time: Seconds): void {
-    if (time - this.before <= 1e-9) return
+    if (time - this.before <= SHORTEST_PIECE) return
     const lasts = time - this.before
     this.sensors.start()
     step(this.solver, lasts)

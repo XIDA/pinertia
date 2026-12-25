@@ -19,6 +19,9 @@ export const LONGEST_BEND_TIME = 1 / 480
 /** While a ball lies on a moving part, the motor works at least this often. Coarser pieces make shots less exact. A 16th of a step. */
 export const FINEST_MOTOR_TICK = 1 / 3840
 
+/** A press can cut a step in pieces. A shorter one than this, in seconds, is none, because sums of times are not exact. */
+export const SHORTEST_PIECE = 1e-9
+
 /** After this many contacts of one ball at the same moment, all contacts around it are solved together. */
 export const CONTACTS_BEFORE_JOINT_SOLVE = 3
 /** As long as each of them bounces, there may be more: a joint solve has no bounce, so a fast ball would stop in a symmetric corner. */
