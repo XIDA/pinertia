@@ -64,3 +64,48 @@ test('whatever moves into a pushed solid either pushes it or is told', () => {
   }
   assert.ok(pushed > 40 && told > 40, `${pushed} pushed, ${told} told`)
 })
+
+const LIFT: Shape = { is: 'floor', outline: [[80, -20], [120, -20], [120, 20], [80, 20]], z: -10 } // prettier-ignore
+
+test('it sees what goes through a pushed solid between two steps', () => {
+  // The first step ends below the puck of 20 mm, and the second one above it.
+  for (const motion of [
+    { is: 'slide', along: [0, 0, 1] },
+    { is: 'turn', at: [300, 0, 10], axis: [0, 1, 0] },
+  ] as const) {
+    const world = open([puck(), door(motion, LIFT)])
+    const watch = new Watch(world)
+    const ends = motion.is === 'slide' ? [5, 45] : [2, 14]
+    const faults = ends.map((q) => {
+      world.aim('door', q)
+      return watch.step()
+    })
+    assert.deepEqual(faults, [undefined, FAULT], motion.is)
+    assert.deepEqual(world.where('puck').at, [100, 0])
+  }
+})
+
+test('0.55 mm deep is told, and what comes up to the lower side costs little to look at', () => {
+  const deep = (far: number): { fault: string | undefined; roots: number } => {
+    const world = open([puck(), door({ is: 'slide', along: [0, 0, 1] }, LIFT)])
+    const watch = new Watch(world)
+    world.aim('door', 10 + far)
+    const { sqrt } = Math
+    let roots = 0
+    Math.sqrt = (x) => {
+      roots++
+      return sqrt(x)
+    }
+    try {
+      return { fault: watch.step(), roots }
+    } finally {
+      Math.sqrt = sqrt
+    }
+  }
+  assert.equal(deep(0.55).fault, FAULT)
+  for (const far of [-0.1, 0, 0.01]) {
+    const { fault, roots } = deep(far)
+    assert.equal(fault, undefined, `${far} mm`)
+    assert.ok(roots < 20_000, `${far} mm: ${roots} roots`)
+  }
+})
