@@ -93,9 +93,9 @@ test('a carried bar that presses rows of crates with brakes against a wall', () 
       const y = k < 400 ? Math.min(600, at[1] + Math.max(speed, 0.5) * STEP * 1000) : Math.max(0, at[1] - (k < 440 ? 1 : 0))
       physics.carry('bar', { at: [0, y], angle: 0 })
       assert.equal(watch.step(), undefined, `seed ${seed}, step ${k}`)
+      if (physics.blocked('bar')) blocked++
     }
     strained += watch.watch.strained
-    blocked += world.movers[0]!.timesBlocked
     assert.equal(world.stepsGivenUp, 0, `seed ${seed}`)
     for (const { id, motion } of crates) {
       const speeds = Math.hypot(...(physics.where(id).velocity as readonly [number, number]))

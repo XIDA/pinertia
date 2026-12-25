@@ -12,6 +12,7 @@ import { partsOf, WORLD_AXES } from './shapes.ts'
 import { minus, plus } from '../base/vectors.ts'
 import { FAR } from '../solver/constants.ts'
 import { forgetHops } from '../solver/hops.ts'
+import { boxMover, wakeMover } from '../solver/near-movers.ts'
 import { Mover, NO_GROUNDS, Part, type Ball, type Ground, type SolverWorld } from '../solver/world.ts'
 
 /** The solver is exact. Only what is deeper than this counts as inside. */
@@ -251,7 +252,10 @@ export class Solids {
     this.byNumber[placed.number] = placed
     this.byId.set(solid.id, placed)
     this.sort()
-    if (movement) placed.moverId = take(this.world.movers, this.freeMovers, movement.mover)
+    if (movement) {
+      placed.moverId = take(this.world.movers, this.freeMovers, movement.mover)
+      wakeMover(this.world, placed.moverId)
+    }
     if (!solid.sensor) this.addParts(placed, parts ?? partsFor(placed))
     this.limitThrows()
     this.layGrounds()
@@ -271,7 +275,9 @@ export class Solids {
     placed.partIds = parts.map((part) =>
       take(this.world.parts, this.freeParts, Object.assign(part, { mover: moverId, owner: number })),
     )
-    if (movement) Object.assign(movement.mover, { parts: [...placed.partIds], ...boxFromAbove(movement.mover, parts) })
+    if (!movement) return
+    Object.assign(movement.mover, { parts: [...placed.partIds], ...boxFromAbove(movement.mover, parts) })
+    boxMover(this.world, movement.mover, 0)
   }
 
   remove(id: string): void {
@@ -284,6 +290,8 @@ export class Solids {
     this.freeParts.push(...placed.partIds)
     if (placed.moverId >= 0) {
       world.movers[placed.moverId] = offMover()
+      const place = world.awake.indexOf(placed.movement!.mover)
+      if (place >= 0) world.awake.splice(place, 1)
       this.freeMovers.push(placed.moverId)
     }
     this.byNumber[placed.number] = null
@@ -292,6 +300,21 @@ export class Solids {
     this.limitThrows()
     this.layGrounds()
     world.gridReady = false
+  }
+
+  /**
+   * The answer makes it so as if nothing had been put and removed since. Nothing may be left: the number of a part decides which of two hits comes first, and
+   * what was free gets the next ones.
+   */
+  remember(): () => void {
+    const { world } = this
+    const [parts, movers] = [world.parts.length, world.movers.length]
+    const free = { freeParts: [...this.freeParts], freeMovers: [...this.freeMovers] }
+    return () => {
+      world.parts.length = parts
+      world.movers.length = movers
+      Object.assign(this, free)
+    }
   }
 
   /** No ball knows any more that it touched this solid, lay on it, or was free to pass it. */

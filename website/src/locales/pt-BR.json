@@ -23,7 +23,8 @@
     "github": "Pinertia no GitHub",
     "languages": "Idioma",
     "auto": "Automático: {language}",
-    "theme": "Alternar entre claro e escuro"
+    "theme": "Alternar entre claro e escuro",
+    "more": "Mais"
   },
   "hero": {
     "line": "Motor de física 3D e 2D de código aberto <span>para pinball e outros jogos rápidos com bolas</span>",
@@ -160,7 +161,7 @@
   "get": {
     "title": "Instale",
     "text": "Para JavaScript e TypeScript, no navegador e no Node. {size} kB em um bundle com gzip, sem dependências. Esta é uma versão inicial, e a API ainda pode mudar: o <a>registro de mudanças</a> cita cada uma delas.",
-    "newest": "Este site descreve o estado mais recente, que pode estar um pouco à frente do npm. Instale-o <a>pelo GitHub</a>.",
+    "newest": "O npm ainda tem uma versão anterior, e parte do código deste site precisa da mais recente, que se instala <a>pelo GitHub</a>.",
     "examples": "Exemplos"
   },
   "footer": {

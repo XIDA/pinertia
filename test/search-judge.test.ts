@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { RunningWorld } from '../src/world/running-world.ts'
+import { blockMover } from '../src/solver/hold.ts'
 import type { SolverWorld } from '../src/solver/world.ts'
 import { createWorld, type Solid, type World, type XY, type XYZ } from '../src/index.ts'
 import { MANY } from './pushed-shapes.ts'
@@ -110,10 +111,12 @@ test('a ball looks only at the movers beside it, and lists them again only after
   // A sensor stops nothing. It is mover 0.
   assert.deepEqual(lists(), [[2], []])
   assert.equal(solver.boxesOfMovers, bars.length)
-  // A small way stays in the box.
-  world.aim('bar1', -10)
-  step(world)
-  assert.equal(solver.boxesOfMovers, bars.length)
+  // Its first way gives it a box with some room around it, and a small way stays in there.
+  for (const place of [-10, -20, -5]) {
+    world.aim('bar1', place)
+    step(world)
+    assert.equal(solver.boxesOfMovers, bars.length + 1)
+  }
   for (let i = 0; i < 20; i++) {
     world.aim('bar1', world.moved('bar1') - 15)
     step(world)
@@ -152,13 +155,68 @@ test('a solid that jumps in each step gets no new box for a small way', () => {
   const lift = plain('lift', [[-30, 0], [30, 0]], { motion: { is: 'carried', at: [0, 0, 0] } }) // prettier-ignore
   const world = table([lift], [[0, 60, -5]]) // prettier-ignore
   const { solver } = world as RunningWorld as unknown as { solver: SolverWorld }
+  assert.equal(solver.boxesOfMovers, 1)
   for (let i = 0; i < 20; i++) {
     world.switch('lift', false)
-    world.jump('lift', { at: [i % 2 ? 20 : 0, 0], angle: 0 })
+    world.jump('lift', { at: [i % 2 ? 0 : 20, 0], angle: 0 })
     world.switch('lift', true)
     step(world)
+    // The first jump gives it a box with some room around it.
+    assert.equal(solver.boxesOfMovers, 2)
   }
-  assert.equal(solver.boxesOfMovers, 1)
+})
+
+/** One ball among so many figures. The game moves 27 of them in each step, and one jumps. Returns how often a step looks at a figure. */
+function looksAtFigures(count: number): number {
+  const figures = Array.from({ length: count }, (_, i): Solid => {
+    const at = [100 * (i % 20), 100 * Math.floor(i / 20)] as const
+    return plain(`figure${i}`, [at], { motion: { is: 'carried', at: [...at, 0] } })
+  })
+  const world = table(figures, [[-60, -60, 0.1]])
+  const { solver } = world as RunningWorld as unknown as { solver: SolverWorld }
+  for (let i = 0; i < 3; i++) step(world)
+  // The judge looks at all of them.
+  solver.onMoved = null
+  let looks = 0
+  const { movers } = solver
+  solver.movers = new Proxy(movers, {
+    get(list, key) {
+      if (/^\d/.test(String(key))) looks++
+      return Reflect.get(list, key) as unknown
+    },
+  })
+  for (let i = 0; i < 40; i++) {
+    for (let k = 0; k < 27; k++) world.carry(`figure${k}`, { at: [100 * (k % 20) + i / 10, 100 * Math.floor(k / 20)], angle: i })
+    world.switch('figure39', false)
+    world.jump('figure39', { at: [1900 + i, 100], angle: 0 })
+    world.switch('figure39', true)
+    world.step()
+  }
+  return looks / 40
+}
+
+test('solids that stand still cost a step nothing, however many there are', () => {
+  const few = looksAtFigures(40)
+  assert.ok(few > 27, `${few} looks`)
+  // Only the ball lists them all, each time that one of them gets a new box.
+  const many = looksAtFigures(440)
+  assert.ok(many < few + 400 / 10, `${many} looks with 440 of them, and ${few} with 40`)
+})
+
+test('a solid that stands waits for a ball that is jammed at it, and says so in this step only', () => {
+  const world = table([plain('lift', [[-30, 0], [30, 0]], { motion: { is: 'carried', at: [0, 0, 0] } })], [[0, 40, 0]]) // prettier-ignore
+  const { solver } = world as RunningWorld as unknown as { solver: SolverWorld }
+  for (let i = 0; i < 3; i++) step(world)
+  assert.deepEqual(solver.awake, [])
+  solver.onMoved = () => blockMover(solver, 0)
+  world.step()
+  assert.equal(world.blocked('lift'), true)
+  solver.onMoved = null
+  world.step()
+  assert.equal(world.blocked('lift'), false)
+  assert.equal(solver.movers[0]!.waiting, false)
+  world.step()
+  assert.deepEqual(solver.awake, [])
 })
 
 test('the height of a hinge does not make its box larger, and a lean one is as wide as its parts can reach', () => {

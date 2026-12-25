@@ -119,8 +119,7 @@ function startStep(world: SolverWorld, time: number): void {
     if (ball.hopsOff.length > 0) forgetEndedHops(world, ball)
   }
   world.there.length = there
-  for (let i = 0; i < world.movers.length; i++) {
-    const mover = world.movers[i]!
+  for (const mover of world.awake) {
     mover.line.speed = NaN
     mover.waiting = false
     mover.workBefore = mover.fastest = 0
@@ -138,9 +137,7 @@ function startMotorTick(world: SolverWorld): void {
   if (!works) letGoAtRest(world)
   const nextTick = works ? world.now + chooseTickLength(world) : world.stepLength
   world.nextMotorTick = nextTick < world.stepLength - 1e-9 ? nextTick : world.stepLength
-  for (let i = 0; i < world.movers.length; i++) {
-    if (!world.movers[i]!.waiting) runMotor(world, i, world.nextMotorTick - world.now)
-  }
+  for (const mover of world.awake) if (!mover.waiting) runMotor(world, mover.id, world.nextMotorTick - world.now)
   world.moversChanged = true
   if (world.now === 0 && world.contacts.length > 0) {
     solveAtStart(world)
@@ -202,8 +199,7 @@ function moveToNext(world: SolverWorld): void {
     ball.y = line.y + vy * way
     ball.z = line.z + vz * way
   }
-  for (let i = 0; i < world.movers.length; i++) {
-    const mover = world.movers[i]!
+  for (const mover of world.awake) {
     if (mover.waiting) continue
     if (standsStill(mover)) {
       mover.line.speed = NaN
@@ -235,7 +231,7 @@ function handleContact(world: SolverWorld): void {
   if (kind === 'carried') {
     world.moversChanged = true
     if (ball.held) {
-      blockMover(world, world.movers[world.parts[second]!.mover]!)
+      blockMover(world, world.parts[second]!.mover)
       return
     }
   }
@@ -303,5 +299,5 @@ function pressLimitAfter(contacts: number): number {
 /** Balls have knocked a resting part away: its motor must work again from now on, not from the next step. */
 function wakeMotors(world: SolverWorld): void {
   if (!world.motorsIdle) return
-  for (const mover of world.movers) if (!mover.drivenByCode && mover.speed !== 0) world.nextMotorTick = world.now
+  for (const mover of world.awake) if (!mover.drivenByCode && mover.speed !== 0) world.nextMotorTick = world.now
 }

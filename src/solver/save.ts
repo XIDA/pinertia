@@ -9,6 +9,8 @@ import { FAR, SHORTEST_PIECE } from './constants.ts'
 import { buildGrid } from './grid.ts'
 import { Hop } from './hops.ts'
 import { Meetings } from './meetings.ts'
+import { empty } from './math.ts'
+import { boxMover, wakeMover } from './near-movers.ts'
 import { Ball, Contact, Mover, SolverWorld } from './world.ts'
 
 const WORLD_FIELDS = [
@@ -220,8 +222,12 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
   arrange()
   write(world, WORLD_FIELDS, saved.world)
   if (!world.gridReady) buildGrid(world)
-  // An empty box, so that boxMovers() makes it again.
-  saved.movers.forEach((row, i) => (write(world.movers[i]!, MOVER_FIELDS, row).maxX = -FAR))
+  empty(world.awake)
+  saved.movers.forEach((row, id) => {
+    const mover = Object.assign(write(world.movers[id]!, MOVER_FIELDS, row), { maxX: -FAR })
+    boxMover(world, mover, 0)
+    wakeMover(world, id)
+  })
   world.balls = saved.balls.map((row, i) => {
     const ball = ballIn(row)
     ball.passing = [...saved.passing[i]!]

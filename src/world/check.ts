@@ -99,11 +99,15 @@ export function checkObject(who: string, what: string, given: unknown): void {
     no('bad-input', who, `${what} is ${Array.isArray(given) ? LIST : shown(given)}`, 'give an object with fields')
 }
 
-const known = (kind: string): string[] => FIELDS[kind]!.replace(/\?/g, '').split(' ')
+/** Made once, because a game may call `carry` for many solids in each step. */
+const listsOf = (texts: [string, string][]): Record<string, string[]> =>
+  Object.fromEntries(texts.map(([kind, text]) => [kind, text.split(' ')]))
+const NAMES = listsOf(Object.entries(FIELDS))
+const KNOWN = listsOf(Object.entries(FIELDS).map(([kind, text]) => [kind, text.replace(/\?/g, '')]))
 
 /** Everything here is copied, and a copy has only the own fields. So what comes from a class would be missing without a word. Only `decide` may be a method. */
 function checkOwned(who: string, kind: string, given: object): void {
-  for (const name of known(kind))
+  for (const name of KNOWN[kind]!)
     if (name !== 'decide' && name in given && !Object.keys(given).includes(name))
       no('bad-input', who, `"${name}" of "${kind}" comes from its class`, 'give a plain object')
 }
@@ -111,12 +115,12 @@ function checkOwned(who: string, kind: string, given: object): void {
 export function checkFields(who: string, kind: string, given: object): void {
   checkObject(who, `"${kind}"`, given)
   checkOwned(who, kind, given)
-  const names = FIELDS[kind]!.split(' ')
+  const known = KNOWN[kind]!
   for (const [name, value] of Object.entries(given)) {
     if (value === undefined) continue
     const holds = HOLDS[name] ?? 'a number'
-    if (!known(kind).includes(name))
-      no('bad-input', who, `"${kind}" has no field "${name}"`, RENAMED[`${kind} ${name}`] ?? `use only ${known(kind).join(', ')}`)
+    if (!known.includes(name))
+      no('bad-input', who, `"${kind}" has no field "${name}"`, RENAMED[`${kind} ${name}`] ?? `use only ${known.join(', ')}`)
     if (typeof value === 'string' && holds !== 'a text')
       no('bad-input', who, `"${name}" of "${kind}" is the text "${value}"`, `give ${holds || 'a number'} without quotes`)
     if (!isFinite(value)) {
@@ -126,20 +130,18 @@ export function checkFields(who: string, kind: string, given: object): void {
     }
     if (holds && kindOf(value) !== holds) no('bad-input', who, `"${name}" of "${kind}" is ${kindOf(value)}`, `give ${holds}`)
   }
-  for (const name of names) {
+  for (const name of NAMES[kind]!)
     if (!name.endsWith('?') && (given as Record<string, unknown>)[name] === undefined)
       no('bad-input', who, `"${kind}" needs "${name}"`, `add ${name}`)
-  }
 }
 
 function isFinite(value: unknown): boolean {
   if (typeof value === 'number') return isNormal(value)
-  if (Array.isArray(value))
-    return (
-      value.length > 0 &&
-      Array.from(value).every((item) => item !== undefined && !['string', 'boolean'].includes(typeof item) && isFinite(item))
-    )
-  return value !== null
+  if (!Array.isArray(value)) return value !== null
+  // A loop that also sees the holes of a list, and makes no other list.
+  for (const item of value as unknown[])
+    if ((typeof item !== 'number' && typeof item !== 'object') || !isFinite(item)) return false
+  return value.length > 0
 }
 
 export function checkVector(who: string, what: string, v: XYZ, code: ErrorCode = 'bad-input'): void {

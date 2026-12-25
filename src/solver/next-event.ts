@@ -94,12 +94,11 @@ function setNext(time: number, kind: EventKind, first: number, second: number): 
 }
 
 function findNextStop(world: SolverWorld): void {
-  for (let id = 0; id < world.movers.length; id++) {
-    const mover = world.movers[id]!
+  for (const mover of world.awake) {
     if (mover.speed === 0 || mover.waiting) continue
     const stop = mover.speed > 0 ? mover.high : mover.low
     const time = world.now + (stop - mover.position) / mover.speed
-    if (time < next.time) setNext(Math.max(time, world.now), 'stop', id, -1)
+    if (time < next.time) setNext(Math.max(time, world.now), 'stop', mover.id, -1)
   }
 }
 
