@@ -76,7 +76,7 @@ One sees a table that one can play at once, and reads what it is: name, one line
 - **Text lies beside the flippers**, like the cards on a real table. If there is less room, it gets shorter in steps, and then moves below the table. The controls stay beside the flippers for as long as they fit. On a phone on its side, only the command stays there, and the goal stands with the controls, because it has no room under the lights.
 - **The main button is the command itself.** One press copies `npm install pinertia`. A button that first opens a box with this command would be one more press for nothing. The same component stands in the part "Get it".
 - **Its code opens below it,** and not inside of it: the first screen is a table that fills the window, so whatever grows in it would build another table around a ball that rolls.
-- **One sees all of its walls.** A wall leans away from the middle of the picture, so its top is farther out than its foot. `heroLayout` leaves room for that at the bar and at both sides. The front of the plate is higher than the rails, because a ball rolls under it. So the walls beside the plate rise from the height of the rails to that of the front, and all corners meet.
+- **One sees all of its walls.** A wall leans away from the middle of the picture, so its top is farther out than its foot. `heroLayout` leaves room for that at the bar and at both sides. The front of the plate is higher than the rails, because a ball rolls under it. So the walls beside the plate rise from the height of the rails to that of the front, and all corners meet. Only the picture rises: above each rail of this table, a ball hits a fence that nobody sees, so that it does not hop out.
 - **The window is the table.** `heroLayout` in `src/table/hero.ts` makes a table in mm for each size. Two fixed tables would be easier to test, so the tests play it in 23 windows. A bumper stands only where a ball has room on every side. In a gap of its own size, a ball would lie for ever.
 - **No points, no sound.** It is a front door and not a game. What the ball hits before somebody plays does not count, and winning is told by the lights, which blink, and two words.
 - **It goes to sleep** after three balls that nobody plays, and the tables below after a minute without any sign of a visitor. No laptop gets warm for an empty room.
@@ -113,7 +113,7 @@ Each station is built in the same way: a claim as heading, one short paragraph, 
 - **What the show says is short.** The full sentence comes only for what the visitor did.
 - **Its code is the file that runs:** `src/components/Source.astro` cuts it between two marks, so it cannot grow old.
 - **It is built when the visitor comes near**, long work in small pieces, and rests when it is out of sight.
-- **Its first result and its lines are made at the build**, so it says something true without a script.
+- **Its first result and its lines are made at the build**, so it says something true without a script. Only a time cannot come from there, because it belongs to a device. There, the page quotes the README.
 - **A table that can take much time** says so (`isHeavy` in `src/table/clock.ts`), so that nobody makes the pictures of all tables simpler for it. It has a limit for each frame, and ends by itself.
 - **It says only what the ball did.** Its test plays a second time, measures on its own, and compares that with the sentence, over the whole slider.
 
@@ -166,13 +166,13 @@ The aim was an API reference that comes from the code, without making the code t
 | A dark table with metal and enamel | It looks like the pinball pages that are there already, and it hides what is exact | Another idea for the whole page |
 | A camera that the visitor turns | Nothing to find on the other side, and it takes the finger away from scrolling | A demo that one cannot understand from above |
 | An editor for code on the page | Large, and three sliders say the same | A playground as its own page |
-| Thousands of balls at once | The engine is slow there today. The station with the balls shows on each device where it ends, and the 1,000 balls at the wall fly one after the other | A faster engine |
+| Thousands of balls at once | The engine is slow there today. The station with the balls shows on each device where it ends, because of the steps or because the frames come too late, and the 1,000 balls at the wall fly one after the other | A faster engine |
 | A number of balls that every device can do | It depends on the device, and on how the balls lie. The page would promise what it has not measured | Nothing known |
 | A ball that rolls at the wall | It reaches the wall after a few thousandths of a second. In that time, no floor could make it roll. So it slides, and the page says why | Nothing known |
 | The bounce of the flipper as a slider | The ball lies on it already when it goes up, so the bounce hardly changes the shot: 121 to 126 mm on the back wall from 0 to 0.6. Its length does: 212 to 50 mm | A shot where the ball comes flying |
 | Examples in the documentation that start by themselves | They take every touch, so a page full of them could not be scrolled with a finger | A mode without touch in the examples |
 | A seventh station | Each more makes the others weaker, and the page heavier | A proof that no other station gives |
-| A button that floats over the page and leads back to the top | The bar is there all the time, and the mark in it does it | Nothing known |
+| A button that floats over the page and leads back to the top | The bar is there all the time, except in a very low window, and the mark in it does it | Nothing known |
 | A switch for light and dark in the bar of a phone, below the first screen | There, the names of the parts need the room. The switch is on the first screen and in the documentation | A shorter list of parts |
 | 300 m/s as the first speed at the wall | A slower ball shows more of its steps | Nothing known |
 | Another flipper for the station with the code | It is the one from the first station on purpose, so the visitor knows it | Nothing known |
@@ -219,6 +219,7 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 | The time of ten balls held the first steps after the start, and the balls that were there before | A measurement starts again when that changes what it measures |
 | On a clock that counts whole milliseconds, the page said that 98% is left | A number that the clock cannot see is not shown |
 | The try ended by itself, and the finger that still pressed started it again | What ends by itself does not listen for a moment |
+| The list of features played the tape again and took the game of a visitor away | What belongs to the visitor is never made a second time |
 | A button for copying did nothing when the browser refused | Try each button also where it cannot work |
 | An icon from a library brought 12 kB of styles with it | Look at the size after each new import |
 | The low walls met the higher front of the plate, and it stood out like two ears | Look closely at each place where two solids of different heights meet |

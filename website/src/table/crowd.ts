@@ -56,14 +56,20 @@ export class Crowd {
     for (let i = 0; i < TEN; i++) this.waiting.push(at)
   }
 
-  /** Who has no place yet does not come any more. */
-  forget(): void {
-    this.waiting.length = 0
-  }
-
   /** So many are there. */
   get balls(): number {
     return this.world.balls.length
+  }
+
+  /** So many are there, or have no place yet. */
+  get wanted(): number {
+    return this.balls + this.waiting.length
+  }
+
+  /** Takes the newest ones back until only so many are `wanted`. */
+  back(wanted: number): void {
+    this.waiting.length = Math.min(this.waiting.length, Math.max(0, wanted - this.balls))
+    for (const { id } of this.world.balls.slice(wanted)) this.world.remove(id)
   }
 
   /** Puts the balls that wait onto the table, each where no other one is. Who finds no place comes later. */
@@ -85,7 +91,7 @@ export class Crowd {
   }
 }
 
-/** The engine works so many steps for one frame of a screen that shows 60 in a second. All costs are for so many, whatever the screen of the visitor does. */
+/** The engine does so many steps for one frame of a screen that shows 60 in a second. All costs are for so many, whatever the screen of the visitor does. */
 export const STEPS = STEPS_PER_SECOND / 60
 /** So long is such a frame, in ms. */
 export const FRAME = 1000 / 60
@@ -174,28 +180,32 @@ export function tickOf(now = (): number => performance.now()): number {
 }
 export const ownTick = (): number => (tick ??= tickOf())
 
-/** A time that is wrong by at most `error`, both in ms. It never says more than is known. */
-export function costWords(ms: number, error: number): string {
-  const [least, digits] = error <= 0.1 ? [0.1, 1] : [Math.ceil(error), 0]
-  return ms < least ? `less than ${least} ms` : `${(digits ? ms : Math.ceil(ms)).toFixed(digits)} ms`
-}
 /** A clock with larger steps than this, in ms, cannot say anything about so small times. Chosen. */
-const COARSE = 2
+export const COARSE = 2
+/** What one can say of a time that is wrong by at most `error`, all in ms: the words, and the time in them. They never say more than is known. */
+export function known(ms: number, error: number): { readonly words: string; readonly ms: number } {
+  const [least, digits] = error <= 0.1 ? [0.1, 1] : [Math.ceil(error), 0]
+  if (ms < least) return { words: `less than ${least} ms`, ms: least }
+  const said = digits ? Math.round(ms * 10) / 10 : Math.ceil(ms)
+  return { words: `${said.toFixed(digits)} ms`, ms: said }
+}
 
 /** What the page says while the balls move. `error` is the step of the clock. */
 export function crowdWords(balls: number, mean: number | undefined, error: number): string {
   if (error > COARSE) return `${balls} balls. The clock of this browser is too coarse to measure them.`
   if (mean === undefined) return `${balls} balls. The page measures their time while they move.`
-  const left = Math.floor((1 - Math.max(mean, error <= 0.1 ? 0.1 : Math.ceil(error)) / FRAME) * 100)
-  return `${balls} balls take ${costWords(mean, error)} of a frame of ${FRAME.toFixed(1)} ms. ${left}% is left for the drawing and your game.`
+  const { words, ms } = known(mean, error)
+  const left = Math.floor((1 - ms / FRAME) * 100)
+  if (left < 1) return `${balls} balls take ${words} now, and a frame has only ${FRAME.toFixed(1)} ms.`
+  return `${balls} balls take ${words} of a frame of ${FRAME.toFixed(1)} ms. ${left}% is left for the drawing and your game.`
 }
 
 /** And when the try ends. `slow`: the picture does not come in time any more, whatever the steps cost. */
 export function endWords(reason: 'half' | 'late' | 'slow', balls: number, isPile: boolean): string {
-  const all = `${balls} balls${isPile ? ' in a pile' : ''}`
+  const all = `${balls} balls${isPile ? ' that pile up' : ''}`
   if (reason === 'slow') return `With ${all}, this device draws fewer than 20 frames in a second. So the try ends here.`
   const why = reason === 'half' ? `${all} take more than half of a frame on this device.` : `With ${all}, the engine takes almost all of several frames in a row on this device.`
-  return `${why} So the try ends here, and the page stays smooth.`
+  return `${why} So the try ends here.`
 }
 
 /** What ten balls cost here: one second of play as fast as it goes, after another one, so that the browser knows the code already. Works in pieces until `isLate`, and answers when it is done. */

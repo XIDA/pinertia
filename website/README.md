@@ -40,7 +40,7 @@ One canvas lies above the whole page, and the page is the floor of the table. Th
 | `src/table/hero.ts`, `shot.ts`, `thin.ts`, `tape.ts`, `loop.ts`, `crowd.ts` | The tables and their rules, without a picture. The tests play these |
 | `src/table/*-view.ts` | Their pictures |
 | `src/table/mesh.ts` | From a shape of the engine to triangles |
-| `src/table/stage.ts`, `clock.ts` | The one canvas, and the one clock. Only a table on the screen runs |
+| `src/table/stage.ts`, `clock.ts` | The one canvas, and the one clock. Only a table on the screen runs. Long work without a picture is done in small pieces |
 | `src/table/pace.ts` | A simpler picture for a slow device. The game stays the same |
 | `src/table/first-screen.ts`, `*-station.ts` | The buttons, sliders, and touches of each table |
 | `src/table/lead.ts` | Which table plays now, and when it plays its next round by itself |

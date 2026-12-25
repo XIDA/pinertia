@@ -15,7 +15,7 @@ const { Slider } = await import('../src/table/page.ts')
 const { onKeys } = await import('../src/table/keys.ts')
 const { Lead } = await import('../src/table/lead.ts')
 const { Tape, LENGTH } = await import('../src/table/tape.ts')
-const { sayHit, sayTimes } = await import('../src/table/live.ts')
+const { firstGame, sayHit, sayTimes } = await import('../src/table/live.ts')
 const { inMs } = await import('../src/table/shot.ts')
 type Station = import('../src/table/page.ts').Station
 type Page = import('../src/table/page.ts').Page
@@ -493,6 +493,8 @@ test('a click brings ten balls, a button that is held brings more and more, and 
   wait(900)
   assert.match(said('balls-result'), /^10 balls take/)
   click('balls-go')
+  wait(48)
+  assert.equal(said('balls-result'), '20 balls. The page measures their time while they move.', 'the old time says nothing about them')
   wait(600)
   assert.equal(balls(), 20)
   assert.match(said('balls-result'), /^20 balls take (less than 0\.1|\d+\.\d) ms of a frame of 16\.7 ms\. \d\d% is left/)
@@ -519,14 +521,32 @@ test('a click brings ten balls, a button that is held brings more and more, and 
   assert.equal(balls(), 10)
 
   // A finger that stays, and then scrolls.
+  click('balls-go')
+  wait(600)
   fire(go, 'pointerdown', { pointerType: 'touch' })
   await new Promise((done) => setTimeout(done, 300))
-  fire(go, 'pointercancel', { pointerType: 'touch' })
   wait(600)
-  assert.equal(balls(), 10, 'what was not there yet does not come')
+  assert.equal(balls(), 50, 'ten at once, and twenty more while it stays')
+  fire(go, 'pointercancel', { pointerType: 'touch' })
+  assert.equal(said('balls-result'), '20 balls. The page measures their time while they move.')
+  wait(600)
+  assert.equal(balls(), 20, 'a swipe takes back what it began')
 })
 
-test('a button that is held brings nothing while nobody sees the table, or when the window loses the focus', () => {
+test('a finger that stays and then scrolls leaves the show as it was', async () => {
+  const { station } = pageWith(crowdStation)
+  const go = byId('balls-go')
+  fire(go, 'pointerdown', { pointerType: 'touch' })
+  await new Promise((done) => setTimeout(done, 300))
+  wait(300)
+  fire(go, 'pointercancel', { pointerType: 'touch' })
+  assert.ok(!station.part.isAwake, 'nothing moved before it')
+  station.next()
+  wait(3300)
+  assert.equal(balls(), 20, 'the show brings its own balls')
+})
+
+test('a button that is held brings nothing while nobody sees the table, or when the window loses the focus or the tab goes away', () => {
   const { page } = pageWith(crowdStation)
   const go = byId('balls-go')
   let isSeen = true
@@ -540,6 +560,12 @@ test('a button that is held brings nothing while nobody sees the table, or when 
   fire(body, 'blur')
   wait(2000)
   assert.equal(balls(), 30)
+  fire(go, 'keyup', { key: 'Enter' })
+  fire(go, 'keydown', { key: 'Enter' })
+  wait(300)
+  fire(body, 'visibilitychange')
+  wait(2000)
+  assert.equal(balls(), 50)
 })
 
 test('the show stops at 50 balls, and the balls of a visitor are not taken away', () => {
@@ -573,6 +599,13 @@ test('a reader for the screen hears one result after a press, and not each new n
   wait(3000)
   assert.equal(heard.length, 1)
   assert.match(heard[0]!, /^20 balls take/)
+  fire(byId('balls-go'), 'keydown', { key: 'Enter' })
+  wait(2000)
+  assert.equal(heard.length, 1, 'the numbers change all the time while somebody holds the button')
+  fire(byId('balls-go'), 'keyup', { key: 'Enter' })
+  wait(3000)
+  assert.equal(heard.length, 2)
+  assert.match(heard[1]!, /^\d+ balls take/)
 })
 
 test('when it takes too long, the try ends, the page says why, and the same button starts again', (t) => {
@@ -597,6 +630,43 @@ test('when it takes too long, the try ends, the page says why, and the same butt
     wait(600)
     assert.equal(balls(), 10)
     assert.equal(said('balls-go'), 'Add 10 balls')
+    // Whoever has gone on already is not held up by the end of the last try.
+    costs(5, () => wait(1000))
+    assert.equal(said('balls-go'), 'Start again')
+    click('balls-back')
+    click('balls-go')
+    wait(600)
+    assert.equal(balls(), 20)
+  }
+})
+
+test('a clock that is too coarse ends no try and moves no ruler, but frames that come late still end it', () => {
+  const { station } = pageWith((page) => crowdStation(page, 100))
+  const marks: string[] = []
+  byId('balls-ruler').style['setProperty'] = (_: string, value: string) => marks.push(value)
+  station.next()
+  wait(1200)
+  costs(5, () => wait(1000))
+  assert.ok(station.part.isAwake)
+  assert.match(said('balls-result'), /^10 balls\. The clock of this browser is too coarse/)
+  assert.ok(marks.length > 0 && marks.every((mark) => mark === '0'), marks.join())
+  wait(3000, 64)
+  assert.match(said('balls-result'), /^With \d+ balls, this device draws fewer than 20 frames in a second\./)
+})
+
+test('the table is as fast as it says, also when the frames of the screen are few', () => {
+  for (const [ms, step] of [[33, 1.6], [48, 1.1]] as const) {
+    const { station } = pageWith(crowdStation)
+    station.next()
+    wait(1500, ms)
+    // Each step is measured once.
+    const { cost } = station.part as unknown as { cost: { add: (ms: number) => void } }
+    let steps = 0
+    const { add } = cost
+    cost.add = (ms) => (steps++, add.call(cost, ms))
+    costs(step, () => wait(60 * ms, ms))
+    const due = (60 * ms * 240) / 1000
+    assert.ok(Math.abs(steps - due) <= 12, `${steps} of ${due} steps with a frame each ${ms} ms`)
   }
 })
 
@@ -608,7 +678,7 @@ test('after the end of a try, the other button goes on with the same balls', () 
   click('balls-pile')
   wait(1200)
   costs(5, () => wait(300))
-  assert.match(said('balls-result'), /^With 30 balls in a pile, /)
+  assert.match(said('balls-result'), /^With 30 balls that pile up, /)
   assert.equal(said('balls-pile'), 'Kick them up')
   click('balls-pile')
   assert.equal(said('balls-pile'), 'Let them pile up')
@@ -621,13 +691,23 @@ test('after the end of a try, the other button goes on with the same balls', () 
 test('the list of features tells what this device does, and nothing if its clock is too coarse', () => {
   const { page } = pageWith((page) => shotStation(page))
   const tape = new Tape()
-  sayTimes(page.clock, tape)
+  const first = firstGame(tape)
+  sayTimes(page.clock, first)
   assert.equal(said('live-balls'), '')
   page.clock.wake()
   wait(4000)
   assert.match(said('live-balls'), /^10 take [1-9]\d?% of a frame$/)
   assert.match(said('live-game'), /^10 s played in \d+\.\d\d s$/)
   assert.equal(tape.now, LENGTH, 'the station does not play it a second time')
+  // Somebody has gone back to the start. Now the tape is theirs.
+  tape.seek(0)
+  assert.ok(first(() => false))
+  assert.equal(tape.now, 0)
+  byId('live-balls').textContent = byId('live-game').textContent = ''
+  sayTimes(page.clock, firstGame(new Tape(), () => 100), () => 100)
+  page.clock.wake()
+  wait(4000)
+  assert.deepEqual([said('live-balls'), said('live-game')], ['', ''])
   sayHit('t', 1.26)
   assert.equal(said('live-hit'), 'letter t, 1.3 m/s')
 })

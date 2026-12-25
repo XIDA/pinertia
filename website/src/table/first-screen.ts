@@ -1,7 +1,7 @@
 // The first screen: its size, the lights that count the letters, and every press on it.
 import { Group } from 'three'
 import { drawn } from './lines.ts'
-import { extraOf, freeAt, heroLayout, pixelsOf, type HeroLayout, type HeroScreen, type Side } from './hero.ts'
+import { extraOf, freeAt, heroLayout, outsideAt, pixelsOf, type HeroLayout, type HeroScreen, type Side } from './hero.ts'
 import { HeroView } from './hero-view.ts'
 import { Holds } from './holds.ts'
 import { LETTERS } from './logo.ts'
@@ -18,6 +18,7 @@ export function firstScreen(page: Page): Station {
   const texts = ['line', 'slogan'].map((name) => hero.querySelector<HTMLElement>(`.${name}`)!)
   const lights = document.querySelector<SVGSVGElement>('#lights')!
   const keys = hero.querySelector<HTMLElement>('.keys')!
+  const command = hero.querySelector<HTMLElement>('.command')!
   const narrow = matchMedia('(max-aspect-ratio: 115/100)')
   let view: HeroView
   let layout: HeroLayout
@@ -66,14 +67,14 @@ export function firstScreen(page: Page): Station {
     known = now
     hero.style.setProperty('--mm', `${pixelsOf(screen)}px`)
     const layoutOf = (text: number): HeroLayout => heroLayout({ ...screen, text } satisfies HeroScreen)
-    // On a phone, there may be no room for the goal between the flippers. Then it stands with the other words.
-    const isElsewhere = layoutOf(0).goal === undefined
+    // On a phone, there may be no room for the goal between the flippers. The words below the table take some of it. Then the goal stands with the other words.
+    delete hero.dataset['text']
+    hero.querySelector('.field')!.before(goal)
+    const isElsewhere = layoutOf(screen.isWide ? 0 : cards.offsetHeight).goal === undefined
     if (isElsewhere && screen.isWide) keys.prepend(goal)
-    else hero.querySelector('.field')!.before(goal)
     goal.classList.toggle('beside', isElsewhere && screen.isWide)
     goal.classList.toggle('below', isElsewhere && !screen.isWide)
     // Beside the flippers, there may be room only for less text, or for one line that says how to play. Then the rest comes below the table.
-    delete hero.dataset['text']
     const room = CARD * pixelsOf(screen)
     for (const text of ['short', 'shorter', 'shortest', 'line', 'below'])
       if (screen.isWide && (hero.dataset['text'] === 'line' ? keys.offsetHeight > room * 0.75 : cards.offsetHeight > room)) hero.dataset['text'] = text
@@ -81,6 +82,14 @@ export function firstScreen(page: Page): Station {
     const { pixels, logo, height } = layout
     hero.style.setProperty('--logo', `${304 * logo.scale * pixels}px`)
     texts.forEach(fitText)
+    // On a phone on its side, the command stays on the table, too, if it does not reach the walls.
+    delete hero.dataset['command']
+    if (hero.dataset['text'] === 'line') {
+      hero.dataset['command'] = 'beside'
+      const [box, whole] = [command.getBoundingClientRect(), hero.getBoundingClientRect()]
+      const high = height - (box.top - whole.top) / pixels
+      if (whole.width / 2 - (box.right - whole.left) < outsideAt(layout, high) * pixels) delete hero.dataset['command']
+    }
     goal.style.top = `${(height - (layout.goal ?? 0)) * pixels}px`
     lights.style.top = `${height * pixels}px`
     for (const name of ['width', 'height']) lights.setAttribute(name, `${pixels}`)

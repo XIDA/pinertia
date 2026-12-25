@@ -140,8 +140,8 @@ code, .value { font-family: var(--values); }
 .hero:is([data-text='line'], [data-text='below']) .more { display: inline; }
 /* Somebody who does not scroll sees how to play. */
 .hero[data-text='line'] .keys { position: absolute; right: clamp(1rem, 3vw, 2.5rem); bottom: calc(100% - var(--screen) - var(--extra) + 40 * var(--mm)); width: min(50% - 170 * var(--mm), 230 * var(--mm)); text-wrap: balance; }
-/* On a phone on its side, the command also stays on the table. */
-@media (min-width: 40rem) { .hero[data-text='line'] .command.primary { position: absolute; left: clamp(1rem, 3vw, 2.5rem); bottom: calc(100% - var(--screen) - var(--extra) + 40 * var(--mm)); } }
+/* On a phone on its side, the command also stays on the table, if it has room there. */
+.hero[data-command] .command.primary { position: absolute; left: clamp(1rem, 3vw, 2.5rem); bottom: calc(100% - var(--screen) - var(--extra) + 40 * var(--mm)); }
 @media (max-aspect-ratio: 115/100) {
   .hero { --screen: max(100svh, 30rem); --mm: min(100vw / 400, var(--screen) / 620); --logo: min(456 * var(--mm), 100vw - 64 * var(--mm)); }
   .hero .line { top: calc(var(--menu) + 57 * var(--mm) + var(--logo) * 110 / 304); font-size: calc(19 * var(--mm)); }
@@ -316,12 +316,14 @@ text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; 
 .command .icon { position: absolute; inset: 0; width: 100%; height: 100%; place-items: start end; padding: 0.95rem 0.8rem; }
 .command .status { position: absolute; top: 1.1rem; left: calc(1.25rem + 1px); font: 400 0.95rem/1.6 var(--values); pointer-events: none; }
 .command[data-copy='done'] code { visibility: hidden; }
-.command[data-copy='failed']:not(.primary) .icon { inset: 0 0 auto auto; width: 3.2rem; height: auto; }
+/* The words were not copied. Now the button is only as large as its icon, so that one can also mark them by hand. */
+.command[data-copy='failed'] .icon { inset: 0 0 auto auto; width: 3.2rem; height: auto; }
 .command[data-copy='failed'] .status { position: static; display: block; margin-top: 0.4em; font: inherit; font-size: 0.95rem; pointer-events: auto; }
 .command.primary { margin: 0; }
 .command.primary .code { padding: 0.75em 2.5em 0.75em 0.9em; border: 0; border-radius: 0.3em; background: var(--press); color: var(--on-press); font: 700 0.9em/1.2 var(--values); }
-/* It lies over what comes next, so the card does not grow into the rail above it. */
-.command.primary[data-copy='failed'] .status:not(:empty) { position: absolute; top: 100%; left: 0; z-index: 1; width: max-content; max-width: min(22rem, 80vw); padding: 0.3em 0; background: var(--paper); }
+/* It lies over the text above the command, so the card does not grow into the rail, and it hides nothing that one can press. */
+.command.primary[data-copy='failed'] .icon { width: 2.5em; height: 100%; }
+.command.primary[data-copy='failed'] .status:not(:empty) { position: absolute; top: auto; bottom: 100%; left: 0; z-index: 1; width: max-content; max-width: min(22rem, 80vw); padding: 0.3em 0; background: var(--paper); }
 .command.primary[data-copy='failed'] .code::selection, .command.primary[data-copy='failed'] code::selection { color: var(--press); background: var(--on-press); }
 .command.primary .icon { place-items: center end; padding: 0 0.5em; color: var(--on-press); }
 .command.primary:hover .code { filter: brightness(1.1); }

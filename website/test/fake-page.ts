@@ -25,6 +25,7 @@ export class Fake {
   ariaLive = ''
   clientWidth = 800
   clientHeight = 130
+  offsetHeight = 0
   readonly classList = { toggle() {}, add() {}, remove() {} }
 
   constructor(tag = 'div') {
@@ -60,6 +61,8 @@ export class Fake {
     return { left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 }
   }
   blur(): void {}
+  before(): void {}
+  prepend(): void {}
 }
 
 const elements = new Map<string, Fake>()
@@ -102,10 +105,10 @@ export function fire(target: Fake, type: string, details: Details = {}): { isPre
   return event
 }
 
-/** Frames come for so many ms. */
-export function wait(ms: number): void {
+/** Frames come for so many ms, one each `every` ms. */
+export function wait(ms: number, every = 16): void {
   for (const end = now + ms; now < end; ) {
-    now += 16
+    now += every
     const all = frames
     frames = []
     for (const frame of all) frame(now)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { STEPS_PER_SECOND } from 'pinertia'
 import { Watch } from 'pinertia/testing'
-import { Cost, costOfTen, costWords, Crowd, CROWD_TABLE, crowdWords, FRAME, TEN, tickOf } from '../src/table/crowd.ts'
+import { Cost, costOfTen, Crowd, CROWD_TABLE, crowdWords, FRAME, TEN, tickOf } from '../src/table/crowd.ts'
 
 const play = (crowd: Crowd, seconds: number): void => {
   for (let i = 0; i < seconds * STEPS_PER_SECOND; i++) {
@@ -49,6 +49,21 @@ test('the judge finds no fault on this table, while the balls fly and while they
     if (step === STEPS_PER_SECOND) crowd.isKicking = false
     assert.equal(judge.step(), undefined, `step ${step}`)
   }
+})
+
+test('the newest balls can go again, and those before them stay', () => {
+  const crowd = new Crowd()
+  const first = crowd.world.balls.map(({ id }) => id)
+  crowd.add()
+  assert.deepEqual([crowd.balls, crowd.wanted], [10, 20])
+  crowd.back(12)
+  assert.deepEqual([crowd.balls, crowd.wanted], [10, 12])
+  crowd.add()
+  play(crowd, 0.5)
+  assert.deepEqual([crowd.balls, crowd.wanted], [22, 22])
+  crowd.back(10)
+  assert.deepEqual(crowd.world.balls.map(({ id }) => id), first)
+  assert.equal(crowd.wanted, 10)
 })
 
 test('each try begins in the same way', () => {
@@ -99,7 +114,8 @@ test('what the page says is never more than it knows', () => {
   assert.match(crowdWords(200, FRAME / 2, 0.1), /take 8\.3 ms .* 50% is left/)
   // The clock of some browsers goes on in whole ms.
   assert.match(crowdWords(10, 0.2, 1), /take less than 1 ms .* 94% is left/)
-  assert.equal(costWords(2.2, 1), '3 ms')
+  assert.match(crowdWords(10, 2.2, 1), /take 3 ms .* 82% is left/, 'both numbers are of the same time')
+  assert.equal(crowdWords(20, 20.2, 0.1), '20 balls take 20.2 ms now, and a frame has only 16.7 ms.')
   assert.match(crowdWords(10, 0, 100), /too coarse/)
 })
 

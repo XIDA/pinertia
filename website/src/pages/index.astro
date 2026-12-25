@@ -89,7 +89,7 @@ const repair = ((): string => {
 const farther = Math.abs(shots.shot(PRESSES.normal + 0.001).arrives! - own.arrives!).toFixed(1)
 /** What the engine does, each with a value and the table or the page of the guide that shows it. The values with a name change in the browser, see src/table/live.ts. */
 const features: readonly (readonly [what: string, value: string, to: string, name?: string])[] = [
-  ['Exact presses', `1 ms moves a shot ${farther} mm`, '#shot'],
+  ['Exact presses', `1 ms can move a shot ${farther} mm`, '#shot'],
   ['Thin walls stop fast balls', `0.1 mm at ${SPEEDS.most} m/s`, '#wall'],
   ['Same game, to the last bit', `${LENGTH.toLocaleString('en-US')} steps, 0 differ`, '#tape'],
   ['Ramps, hills, and loops', 'nothing holds the ball', '#loop'],
@@ -321,8 +321,8 @@ const features: readonly (readonly [what: string, value: string, to: string, nam
         <div class="words">
           <h2>Most of each frame is left for your game</h2>
           <p>
-            At 60 frames a second, a game has {FRAME.toFixed(1)}&nbsp;ms for each of them, to move everything and to draw it. The engine does {STEPS} steps in this time.{' '}
-            <span class="needs-stage">The ruler is one frame long, and the coral line is what these steps take, measured here and now. Hold the button to add balls until it is half.</span>
+            At 60 frames a second, a frame lasts {FRAME.toFixed(1)}&nbsp;ms. In this time, the engine does {STEPS} steps, and your game does the rest and draws it.{' '}
+            <span class="needs-stage">The ruler is one frame long, and the coral line is the time of these steps, measured here and now. Hold “Add 10 balls” until it reaches the middle.</span>
           </p>
           <div class="ruler needs-stage" id="balls-ruler" aria-hidden="true">
             <div class="frame"><i class="mean"></i><i class="slowest"></i><i class="half"></i></div>

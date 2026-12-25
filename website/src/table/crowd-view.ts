@@ -10,10 +10,10 @@ import type { Stage } from './stage.ts'
 /** After a frame that came late, at most so many steps are made up for, as many as a screen with 20 frames in a second needs. Else each late frame would make the next one later. Then the game is slower than real. */
 const MADE_UP = 12
 const STEP = 1 / STEPS_PER_SECOND
-/** A frame starts no step that would most likely end after so many ms. Its other steps are left out. */
-const LONGEST = 0.72 * FRAME
 /** If the frames come only after so many seconds, for so many of them, the picture is too slow. Chosen: 20 frames in a second. */
 const [SLOW, SLOW_FRAMES] = [0.05, 20]
+/** The steps may take so much of the time between two frames. No step starts that would most likely end later, so the others are left out. A screen with fewer frames needs more steps for each of them, and has more time for them. Chosen. */
+const LONGEST = 0.72
 
 export class CrowdView implements Part {
   readonly element: HTMLElement
@@ -92,10 +92,18 @@ export class CrowdView implements Part {
     this.crowd.add(at)
   }
 
+  /** The newest balls go again, until only so many are `wanted`. */
+  back(wanted: number): void {
+    this.crowd.back(wanted)
+    this.known = this.crowd.balls
+    this.cost.change()
+  }
+
   /** The lower wall kicks the balls up, or lets them pile up. Both cost different times, so the measurement begins again. */
   kick(on: boolean): void {
     this.crowd.isKicking = on
     this.cost = new Cost()
+    this.slow = 0
   }
 
   get isAwake(): boolean {
@@ -124,8 +132,9 @@ export class CrowdView implements Part {
       longest = Math.max(longest, now - before)
       before = now
     }
+    const most = LONGEST * Math.max(FRAME, Math.min(seconds, SLOW) * 1000)
     // Step by step, so that one can stop in between.
-    for (let due = Math.min(seconds, MADE_UP * STEP); due > 0 && before - start + longest < LONGEST; due -= STEP) this.play.go(Math.min(due, STEP), each)
+    for (let due = Math.min(seconds, MADE_UP * STEP); due > 0 && before - start + longest < most; due -= STEP) this.play.go(Math.min(due, STEP), each)
     this.onFrame?.(seconds)
   }
 

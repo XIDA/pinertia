@@ -143,6 +143,13 @@ export function freeAt({ side, guide, end, pivot }: HeroLayout, low: number): nu
   return Math.min(side - away, end + (low - pivot[1] - 12) / steep - away * Math.sqrt(1 + 1 / steep ** 2))
 }
 
+/** So far from the middle, the paper outside of the table begins: beside the plate, or higher up beside the guides to the flippers. `high` is the upper edge of what stands there. */
+export function outsideAt({ side, guide, end, pivot }: HeroLayout, high: number): number {
+  const steep = (guide - pivot[1] - 12) / (side - end)
+  const away = RAIL.thick / 2 + MARGIN
+  return Math.max(end + away, end + (high - pivot[1] - 12) / steep + away * Math.sqrt(1 + 1 / steep ** 2))
+}
+
 /** The lights in a bow between these two heights, or in a flatter one if there is little room. */
 function lightsOf(high: number, low: number, size: number): XY[] {
   const room = high - low - 2 * size
