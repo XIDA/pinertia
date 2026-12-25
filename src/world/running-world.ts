@@ -97,6 +97,9 @@ function oncePerSide(hits: Hit[]): Hit[] {
   return kept
 }
 
+/** In most steps there is nothing to sort, and to ask for it takes longer than to look. */
+const sorted = <T>(list: T[], order: (a: T, b: T) => number): T[] => (list.length < 2 ? list : list.sort(order))
+
 export class RunningWorld implements World {
   hits: readonly Hit[] = []
   crossings: readonly Crossing[] = []
@@ -573,12 +576,13 @@ export class RunningWorld implements World {
     if (jammed.length > 0) this.silence(jammed)
     this.freed = this.lettingGo.look(this.waited)
     this.strained = this.newStrained
-    this.hits = this.newHits.sort(byTime)
-    this.crossings = this.newCrossings.sort(byTime)
+    this.hits = sorted(this.newHits, byTime)
+    this.crossings = sorted(this.newCrossings, byTime)
     this.ballHits = this.metBalls.finish(jammedPairs)
-    this.pushedHits = this.pushed
-      .hits()
-      .sort((a, b) => a.after - b.after || compare(a.solid, b.solid) || compare(a.other, b.other))
+    this.pushedHits = sorted(
+      this.pushed.hits(),
+      (a, b) => a.after - b.after || compare(a.solid, b.solid) || compare(a.other, b.other),
+    )
     this.ballList.look()
     this.checkNumbers()
     this.pushed.finish()
