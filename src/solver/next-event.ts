@@ -48,7 +48,7 @@ export function findNextEvent(world: SolverWorld): void {
     if (!ball.active) continue
     if (isTurned) searchFixedParts(world, ball)
     if (ball.partTime < next.time) setNext(ball.partTime, 'part', id, ball.partHit)
-    // It hits a fixed part right now, and looks again after that.
+    // Only for speed: it hits a fixed part right now, and looks again after that.
     if (next.time <= world.now) return
     if (lookAtCarried) searchCarriedParts(world, ball)
     if (ball.moverTime < next.time) setNext(ball.moverTime, 'carried', id, ball.moverHit)
