@@ -112,20 +112,18 @@ export function heldOf(mover: Mover, impulse: number): number {
 export const standsStill = (mover: Mover): boolean =>
   mover.waiting || (mover.speed === 0 && mover.middleVx === 0 && mover.middleVy === 0)
 
-export function startLineOf({ line, position, ox, oy, speed, middleVx, middleVy }: Mover, now: number): void {
-  line.position = position
-  line.x = ox
-  line.y = oy
-  line.speed = speed
-  line.vx = middleVx
-  line.vy = middleVy
-  line.since = now
-}
-
-/** Moves it on to this time, as goOn() in step.ts does it for a ball. The caller asks if it waits. */
+/** Moves it on to this time, as moveTo() in step.ts does it for a ball. The caller asks if it waits. */
 export function moveOn(mover: Mover, now: number, time: number): void {
   const { line, speed, middleVx, middleVy } = mover
-  if (line.speed !== speed || line.vx !== middleVx || line.vy !== middleVy) startLineOf(mover, now)
+  if (line.speed !== speed || line.vx !== middleVx || line.vy !== middleVy) {
+    line.position = mover.position
+    line.x = mover.ox
+    line.y = mover.oy
+    line.speed = speed
+    line.vx = middleVx
+    line.vy = middleVy
+    line.since = now
+  }
   const way = time - line.since
   mover.position = line.position + speed * way
   mover.ox = line.x + middleVx * way

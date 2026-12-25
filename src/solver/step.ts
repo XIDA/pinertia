@@ -25,7 +25,7 @@ import { impact } from './impact.ts'
 import { blockMover, calmHeldBalls, giveUp, holdBall, holdBusiest } from './hold.ts'
 import { solveAround, solveAtStart, solveCarried } from './joint-solve.ts'
 import { aMotorWorks, arriveAtStop, chooseTickLength, letGoAtRest, runMotor } from './motor.ts'
-import { moveOn, startLineOf } from './moving.ts'
+import { moveOn } from './moving.ts'
 import { isSqueezed } from './push-limit.ts'
 import { findNextEvent, finishSearch, next } from './next-event.ts'
 import { hitShape } from './hit-shape.ts'
@@ -113,7 +113,7 @@ function startStep(world: SolverWorld, time: number): void {
     if (ball.passing.length > 0) endPassing(world, ball)
     if (!ball.active) continue
     if (!ball.outline) calmSwinging(ball, time)
-    startLine(ball, 0)
+    ball.line.vx = NaN
     ball.startSpeedSquared = ball.vx * ball.vx + ball.vy * ball.vy + ball.vz * ball.vz
     ball.startSpinSquared = ball.wx * ball.wx + ball.wy * ball.wy + ball.wz * ball.wz
     applyForces(world, ball, time)
@@ -124,7 +124,7 @@ function startStep(world: SolverWorld, time: number): void {
   world.there.length = there
   for (let i = 0; i < world.movers.length; i++) {
     const mover = world.movers[i]!
-    startLineOf(mover, 0)
+    mover.line.speed = NaN
     mover.waiting = false
     mover.workBefore = mover.fastest = 0
   }
@@ -183,7 +183,22 @@ function moveTo(world: SolverWorld, time: number): void {
   for (const id of world.there) {
     const ball = world.balls[id]!
     if (ball.held || !ball.active) continue
-    goOn(ball, world.now, time)
+    const { line, vx, vy, vz } = ball
+    // All pieces of a straight way are counted from its beginning. So the events of others, which cut the time into other pieces, do not change the
+    // last bits of its places.
+    if (line.vx !== vx || line.vy !== vy || line.vz !== vz) {
+      line.x = ball.x
+      line.y = ball.y
+      line.z = ball.z
+      line.vx = vx
+      line.vy = vy
+      line.vz = vz
+      line.since = world.now
+    }
+    const way = time - line.since
+    ball.x = line.x + vx * way
+    ball.y = line.y + vy * way
+    ball.z = line.z + vz * way
   }
   for (let i = 0; i < world.movers.length; i++) {
     const mover = world.movers[i]!
@@ -193,29 +208,6 @@ function moveTo(world: SolverWorld, time: number): void {
     else if (mover.position < mover.low) mover.position = mover.low
   }
   world.now = time
-}
-
-/**
- * All pieces of a straight way are counted from its beginning. So the events of others, which cut the time into other pieces, do not change the
- * last bits of its places.
- */
-function goOn(ball: Ball, now: number, time: number): void {
-  const { line, vx, vy, vz } = ball
-  if (line.vx !== vx || line.vy !== vy || line.vz !== vz) startLine(ball, now)
-  const way = time - line.since
-  ball.x = line.x + vx * way
-  ball.y = line.y + vy * way
-  ball.z = line.z + vz * way
-}
-
-function startLine({ line, x, y, z, vx, vy, vz }: Ball, now: number): void {
-  line.x = x
-  line.y = y
-  line.z = z
-  line.vx = vx
-  line.vy = vy
-  line.vz = vz
-  line.since = now
 }
 
 function handleContact(world: SolverWorld): void {
