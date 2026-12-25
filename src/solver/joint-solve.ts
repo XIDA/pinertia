@@ -7,8 +7,7 @@ import { clearLastPush } from './contacts.ts'
 import { brakeOnTable, pushLength } from './forces.ts'
 import { dot, lengthOf } from './math.ts'
 import { along, keepSpeedOnCurve } from './hit-part.ts'
-import { foreseeTouches } from './foresee.ts'
-import { findGroups, hasMover, isInPile, takeGroup, takeGroupOf } from './groups.ts'
+import { findGroups, findPiles, hasMover } from './groups.ts'
 import { frictionOf } from './hit-shape.ts'
 import { prepareContact } from './joint-prepare.ts'
 import { applyImpulse, impulse } from './joint-push.ts'
@@ -42,36 +41,27 @@ const round = { change: 0, visits: 0, enough: GOOD_ENOUGH }
 /** Solves all groups at the start of a step. */
 export function solveAtStart(world: SolverWorld): void {
   countContacts(world)
-  let groups = findGroups(world)
-  for (const id of world.there) world.balls[id]!.inPile = isInPile(id)
-  if (foreseeTouches(world)) groups = findGroups(world)
-  let didSolve = false
-  for (let i = 0; i < groups; i++) {
-    takeGroup(world, i)
-    if (solveGroup(world, 20, true)) didSolve = true
-  }
-  if (didSolve && world.stepLength >= SHORTEST_TO_REMEMBER) world.lastPushLength = pushLength(world)
+  const groups = findGroups(world)
+  findPiles(world)
+  for (const group of groups) solve(world, group, 20, true)
+  if (world.stepLength >= SHORTEST_TO_REMEMBER) world.lastPushLength = pushLength(world)
 }
 
-/** Solves the group of this ball in the middle of a step. */
-export function solveAround(world: SolverWorld, ball: number, rounds: number): void {
-  findGroups(world)
-  takeGroupOf(world, ball)
-  solveGroup(world, rounds, false)
+/** Solves the group of this ball in the middle of a step. Returns false if nothing in it can carry a ball. */
+export function solveAround(world: SolverWorld, ball: number, rounds: number): boolean {
+  const group = findGroups(world).find((one) => one.some((contact) => contact.ball === ball))!
+  solve(world, group, rounds, false)
+  return hasMover(world, group)
 }
 
 /** Balls on the same moving part feel each other through it. */
 export function solveCarried(world: SolverWorld): void {
-  const groups = findGroups(world)
-  for (let i = 0; i < groups; i++) {
-    takeGroup(world, i)
-    if (hasMover(world)) solveGroup(world, 20, false)
-  }
+  for (const group of findGroups(world)) if (hasMover(world, group)) solve(world, group, 20, false)
 }
 
-/** Solves `world.group`. atStepStart: also uses the pushes of the last step as a first guess, and remembers the new ones. Returns false if nothing touches. */
-function solveGroup(world: SolverWorld, leastRounds: number, atStepStart: boolean): boolean {
-  const contacts = world.group
+/** atStepStart: also uses the pushes of the last step as a first guess, and remembers the new ones. */
+function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atStepStart: boolean): void {
+  world.group = contacts
   const { inPile } = world.balls[contacts[0]!.ball]!
   const rounds = inPile ? Math.max(leastRounds, ROUNDS_FOR_PILE) : leastRounds
   round.enough = inPile ? enoughForPile(world) : GOOD_ENOUGH
@@ -103,7 +93,7 @@ function solveGroup(world: SolverWorld, leastRounds: number, atStepStart: boolea
     isOnCurve ||= ball.hops
     isCarried ||= isPushedByGame(world, contact)
   }
-  if (live === 0) return false
+  if (live === 0) return
   world.jointSolves++
   findWhoPaysHops(world, isOnCurve)
   if (isCarried || isOnCurve) rememberSpeeds(world)
@@ -114,7 +104,6 @@ function solveGroup(world: SolverWorld, leastRounds: number, atStepStart: boolea
     runRounds(world, rounds, atStepStart)
   }
   finish(world, atStepStart)
-  return true
 }
 
 function enoughForPile({ group, balls }: SolverWorld): number {

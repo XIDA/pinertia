@@ -23,7 +23,6 @@ import { hitBalls } from './hit-balls.ts'
 import { hitPart } from './hit-part.ts'
 import { impact } from './impact.ts'
 import { blockMover, calmHeldBalls, giveUp, holdBall, holdBusiest } from './hold.ts'
-import { hasMover } from './groups.ts'
 import { solveAround, solveAtStart, solveCarried } from './joint-solve.ts'
 import { aMotorWorks, arriveAtStop, chooseTickLength, letGoAtRest, runMotor } from './motor.ts'
 import { moveOn, startLineOf } from './moving.ts'
@@ -262,8 +261,7 @@ function handleContact(world: SolverWorld): void {
 }
 
 function solveNow(world: SolverWorld, ball: number, rounds: number): void {
-  solveAround(world, ball, rounds)
-  if (!hasMover(world)) return
+  if (!solveAround(world, ball, rounds)) return
   wakeMotors(world)
   world.moversChanged = true
 }

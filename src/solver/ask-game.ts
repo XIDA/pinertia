@@ -5,7 +5,7 @@ import { no } from '../base/errors.ts'
 import { FAR } from './constants.ts'
 import { impact } from './impact.ts'
 import { lengthOf } from './math.ts'
-import { distanceNow, lever, leverAt, moveOn } from './moving.ts'
+import { distanceNow, lever, leverAt } from './moving.ts'
 import { surface } from './shapes.ts'
 import { toBody } from './shape-time.ts'
 import { meeting } from './shape-touch.ts'
@@ -159,7 +159,12 @@ function distanceAfter(world: SolverWorld, part: Part, x: number, y: number, z: 
   if (part.mover < 0) return distanceNow(world, part, x, y, z)
   const mover = world.movers[part.mover]!
   const { position, ox, oy } = mover
-  if (!mover.waiting) moveOn(mover, world.now, world.now + time)
+  // Not moveOn(): it would begin a new line for the mover, or go on from an old one.
+  if (!mover.waiting) {
+    mover.position += mover.speed * time
+    mover.ox += mover.middleVx * time
+    mover.oy += mover.middleVy * time
+  }
   const d = distanceNow(world, part, x, y, z)
   mover.position = position
   mover.ox = ox

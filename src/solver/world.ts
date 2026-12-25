@@ -65,8 +65,6 @@ export class Part extends Frame {
   grounds: readonly Ground[] = NO_GROUNDS
   /** True: SolverWorld.onHit decides at the moment of the hit, see ask-game.ts. */
   asksGame = false
-  /** The game wants to know of each touch, however slow, at its own moment. */
-  answersRests = false
   /** Parts with the same number belong together: a ball that may pass one of them may pass all. */
   owner = -1
 

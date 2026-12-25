@@ -8,10 +8,9 @@ const MOST_BALLS_IN_PLAY = 6
 
 /** One for each ball, and behind them one for each mover: who stands for its group. That one stands for itself. All lists here keep their room. */
 const leaders: number[] = []
-const ballsIn: number[] = []
+const ballsOf: number[] = []
 const contactsOf: Contact[][] = []
-/** The leaders, in the order of their first contacts. */
-const order: number[] = []
+const groups: Contact[][] = []
 
 function leaderOf(one: number): number {
   let id = one
@@ -25,13 +24,14 @@ function join(a: number, b: number): void {
   leaders[Math.max(first, second)] = Math.min(first, second)
 }
 
-/** Sorts all contacts into groups, and returns how many there are. */
-export function findGroups(world: SolverWorld): number {
-  const { balls, movers, contacts, parts, there } = world
-  for (let id = 0; id < balls.length + movers.length; id++) {
-    leaders[id] = id
-    ballsIn[id] = 0
-  }
+/** Not `length = 0`: that throws the room of the list away, and the next step would need new room. */
+function empty(list: unknown[]): void {
+  while (list.length > 0) list.pop()
+}
+
+/** Sorts all contacts into groups, in the order of their first contacts. */
+export function findGroups({ balls, movers, contacts, parts }: SolverWorld): readonly Contact[][] {
+  for (let id = 0; id < balls.length + movers.length; id++) leaders[id] = id
   for (const { ball, part, other } of contacts) {
     // What stands still for the whole step passes nothing on.
     if (balls[ball]!.held) continue
@@ -42,28 +42,25 @@ export function findGroups(world: SolverWorld): number {
     const { mover } = parts[part]!
     if (mover >= 0 && !movers[mover]!.waiting) join(ball, balls.length + mover)
   }
-  for (const id of there) ballsIn[leaderOf(id)]!++
-  for (const { ball } of contacts) (contactsOf[leaderOf(ball)] ??= []).length = 0
-  let groups = 0
+  for (const { ball } of contacts) empty((contactsOf[leaderOf(ball)] ??= []))
+  empty(groups)
   for (const contact of contacts) {
-    const leader = leaderOf(contact.ball)
-    const list = contactsOf[leader]!
-    if (list.length === 0) order[groups++] = leader
-    list.push(contact)
+    const group = contactsOf[leaderOf(contact.ball)]!
+    if (group.length === 0) groups.push(group)
+    group.push(contact)
   }
   return groups
 }
 
-/** Is the ball in a pile? As findGroups() has left it. */
-export const isInPile = (ball: number): boolean => ballsIn[leaderOf(ball)]! > MOST_BALLS_IN_PLAY
-
-/** From now on, a joint solve is about this group. */
-export function takeGroup(world: SolverWorld, group: number): void {
-  world.group = contactsOf[order[group]!]!
+/** Tells each ball if it is in a pile, for the whole step. After findGroups(). */
+export function findPiles({ balls, there }: SolverWorld): void {
+  for (const id of there) ballsOf[id] = 0
+  for (const id of there) {
+    const leader = leaderOf(id)
+    ballsOf[leader] = ballsOf[leader]! + 1
+  }
+  for (const id of there) balls[id]!.inPile = ballsOf[leaderOf(id)]! > MOST_BALLS_IN_PLAY
 }
 
-export function takeGroupOf(world: SolverWorld, ball: number): void {
-  world.group = contactsOf[leaderOf(ball)]!
-}
-
-export const hasMover = ({ group, parts }: SolverWorld): boolean => group.some(({ part }) => part >= 0 && parts[part]!.mover >= 0)
+export const hasMover = ({ parts }: SolverWorld, group: readonly Contact[]): boolean =>
+  group.some(({ part }) => part >= 0 && parts[part]!.mover >= 0)
