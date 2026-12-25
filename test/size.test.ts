@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib'
 import { loadedBy } from './files.ts'
 
 /** Bytes after gzip, of all files together, as they are published. A bundler that shortens the names makes it about a quarter smaller. */
-const MOST_BYTES = 88_700
+const MOST_BYTES = 88_500
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
