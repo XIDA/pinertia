@@ -22,7 +22,7 @@ npm install git+https://github.com/XIDA/pinertia.git#main
 - x points right, y up the table, z up from the floor. The floor stays level: the slope is in the gravity, `createWorld({ gravity: slope(6.5) })`. A ball that lies on the floor has z = 13.5.
 - A game without heights is a 2D world. Two numbers of gravity open it: `createWorld({ gravity: [0, -9.81] })` from the side, or `createWorld({ is2D: true })` from above without gravity. The calls are the same with two numbers in place of three, also in what comes back, and a third one is an error. No `top`, `floor`, or `road`: `layer: 1` lies above layer 0, and a `block` is filled, also one that stands still or slides.
 - Call `world.step()` 240 times for each second of play, and not once for each frame. A game that draws lets `Play` do that.
-- `add`, `place`, and `put` throw if the place is taken. `switch`, `change`, and `hold` return false instead, because it is normal in play. A ball without `velocity` lies still, also after `place`.
+- `add`, `place`, and `put` throw if the place is taken. `switch`, `change`, and `hold` return false instead. A ball without `velocity` lies still, also after `place`.
 - `aim` and `carry` count for one step only. Call them before each step, and start from `world.moved(id)` or `world.where(id)`.
 - A solid needs `bounce` and `grip`. One with `sensor: true` has neither: it stops nothing, and only reports `enter` and `leave` in `world.crossings`.
 - The `thick` of a wall is its whole thickness, so a post of `thick: 50` has a radius of 25.
@@ -31,6 +31,7 @@ npm install git+https://github.com/XIDA/pinertia.git#main
 - A `path` that bends to a side needs a point at least every 15 degrees, or a ball loses much speed there. For a round wall, use `arc`.
 - `kick: 2.5` makes a bumper. `decide` is for other rules, such as one-way gates. A solid without `decide` is plain data.
 - `decide` and `force` may only ask the world. Change it after `step()`.
+- A swing of a flipper gives several hits of one ball, or none if the ball lay on it. For one sound and one count, copy `shotsOf` from the guide.
 - The right flipper is the left one with its shape pointing left, and `stops` with the other signs.
 - A world has no edges. Look for balls that fell off.
 - Errors have a `code`, and a line that starts with `Fix:`.
@@ -96,8 +97,6 @@ for (let i = 0; i < 5 * 60; i++) frame(1 / 60) // in a browser, requestAnimation
 console.log({ score, drains })
 ```
 
-Without a screen, call `world.step()` yourself, `STEPS_PER_SECOND` times for each second.
-
 `power` moves a `hinge` that has a `tipSpeed`. Without it, balls move the hinge: a gate between `stops`, or a spinner without them, with `tipBrake` and `hang` so that it comes to rest upright. `aim` moves a `turn` or a `slide`, `carry` a `carried` solid, and balls push a `pushed` one. A `road` is a ramp along a `path`, or a loop, half pipe, or hill from `pieces` such as `{ go: 60 }` and `{ up: 360, radius: 80, shift: 60 }`. `lineOf` gives its line to draw it.
 
 For tests in Node, `pinertia/testing` has two judges. `const watch = new Watch(world)`, then `watch.step()` in place of `world.step()`, returns a text if a ball got into something. `const stuck = new Stuck(world)`, then `stuck.look()` after each step, returns one if a ball stayed at one place for 10 s. Use one of each for the whole game.
@@ -136,10 +135,10 @@ BallState = { at: XYZ, velocity?: XYZ, spin?: XYZ }
 OwnValues = { tag?: string, gravity?: XYZ | null, bounce?: number, grip?: number, ignores?: string[] }
 BallSize = { radius?: Mm, mass?: number }
 NewBall = BallState & BallSize & OwnValues
-Hit = { ball: number, solid: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
+Hit = { what: 'hit', ball: number, solid: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
 Crossing = { what: 'enter' | 'leave' | 'pass', ball: number, solid: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
-PushedHit = { solid: string, other: string, otherTag: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
-BallHit = { ball: number, other: number, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
+PushedHit = { what: 'pushedHit', solid: string, other: string, otherTag: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
+BallHit = { what: 'ballHit', ball: number, other: number, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
 Ahead = { solid: string | null, ball: number | null, share: number, at: XYZ, place: XYZ, away: XYZ }
 SavedWorld = { behavior: number, format: number, data: unknown, is2D?: true }
 LoadOptions = { solidsMayDiffer?: boolean }
@@ -152,9 +151,11 @@ World
   crossings: Crossing[]
   pushedHits: PushedHit[]
   ballHits: BallHit[]
+  events: (Hit | Crossing | BallHit | PushedHit)[]
   freed: { ball: number; solid: string }[]
   strained: { ball?: number; at: XYZ } | null
   gravity: [Acceleration, Acceleration, Acceleration]
+  drag: number
   ballBounce: number
   ballGrip: number
   force: ((ball: Ball) => XYZ | null) | null

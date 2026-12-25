@@ -13,6 +13,6 @@ test('llms.txt has the description, the install, and every public name as they a
 })
 
 test('llms.txt is short', () => {
-  // About 3,000 tokens. Chosen: a longer one belongs into the guide. The last 400 letters are for the 2D world.
-  assert.ok(text.length < 12_400, `${text.length} characters`)
+  // About 3,000 tokens. Chosen: a longer one belongs into the guide. The last 400 letters are for the 2D world, and 200 more for `drag`, `events`, and the shots of a flipper.
+  assert.ok(text.length < 12_600, `${text.length} characters`)
 })

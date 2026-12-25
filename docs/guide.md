@@ -289,6 +289,43 @@ The best shot of a ball that rolls along a flipper leaves it with about 0.4 time
 
 In a [2D world](#a-2d-world), take about 3/4 of these speeds: the ball does not have to start to roll there, so the same flipper shoots almost twice as far.
 
+**One shot, one sound, one count.** A flipper that swings can hit the same ball several times, a few milliseconds apart, and the first hit is not always the hardest. A ball that lies on it gets a push and mostly no hit at all. So for sounds and points, tell each ball once in a swing, as loud as the flipper is fast there:
+
+```js
+/** Calls `tell(ball, speed, isShot)` once for each ball that a swing throws, and for each hit while it does not swing. `reach`: from its axis to its far end, in mm. */
+function shotsOf({ id, motion: { at, stops, tipSpeed } }, reach, tell) {
+  const struck = new Set() // whom this swing has thrown already
+  let isSwinging = false
+  return {
+    power(on) {
+      world.power(id, on)
+      struck.clear()
+      isSwinging = on
+    },
+    afterStep() {
+      const hits = new Map()
+      for (const { ball, solid, speed } of world.hits) {
+        if (solid === id) hits.set(ball, speed)
+        else if (solid !== 'floor') struck.delete(ball) // when it comes back from there, it is a new shot
+      }
+      if (!isSwinging) return hits.forEach((speed, ball) => tell(ball, speed, false))
+      const angle = (world.moved(id) * Math.PI) / 180
+      for (const { id: ball, x, y } of world.balls) {
+        const [right, up] = [x - at[0], y - at[1]]
+        const isAbove = Math.cos(angle) * up > Math.sin(angle) * right
+        if (struck.has(ball) || !(hits.has(ball) || (isAbove && world.touching(ball).includes(id)))) continue
+        struck.add(ball)
+        const speed = tipSpeed.up * Math.min(1, Math.hypot(right, up) / reach)
+        tell(ball, Math.max(speed, hits.get(ball) ?? 0), true)
+      }
+      isSwinging = world.moved(id) !== stops[1]
+    },
+  }
+}
+```
+
+Give it the solid of a flipper, on the left or on the right, call its `power` in place of `world.power`, and `afterStep` after each step. Without the word `'floor'`, a ball that hops on its floor in the swing would count twice: put the `id` of yours there. It keeps its own `isSwinging`, because `isPowered` stays false until the next `step` after a press. A very short tap sounds as loud as a whole swing. A ball that only another ball pushes is no shot of the flipper: it is in `world.ballHits`.
+
 **A spinner** is a `hinge` without `tipSpeed` and without `stops`: a ball turns it, both ways, round and round. Its `tipBrake` lets it come to rest. Its far end loses `tipBrake * 9.81` m/s in each second, so with 0.1 it rests about a second after a push that gave it 1 m/s, and three seconds after one with 3 m/s. Half of the `tipBrake` gives twice the time and twice the turns, and twice the speed gives four times the turns. Its `hang` lets the gravity of the world pull it down again, so that it comes to rest upright and the next ball meets it.
 
 ```js
@@ -439,6 +476,8 @@ console.log(points)
 ```
 
 `speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. A ball that `kick` or `decide` sends away faster than that is always reported: one that lay there and was kicked has a `speed` of nearly 0. `after` is the time since the start of the step, and `place` is where it was. The floor is a solid like all others, and a ball that hops hits it, too. So leave it out for lights and sounds.
+
+If a ball rattles in a narrow gap, each side gets a true hit every few milliseconds. If your points and sounds count hits, let the same solid and ball count at most once in 50 ms, but not for a flipper that swings: for that one, use [`shotsOf`](#moving-solids).
 
 A solid with `sensor: true` stops nothing. It only reports in `world.crossings` when the middle of a ball goes in and out, for lanes, holes, and drains. So the middle must pass between its `bottom` and `top`: that of a steel ball is 13.5 mm above its floor. It sees only balls: for a crate, compare `world.where(id).at` after each step. It has no `bounce` and no `grip`. In TypeScript, it has the type `Sensor`, and a list of a whole table is an `AnySolid[]`:
 

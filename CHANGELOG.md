@@ -8,6 +8,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - `createWorld` takes the `gravity`: `createWorld({ gravity: slope(6.5) })`. `world.is2D` tells the kind of a world.
 - `world.drag` is air for all balls, in 1/s: with 0.6, a ball loses 0.6 times its speed in each second. It costs much less than the same as a `force`, and it is in the save. So saves have the `format` 3.
 - `world.events` has everything that a step tells in one list by time, for rules in which the order counts. Each event tells its kind in `what`, also in the four lists: `'hit'`, `'ballHit'`, and `'pushedHit'` are new.
+- The guide has a recipe for one sound and one count for each shot of a flipper, see [Moving solids](docs/guide.md#moving-solids).
 - A hit in `ballHits` has `away`, too: the direction from `other` to `ball` at the moment of the hit.
 - `carry` and `jump` refuse a `velocity` that is no list of two numbers, and `gapTo` a point with a wrong count of them. Before, it gave `NaN`.
 - `Watch` looks at a ball beside an upright flipper only when it is near, however high the flipper is. And it knows how far a flipper reaches whose `thickEnd` is larger than its `thick`: before, it could miss a ball in its tip.
