@@ -14,9 +14,9 @@ const ROOM = 0.03
  */
 export function boxMovers(world: SolverWorld): void {
   for (const mover of world.movers) {
-    const { kind, xx, xy, middleVx, middleVy } = mover
-    const turnsOnly = kind === 'turn' && middleVx === 0 && middleVy === 0
-    // A sensor has nothing to hit, and an empty box. One that only turns keeps its box, until a jump or a load empties it.
+    const { kind, roams, xx, xy, middleVx, middleVy } = mover
+    const turnsOnly = kind === 'turn' && !(roams || middleVx || middleVy)
+    // A sensor has nothing to hit, and an empty box. One that only turns keeps its box, until a load empties it.
     if (mover.parts.length === 0 || (turnsOnly && mover.maxX > -FAR)) continue
     const position = kind === 'slide' ? mover.position : 0
     const speed = kind === 'slide' ? mover.speed : 0
