@@ -44,6 +44,7 @@ import {
   checkVector,
   FARTHEST,
   keepsItsKind,
+  shown,
 } from './check.ts'
 import { checkLayers, checkSaved } from './check-save.ts'
 import { copyOfSolid, withExactDirection } from './copy.ts'
@@ -667,7 +668,7 @@ export class RunningWorld implements World {
       no(
         'wrong-save',
         who,
-        `it has the format ${saved.format}, and this is format ${FORMAT}`,
+        `its format is ${shown(saved.format)}, and this is format ${FORMAT}`,
         'load it with the version that saved it',
       )
     const data = (saved.data ?? {}) as Saved

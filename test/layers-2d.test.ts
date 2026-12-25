@@ -379,6 +379,7 @@ test('a save goes on with the same digits, and only into a world of its own kind
   assert.throws(() => three.load(saved), { code: 'wrong-save', message: /from a 2D world, and this one is 3D/ })
   assert.throws(() => open().load(three.save()), { code: 'wrong-save', message: /from a 3D world, and this one is 2D/ })
   for (const format of ['2', 1, null]) assert.throws(() => world.load({ ...saved, format: format as never }), { code: 'wrong-save' }) // prettier-ignore
+  assert.throws(() => world.load({ ...saved, format: '2' as never }), /its format is the text "2", and this is format 2/)
 })
 
 test('a save with a height that is no layer, or with a motion out of the plane, is refused, also into a changed table', () => {
