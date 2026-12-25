@@ -44,7 +44,13 @@ export interface Ground {
 export const NO_GROUNDS: readonly Ground[] = []
 
 const NO_NEIGHBORS: Part['beside'] = []
-const NOT_FILLED: Part['filled'] = []
+
+/** What a filled solid covers in the world while its mover is at 0. */
+export interface Area {
+  readonly corners: readonly XY[]
+  readonly low: number
+  readonly high: number
+}
 
 /** One simple shape. shapes.ts explains the sizes that each kind uses; the others stay 0. */
 export class Part extends Frame {
@@ -115,8 +121,8 @@ export class Part extends Frame {
   layerLow = 0
   layerHigh = 0
 
-  /** Only of the first side of a filled solid: the corners of its area in the world while its mover is at 0. A ball that may pass is not out while it is in there. */
-  filled: readonly XY[] = NOT_FILLED
+  /** Of each side of a filled solid: its area. A ball that may pass is not out while it is in there. */
+  filled: Area | null = null
 
   /** Used by the grid, so that a part in several cells is listed once. */
   lastSearch = 0

@@ -2,6 +2,7 @@
 import type { Ahead } from '../base/api.ts'
 import type { Mm, XYZ } from '../base/units.ts'
 import type { Balls } from './balls.ts'
+import { distanceTo } from './distance.ts'
 import type { PlacedSolid, Solids } from './solids.ts'
 import { NO_CONTACT, timeToMeet, timeToPart } from '../solver/contact-time.ts'
 import { lookAlong, search } from '../solver/flight.ts'
@@ -10,7 +11,7 @@ import { gapNow } from '../solver/moving.ts'
 import { timeOfPair } from '../solver/shape-time.ts'
 import { meet, meeting } from '../solver/shape-touch.ts'
 import { surface } from '../solver/shapes.ts'
-import { Ball, type Part, type SolverWorld } from '../solver/world.ts'
+import { Ball, Part, type Area, type SolverWorld } from '../solver/world.ts'
 import { lengthOf, plus, times } from '../base/vectors.ts'
 
 const M = 0.001
@@ -43,12 +44,18 @@ export function lookAhead(
   let solid: PlacedSolid | null = null
   let other: number | null = null
   for (const placed of solids.all) {
-    if (!placed.isObstacle || passes.includes(placed.number) || placed.isFilledAt(from)) continue
+    if (!placed.isObstacle || passes.includes(placed.number)) continue
     // A pushed solid has a body in the place of parts.
     const { body, partIds } = placed
+    let area: Area | null = null
+    let out = 0
     for (let i = 0; i < (body ? 1 : partIds.length); i++) {
       const one = body ?? world.parts[partIds[i]!]!
-      const time = timeTo(world, one, ball, first)
+      if (one instanceof Part && one.filled !== area) {
+        area = one.filled
+        out = area ? wayOut(world, one, area, ball, first) : 0
+      }
+      const time = out < first ? timeTo(world, one, ball, first, out) : NO_CONTACT
       if (time === NO_CONTACT || (time >= first && (piece || time > first))) continue
       first = time
       piece = one
@@ -75,14 +82,29 @@ export function lookAhead(
   }
 }
 
-/** Like the search in a step, but a search that gives up goes on from there, because nobody asks again. What moves stands still. */
-function timeTo(world: SolverWorld, piece: Part | Ball, ball: Ball, most: number): number {
+/** The way out of a filled solid is searched in steps of at least this share of the whole way. */
+const LEAST_SHARE = 1e-4
+
+/** So far does a ball go that starts inside of this filled area, until it has left it. The way out of a body is no hit, but what comes after it is, also another arm of the same body. */
+function wayOut(world: SolverWorld, side: Part, { corners }: Area, ball: Ball, most: number): number {
+  const gap = distanceTo([{ is: 'block', corners, round: side.radius, bottom: -Infinity, top: Infinity }])
+  const { xx, xy, position } = world.movers[side.mover] ?? { xx: 0, xy: 0, position: 0 }
+  const at = (gone: number): number => gap([ball.x + ball.vx * gone - xx * position, ball.y + ball.vy * gone - xy * position, 0])
+  let gone = 0
+  if (at(0) >= 0) return 0
+  // It cannot leave before it has gone as far as it is in.
+  while (gone < most && at(gone) < ball.radius) gone += Math.max(ball.radius - at(gone), most * LEAST_SHARE)
+  return Math.min(gone, most)
+}
+
+/** Like the search in a step, but a search that gives up goes on from there, because nobody asks again. What moves stands still. `gone`: it starts so far on its way. */
+function timeTo(world: SolverWorld, piece: Part | Ball, ball: Ball, most: number, gone: number): number {
   const { x, y, z } = ball
   const mover = piece instanceof Ball ? undefined : world.movers[piece.mover]
   const waits = mover?.waiting
   if (mover) mover.waiting = true
-  let gone = 0
   let time = NO_CONTACT
+  if (gone > 0) goOn(ball, x, y, z, gone)
   for (;;) {
     search.gaveUp = false
     if (piece instanceof Ball) time = timeOfPair(ball, piece, ball.vx, ball.vy, ball.vz, LEAST, most - gone)
@@ -93,13 +115,17 @@ function timeTo(world: SolverWorld, piece: Part | Ball, ball: Ball, most: number
     }
     if (time === NO_CONTACT || !search.gaveUp) break
     gone += Math.max(time, LEAST_ON)
-    ball.x = x + ball.vx * gone
-    ball.y = y + ball.vy * gone
-    ball.z = z + ball.vz * gone
+    goOn(ball, x, y, z, gone)
   }
   if (mover) mover.waiting = waits!
   Object.assign(ball, { x, y, z })
   return time === NO_CONTACT ? time : gone + time
+}
+
+function goOn(ball: Ball, x: number, y: number, z: number, way: number): void {
+  ball.x = x + ball.vx * way
+  ball.y = y + ball.vy * way
+  ball.z = z + ball.vz * way
 }
 
 function awayFrom(world: SolverWorld, piece: Part | Ball, at: XYZ, radius: Mm): XYZ {

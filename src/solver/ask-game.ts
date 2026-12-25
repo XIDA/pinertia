@@ -10,7 +10,7 @@ import { distanceNow, lever, leverAt } from './moving.ts'
 import { surface } from './shapes.ts'
 import { toBody } from './shape-time.ts'
 import { meeting } from './shape-touch.ts'
-import type { Ball, Part, SolverWorld } from './world.ts'
+import type { Area, Ball, Part, SolverWorld } from './world.ts'
 
 /** Answers of SolverWorld.onHit. Any number from 0 on is the exact speed with which the ball leaves. */
 export const NORMAL_BOUNCE = -1
@@ -144,7 +144,7 @@ function wayToLeave(world: SolverWorld, owner: number, ball: Ball, time: number)
     if (!surface.onPart) continue
     // The outer side alone knows the whole wall. An owner may have several round walls, and the space between two of them is free.
     if (side === 'outside' && d < 0 && d > part.innerRadius - part.radius) way = Math.max(way, ball.radius)
-    if (part.filled.length > 0 && isInFilled(world, part, x, y, time)) way = Math.max(way, ball.radius)
+    if (part.filled !== null && isInFilled(world, part, part.filled, x, y, z, time)) way = Math.max(way, ball.radius)
     const away = part.kind === 'cylinder' && side !== 'solid' ? Math.abs(d) : d
     way = Math.max(way, ball.radius + HAS_LEFT - away)
   }
@@ -157,11 +157,12 @@ function wayToLeave(world: SolverWorld, owner: number, ball: Ball, time: number)
 }
 
 /** Is this place in the area of a filled solid after `time`? Such a solid stands still or slides, so its area never turns. */
-function isInFilled(world: SolverWorld, part: Part, x: number, y: number, time: number): boolean {
-  if (part.mover < 0) return isInside(part.filled, x, y)
+function isInFilled(world: SolverWorld, part: Part, area: Area, x: number, y: number, z: number, time: number): boolean {
+  if (z < area.low || z > area.high) return false
+  if (part.mover < 0) return isInside(area.corners, x, y)
   const { xx, xy, position, speed, waiting } = world.movers[part.mover]!
   const way = waiting ? position : position + speed * time
-  return isInside(part.filled, x - xx * way, y - xy * way)
+  return isInside(area.corners, x - xx * way, y - xy * way)
 }
 
 /** The distance from this place to the part, when its mover went on like now for `time`. */

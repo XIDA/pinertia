@@ -8,7 +8,7 @@ import { largestShare, lossOf } from '../base/rubber.ts'
 import { joinSeams, threes } from './seams.ts'
 import { sidesOf, type Sizes, type Spec } from './pieces.ts'
 import { measurePart } from '../solver/bounds.ts'
-import { Part } from '../solver/world.ts'
+import { Part, type Area } from '../solver/world.ts'
 import { dot, minus, times, unit } from '../base/vectors.ts'
 
 const M = 0.001
@@ -66,11 +66,12 @@ function addShape(shape: Shape, add: Add): void {
   if (shape.is === 'wall') for (const bar of barsOf(shape)) addBar(bar, heightsOf(shape), add)
   else if (shape.is === 'arc') addArc(shape, add)
   else if (shape.is === 'road' && shape.pieces) for (const spec of new Set(sidesOf(shape).flat())) add(...spec)
-  // Its sides stop every ball, so nothing gets inside. The first one knows the whole area, for a ball that may pass.
-  else if (shape.is === 'block')
-    barsOf(shape).forEach((bar, i) =>
-      addBar(bar, heightsOf(shape), add, i === 0 ? { filled: shape.corners.map(([x, y]): XY => [x * M, y * M]) } : {}),
-    )
+  // Its sides stop every ball, so nothing gets inside. They know the whole area, for a ball that may pass.
+  else if (shape.is === 'block') {
+    const [low, high] = heightsOf(shape)
+    const filled: Area = { corners: shape.corners.map(([x, y]): XY => [x * M, y * M]), low: low * M, high: high * M }
+    for (const bar of barsOf(shape)) addBar(bar, [low, high], add, { filled })
+  }
   else for (const [a, b, c] of trianglesOf(shape)) add('triangle', a, times(minus(b, a), M), times(minus(c, a), M), UP)
 }
 

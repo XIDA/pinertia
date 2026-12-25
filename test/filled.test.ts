@@ -136,6 +136,35 @@ test('a ball that may pass a block goes through its whole area and out of it, an
     }
 })
 
+test('a ball that may pass a block with a dent stops in the dent, and is asked once for each visit', () => {
+  let asked = 0
+  const decide = (): 'pass' => (asked++, 'pass')
+  // Through both arms of the U, whose dent holds this ball or does not, straight and beside a corner.
+  for (const [radius, y] of [
+    [5, 60],
+    [13, 60],
+    [20, 60],
+    [5, 84],
+    [5, 31],
+  ] as const) {
+    // prettier-ignore
+    asked = 0
+    const world = filled([solid('it', block(U), { decide })])
+    const ball = world.add({ at: at(-50, y), radius, velocity: [0.5, 0, 0] })
+    const watch = new Watch(world)
+    let passes = 0
+    for (let step = 0; step < 120; step++) {
+      assert.equal(watch.step(), undefined)
+      assert.deepEqual(world.hits, [])
+      passes += world.crossings.length
+    }
+    assert.ok(world.ball(ball)!.x > 180)
+    // It is out only where it touches nothing of the block, so a dent that holds it is an end of the visit.
+    const visits = (radius === 5 && y >= 60) || radius === 13 ? 2 : 1
+    assert.deepEqual([asked, passes], [visits, visits], `radius ${radius}, y ${y}`)
+  }
+})
+
 test('a block that slides pushes balls and crates, waits for a ball that it would squeeze, and never swallows one', () => {
   for (let seed = 0; seed < 25 * MANY; seed++) {
     const d = dice(seed)
@@ -243,11 +272,39 @@ test('beside a block with dents, a ball that grows finds the same place as besid
   assert.ok(grown > 100, `${grown}`)
 })
 
-test('`ahead` sees a block from outside and in its dent, and from inside of it nothing of it', () => {
+test('`ahead` sees a block from outside and in its dent, and from inside of it not its way out', () => {
   const world = filled([solid('it', block(L)), solid('post', { ...post(300, 20), bottom: -40 } as Shape)])
   assert.ok(near(world.ahead(at(-100, 20), at(400, 0), 5)!.at[0], -6, 1e-6))
   assert.ok(near(world.ahead(at(70, 200), at(0, -400), 5)!.at[1], 46, 1e-6))
   assert.equal(world.ahead(at(50, 20), at(400, 0), 5)!.solid, 'post')
+})
+
+test('`ahead` from inside of a shape still sees the others of its solid, and the other arm of its block', () => {
+  const [near0, near60, far] = [
+    { ...post(0, 0), bottom: -40 } as Shape,
+    { ...post(60, 0), bottom: -40 } as Shape,
+    block([[299, -1], [301, -1], [301, 1], [299, 1]]), // prettier-ignore
+  ]
+  const square = block(box(-20, -20, 20, 20))
+  for (const shapes of [
+    [near0, near60],
+    [near0, near60, far],
+    [square, near60],
+    [near60, square],
+    [far, near60, square],
+  ]) {
+    const seen = filled([{ ...solid('it', shapes[0]!), shapes }]).ahead([0, 0, 0], [400, 0, 0], 1)
+    assert.ok(near(seen!.place[0], 55, 1e-6), JSON.stringify(seen))
+  }
+  // From the left arm of the U through its dent to its right arm, also with a ball that is a little inside or hangs out.
+  const world = filled([solid('it', block(U)), solid('late', { ...wall([[300, -40], [300, 100]]), bottom: -40 } as Shape)]) // prettier-ignore
+  for (const x of [15, 1, 29, 30.5]) assert.ok(near(world.ahead([x, 60, 0], [400, 0, 0], 5)!.place[0], 59, 1e-6), `from ${x}`)
+  // Between them is no space for this one, and it goes through all of it.
+  assert.ok(near(world.ahead([15, 60, 0], [400, 0, 0], 15)!.at[0], 280, 1e-6))
+  // Along the floor of the U, inside of it to its end, up out of an arm, and not even out of it.
+  assert.equal(world.ahead([1, 10, 0], [400, 0, 0], 5)!.solid, 'late')
+  assert.equal(world.ahead([15, 60, 0], [0, 400, 0], 5), null)
+  assert.equal(world.ahead([15, 60, 0], [20, 0, 0], 5), null)
 })
 
 test('a sensor may be a block without a dent, and knows its whole area', () => {
