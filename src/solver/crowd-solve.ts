@@ -53,8 +53,7 @@ export function solveCrowd(world: SolverWorld, lists: Lists, time: number, isFir
   let mayGrow = false
   for (const contact of slow) {
     isCarried ||= isPushedByGame(world, contact)
-    const { mover } = world.parts[contact.part]!
-    mayGrow ||= mover >= 0 && isMoving(world.movers[mover]!)
+    mayGrow ||= isOnMoving(world, contact.part)
   }
   if (isCarried) rememberAll(world, lists)
   const energy = mayGrow ? Infinity : energyOf(lists)
@@ -93,6 +92,11 @@ export function solveCrowd(world: SolverWorld, lists: Lists, time: number, isFir
 }
 
 export const isMoving = ({ speed, middleVx, middleVy }: Mover): boolean => speed !== 0 || middleVx !== 0 || middleVy !== 0
+
+function isOnMoving({ parts, movers }: SolverWorld, part: number): boolean {
+  const { mover } = parts[part]!
+  return mover >= 0 && isMoving(movers[mover]!)
+}
 
 // The balls, there and back
 
@@ -310,8 +314,8 @@ function prepare(world: SolverWorld, lists: Lists, time: number, isFirst: boolea
     rows[at + 3] = gap > 0 ? -gap / time : 0
     setMasses(rows, at, balls, OF_BALL * a, OF_BALL * b)
     rows[at + 6] = world.ballFriction * world.balls[members[a]!]!.grip * world.balls[members[b]!]!.grip
-    // Until tellTouches(): the gap that it closes, or 0 if the game has heard it.
-    rows[at + 11] = settledAt[n] === 0 ? gap : 0
+    // Until tellTouches(): the gap that it closes, or NaN if the game has heard it.
+    rows[at + 11] = settledAt[n] === 0 ? gap : NaN
   }
   slow.length = plain.length = 0
   let contacts = pairs
@@ -614,13 +618,21 @@ function stopJam(
 }
 
 /** Others have pushed these two together in this small step. So fast they touch: they close their gap in it, and the push takes the rest. */
-function tellTouches(world: SolverWorld, { one, two, contacts: rows, members, pairs }: Lists, time: number): void {
+function tellTouches(
+  world: SolverWorld,
+  { one, two, contacts: rows, members, pairs, slow }: Lists,
+  time: number,
+  isFirst: boolean,
+): void {
+  // What has lain together already is as close as the rounds leave it. It only counts when a mover shoves it, as a flipper does with a row of balls.
+  // Not at the start of a step: then a push is also the weight of a pile.
+  const isShoved = !isFirst && slow.some(({ part, push }) => push > 0 && isOnMoving(world, part))
+  const closed = isShoved ? -Infinity : GOOD_ENOUGH
   for (let n = 0, at = 0; n < pairs; n++, at += OF_CONTACT) {
     const gap = rows[at + 11]!
     const push = rows[at + 7]!
-    const speed = gap / time + push / rows[at + 4]!
-    // What has lain together already is as close as the rounds leave it.
-    if (push > 0 && gap > GOOD_ENOUGH && speed > world.noBounceSpeed)
+    const speed = Math.max(0, gap) / time + push / rows[at + 4]!
+    if (push > 0 && gap > closed && speed > world.noBounceSpeed)
       world.onBallHit(members[one[n]!]!, members[two[n]!]!, speed, rows[at]!, rows[at + 1]!, rows[at + 2]!)
   }
 }
@@ -629,7 +641,7 @@ function tellTouches(world: SolverWorld, { one, two, contacts: rows, members, pa
 function finish(world: SolverWorld, lists: Lists, contacts: number, time: number, isFirst: boolean): void {
   const { one, two, contacts: rows, members, pairs, plain, slow } = lists
   if (isFirst) world.lastPushLength = pushLength(world)
-  tellTouches(world, lists, time)
+  tellTouches(world, lists, time, isFirst)
   for (let n = 0, at = 0; n < contacts; n++, at += OF_CONTACT) {
     const push = rows[at + 7]!
     if (push <= 0) continue
