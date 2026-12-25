@@ -69,8 +69,8 @@
     "testsValue": "dans Node, sans écran",
     "errors": "Des erreurs qui donnent la solution",
     "errorsValue": "« {repair} »",
-    "agents": "Prêt pour les agents IA et les LLM",
-    "agentsValue": "l’API en {size} ko de texte brut",
+    "agents": "Prêt pour les agents IA et LLM",
+    "agentsValue": "l’API en {size} ko de texte",
     "flat": "Jeux de balle en 2D",
     "flatValue": "vus de dessus ou de côté"
   },
@@ -140,6 +140,7 @@
     "lengthOfFlipper": "Longueur du batteur",
     "go": "Tirer",
     "goLabel": "Tirer avec ce batteur",
+    "later": "Après le mur du fond, la bille tourne encore comme avant. Le sol courbe sa trajectoire.",
     "hint": "La pente, le sol et le couloir viennent avant. Ils sont dans le code des <a>tirs ci-dessus</a>.",
     "table": "Le batteur du code, avec le trajet de son tir."
   },

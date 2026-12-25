@@ -373,6 +373,9 @@ const frame = exact(FRAME, 1)
             <p class="buttons"><button type="button" class="button" id="code-go" aria-label={t('code.goLabel')}>{t('code.go')}</button></p>
           </div>
           <p class="result" id="code-result" aria-live="off">{words.tell(arrivalWords(own))}</p>
+          <ul class="legend">
+            <li><svg viewBox="0 0 40 8"><path class="later" d="M0 4H40" /></svg>{t('code.later')}</li>
+          </ul>
         </div>
         <Source {words} open><pre class="code" tabindex="0"><code>{`world.put({
   id: 'flipper',
