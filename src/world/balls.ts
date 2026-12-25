@@ -55,6 +55,8 @@ export class Balls {
   private readonly world: SolverWorld
   readonly most: number
   private names: (Names | null)[] = []
+  /** The place of each id in `names`. */
+  private places = new Map<number, number>()
   private leaving: readonly Leaving[] = []
   private nextId = 1
 
@@ -107,6 +109,7 @@ export class Balls {
     while (this.names.length <= place) this.names.push(null)
     const id = this.nextId++
     this.names[place] = { id, tag, held: false, ignores: ownList(ignores) }
+    this.places.set(id, place)
     Object.assign(this.world.balls[place]!, sizeInSolver(radius, mass), gravityOf(gravity), { bounce, grip, owed: 0 })
     this.put(id, state)
     this.lookAt(place)
@@ -194,6 +197,7 @@ export class Balls {
     const place = this.placeOf(id)
     forgetContactsOf(this.world, place)
     this.names[place] = null
+    this.places.delete(id)
     this.lookAt(place)
     // The next new ball gets this place. Nothing that happened to the old one may stay there, such as the force that pulled it.
     this.world.balls[place] = emptyPlace()
@@ -257,25 +261,25 @@ export class Balls {
   }
 
   goesThrough(id: number, other: number): boolean {
-    return this.world.balls[this.placeOf(id)]!.through.includes(this.placeOf(other))
+    return this.inSolver(this.placeOf(id)).through.includes(this.placeOf(other))
   }
 
   /** A ball that a ball at this place would be in, by more than `near`. `who`: the ball itself, or what a new one will be. It does not count, and neither do those that it goes through. Without it, all count. */
   inPlace([x, y, z]: XYZ, radius: Mm, near: Mm, who?: number | Partial<Wishes>): Ball | undefined {
     const { tag = '', ignores = [] } = typeof who === 'object' ? who : {}
-    const doesCount = (other: Ball): boolean => {
-      if (who === undefined) return true
-      if (typeof who === 'number') return other.id !== who && !this.goesThrough(who, other.id)
-      return !ignoreEachOther({ tag, ignores }, other)
-    }
-    return this.seen.find(
-      (other) => doesCount(other) && lengthOf(minus([other.x, other.y, other.z], [x, y, z])) < other.radius + radius - near,
-    )
+    // Not `seen`: after each change, that makes a new object for each ball, and almost all of them are far away.
+    const found = this.names.findIndex((names, place) => {
+      if (!names || names.id === who) return false
+      const other = this.inSolver(place)
+      if (!(lengthOf(minus([other.x / M, other.y / M, other.z / M], [x, y, z])) < other.radius / M + radius - near)) return false
+      return !who || !(typeof who === 'number' ? this.goesThrough(who, names.id) : ignoreEachOther({ tag, ignores }, names))
+    })
+    return found < 0 ? undefined : this.at(found)
   }
 
   placeOf(id: number): number {
-    const place = this.names.findIndex((names) => names?.id === id)
-    if (place < 0)
+    const place = this.places.get(id)
+    if (place === undefined)
       no(
         'unknown-id',
         `Ball ${id}`,
@@ -323,6 +327,7 @@ export class Balls {
   /** The solver loads places and speeds itself. */
   load({ names, nextId }: SavedBalls): void {
     this.names = copyOf(names)
+    this.places = new Map(this.names.flatMap((one, place) => (one ? [[one.id, place]] : [])))
     this.nextId = nextId
     this.leaving = []
     this.world.balls.forEach((_, place) => this.lookAt(place))
