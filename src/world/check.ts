@@ -103,7 +103,11 @@ export function checkFields(who: string, kind: string, given: object): void {
     if (!known.includes(name)) no('bad-input', who, `"${kind}" has no field "${name}"`, `use only ${known.join(', ')}`)
     if (typeof value === 'string' && holds !== 'a text')
       no('bad-input', who, `"${name}" of "${kind}" is the text "${value}"`, `give ${holds || 'a number'} without quotes`)
-    if (!isFinite(value)) no('bad-input', who, `"${name}" of "${kind}" holds something that is not a normal number`, FINITE)
+    if (!isFinite(value)) {
+      const wrong = [value].flat(9).find((x) => typeof x === 'number' && !isNormal(x))
+      const which = wrong === undefined ? '' : `: a number of ${name} is ${wrong}`
+      no('bad-input', who, `"${name}" of "${kind}" holds something that is not a normal number${which}`, FINITE)
+    }
     if (holds && kindOf(value) !== holds) no('bad-input', who, `"${name}" of "${kind}" is ${kindOf(value)}`, `give ${holds}`)
   }
   for (const name of names) {
