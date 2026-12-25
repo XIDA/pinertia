@@ -19,6 +19,7 @@ import { distanceTo } from './distance.ts'
 import {
   heightsOf,
   isGround,
+  roundsOf,
   sidesOfOutline,
   trianglesOf,
   turnOf,
@@ -536,52 +537,22 @@ function checkFloor(who: string, floor: Floor): void {
 const noArea = (who: string, what: string): never =>
   no('bad-input', who, `${what} has no area`, 'give at least three points that are not on one line')
 
-/** An outline must turn to the same side at every point, and only once around. With `ifDent` null, it may have dents, and then no two of its sides may meet. */
+/** An outline must turn to the same side at every point, and only once around. With `ifDent` null, it may have dents and cross itself. */
 function checkOutline(who: string, field: string, what: string, outline: readonly XY[], ifDent: string | null): void {
   outline.forEach((point) => checkLength(who, field, point, 2))
   const ways = sidesOfOutline(outline)
   let side = 0
-  let rounds = 0
-  let hasDents = false
   ways.forEach((way, i) => {
     const next = ways[(i + 1) % ways.length]!
     const turn = turnOf(way, next)
     if (turn === 0 && dot(way, next) <= 0)
       no('bad-input', who, `${what} turns back on itself`, 'remove the point on the way back')
-    if (side && turn && turn !== side) {
-      if (ifDent !== null) no('bad-input', who, `${what} has a dent`, ifDent)
-      hasDents = true
-    }
+    if (ifDent !== null && side && turn && turn !== side) no('bad-input', who, `${what} has a dent`, ifDent)
     side ||= turn
-    if (way[1] <= 0 !== next[1] <= 0) rounds++
   })
   if (side === 0) noArea(who, what)
-  if (hasDents ? doSidesMeet(outline) : rounds > 2)
-    no(
-      'bad-input',
-      who,
-      `${what} crosses itself${hasDents ? ' or touches itself' : ''}`,
-      'give the points in the order of the edge',
-    )
-}
-
-/** Do two sides of this outline that are no neighbors have a place in common? A calculation: they do if the ends of each lie on both sides of the other, or on it. */
-function doSidesMeet(outline: readonly XY[]): boolean {
-  const count = outline.length
-  /** On which side of the line from a to b is this point? */
-  const sideOf = ([ax, ay]: XY, [bx, by]: XY, [x, y]: XY): number => Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax))
-  const isApart = (a: XY, b: XY, c: XY, d: XY, axis: 0 | 1): boolean =>
-    Math.max(a[axis], b[axis]) < Math.min(c[axis], d[axis]) || Math.max(c[axis], d[axis]) < Math.min(a[axis], b[axis])
-  return outline.some((a, i) => {
-    const b = outline[(i + 1) % count]!
-    // The last side is a neighbor of the first one.
-    for (let k = i + 2; k < count - (i === 0 ? 1 : 0); k++) {
-      const [c, d] = [outline[k]!, outline[(k + 1) % count]!]
-      if (isApart(a, b, c, d, 0) || isApart(a, b, c, d, 1)) continue
-      if (sideOf(a, b, c) * sideOf(a, b, d) <= 0 && sideOf(c, d, a) * sideOf(c, d, b) <= 0) return true
-    }
-    return false
-  })
+  if (ifDent !== null && roundsOf(ways) > 1)
+    no('bad-input', who, `${what} crosses itself`, 'give the points in the order of the edge')
 }
 
 /** Chosen, in mm. Corners that are closer together are one corner, given twice. */

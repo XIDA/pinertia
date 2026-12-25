@@ -29,6 +29,24 @@ const star = (points: number, far: number, close: number): XY[] =>
     return [r * Math.cos(angle), r * Math.sin(angle)]
   })
 
+/** Outlines that cross themselves: a star of one line, an eight, one whose end runs a hair over its start, as in a drawing, and one with a side through a corner. */
+const STAR = [0, 2, 4, 1, 3].map((i) => round(5, 90)[i]!)
+const EIGHT: readonly XY[] = [[-90, -60], [90, 60], [90, -60], [-90, 60]] // prettier-ignore
+const HAIR: readonly XY[] = [[0, 0], [100, 0], [100, 100], [0, 100], [-0.02, 50], [0.02, -0.02]] // prettier-ignore
+const THROUGH_A_CORNER: readonly XY[] = [[0, 0], [100, 0], [100, 100], [50, 0], [0, 100]] // prettier-ignore
+const CROSSED = [STAR, EIGHT, HAIR, THROUGH_A_CORNER]
+
+/** How often an outline runs around a point: the sum of all angles under which its sides are seen from there. */
+const roundsAbout = (corners: readonly XY[], x: number, y: number): number =>
+  Math.round(
+    corners.reduce((sum, [ax, ay], i) => {
+      const [bx, by] = corners[(i + 1) % corners.length]!
+      const [ux, uy, vx, vy] = [ax - x, ay - y, bx - x, by - y]
+      return sum + Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)
+    }, 0) /
+      (2 * Math.PI),
+  )
+
 test('a block fills its whole area, also with dents, and a dent is free', () => {
   const world = filled([solid('it', block(L))])
   for (const place of [at(20, 20), at(80, 20), at(20, 80), at(50, 20)]) {
@@ -42,6 +60,27 @@ test('a block fills its whole area, also with dents, and a dent is free', () => 
   assert.throws(() => world.place(ball, { at: at(20, 20) }), { code: 'place-taken' })
   assert.equal(world.fit(at(20, 20), 5, 1), null)
   assert.deepEqual(world.touching(ball), [])
+})
+
+test('a block may cross itself: it fills all that its outline runs around, so a star has no hole, and an eight has two sides', () => {
+  const d = dice(3)
+  for (const corners of CROSSED)
+    for (const run of [corners, [...corners].reverse()]) {
+      const world = filled([solid('it', block(run, 0.01))])
+      const gap = gapTo(solid('it', block(run, 0.01)))
+      let inside = 0
+      for (let i = 0; i < 2000; i++) {
+        const [x, y] = [d.between(-110, 110), d.between(-110, 110)]
+        const isIn = roundsAbout(corners, x, y) !== 0
+        if (isIn) inside++
+        const room = world.room(at(x, y), 0.5)
+        assert.ok(near(room, gap([x, y, 0]) - 0.5, 1e-9))
+        assert.ok(isIn ? room < -0.5 : room > -0.52, `${x}, ${y}: ${room}`)
+      }
+      assert.ok(inside > 200, `${inside}`)
+    }
+  assert.equal(roundsAbout(STAR, 0, 0), 2)
+  assert.ok(filled([solid('it', block(STAR))]).room(at(0, 0), 1) < -20, 'the middle of the star')
 })
 
 test('`put` and `switch` refuse a block over a ball, also one that lies deep inside of it', () => {
@@ -78,7 +117,7 @@ test('no ball gets into a block at any speed, and the outline is that of a wall 
   let hits = 0
   for (let seed = 0; seed < 60 * MANY; seed++) {
     const d = dice(seed)
-    const corners = d.pick([L, U, star(5, 90, d.between(15, 60)), round(d.pick([3, 7]), 60)])
+    const corners = d.pick([L, U, star(5, 90, d.between(15, 60)), round(d.pick([3, 7]), 60), ...CROSSED])
     const r = d.pick([0.001, 0.05, 1, 6])
     const more = { bounce: d.pick([0, 0.5, 1]), grip: 0.3 }
     const outline = box(-200, -200, 250, 250)
@@ -173,7 +212,7 @@ test('a block that slides pushes balls and crates, waits for a ball that it woul
       solid(
         'it',
         block(
-          d.pick([L, U, star(4, 60, 25)]).map(([x, y]): XY => [x - 40, y - 40]),
+          d.pick([L, U, star(4, 60, 25), ...CROSSED]).map(([x, y]): XY => [x - 40, y - 40]),
           d.pick([0.05, 2]),
         ),
         {
@@ -356,10 +395,7 @@ test('a sensor may be a block without a dent, and knows its whole area', () => {
 
 const it = (corners: readonly XY[], more: Partial<Solid> = {}): Solid => solid('it', block(corners), more)
 const WRONG: Record<string, readonly [Solid, RegExp]> = {
-  'corners that cross': [it([[0, 0], [100, 0], [0, 100], [100, 100]]), /crosses itself/], // prettier-ignore
-  'a star of one line': [it([0, 2, 4, 1, 3].map((i) => round(5, 30)[i]!)), /crosses itself/],
-  'a crossing far from its corners': [it([[0, 0], [100, 0], [100, 100], [50, 100], [50, -50], [30, -50], [30, 100], [0, 100]]), /crosses itself/], // prettier-ignore
-  'a side through a corner': [it([[0, 0], [100, 0], [100, 100], [50, 0], [0, 100]]), /crosses itself|touches itself/], // prettier-ignore
+  'a pushed star of one line': [it(STAR, { motion: { is: 'pushed', at: STILL, mass: 1, brake: 0, within: box(-300, -300, 300, 300) } }), /crosses itself/], // prettier-ignore
   'corners on one line': [it([[0, 0], [50, 0], [100, 0]]), /back on itself|no area/], // prettier-ignore
   'the same corner twice': [it([[0, 0], [0, 0], [100, 0], [100, 100]]), /same place/], // prettier-ignore
   'a hinge': [it(L, { motion: { is: 'hinge', at: STILL } }), /block .*hinge/],

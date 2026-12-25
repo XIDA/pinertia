@@ -54,11 +54,15 @@ export const sidesOfOutline = (outline: readonly XY[]): readonly XYZ[] =>
     return [next[0] - x, next[1] - y, 0]
   })
 
-/** Does its outline turn to both sides? */
+/** How often an outline goes around if it turns only to one side: it goes up once and down once in each round. */
+export const roundsOf = (ways: readonly XYZ[]): number =>
+  ways.filter((way, i) => way[1] <= 0 !== ways[(i + 1) % ways.length]![1] <= 0).length / 2
+
+/** Does its outline turn to both sides, or cross itself, as a star of one line? */
 export function hasDent({ corners }: Block): boolean {
   const ways = sidesOfOutline(corners)
   const turns = ways.map((way, i) => turnOf(way, ways[(i + 1) % ways.length]!))
-  return turns.includes(1) && turns.includes(-1)
+  return (turns.includes(1) && turns.includes(-1)) || roundsOf(ways) > 1
 }
 
 /** The corners in their order, and back to the first one. One and two corners have no way back. */

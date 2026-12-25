@@ -45,18 +45,18 @@ export const cos = (angle: Degrees): number => turned(angle, 1)
 export const distance = (a: XY, b: XY): number => Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
 
 /**
- * Is the point inside of this closed outline? It may have dents and run either way. From inside, a ray to the right crosses the sides an odd
- * number of times (M. Shimrat, "Algorithm 112", 1962). An end of a side counts as below the ray if it lies on it. So a corner is crossed
- * once, a level side never, and each point on the border has one fixed answer.
+ * Does this closed outline run around the point? It may have dents, run either way, and cross itself. Each side that crosses a ray to the right
+ * counts, up as 1 and down as -1, and the sum says how often the outline goes around: the winding number, as "nonzero" fills a shape in SVG.
+ * An end of a side counts as below the ray if it lies on it. So a corner is crossed once, a level side never, and each point on the border has one fixed answer.
  */
 export function isInside(outline: readonly XY[], x: number, y: number): boolean {
-  let inside = false
+  let rounds = 0
   let [fromX, fromY] = outline[outline.length - 1]!
   for (const [toX, toY] of outline) {
     // It starts from the end of the side. That is part of `behavior`: from the other end, the last bit of the crossing can differ.
-    if (fromY > y !== toY > y && x < toX + ((y - toY) * (fromX - toX)) / (fromY - toY)) inside = !inside
+    if (fromY > y !== toY > y && x < toX + ((y - toY) * (fromX - toX)) / (fromY - toY)) rounds += toY > y ? 1 : -1
     fromX = toX
     fromY = toY
   }
-  return inside
+  return rounds !== 0
 }
