@@ -141,7 +141,7 @@ test('without any loss of energy, a ball needs the height from the calculation',
 test('the judge finds no fault in the loop', () => {
   for (const height of [HEIGHTS.least, 150, 180, least, HEIGHTS.most]) {
     table.put(height)
-    const watch = new Watch(table.world, table.world.solids)
+    const watch = new Watch(table.world)
     for (let step = 0; step < 3 * STEPS_PER_SECOND; step++) table.step(() => assert.equal(watch.step(), undefined))
   }
 })
