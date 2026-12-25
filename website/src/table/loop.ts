@@ -9,9 +9,9 @@ const LOOP = 80
 export const FAR = LOOP - RADIUS
 /** The slope of both ramps in degrees, how high they are, and how round they end. */
 const [LEAN, HIGH, BEND] = [45, 225, 90]
-const [WIDTH, SIDE] = [32, 12]
+const [WIDTH, SIDE] = [31, 12]
 /** Between a ramp and the loop. */
-const FLAT = 12
+const FLAT = 18
 /** The page is a wall behind the track, and a pane of glass stands in front of it. So far away is each from the edge of the road. */
 const ROOM = 7
 
@@ -57,7 +57,7 @@ export interface Try {
   readonly top: number
 }
 
-/** Chosen, in mm: so far away from the floor, one sees that the ball has left it, and so near, it touches it. A smaller first one would lie in what the side walls do to the ball, so a ball from 204 mm would get around, and one from 205 mm would not. */
+/** Chosen, in mm: so far away from the floor, one sees that the ball has left it, and so near, it touches it. A smaller first one would lie in what the side walls do to the ball, so a ball from one height would get around, and one from 1 mm higher would not. */
 const [OFF, NEAR] = [0.35, 0.02]
 /** Slower than this for so many steps, the ball lies still. */
 const [STILL, CALM] = [0.006, 40]
