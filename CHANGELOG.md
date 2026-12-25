@@ -63,6 +63,7 @@ Since 0.1.0-dev.4:
 - `room`, `isFree`, `fit`, and `add` answer for the place that they get, also if a game asks with the same list again after it wrote another place into it. At a road in `pieces`, they could answer for the place before. The points of `lineOf`, and `Watch` and `gapTo`, keep no list of the game either.
 - A floor may have corners in the middle of its straight sides, or one of them twice. Such a floor was accepted, but a ball on it could stop the game with `lost-number`, and `Watch` never came back. `Watch` now always ends: it says so if nobody knows how far a ball is from a solid.
 - `Watch` said "turned, where nothing is" about many balls that left a powered flipper over its tip. The game was right, and only the judge was wrong.
+- A ball that rolls straight along the border of a sensor, or exactly at its upper edge, needed up to 4,000 looks in a step. For a sensor of walls it needs about 40 now, at the same moments of `enter` and `leave`.
 - `world.free` is gone. It released nothing that JavaScript does not release by itself, and a step after it crashed.
 
 Known limits:
