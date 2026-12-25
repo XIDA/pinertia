@@ -3,6 +3,7 @@ import type { Ball, BallState, NewBall, OwnValues } from '../base/api.ts'
 import type { Mm, XYZ } from '../base/units.ts'
 import { ignoreEachOther, updateWhoGoesThrough, type Wishes } from './ignoring.ts'
 import { BALL_KG } from './movement.ts'
+import { REST_SPEED } from '../base/limits.ts'
 import { no } from '../base/errors.ts'
 import { letPass } from '../solver/ask-game.ts'
 import { clearLastPush, findOverlapsWithBalls, forgetContactsOf } from '../solver/contacts.ts'
@@ -157,8 +158,11 @@ export class Balls {
     Object.assign(this.world.balls[this.placeOf(id)]!, { pullX, pullY, pullZ })
   }
 
+  /** One that is fast enough to bounce makes a new start: the contacts that it lies on are solved without bounce, and would swallow it. */
   push(id: number, by: XYZ): void {
-    const ball = this.world.balls[this.placeOf(id)]!
+    const place = this.placeOf(id)
+    const ball = this.world.balls[place]!
+    if (lengthOf(by) > REST_SPEED) forgetContactsOf(this.world, place)
     ball.vx += by[0]
     ball.vy += by[1]
     ball.vz += by[2]
