@@ -19,7 +19,7 @@ In work, and not released yet. The first version:
 
 Since 0.1.0-dev.4:
 
-- The side walls of a road with a `path` are as high as `side` where the road is steep, too: it is measured square to the floor, and until now straight up. Balls move in another way only at the upper edge of such a wall.
+- The side walls of a road with a `path` are as high as `side` where the road is steep, too: it is measured square to the floor along the center line, and until now straight up. Balls move in another way only at the upper edge of such a wall.
 - `behavior` is 2, so recordings and saved games from before do not fit any more. What moves in another way:
   - Two balls that hit each other keep 0.92 of their speed and grip each other with 0.15, as measured with steel balls. For duller balls, as before, set `world.ballBounce = 0.5` and `world.ballGrip = 0.2`.
   - A ball falls exactly as far as the formula says. Before, it fell 20 mm too far in one second.
@@ -63,6 +63,10 @@ Since 0.1.0-dev.4:
 - A save keeps the sign of a 0 through JSON.
 - `world.isPowered` is the state after all presses, also those that wait. It changed by itself when a press with an earlier `after` was given last.
 - `dist/pinertia.min.js` has the main entry and `pinertia/play` in one short file, for pages without a bundler: 1 file of 55 kB in place of 71 with 94 kB, after gzip. In a page with a simulated line of 1.6 Mbit/s and a delay of 150 ms, it is there after 0.6 s in place of 2.6 s.
+- `room`, `isFree`, `fit`, and `add` answer for the place that they get, also if a game asks with the same list again after it wrote another place into it. At a road in `pieces`, they could answer for the place before. The points of `lineOf`, and `Watch` and `gapTo`, keep no list of the game either.
+- A floor may have corners in the middle of its straight sides, or one of them twice. Such a floor was accepted, but a ball on it could stop the game with `lost-number`, and `Watch` never came back. `Watch` now always ends: it says so if nobody knows how far a ball is from a solid.
+- `Watch` said "turned, where nothing is" about many balls that left a powered flipper over its tip. The game was right, and only the judge was wrong.
+- A ball that rolls straight along the border of a sensor, or exactly at its upper edge, needed up to 4,000 looks in a step. For a sensor of walls it needs about 40 now, at the same moments of `enter` and `leave`.
 - `world.free` is gone. It released nothing that JavaScript does not release by itself, and a step after it crashed.
 
 Known limits:

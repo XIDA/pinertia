@@ -24,6 +24,7 @@ export function lineOf(road: Road, off: Mm = FINE): RoadPoint[] {
   const left = leftOf(road)
   return stopsOf(road, off).map((stop) => ({
     ...stop,
+    at: [...stop.at],
     angle,
     along: wayAt(road, stop.slope),
     left,
@@ -42,6 +43,14 @@ function alongPath(road: PathRoad): RoadPoint[] {
     // In a bend, the line across halves it, and so does the slope.
     const slope = (slopes[Math.max(0, i - 1)]! + slopes[Math.min(slopes.length - 1, i)]!) / 2
     const angle = angleOf(right[0] - left[0], left[1] - right[1]) / RADIANS
-    return { at: path[i]!, angle, slope, width, along: wayAt({ angle }, slope), left: leftOf({ angle }), up: [0, 0, rises[i]!] }
+    return {
+      at: [...path[i]!],
+      angle,
+      slope,
+      width,
+      along: wayAt({ angle }, slope),
+      left: leftOf({ angle }),
+      up: [0, 0, rises[i]!],
+    }
   })
 }

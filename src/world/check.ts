@@ -257,7 +257,7 @@ const LEAST_AREA = 0.01
 function checkPath(who: string, road: PathRoad): void {
   const { path, width, side } = road
   if (width <= 0) no('bad-input', who, `width of the road is ${width}`, 'use more than 0')
-  if (side < 0) no('bad-input', who, `side of the road is ${side}`, 'use 0 or more')
+  if (side !== 0 && !(side >= LEAST)) no('bad-input', who, `side of the road is ${side}`, `use 0, or at least ${LEAST}`)
   if (path.length < 2) no('bad-input', who, 'a road needs at least two points', 'add a point')
   path.forEach((point) => checkLength(who, 'path', point, 3))
   const ways = path.slice(1).map((point, i): XYZ => [point[0] - path[i]![0], point[1] - path[i]![1], 0])
@@ -339,15 +339,23 @@ function checkCrossing(who: string, road: PieceRoad): void {
   if (lengthOf(minus(last.at, first.at)) < LEAST && first.width === last.width && Math.abs(last.slope - first.slope) < 540) return
   const [ahead, left] = [wayAt(road, 0), leftOf(road)]
   const points = stops.map(({ at }): XYZ => [dot(at, ahead), at[2], dot(at, left)])
-  for (let j = 1; j < stops.length; j++)
+  let [least, most] = [first.slope, first.slope]
+  for (let j = 1; j < stops.length; j++) {
+    const to = stops[j]!
+    least = Math.min(least, to.slope)
+    most = Math.max(most, to.slope)
+    // Most roads never turn so far, and a long one has many pairs of lines.
+    if (most - least < 180) continue
     for (let i = 1; i < j; i++) {
-      const [from, to] = [stops[i - 1]!, stops[j]!]
+      const from = stops[i - 1]!
+      if (Math.abs(to.slope - from.slope) < 180) continue
       const [a, b, c, d] = [points[i - 1]!, points[i]!, points[j - 1]!, points[j]!]
-      const least = (from.width + to.width) / 2
+      const apart = (from.width + to.width) / 2
       const aside = Math.max(Math.abs(a[2] - c[2]), Math.abs(a[2] - d[2]), Math.abs(b[2] - c[2]), Math.abs(b[2] - d[2]))
-      if (Math.abs(to.slope - from.slope) >= 180 && aside < least - LEAST && doMeet(a, b, c, d))
-        no('bad-input', who, `the road runs into itself at [${to.at.map(Math.round).join(', ')}]`, `give the loop before that more \`shift\`: its two ways need ${least} mm from middle to middle there`) // prettier-ignore
+      if (aside < apart - LEAST && doMeet(a, b, c, d))
+        no('bad-input', who, `the road runs into itself at [${to.at.map(Math.round).join(', ')}]`, `give the loop before that more \`shift\`: its two ways need ${apart} mm from middle to middle there`) // prettier-ignore
     }
+  }
 }
 
 /** Do the lines from a to b and from c to d cross or almost touch, seen from the side? Then no way shows a gap between them, also not one across a line. */
@@ -363,7 +371,12 @@ const SAME_PLANE = 0.1
 
 function checkFloor(who: string, floor: Floor): void {
   const { outline, z } = floor
-  if (z !== undefined) return checkOutline(who, 'outline', 'the outline of a floor', outline, 'build it from several floors')
+  const what = 'the outline of a floor'
+  if (z !== undefined) {
+    checkOutline(who, 'outline', what, outline, 'build it from several floors')
+    if (trianglesOf(floor).length === 0) noArea(who, what)
+    return
+  }
   for (const point of outline) checkPoint(who, 'outline', point as XYZ)
   // It is cut into triangles from its first corner, and all of them must look to the same side.
   const normals = trianglesOf(floor).map(([a, b, c]) => cross(minus(b, a), minus(c, a)))
@@ -373,6 +386,9 @@ function checkFloor(who: string, floor: Floor): void {
   if (!isFlat || lengthOf(all) < LEAST_AREA || normals.some((normal) => dot(normal, up) < -LEAST_AREA))
     no('bad-input', who, 'the outline of a floor that leans is not flat, has a dent, or lies on one line', 'build it from several floors of three corners') // prettier-ignore
 }
+
+const noArea = (who: string, what: string): never =>
+  no('bad-input', who, `${what} has no area`, 'give at least three points that are not on one line')
 
 /** An outline must turn to the same side at every point, and only once around. */
 function checkOutline(who: string, field: string, what: string, outline: readonly XY[], ifDent: string): void {
@@ -392,7 +408,7 @@ function checkOutline(who: string, field: string, what: string, outline: readonl
     side ||= turn
     if (way[1] <= 0 !== next[1] <= 0) rounds++
   })
-  if (side === 0) no('bad-input', who, `${what} has no area`, 'give at least three points that are not on one line')
+  if (side === 0) noArea(who, what)
   if (rounds > 2) no('bad-input', who, `${what} crosses itself`, 'give the points in the order of the edge')
 }
 

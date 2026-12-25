@@ -2,7 +2,18 @@
 // after a call, the world and its saves stay as they are.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createWorld, limits, type Ball, type SavedWorld, type Sensor, type Solid, type XYZ } from '../src/index.ts'
+import {
+  createWorld,
+  limits,
+  lineOf,
+  type Ball,
+  type Road,
+  type SavedWorld,
+  type Sensor,
+  type Solid,
+  type XYZ,
+} from '../src/index.ts'
+import { gapTo, Watch } from '../src/testing.ts'
 import { flipper, floor, open, post, R, SLOPE, sensor, solid, wall } from './support.ts'
 
 /** Changes every number, text, function, and list in it, as far as it lets us. */
@@ -26,6 +37,7 @@ const solids = (): (Solid | Sensor)[] => [
   solid('ring', { is: 'arc', at: [0, 550], radius: 60, start: 0, sweep: 300, thick: 8, bottom: 0, top: 40 }, { bounce: { slow: 0.8, fast: 0.5 } }), // prettier-ignore
   solid('ramp', { is: 'road', path: [[-200, 420, 0], [-200, 600, 60]], width: 50, side: 20 }), // prettier-ignore
   sensor('grass', { is: 'floor', outline: [[0, 420], [100, 420], [100, 480], [0, 480]], z: 0 }, { brake: 0.2 }), // prettier-ignore
+  solid('hill', { is: 'road', at: [-240, -80, 0], angle: 0, width: 30, side: 10, pieces: [{ up: 30, radius: 80 }, { go: 60 }, { up: -30, radius: 80, shift: 4 }] }), // prettier-ignore
   sensor('light', post(100, 300)),
   solid('kicker', post(-60, 300, 12), { decide: ({ speed }) => (speed > 0.2 ? 1 : 'bounce') }),
   flipper('bat', -60, 60, 1),
@@ -76,9 +88,10 @@ function play(spoils: boolean): string[] {
     look(world.ahead(give([0, 500, R]), give([0, -400, 0]), R))
     look(world.fit(give([240, 300, R]), R, 3, give(['ring'])))
     look(world.fit(give([0, 300, R]), R))
+    look(world.fit(give([-215, -80, 10]), 9, 8))
     look(world.touching(other))
     look(world.isFree(give([-60, 350, R]), R))
-    for (const place of [[-200, 500, R], [0, 610, R], [150, 565, R], [40, 240, R], [-100, 525, R], [-20, 60, R]] as const) look(world.room(give([...place]), R)) // prettier-ignore
+    for (const place of [[-200, 500, R], [0, 610, R], [150, 565, R], [40, 240, R], [-100, 525, R], [-20, 60, R], [-210, -80, 30], [-120, -75, 60]] as const) look(world.room(give([...place]), R)) // prettier-ignore
   }
   let saved: SavedWorld | undefined
   let words = ''
@@ -151,6 +164,44 @@ test('a place that `carry` got cannot change afterwards, so nothing gets past th
   to.at[1] = 800
   world.step()
   assert.deepEqual(world.where('ghost').at.map(Math.round), [-100, 501])
+})
+
+test('a list that asks for one place after the other gets the answer for each place', () => {
+  const road = solid('road', { is: 'road', at: [0, 0, 0], angle: 0, width: 100, side: 0, pieces: [{ go: 100 }] })
+  const world = open([road])
+  const place: [number, number, number] = [0, 50, 0]
+  world.room(place, R)
+  place[0] = 70
+  place[1] = -20
+  assert.equal(world.room(place, R), open([road]).room(place, R))
+  assert.throws(() => world.add({ at: place }), /road is there/)
+})
+
+test('the line of a road does not change with the road', () => {
+  const roads: Road[] = [
+    { is: 'road', path: [[0, 0, 0], [0, 100, 20]], width: 40, side: 10 }, // prettier-ignore
+    { is: 'road', at: [0, 0, 0], angle: 0, width: 40, side: 10, pieces: [{ go: 100 }] },
+  ]
+  for (const road of roads) {
+    const line = lineOf(road)
+    const words = JSON.stringify(line)
+    spoil(road)
+    assert.equal(JSON.stringify(line), words)
+  }
+})
+
+test('a judge goes on with the solids that it got, also when the game builds the next ones from the same lists', () => {
+  const path: [number, number][] = [[-100, 0], [100, 0]] // prettier-ignore
+  const one = solid('wall', wall(path))
+  const world = open([one])
+  const watch = new Watch(world, [one])
+  const gap = gapTo(one)
+  path[0] = [900, 0]
+  path[1] = [900, 100]
+  assert.equal(gap([0, 20, 20]), 15)
+  const ball = world.add({ at: [0, 30, 20], velocity: [0, -9, 0] })
+  for (let i = 0; i < 20; i++) assert.equal(watch.step(), undefined)
+  assert.ok(world.ball(ball)!.vy > 0, 'it came back from the wall')
 })
 
 test('a second pull changes no save from before', () => {

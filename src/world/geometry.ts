@@ -3,6 +3,7 @@
 import type { RoadPiece, Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 import { cos, distance, sin } from '../base/math.ts'
+import { cross, lengthOf, minus } from '../base/vectors.ts'
 
 export type Wall = Extract<Shape, { is: 'wall' }>
 export type Arc = Extract<Shape, { is: 'arc' }>
@@ -53,10 +54,19 @@ export function endsOf({ at, radius, start, sweep }: Arc): XY[] {
   return [start, start + sweep].map((angle): XY => [at[0] + radius * cos(angle), at[1] + radius * sin(angle)])
 }
 
+/** Chosen, in mm: more than rounding, and nobody sees it. A narrower triangle is only a line, and has no upper side that a ball could meet. */
+const LEAST_HEIGHT = 1e-6
+
 export function trianglesOf(shape: PathRoad | Floor): Triangle[] {
   if (shape.is === 'road') return roadTriangles(shape)
   const [first, ...rest] = cornersOf(shape)
-  return rest.slice(1).map((point, i) => [first!, rest[i]!, point])
+  // Corners on a line with the first one give such lines. Another triangle has the same side, so the floor misses nothing without them.
+  return rest.slice(1).flatMap((c, i): Triangle[] => {
+    const [a, b] = [first!, rest[i]!]
+    const [ab, ac, bc] = [minus(b, a), minus(c, a), minus(c, b)]
+    const longest = Math.max(lengthOf(ab), lengthOf(ac), lengthOf(bc))
+    return lengthOf(cross(ab, ac)) > LEAST_HEIGHT * longest ? [[a, b, c]] : []
+  })
 }
 
 /** Two flat triangles between two points of the path, and two more for each side wall. */
