@@ -213,7 +213,7 @@ test('the two pictures of the table have the same table and game', () => {
 })
 
 test('no link inside of the repository leads nowhere', () => {
-  const pages = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/guide.md', 'docs/2d.md', 'llms.txt']
+  const pages = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/guide.md', 'docs/2d.md', 'docs/many-balls.md', 'llms.txt']
   /** As GitHub names a heading. */
   const anchorsOf = (page: string): string[] =>
     [...read(page).matchAll(/^#+ (.+)$/gm)].map(([, title]) =>

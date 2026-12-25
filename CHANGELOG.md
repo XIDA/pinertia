@@ -7,7 +7,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 `behavior` is 7: saves and recordings of older versions do not fit any more. Only games with moving solids play in another way: when a ball touches one, the last digits of the balls can differ, and such digits can grow with the hits that follow.
 
 - Many balls on or beside a moving solid cost less: they look at it again only when its speed changed, and not each time that one of them touches it. On a PC, a step of 100 balls on a disc that turns takes about half the time.
-- Many balls that roll and hit each other cost less, because a hit changes nothing any more for those far away. On a PC, a step of 100 of them takes about a fifth less time, one of 400 about half as long, and one of 1,000 about 60% less.
+- Many balls that roll and hit each other cost less, because a hit changes nothing any more for those far away. On a PC, a step of 100 of them takes about a fifth less time, one of 400 about half as long, and one of 1,000 about 60% less. [What many balls cost](docs/many-balls.md) has the numbers.
 - Many hits between balls in one step cost less: a new one does not copy the list of all others any more.
 - `ball(id)` after a change, such as `place`, finds this ball without a list of all. With 1,000 balls on a PC, the two calls take 36 microseconds in place of 243.
 - `ahead` looks only at the solids near the way. Among 100 solids on a PC, a call takes about 6 microseconds in place of 35, and among 1,000, about 21 in place of 347.
