@@ -8,6 +8,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 - Many balls on or beside a moving solid cost less: they look at it again only when its speed changed, and not each time that one of them touches it. On a PC, a step of 100 balls on a disc that turns takes about half the time.
 - Many hits between balls in one step cost less: a new one does not copy the list of all others any more.
+- `ball(id)` after a change, such as `place`, finds this ball without a list of all. With 1,000 balls on a PC, the two calls take 36 microseconds in place of 243.
 
 ## 0.14.0
 

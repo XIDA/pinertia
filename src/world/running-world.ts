@@ -403,7 +403,7 @@ export class RunningWorld implements World {
 
   ball(id: number): Ball | null {
     if (typeof id !== 'number') no('bad-input', `Ball ${id}`, 'its id is no number', 'use the number that `add` returned')
-    return this.ballList.seen.find((ball) => ball.id === id) ?? null
+    return this.ballList.one(id)
   }
 
   add(ball: NewBall): number {
