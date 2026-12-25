@@ -63,7 +63,18 @@ export function findNearParts(world: SolverWorld, ball: Ball, minX: number, minY
   listNearParts(world, ball)
 }
 
-/** The order of the list decides which of two contacts at the same time comes first. So a loaded game must list again in the same way. */
+/**
+ * The order of the list decides which of two contacts at the same time comes first. It is the order of the parts, so neither the cells of the grid
+ * nor the way of the ball changes a game.
+ */
+function putInOrder(near: number[], id: number): void {
+  let place = near.length
+  // Each cell has its parts in this order already, so almost nothing moves here.
+  for (; place > 0 && near[place - 1]! > id; place--) near[place] = near[place - 1]!
+  near[place] = id
+}
+
+/** What a list holds depends on where the ball was when it was made. So a loaded game must list again in the same way. */
 export function listAgain(world: SolverWorld): void {
   for (const ball of world.balls) if (ball.nearMaxX >= ball.nearMinX) listNearParts(world, ball)
 }
@@ -85,7 +96,7 @@ function listNearParts(world: SolverWorld, ball: Ball): void {
           part.minX > ball.nearMaxX || part.maxX < ball.nearMinX || part.minY > ball.nearMaxY || part.maxY < ball.nearMinY
         // The fence of another shape. A table full of shapes has very many of them.
         const isForeign = part.role === 'fence' && ball.outline?.owner !== part.owner
-        if (!apart && !isForeign) ball.near.push(id)
+        if (!apart && !isForeign) putInOrder(ball.near, id)
       }
     }
   }
