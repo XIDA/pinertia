@@ -69,6 +69,7 @@ export class Watch {
   /** Steps in which the solver gave up. */
   strained = 0
 
+  /** It asks the world itself which solids there are, and which of them are on. */
   constructor(world: World, options: WatchOptions = {}) {
     if (Array.isArray(options))
       no('bad-input', 'Watch', 'it got a list', 'leave the solids out, because it reads `world.solids`: `new Watch(world)`')

@@ -21,6 +21,7 @@ export class Stuck {
   private readonly mayRest: (ball: Ball) => boolean
   private readonly stays = new Map<number, { readonly at: XYZ; steps: number }>()
 
+  /** Without options, no ball may stay at one place for 10 s. */
   constructor(world: World, { seconds = 10, mayRest = () => false }: StuckOptions = {}) {
     this.world = world
     this.seconds = seconds
