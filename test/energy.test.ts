@@ -27,7 +27,7 @@ const KINDS: Record<string, (d: Dice) => Solid[]> = {
     if (d.pick([true, false])) return [solid('it', wall([[0, -100], [0, 0], end], r))] // prettier-ignore
     return [solid('one', wall([[0, -100], [0, 0]], r)), solid('two', wall([[0, 0], end], r))] // prettier-ignore
   },
-  'a raised flipper': (d) => [flipper('bat', -36, -10, 1, { tipWeight: d.pick([0.2, 0.4, 16]) })],
+  'a raised flipper': (d) => [flipper('bat', -36, -10, 1, { tipMass: d.pick([0.2, 0.4, 16]) })],
 }
 
 /** Shots at it. `more` changes the solids, so that the test can prove that it finds a fault. */
@@ -135,7 +135,7 @@ function throwBalls(isRubber: boolean): void {
     const d = dice(42_000 + i)
     const [up, plain] = [d.between(3, 12), d.pick([0, 0.5, 0.8])]
     const bounce = isRubber ? RUBBER.slow : plain
-    const bat = flipper('bat', 0, 0, 1, { tipSpeed: { up, down: up / 3 }, tipWeight: d.pick([0.2, 0.4, 16]) })
+    const bat = flipper('bat', 0, 0, 1, { tipSpeed: { up, down: up / 3 }, tipMass: d.pick([0.2, 0.4, 16]) })
     const physics = open([{ ...bat, bounce: isRubber ? RUBBER : plain, grip: d.pick([0, 0.2, 0.8]) }])
     const come = d.between(1, 10)
     physics.add(state([d.between(5, 80), 40, R], [d.between(-1, 1), -come, 0]))

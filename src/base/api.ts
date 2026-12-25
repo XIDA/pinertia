@@ -3,7 +3,7 @@ import type { Acceleration, Degrees, Mm, Seconds, Speed, XY, XYZ } from './units
 
 /** A finished body. A moving solid gives its shapes for q = 0. */
 export type Shape =
-  /** Upright with round ends, from height `bottom` to `top`. One point is a post. `thickEnd` is for a flipper that gets thinner. */
+  /** Upright with round ends, from height `bottom` to `top`. One point is a post. `thickEnd` is for a flipper that gets thinner: only the last piece of the path does. */
   | {
       readonly is: 'wall'
       /** One or more points. */
@@ -201,30 +201,34 @@ export type Motion =
       readonly axis?: XYZ
       /** Rest and end position, never the same. It begins at its rest. Without `stops`, it begins at 0 and turns round and round, as a spinner, and it has no coil. */
       readonly stops?: readonly [rest: Degrees, end: Degrees]
-      /** Speed of its far end when it reaches the stop without a ball, with the coil on (`up`) and off (`down`). Without `tipSpeed` there is no coil. */
+      /**
+       * Speed of its far end when it reaches the stop without a ball, with the coil on (`up`) and off (`down`). Without `tipSpeed` there is no coil.
+       * It starts at 0 and gets evenly faster. So for a swing that takes t seconds, it is 2 x reach x angle / t: the reach in meters, from the axis to the
+       * outer edge of the far end, and the angle in radians.
+       */
       readonly tipSpeed?: {
         /** Toward the end, with the coil on. More than 0, up to `limits.solidSpeed`. */
         readonly up: Speed
         /** Back to the rest, with the coil off. More than 0, up to `limits.solidSpeed`. Normally half of `up`, which is chosen. */
         readonly down?: Speed
       }
-      /** How hard it is to push back, felt at its far end, in normal balls. More than 0. Normally 0.2, a chosen value for a flipper. */
-      readonly tipWeight?: number
+      /** The mass that a ball feels at its far end, in normal balls. Nearer to the axis, it feels more. More than 0. Normally 0.2, a chosen value for a flipper. */
+      readonly tipMass?: number
       /**
        * How strongly it slows down by itself, 0 to 1: its far end loses `tipBrake` x 9.81 m/s in each second, whatever the gravity is. So it rests after
-       * (speed of its far end) / (`tipBrake` x 9.81) seconds. Then it also holds a push up to `tipBrake` x `tipWeight` of the weight of a normal ball at its far end.
+       * (speed of its far end) / (`tipBrake` x 9.81) seconds. Then it also holds a push up to `tipBrake` x `tipMass` of the weight of a normal ball at its far end.
        * Normally 0: it turns for ever. Only without `tipSpeed`.
        */
       readonly tipBrake?: number
       /**
-       * How strongly the gravity of the world pulls it down, 0 to 1: this share of its `tipWeight` is at its far end, straight below its axis while it stands
-       * as given. So it hangs like that, and swings back like a pendulum: 1 is one with all its weight at the far end, and a plate that is nearly balanced
+       * How strongly the gravity of the world pulls it down, 0 to 1: this share of its `tipMass` is at its far end, straight below its axis while it stands
+       * as given. So it hangs like that, and swings back like a pendulum: 1 is one with all its mass at the far end, and a plate that is nearly balanced
        * has a little. Make `tipBrake` clearly smaller, or it can rest at any angle. Normally 0. Only without `tipSpeed`, and not with an `axis` straight up.
        */
       readonly hang?: number
     }
 
-/** What a solid answers at the moment of a hit: a normal bounce, let the ball through, or the speed with which the ball leaves, straight away from the surface. After 'pass', the ball is free of the whole solid until it has left all of its shapes. */
+/** What a solid answers at the moment of a hit: a normal bounce, let the ball through, or the speed with which the ball leaves, straight away from the surface. After 'pass', the ball is free of the whole solid until it has left all of its shapes. A speed may be more than the ball brought. Between two close walls, a ball hits many times in one step, so give such a speed an upper limit, as `Math.min(speed + 1, 8)` does. */
 export type Answer = 'bounce' | 'pass' | Speed
 
 /**
@@ -273,7 +277,7 @@ export interface Solid {
   readonly spinBrake?: number
   /** Never true: that is a `Sensor`. */
   readonly sensor?: false
-  /** Free for the game. A pushed solid that touches this one hears it, see `Touch`. */
+  /** Free for the game. A pushed solid that hits this one hears it, see `PushedHit`. */
   readonly tag?: string
   /** Kicks away each ball that hits it, see `Kick`. For most bumpers, this is enough, and it is plain data. Not together with `decide`. */
   readonly kick?: Kick
@@ -366,11 +370,11 @@ export interface OwnValues {
   readonly tag?: string
   /** Its own gravity in place of that of the world, in m/s². Null, the normal value: it follows the world. `force` comes on top. */
   readonly gravity?: XYZ | null
-  /** Share of what each solid gives back, 0 to 1. Normally 1. */
+  /** Share of what each solid and each other ball gives back, 0 to 1. Normally 1. */
   readonly bounce?: number
   /** Share of the `grip` of each solid, 0 to 1. Normally 1. A ball with 0 slides everywhere. */
   readonly grip?: number
-  /** Tags of the balls that it goes through, and '' for balls without a tag. One of the two is enough. */
+  /** Tags of the balls that it goes through, and '' for balls without a tag. One of the two is enough. A tag that no ball has is no error, because the ball may come later. */
   readonly ignores?: readonly string[]
 }
 
@@ -419,15 +423,15 @@ export interface Crossing {
   readonly away: XYZ
 }
 
-/** Two solids touched in the last step, and at least one of them is 'pushed'. Each of them hears it on its own. */
-export interface Touch {
+/** Two solids hit each other in the last step, and at least one of them is 'pushed'. Each of them hears it on its own. */
+export interface PushedHit {
   /** The one that hears it. */
   readonly solid: string
   /** The id of the other one. */
   readonly other: string
   /** The `tag` of the other one, or ''. */
   readonly otherTag: string
-  /** Speed toward each other just before the touch. */
+  /** Speed toward each other just before the hit. */
   readonly speed: Speed
   /** Time since the start of the step. */
   readonly after: Seconds
@@ -505,8 +509,8 @@ export interface World {
   readonly hits: readonly Hit[]
   /** Balls that went into or out of a sensor, or through a solid that let them pass, in the last step, in the same order. */
   readonly crossings: readonly Crossing[]
-  /** Touches of pushed solids in the last step, one entry for each of the two, by time. */
-  readonly touches: readonly Touch[]
+  /** Hits of pushed solids with other solids in the last step, one entry for each of the two, by time. Those with a ball are in `hits`. */
+  readonly pushedHits: readonly PushedHit[]
   /** Hits between two balls in the last step, by time. Balls that lie on each other are silent. */
   readonly ballHits: readonly BallHit[]
   /** Balls that a 'carried' solid lets pass from the end of the last step on, see `letsGo`. */
@@ -516,7 +520,7 @@ export interface World {
     /** The id of the solid. */
     readonly solid: string
   }[]
-  /** Normally null. The place of a ball that had too many contacts in the last step and waited for the rest of it. Without `ball`, it was a 'pushed' solid. */
+  /** Normally null. The place of a ball that had more than 200 contacts in the last step and waited for the rest of it. Without `ball`, it was a 'pushed' solid. */
   readonly strained: {
     /** The id of the ball. */
     readonly ball?: number
@@ -525,14 +529,15 @@ export interface World {
   } | null
   /** For the whole world. At the start [0, 0, -9.81], as on a level floor. `slope(6.5)` is that of a table that leans by 6.5 degrees. Set all three at once: the list that it gives is frozen. */
   gravity: readonly [Acceleration, Acceleration, Acceleration]
-  /** The share of the speed that two balls keep when they hit each other, 0 to 1. Normally 0.92, as measured with steel balls. */
+  /** The share of the speed toward each other with which two balls leave each other, 0 to 1. It is multiplied by the own `bounce` of both. Normally 0.92, as measured with steel balls. */
   ballBounce: number
   /** How well two balls grip each other, 0 to 1. Normally 0.15, as measured with steel balls. */
   ballGrip: number
   /** Extra acceleration for one ball: magnets, wind. It is asked at least once in each step, so it may only ask the world, and not count. Nobody asks it for a ball that the game holds. */
   force: ((ball: Ball) => XYZ | null) | null
   /**
-   * Adds a solid or a sensor, or replaces the one with the same id. For a solid that comes and goes during the game, use `switch`.
+   * Adds a solid or a sensor, or replaces the one with the same id. For a solid that comes and goes during the game, use `switch`, and for one that moves, `aim` or `carry`:
+   * after a `put`, the engine prepares the whole table again, so it is not for every frame.
    * @throws `place-taken` if a ball or a 'pushed' solid is in its place, and `bad-input` if a field is wrong or missing. Then nothing changes.
    * @example
    * ```js
@@ -554,6 +559,7 @@ export interface World {
   isOn(id: string): boolean
   /**
    * For 'turn' and 'slide': be at q at the end of the next step. It waits instead if it would squeeze a ball, see `blocked`.
+   * Give a new q before each step. One that changes only once per frame makes the solid jump and stand in turns, and it throws the balls that it meets.
    * @throws `too-fast` if q is too far for one step. The message says how far it may go. And `wrong-motion` for any other motion.
    */
   aim(id: string, q: number): void
@@ -563,7 +569,7 @@ export interface World {
   where(id: string): PoseNow
   /** For 'pushed': this acceleration in the next step, in m/s². All calls before the step add up. Only x and y count. */
   pull(id: string, by: readonly [x: Acceleration, y: Acceleration, z: Acceleration]): void
-  /** Puts a 'carried' or 'pushed' solid somewhere else at once. Only while it is switched off. */
+  /** Puts a 'carried' or 'pushed' solid somewhere else at once, where it stands still. Only while it is switched off. */
   jump(id: string, to: Pose): void
   /**
    * Switches the coil of a hinge, `after` this time since the start of the next step: 0 or more, and normally 0.
@@ -600,7 +606,7 @@ export interface World {
   /** Adds to the speed of a ball at once, in m/s. Or to that of a 'pushed' solid, where only x and y count. */
   push(what: number | string, by: readonly [x: Speed, y: Speed, z: Speed]): void
   /**
-   * Gives a ball another size, weight, tag, or other own values. It keeps its speed and goes on rolling. Shrinking works everywhere and does not move it. One that grows comes
+   * Gives a ball another size, mass, tag, or other own values. It keeps its speed and goes on rolling. Shrinking works everywhere and does not move it. One that grows comes
    * out of what it touches, by at most three times as much as its radius grows, and never on the other side of a wall. Returns false and changes nothing
    * if it finds no free place, if another ball is there, or if the ball grows while it passes a solid. All else is always taken: two balls that no longer
    * ignore each other while they are in each other go on through each other until they are apart, also if they lie still and that never comes.

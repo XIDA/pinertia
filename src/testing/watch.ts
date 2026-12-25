@@ -120,11 +120,12 @@ export class Watch {
     // Asked before the step, as the solver does: the force may depend on the speed of the ball.
     const forces = new Map(world.balls.map((ball) => [ball.id, ball.held ? null : world.force?.(ball)]))
     const trail = [start, ...this.inside(world), this.now(STEP)]
+    const end = trail[trail.length - 1]!
     if (world.strained) this.strained++
     for (const id of start.balls.keys()) if (!world.balls.some((ball) => ball.id === id)) return `ball ${id} is gone`
     for (const ball of world.balls) {
       const { id } = ball
-      const now = trail.at(-1)!.balls.get(id)!
+      const now = end.balls.get(id)!
       if (!now.every(Number.isFinite)) return `ball ${id} is nowhere`
       const fault = lieAbout(id, trail)
       if (fault) return fault
@@ -132,7 +133,7 @@ export class Watch {
     // Only now is every ball known at every moment, and one may be compared with another.
     for (const ball of world.balls) {
       const { id } = ball
-      const now = trail.at(-1)!.balls.get(id)!
+      const now = end.balls.get(id)!
       const length = trail.slice(1).reduce((sum, { balls }, i) => sum + distance(balls.get(id)!, trail[i]!.balls.get(id)!), 0)
       // Exact distances are slow, so far solids are left out.
       // Written so that a solid whose place is no number counts as near.
@@ -214,7 +215,7 @@ export class Watch {
         if (looks > MOST_LOOKS) return `ball ${id} goes too far to follow it along ${solid.id}`
         if (free > LEFT) this.passing.delete(pair)
         if (!this.passing.has(pair)) {
-          if (end === trail.at(-1) && done >= length) this.deepest = Math.max(this.deepest, -free)
+          if (end === trail[trail.length - 1] && done >= length) this.deepest = Math.max(this.deepest, -free)
           if (-free > this.deep) return `ball ${id} is ${(-free).toFixed(4)} mm inside of ${solid.id}`
         }
         if (done >= length) break
@@ -243,7 +244,7 @@ export class Watch {
       const place = balls.get(ball.id)!
       const isAt = (other: Ball): boolean =>
         other.id !== ball.id && distance(balls.get(other.id)!, place) - other.radius - ball.radius < TOUCHES
-      const before = trail.findLast(({ after: at }) => at < from.after - ROUNDED)
+      const before = [...trail].reverse().find(({ after: at }) => at < from.after - ROUNDED)
       const touches = ({ solid, gap }: Watched): boolean => {
         const most = arrives(solid, before?.q.get(solid.id), q.get(solid.id)) ? LIES : TOUCHES
         return gap(place, q.get(solid.id) ?? 0, middles?.get(solid.id)) - ball.radius < most

@@ -103,7 +103,7 @@ for (const speed of SPEEDS)
       const watch = new WatchPushed(physics, solids)
       for (let step = 0; step < 48; step++) {
         assert.equal(watch.step(), undefined, `seed ${seed}, step ${step}`)
-        touches += physics.touches.length
+        touches += physics.pushedHits.length
         hits += physics.hits.filter(({ solid: id }) => id.startsWith('p')).length
       }
     }

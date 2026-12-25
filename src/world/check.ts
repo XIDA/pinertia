@@ -55,7 +55,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   slide: 'is along',
   carried: 'is at letsGo?',
   pushed: 'is at mass brake within',
-  hinge: 'is at axis? stops? tipSpeed? tipWeight? tipBrake? hang?',
+  hinge: 'is at axis? stops? tipSpeed? tipMass? tipBrake? hang?',
   tipSpeed: 'up down?',
   change: 'radius? mass? gravity? bounce? grip? ignores? tag?',
   place: 'at velocity? spin?',
@@ -65,10 +65,13 @@ const FIELDS: Readonly<Record<string, string>> = {
   pose: 'at angle velocity?',
 }
 
-/** Fields that had another name before. */
+const A_BALL = 'give { at: [x, y, z], velocity: [vx, vy, vz], spin: [sx, sy, sz] } of the ball'
+/** Fields that had another name before, and those of a `Ball`, which says its state in another way. */
 const RENAMED: Readonly<Record<string, string>> = {
   'hinge brake': 'it is called `tipBrake` now, with the same number',
+  'hinge tipWeight': 'it is called `tipMass` now, with the same number',
   'pushed weight': 'it is called `mass` now, as that of a ball, with the same number',
+  ...{ 'place id': A_BALL, 'place x': A_BALL, 'ball id': A_BALL, 'ball x': A_BALL },
 }
 
 const LIST = 'a list'
@@ -239,12 +242,20 @@ function checkBounce(who: string, bounce: Bounce): void {
     )
 }
 
+/** With more turns, an angle has too few digits left for the place of a wall: here, the end of a wall of 1 m is still right to 0.0001 mm. */
+const isTurn = (angle: number): boolean => isNormal(angle) && Math.abs(angle * RADIANS) <= FAR
+
 export function checkPlace(who: string, to: Pose): void {
   checkObject(who, 'its new place', to)
   const { at, angle } = to
   checkLength(who, 'at', at, 2)
-  if (![...at, angle].every(isNormal) || Math.abs(angle * RADIANS) > FAR)
-    no('bad-input', who, `its new place is ${at.join(', ')}, turned by ${angle}`, 'use normal numbers')
+  if (!at.every(isNormal) || !isTurn(angle))
+    no(
+      'bad-input',
+      who,
+      `its new place is ${at.join(', ')}, turned by ${angle}`,
+      'use normal numbers, and an angle of less than 150 million turns',
+    )
   checkFields(who, 'pose', to)
 }
 
@@ -299,6 +310,7 @@ function checkUpright(who: string, shape: Wall | Arc | Block): void {
     )
   if (shape.sweep <= 0 || shape.sweep > 360)
     no('bad-input', who, `sweep of the arc is ${shape.sweep}`, 'use more than 0, up to 360')
+  if (!isTurn(shape.start)) no('bad-input', who, `start of the arc is ${shape.start}`, 'use 0 to 360')
 }
 
 function checkLength(who: string, name: string, point: readonly number[], length: number): void {
@@ -407,7 +419,7 @@ function checkPieces(who: string, road: PieceRoad): void {
 /** Seen from the side, a road is a line that can cross itself only after half a turn. There, its two ways must be beside each other. */
 function checkCrossing(who: string, road: PieceRoad): void {
   const stops = stopsOf(road, FINE)
-  const [first, last] = [stops[0]!, stops.at(-1)!]
+  const [first, last] = [stops[0]!, stops[stops.length - 1]!]
   // Only a road that is nothing but a closed drum may end on its own start.
   if (lengthOf(minus(last.at, first.at)) < LEAST && first.width === last.width && Math.abs(last.slope - first.slope) < 540) return
   const [ahead, left] = [wayAt(road, 0), leftOf(road)]
@@ -546,20 +558,20 @@ const areaOf = (corners: readonly XY[]): Block => ({ is: 'block', corners, round
 const LEAST_LEAN = 0.01
 
 /** In balls. The solver divides by it, and by the inertia, which is the smallest for the smallest ball. */
-function checkWeight(who: string, name: string, weight: number): void {
-  if (!(weight > 0) || !Object.values(sizeInSolver(LEAST_RADIUS, weight)).every(canUse))
+function checkMass(who: string, name: string, mass: number): void {
+  if (!(mass > 0) || !Object.values(sizeInSolver(LEAST_RADIUS, mass)).every(canUse))
     no(
       'bad-input',
       who,
-      weight > 0 ? `its ${name} ${weight} is too far from 1 to calculate with` : `its ${name} is ${weight}`,
+      mass > 0 ? `its ${name} ${mass} is too far from 1 to calculate with` : `its ${name} is ${mass}`,
       'use more than 0: 1 is a normal steel ball',
     )
 }
 
-/** After `checkSolid`. Sizes and weights that are normal one by one can still be too small or too large together. */
+/** After `checkSolid`. Sizes and masses that are normal one by one can still be too small or too large together. */
 export function checkMover(who: string, mover: Mover): void {
   if (!Object.values(mover).every((value) => typeof value !== 'number' || canUse(value)))
-    no('bad-input', who, 'it is too small, too large, too light, or too heavy to calculate its motion', 'lengths are in mm, and weights count in steel balls') // prettier-ignore
+    no('bad-input', who, 'it is too small, too large, too light, or too heavy to calculate its motion', 'lengths are in mm, and masses count in steel balls') // prettier-ignore
   if (Math.max(Math.abs(mover.low), Math.abs(mover.high)) > FAR)
     no('bad-input', who, 'one of its stops is more than 150 million turns away', 'leave out `stops`, so that it turns freely')
 }
@@ -583,7 +595,7 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
   if (motion.is === 'pushed') {
     const { at, mass, brake, within } = motion
     checkVector(who, 'its middle', at)
-    checkWeight(who, 'mass', mass)
+    checkMass(who, 'mass', mass)
     checkBrake(who, 'brake', brake)
     return checkOutline(who, 'within', 'the area `within`', within, 'take a smaller area without one')
   }
@@ -597,7 +609,7 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
   if (motion.is === 'slide') return
   checkVector(who, 'the place of its axis', motion.at)
   if (motion.is !== 'hinge') return
-  const { stops, tipSpeed, tipWeight = 1, tipBrake, hang = 0 } = motion
+  const { stops, tipSpeed, tipMass = 1, tipBrake, hang = 0 } = motion
   if (stops?.some((stop) => typeof stop !== 'number'))
     no('bad-input', who, 'one of its two stops is no number', 'give a rest and an end in degrees')
   if (stops ? stops.length !== 2 || stops[0] === stops[1] : tipSpeed)
@@ -606,7 +618,7 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
   checkShare(who, 'hang', hang)
   if (hang && lengthOf(cross(motion.axis ?? [0, 0, 1], [0, 0, 1])) < LEAST_LEAN)
     no('bad-input', who, 'it has `hang`, but its axis is straight up, so no side is below it', 'give it a level `axis`, such as [1, 0, 0], or leave out `hang`') // prettier-ignore
-  checkWeight(who, 'tipWeight', tipWeight)
+  checkMass(who, 'tipMass', tipMass)
   if (!tipSpeed) return
   const other = tipBrake ? 'tipBrake' : hang ? 'hang' : null
   if (other)
@@ -664,7 +676,7 @@ function checkOwn(
 const LEAST_RADIUS = 0.5
 
 function checkSize(who: string, { radius, mass }: BallSize): void {
-  if (mass !== undefined) checkWeight(who, 'mass', mass)
+  if (mass !== undefined) checkMass(who, 'mass', mass)
   if (radius !== undefined && radius < LEAST_RADIUS)
     no(
       'bad-input',

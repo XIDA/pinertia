@@ -16,7 +16,7 @@ test('after a bounce off a flipper that gets faster, a ball has the speed along 
   for (let game = 0; game < 600; game++) {
     const d = dice(game)
     // So heavy that the ball does not slow it. Its coil turns it as fast as any other.
-    const bat = flipper('bat', 0, 0, 1, { tipWeight: 1e6, tipSpeed: { up: TIP_SPEED } })
+    const bat = flipper('bat', 0, 0, 1, { tipMass: 1e6, tipSpeed: { up: TIP_SPEED } })
     const world = open([{ ...bat, bounce: 0.5, grip: 1 }])
     const velocity: XYZ = [d.between(-2, 2), d.between(-6, -2), 0]
     const [x, y, far] = [d.between(15, 60), d.between(-10, 40), d.between(4, 10)]

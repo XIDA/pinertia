@@ -77,7 +77,7 @@ function tableSolids(): (Solid | Sensor)[] {
     ...at(4, (i) => solid(`gate${i}`, wall([[-120 + i * 60 + 8, 860], [-60 + i * 60 - 8, 860]], 1.5), { decide: ({ away }) => (away[1] > 0 ? 'pass' : 'bounce') })), // prettier-ignore
     solid('ramp', { is: 'road', width: 44, side: 22, path: bow(120, 560, 90, -60, 80, 14).map(([x, y], i): XYZ => [x, y, Math.min(60, i * 6)]) }), // prettier-ignore
     solid('spinner', wall([[-30, 580], [30, 580]], 2), { motion: { is: 'turn', at: [0, 580, 0] } }), // prettier-ignore
-    solid('swing', wall([[-215, 660], [-160, 660]], 2), { motion: { is: 'hinge', at: [-215, 660, 0], stops: [-60, 60], tipWeight: 0.1 } }), // prettier-ignore
+    solid('swing', wall([[-215, 660], [-160, 660]], 2), { motion: { is: 'hinge', at: [-215, 660, 0], stops: [-60, 60], tipMass: 0.1 } }), // prettier-ignore
     solid('lift', wall([[150, 700], [190, 700]], 3), { motion: { is: 'slide', along: [0, 0, 1] } }), // prettier-ignore
     ...at(24, (i) => sensor(`light${i}`, post(-200 + (i % 8) * 57, 300 + Math.floor(i / 8) * 230, 12))),
     sensor('drain', wall([[-250, -80], [250, -80]], 5)), // prettier-ignore

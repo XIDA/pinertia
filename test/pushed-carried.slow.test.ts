@@ -50,7 +50,7 @@ test('a carried solid that hunts and turns never gets into a pushed one', () => 
       const share = far > speed ? speed / far : 0
       physics.carry('hunter', { at: [at[0] + (x - at[0]) * share, at[1] + (y - at[1]) * share], angle: angle + turn })
       assert.equal(watch.step(), undefined, `seed ${seed}, step ${k}`)
-      touches += physics.touches.filter(({ otherTag }) => otherTag === 'hunter').length
+      touches += physics.pushedHits.filter(({ otherTag }) => otherTag === 'hunter').length
     }
   }
   assert.ok(touches > 20, `${touches} touches`)
@@ -74,7 +74,7 @@ test('an arm with an arc, a ring with a gap, and a sliding hook never get into a
       physics.aim('arm', isSlide ? Math.max(-100, Math.min(100, q + (k % 80 < 40 ? speed : -speed))) : q + speed)
       if (k % 40 === 0) for (const { id } of others) physics.push(id, [d.between(-2, 2), d.between(-2, 2), 0])
       assert.equal(watch.step(), undefined, `seed ${seed}, step ${k}`)
-      touches += physics.touches.length
+      touches += physics.pushedHits.length
     }
   }
   assert.ok(touches > 100, `${touches} touches`)
@@ -84,7 +84,7 @@ test('two of them on one slow bat never stop the game', () => {
   let strained = 0
   for (let seed = 0; seed < 5 * MANY; seed++) {
     const d = dice(5178 + seed)
-    const bat = flipper('bat', 0, 0, 1, { tipSpeed: { up: d.between(1, 3), down: 1 }, tipWeight: d.pick([0.1, 0.3]) })
+    const bat = flipper('bat', 0, 0, 1, { tipSpeed: { up: d.between(1, 3), down: 1 }, tipMass: d.pick([0.1, 0.3]) })
     const solids: Solid[] = [bat, solid('wall', wall([[80, -100], [80, 200]], 5, 0, 60))] // prettier-ignore
     const physics = open(solids, LEVEL)
     for (const x of [22, 52]) {
@@ -124,7 +124,7 @@ test('a carried solid that squeezes one at a wall goes through it after a quarte
   const seen: string[] = []
   for (let k = 0; k < 240; k++) {
     physics.step()
-    seen.push(...physics.touches.filter(({ solid }) => solid === 'it').map(({ otherTag }) => otherTag))
+    seen.push(...physics.pushedHits.filter(({ solid }) => solid === 'it').map(({ otherTag }) => otherTag))
   }
   assert.ok(seen.includes('hunter'), 'they meet again')
 })
@@ -139,7 +139,7 @@ test('ramps and raised floors stop it, and it slides under what is higher', () =
   const by: string[] = []
   for (let k = 0; k < 60; k++) {
     physics.step()
-    by.push(...physics.touches.filter(({ solid }) => solid === 'it').map(({ otherTag }) => otherTag))
+    by.push(...physics.pushedHits.filter(({ solid }) => solid === 'it').map(({ otherTag }) => otherTag))
   }
   assert.deepEqual(by, ['ramp'])
   assert.ok(physics.where('it').at[0] < -45)

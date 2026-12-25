@@ -92,7 +92,7 @@ test('no ball falls through a lifting ramp', () => {
 const LEFT = flipper('left', -85, 100, 1)
 const RIGHT: Solid = {
   ...solid('right', { is: 'wall', path: [[85, 100], [33, 100]], thick: 14, thickEnd: 10, bottom: 5, top: 30 }), // prettier-ignore
-  motion: { is: 'hinge', at: [85, 100, 0], axis: [0, 0, -1], stops: [-17, 34], tipSpeed: { up: 5, down: 2 }, tipWeight: 0.2 },
+  motion: { is: 'hinge', at: [85, 100, 0], axis: [0, 0, -1], stops: [-17, 34], tipSpeed: { up: 5, down: 2 }, tipMass: 0.2 },
 }
 
 test('a flipper follows its coil exactly, for taps and double presses inside of one step too', () => {

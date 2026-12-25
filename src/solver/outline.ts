@@ -89,7 +89,7 @@ function hullOf(points: readonly (readonly [x: number, y: number])[]): Corners {
   const half = (list: typeof sorted): typeof sorted => {
     const kept: typeof sorted = []
     for (const point of list) {
-      while (kept.length > 1 && turnAt(kept.at(-2)!, kept.at(-1)!, point) <= STRAIGHT) kept.pop()
+      while (kept.length > 1 && turnAt(kept[kept.length - 2]!, kept[kept.length - 1]!, point) <= STRAIGHT) kept.pop()
       kept.push(point)
     }
     kept.pop()

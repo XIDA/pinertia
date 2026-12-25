@@ -28,7 +28,7 @@ function sceneOf(d: ReturnType<typeof dice>): World {
   const motion: Extract<Motion, { is: 'hinge' }> = {
     is: 'hinge',
     at: [0, 0, 0],
-    tipWeight: 10 ** d.between(-4, 0.5) * mass,
+    tipMass: 10 ** d.between(-4, 0.5) * mass,
     ...d.pick([{}, {}, { tipBrake: d.between(0.01, 1) }, { hang: d.between(0.01, 1), axis: [1, 0, 0] }]),
     ...d.pick([{}, {}, { stops: [0, d.between(20, 170)] }]),
   }
@@ -100,7 +100,7 @@ function crowdOf(d: ReturnType<typeof dice>, coil: boolean): World {
   const motion: Motion = {
     is: 'hinge',
     at: [0, 0, 0],
-    tipWeight: d.pick([0.002, 0.01, 0.05]),
+    tipMass: d.pick([0.002, 0.01, 0.05]),
     ...(coil && { stops: [-40, 40], tipSpeed: { up: d.pick([0.5, 2]) } }),
   }
   world.put(solid('gate', wall([[0, 0], [long, 0]], d.pick([2, 6, 9])), { motion, ...material })) // prettier-ignore

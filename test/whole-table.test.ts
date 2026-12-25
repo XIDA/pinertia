@@ -1,30 +1,19 @@
 // The solids of the guide are no traps, and its whole table can be played: a simple player plays it, and no ball gets into a wall or stays somewhere.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import test from 'node:test'
 import { type Solid, type World } from '../src/index.ts'
 import { slope } from '../src/base/slope.ts'
 import { Play } from '../src/play.ts'
 import { Stuck } from '../src/testing/stuck.ts'
 import { Watch } from '../src/testing/watch.ts'
-import { ROOT } from './files.ts'
+import { guide, partOf, read } from './guide.ts'
 import { dice, floor, near, open, R, run, solid, state, STILL } from './support.ts'
 
 const LONG = process.env['LONG'] ? 20 : 1
 const SLOPE = slope(6.5)
 
-const guide = readFileSync(join(ROOT, 'docs/guide.md'), 'utf8')
-const codeOf = (text: string): string => [...text.matchAll(/^```js\n([^]*?)^```/gm)].map(([, code]) => code).join('\n')
-/** Runs code of the guide against the source, and gives what it names. */
-async function read<T>(code: string, ...names: string[]): Promise<T> {
-  const engine = new URL('../src/index.ts', import.meta.url).href
-  const head = `import { createWorld, slope, STEPS_PER_SECOND } from '${engine}'\nconst console = { log() {} }\n`
-  const text = head + code.replace(/^import .*\n/gm, '') + `\nexport { ${names.join(', ')} }`
-  return (await import(`data:text/javascript,${encodeURIComponent(text)}`)) as T
-}
 /** The table and its rules, without the four seconds that the guide plays at the end. */
-const WHOLE = codeOf(/^## A whole table\n([^]*?)^## /m.exec(guide)![1]!).replace(/\nfor \(let step = 0; [^]*$/, '\n')
+const WHOLE = partOf('A whole table').replace(/\nfor \(let step = 0; [^]*$/, '\n')
 /** Opens the table. It is a module of its own for each `name`, because the code of the guide opens one world. */
 const openWhole = (name: string): Promise<Arcade> => read<Arcade>(`${WHOLE}\n// ${name}`, 'table', 'arcade', 'game', 'stepTable')
 
@@ -102,7 +91,22 @@ for (const part of [0, 1])
 test('a judge that steps the whole table finds a fault', async () => {
   const { arcade, game, stepTable, table } = await openWhole('fault')
   // Only the judge knows this wall, in the lane of the plunger. So the ball goes through it.
-  const wall: Solid = { id: 'planted', shapes: [{ is: 'wall', path: [[255, 300], [289, 300]], thick: 6, top: 40 }], bounce: 0.5, grip: 0.2 }
+  const wall: Solid = {
+    id: 'planted',
+    shapes: [
+      {
+        is: 'wall',
+        path: [
+          [255, 300],
+          [289, 300],
+        ],
+        thick: 6,
+        top: 40,
+      },
+    ],
+    bounce: 0.5,
+    grip: 0.2,
+  }
   const watch = new Watch(arcade, { solids: [...table, wall] })
   let fault: string | undefined
   for (let i = 0; i < 480 && !fault; i++) {
@@ -151,9 +155,8 @@ function stuckAt(solids: readonly Solid[], [x0, y0, x1, y1]: readonly [number, n
 }
 
 test('no ball stays at the ramp and the loop of the guide, and both can be shot', async () => {
-  const code = codeOf(guide)
-  const ramp = /world\.put\((\{\n  id: 'ramp',[^]*?^\})\)/m.exec(code)![1]!
-  const loop = /world\.put\((\{\n  id: 'loop',[^]*?^\})\)/m.exec(code)![1]!
+  const ramp = /world\.put\((\{\n  id: 'ramp',[^]*?^\})\)/m.exec(guide)![1]!
+  const loop = /world\.put\((\{\n  id: 'loop',[^]*?^\})\)/m.exec(guide)![1]!
   const all = await read<{ ramp: Solid; loop: Solid }>(`const ramp = ${ramp}\nconst loop = ${loop}`, 'ramp', 'loop')
   // Balls that start in the closed space under the ramp stay there, and no other one gets in.
   assert.deepEqual(stuckAt([all.ramp], [-260, 320, -100, 820]).filter((text) => !/^-1\d\d, 4[0-6]\d:/.test(text)), [])
@@ -171,9 +174,9 @@ test('no ball stays at the ramp and the loop of the guide, and both can be shot'
 }) // prettier-ignore
 
 test('a flipper shoots as far as the guide says', () => {
-  const rows = [...guide.matchAll(/^\| `tipWeight` (0\.\d) \|(.*)\|$/gm)]
+  const rows = [...guide.matchAll(/^\| `tipMass` (0\.\d) \|(.*)\|$/gm)]
   assert.equal(rows.length, 2)
-  for (const [, tipWeight, cells] of rows) {
+  for (const [, tipMass, cells] of rows) {
     const [, far] = cells!.split('|').map((cell) => parseFloat(cell))
     // The ball rolls down a lane to the flipper, as in a table. Each press comes at another time.
     const turn = (degrees: number): number => (degrees * Math.PI) / 180
@@ -185,7 +188,7 @@ test('a flipper shoots as far as the guide says', () => {
       floor(-3000, -200, 3000, 9000),
       solid('lane', { is: 'wall', path: [along([-150, 2]), along([-13, 2])], thick: 14, top: 30 }),
       solid('bat', { is: 'wall', path: [[-100, 100], [-30, 100]], thick: 18, thickEnd: 12, bottom: 3, top: 30 }, {
-        motion: { is: 'hinge', at: [-100, 100, 0], stops: [-25, 25], tipSpeed: { up: 6 }, tipWeight: Number(tipWeight) },
+        motion: { is: 'hinge', at: [-100, 100, 0], stops: [-25, 25], tipSpeed: { up: 6 }, tipMass: Number(tipMass) },
         bounce: { slow: 0.8, fast: 0.5 },
         grip: 0.4,
       }),
@@ -199,6 +202,6 @@ test('a flipper shoots as far as the guide says', () => {
       for (let i = 0; i < press + 24 || (trial.balls[0]!.vy > 0 && trial.balls[0]!.y > 60); i++) trial.step()
       best = Math.max(best, (trial.balls[0]!.y - 100) / 1000)
     }
-    assert.ok(near(best, far!, 0.15 * far!), `it reaches ${best} m with tipWeight ${tipWeight}, and the guide says ${far}`)
+    assert.ok(near(best, far!, 0.15 * far!), `it reaches ${best} m with tipMass ${tipMass}, and the guide says ${far}`)
   }
 }) // prettier-ignore

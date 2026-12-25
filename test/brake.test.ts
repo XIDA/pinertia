@@ -253,7 +253,7 @@ test('a brake that cannot work is refused', () => {
   assert.throws(() => open([ground(1.5)]), /brake is 1.5[^]*Fix:/)
   assert.throws(() => open([{ ...ground(0), spinBrake: -1 }]), /spinBrake is -1[^]*Fix:/)
   const at: XYZ = [0, 0, 0]
-  const bat = solid('bat', wall([[0, 0], [72, 0]], 9, 5, 30), { brake: 0.1, motion: { is: 'hinge', at, axis: [0, 0, 1], stops: [-25, 25], tipSpeed: { up: 9, down: 3 }, tipWeight: 0.3 } }) // prettier-ignore
+  const bat = solid('bat', wall([[0, 0], [72, 0]], 9, 5, 30), { brake: 0.1, motion: { is: 'hinge', at, axis: [0, 0, 1], stops: [-25, 25], tipSpeed: { up: 9, down: 3 }, tipMass: 0.3 } }) // prettier-ignore
   assert.throws(() => open([bat]), /a hinge solid cannot have a `brake`[^]*Fix:/)
   assert.throws(() => open([{ ...bat, brake: 0, spinBrake: 0.1 }]), /a hinge solid cannot have a `spinBrake`[^]*Fix:/)
 })

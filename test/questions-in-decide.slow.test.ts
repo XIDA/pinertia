@@ -118,7 +118,7 @@ for (const [name, ask] of Object.entries(questions)) {
       const asks = room(seed, (physics, ball) => (count++, ask(physics, ball)))
       const plain = room(seed, () => {})
       const see = (physics: World): string =>
-        JSON.stringify([physics.balls, physics.hits, physics.touches, physics.where('star'), physics.moved('bat')])
+        JSON.stringify([physics.balls, physics.hits, physics.pushedHits, physics.where('star'), physics.moved('bat')])
       for (let step = 0; step < 150; step++) {
         for (const physics of [asks, plain]) {
           drive(physics, step)

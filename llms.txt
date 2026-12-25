@@ -124,7 +124,7 @@ Motion = { is: 'turn', at: XYZ, axis?: XYZ }
 Motion = { is: 'slide', along: XYZ }
 Motion = { is: 'carried', at: XYZ, letsGo?: boolean }
 Motion = { is: 'pushed', at: XYZ, mass: number, brake: number, within: XY[] }
-Motion = { is: 'hinge', at: XYZ, axis?: XYZ, stops?: [rest: Degrees, end: Degrees], tipSpeed?: { up: Speed; down?: Speed }, tipWeight?: number, tipBrake?: number, hang?: number }
+Motion = { is: 'hinge', at: XYZ, axis?: XYZ, stops?: [rest: Degrees, end: Degrees], tipSpeed?: { up: Speed; down?: Speed }, tipMass?: number, tipBrake?: number, hang?: number }
 Answer = 'bounce' | 'pass' | Speed
 Kick = Speed | { speed: Speed; above?: Speed }
 Bounce = number | { slow: number; fast: number }
@@ -138,7 +138,7 @@ BallSize = { radius?: Mm, mass?: number }
 NewBall = BallState & BallSize & OwnValues
 Hit = { ball: number, solid: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
 Crossing = { what: 'enter' | 'leave' | 'pass', ball: number, solid: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
-Touch = { solid: string, other: string, otherTag: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
+PushedHit = { solid: string, other: string, otherTag: string, speed: Speed, after: Seconds, place: XYZ, away: XYZ }
 BallHit = { ball: number, other: number, speed: Speed, after: Seconds, place: XYZ }
 Ahead = { solid: string | null, ball: number | null, share: number, at: XYZ, place: XYZ, away: XYZ }
 SavedWorld = { behavior: number, format: number, data: unknown }
@@ -149,7 +149,7 @@ World
   solids: AnySolid[]
   hits: Hit[]
   crossings: Crossing[]
-  touches: Touch[]
+  pushedHits: PushedHit[]
   ballHits: BallHit[]
   freed: { ball: number; solid: string }[]
   strained: { ball?: number; at: XYZ } | null

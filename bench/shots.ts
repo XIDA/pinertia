@@ -33,7 +33,7 @@ line(['Ways that cannot be true', many(room.untrue)])
 console.log(`
 PRESSES OF A FLIPPER
 ${many(3 * EACH)} presses, each ${1000 * BAT.apart} ms later than the one before, so at every part of a step. The flipper is ${BAT.length} mm long and ${2 * BAT.r} mm thick,
-turns by ${BAT.turn} degrees, and its tip arrives with ${BAT.tipSpeed} m/s. It weighs ${BAT.tipWeight} balls at the tip. Bounce ${BAT.bounce}, grip ${BAT.grip}.
+turns by ${BAT.turn} degrees, and its tip arrives with ${BAT.tipSpeed} m/s. It weighs ${BAT.tipMass} balls at the tip. Bounce ${BAT.bounce}, grip ${BAT.grip}.
 A resting ball must always fly the same way. For the two others, each press finds the ball somewhere else.
 `)
 const all = PRESSES.map((kind) => presses(kind, EACH))

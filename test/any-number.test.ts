@@ -24,7 +24,7 @@ const solids = (): (Solid | Sensor)[] => [
   solid('it', bar, { motion: { is: 'slide', along: [0, 1, 0] } }),
   solid('it', bar, { motion: { is: 'turn', at: [0, 0, 0], axis: [0, 0, 1] } }),
   solid('it', bar, { motion: { is: 'carried', at: [30, 0, 0] } }),
-  solid('it', bar, { motion: { is: 'hinge', at: [30, 0, 0], axis: [1, 0, 0], tipBrake: 0.1, hang: 0.4, tipWeight: 0.2 } }),
+  solid('it', bar, { motion: { is: 'hinge', at: [30, 0, 0], axis: [1, 0, 0], tipBrake: 0.1, hang: 0.4, tipMass: 0.2 } }),
   solid('it', bar, { motion: { is: 'hinge', at: [30, 0, 0], tipBrake: 0.1, stops: [-30, 30] } }),
   pushed('it', [30, 0], box(-10, -10, 10, 10), { r: 2, brake: 0.05, within: box(-100, -100, 100, 100) }),
   solid('it', { is: 'arc', at: [30, 0], radius: 30, start: 10, sweep: 120, thick: 6, bottom: 0, top: 40 }),

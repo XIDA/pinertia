@@ -34,7 +34,7 @@ const PUSHERS: Readonly<Record<string, (d: Dice, speed: number) => Pusher>> = {
     const x = -R - 9 - d.pick([0.01, 0.5, 5])
     const bat = wall([[x, 55], [x, -17]], 9, 5, 30) // prettier-ignore
     // It stops before the rail. A bat that squeezes the ball there also gives it a last push after it has left (`letGo`), and `Watch` cannot see why it turns.
-    const motion = { is: 'hinge', at: [x, 55, 0], axis: [0, 0, 1], stops: [0, 25], tipSpeed: { up: 12, down: 4 }, tipWeight: 0.2 } as const // prettier-ignore
+    const motion = { is: 'hinge', at: [x, 55, 0], axis: [0, 0, 1], stops: [0, 25], tipSpeed: { up: 12, down: 4 }, tipMass: 0.2 } as const // prettier-ignore
     const after = d.next() * STEP
     return { solids: [solid('bat', bat, { motion })], before: (physics, step) => step === 0 && physics.power('bat', true, after) }
   },

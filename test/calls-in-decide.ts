@@ -102,14 +102,14 @@ export function readyScene(ring?: (physics: World) => void, share?: number): Sce
 
 /** Everything that a game can see after a step. */
 export const seenNow = (physics: World): unknown => {
-  const { balls, hits, crossings, touches, ballHits, strained, freed, gravity, ballBounce, ballGrip } = physics
+  const { balls, hits, crossings, pushedHits, ballHits, strained, freed, gravity, ballBounce, ballGrip } = physics
   const moving = ['slide', 'turn', 'carried', 'spare', 'bat'].map((id) => tried(() => [physics.moved(id), physics.blocked(id)]))
   const places = ['carried', 'spare', 'crate', 'slider', 'off'].map((id) => tried(() => physics.where(id)))
   return structuredClone({
     balls,
     hits,
     crossings,
-    touches,
+    pushedHits,
     ballHits,
     strained,
     freed,
@@ -165,7 +165,7 @@ export const cases: Record<string, Case> = {
   solids: { reads: ({ solids }) => solids.map(({ id, shapes }) => ({ id, shapes })) },
   hits: { reads: ({ hits }) => hits, onlyFirst: true },
   crossings: { reads: ({ crossings }) => crossings, onlyFirst: true },
-  touches: { reads: ({ touches }) => touches, onlyFirst: true },
+  pushedHits: { reads: ({ pushedHits }) => pushedHits, onlyFirst: true },
   ballHits: { reads: ({ ballHits }) => ballHits, onlyFirst: true },
   strained: { reads: ({ strained }) => strained, onlyFirst: true },
   freed: { reads: ({ freed }) => freed, onlyFirst: true },

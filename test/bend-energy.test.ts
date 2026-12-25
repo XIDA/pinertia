@@ -38,14 +38,14 @@ function putBend(d: Dice, world: World, radius: number, sweep: number, thick: nu
   const material = materialOf(d)
   const shape = arc(radius, -30, kind === 'turns' ? 360 : sweep + 30, thick)
   const at: XYZ = [d.pick([0, d.between(-1, 1) * radius]), 0, 0]
-  const tipWeight = 10 ** d.between(-2, 1)
+  const tipMass = 10 ** d.between(-2, 1)
   if (kind === 'turns') {
     world.put(solid('bend', shape, { ...material, grip: 0, motion: { is: 'turn', at: [0, 0, 0] } }))
     const speed = d.between(-700, 700)
     return (step) => world.aim('bend', speed * (step + 1) * STEP)
   }
-  const hinge = (): Motion => ({ is: 'hinge', at, tipWeight, ...(d.next() < 0.5 ? { stops: [0, 40] } : {}) })
-  const coil = (): Motion => ({ is: 'hinge', at, tipWeight, stops: d.pick([[0, 40], [0, -40]]), tipSpeed: { up: 5 } }) // prettier-ignore
+  const hinge = (): Motion => ({ is: 'hinge', at, tipMass, ...(d.next() < 0.5 ? { stops: [0, 40] } : {}) })
+  const coil = (): Motion => ({ is: 'hinge', at, tipMass, stops: d.pick([[0, 40], [0, -40]]), tipSpeed: { up: 5 } }) // prettier-ignore
   const motion = kind === 'hinge' ? hinge() : kind === 'flipper' ? coil() : null
   world.put(solid('bend', shape, { ...material, ...(motion && { motion }) }))
   return nothing

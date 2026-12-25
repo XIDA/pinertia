@@ -1,7 +1,7 @@
 // Solids that balls push: what they do when they meet a ball, a wall, a bat, or each other, against known answers.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { World, Sensor, Solid, Touch, XY, XYZ } from '../src/index.ts'
+import type { World, Sensor, Solid, PushedHit, XY, XYZ } from '../src/index.ts'
 import { box, LEVEL, MANY, pushed, randomOutline } from './pushed-shapes.ts'
 import { ballOf, dice, flipper, floor, near, open, post, R, run, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
 import { shareAt, lossOf } from '../src/base/rubber.ts'
@@ -12,12 +12,12 @@ const smooth = { bounce: 0.5, grip: 0 }
 const velocityOf = (physics: World, id = 'it'): XY => physics.where(id).velocity as XY
 
 /** Runs and collects what the solids touch. `at` counts from the first step. */
-function touchesOf(physics: World, steps: number, before?: () => void): Touch[] {
-  const seen: Touch[] = []
+function touchesOf(physics: World, steps: number, before?: () => void): PushedHit[] {
+  const seen: PushedHit[] = []
   for (let i = 0; i < steps; i++) {
     before?.()
     physics.step()
-    seen.push(...physics.touches.map((touch) => ({ ...touch, after: touch.after + i * STEP })))
+    seen.push(...physics.pushedHits.map((touch) => ({ ...touch, after: touch.after + i * STEP })))
   }
   return seen
 }
@@ -166,7 +166,7 @@ test('it bounces from walls with the bounce of the wall, and never leaves its ar
   const physics = open([sides, pushed('it', [0, 0], square, { within })])
   physics.push('it', [2, 0, 0])
   const [first, second] = touchesOf(physics, 12)
-  assert.ok(first && second && physics.touches.length === 0)
+  assert.ok(first && second && physics.pushedHits.length === 0)
   assert.deepEqual([first.solid, first.other, first.otherTag], ['it', 'sides', 'wall'])
   assert.deepEqual([second.solid, second.other, second.otherTag], ['sides', 'it', ''])
   assert.ok(near(first.after, (95 - 25) / 2000, 1e-9) && near(first.speed, 2, 1e-9) && near(first.away[0], -1, 1e-12))
@@ -307,7 +307,7 @@ test('nothing is ever inside of anything in rooms full of balls, bats, arms, arc
       physics.aim('arm', physics.moved('arm') + turn)
       if (k % 60 === 0) for (const { id } of physics.balls) physics.push(id, [d.between(-3, 3), d.between(-3, 3), 0])
       assert.equal(watch.step(), undefined, `seed ${seed}, step ${k}`)
-      touches += physics.touches.length
+      touches += physics.pushedHits.length
     }
     deepest = Math.max(deepest, watch.deepest, watch.watch.deepest)
     strained += watch.watch.strained

@@ -97,7 +97,7 @@ export function flipper(
     axis: [0, 0, side],
     stops: [-25, 25],
     tipSpeed: { up: 9, down: 3 },
-    tipWeight: 0.3,
+    tipMass: 0.3,
   }
   return solid(id, bat, { motion: { ...motion, ...more } })
 }

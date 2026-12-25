@@ -18,7 +18,7 @@ function move(world: World, far: number): { fault: string | undefined; way: numb
   for (let step = 1; step <= 60; step++) {
     if (!world.blocked('door')) world.aim('door', (far * step) / 60)
     fault ??= watch.step()
-    touches += world.touches.length
+    touches += world.pushedHits.length
   }
   return { fault, way: Math.hypot(world.where('puck').at[0] - 100, world.where('puck').at[1]), touches }
 }
