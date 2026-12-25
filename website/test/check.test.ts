@@ -38,6 +38,7 @@ for (const [what, change, says] of [
   ['a place that is not there', { 'index.html': '<a href="/pinertia/start/#there">' }, /has no such place/],
   ['two places with the same name', { 'start/index.html': '<h2 id="here">Here</h2><h2 id="here">Here</h2>' }, /two things are called here/],
   ['something from another server', { 'index.html': '<img src="https://example.com/a.png">' }, /is loaded from another server/],
+  ['a link that takes the site away', { 'index.html': '<a href="https://example.com/">' }, /leaves the site, but not in a new tab/],
   ['a module that is not there', { 'examples/one.html': '<script type="module">import \'./other.js\'</script>' }, /the module \.\/other\.js is not there/],
   ['a name that nobody explains', { 'examples/one.html': '<script type="module">import \'engine\'</script>' }, /nobody says where the module engine is/],
   ['the same in a file of its own', { 'examples/help.js': 'import three from \'three\'' }, /examples\/help\.js: nobody says where the module three is/],

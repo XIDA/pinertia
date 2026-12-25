@@ -6,7 +6,7 @@ import { HeroView } from './hero-view.ts'
 import { Holds } from './holds.ts'
 import { LETTERS } from './logo.ts'
 import { forget } from './mesh.ts'
-import { find, tap, type Page, type Station } from './page.ts'
+import { find, onSides, type Page, type Station } from './page.ts'
 
 /** Beside the flippers, a card has so much room below the rail, in mm. */
 const CARD = 104
@@ -57,10 +57,15 @@ export function firstScreen(page: Page): Station {
     const room = CARD * pixelsOf(screen)
     for (const text of ['short', 'shorter', 'line', 'below'])
       if (screen.isWide && (hero.dataset['text'] === 'line' ? keys.offsetHeight > room * 0.75 : cards.offsetHeight > room)) hero.dataset['text'] = text
-    layout = heroLayout({ ...screen, text: cards.offsetHeight } satisfies HeroScreen)
+    const layoutOf = (text: number): HeroLayout => heroLayout({ ...screen, text } satisfies HeroScreen)
+    layout = layoutOf(cards.offsetHeight)
+    // On a small phone, there may be no room for the goal between the flippers. Then it stands with the words below the table.
+    const isBelow = !screen.isWide && layout.goal === undefined
+    goal.classList.toggle('below', isBelow)
+    goal.classList.toggle('sr-only', screen.isWide && layout.goal === undefined)
+    if (isBelow) layout = { ...layoutOf(cards.offsetHeight + goal.offsetHeight), goal: undefined }
     const { pixels, logo, height } = layout
     hero.style.setProperty('--logo', `${304 * logo.scale * pixels}px`)
-    goal.classList.toggle('sr-only', layout.goal === undefined)
     goal.style.top = `${(height - (layout.goal ?? 0)) * pixels}px`
     lights.style.top = `${height * pixels}px`
     for (const name of ['width', 'height']) lights.setAttribute(name, `${pixels}`)
@@ -86,37 +91,14 @@ export function firstScreen(page: Page): Station {
   }
   const holds = new Holds()
   const press = (side: Side, on: boolean, event: Event, who: unknown = 'key'): void => {
+    view.hero.isOneByOne = page.isStill
     if (holds.set(side, on, who)) view.hero.press(side, on, view.play.after(clock.since(event)))
     // A finger that goes down may still want to scroll. It plays only when it goes up on its own.
     if (on ? event.type !== 'pointerdown' || (event as PointerEvent).pointerType === 'mouse' : event.type === 'pointerup') view.hero.begin()
     clock.wake()
   }
-  const sideOf = ({ clientX }: MouseEvent): Side => (clientX < hero.clientWidth / 2 ? 'left' : 'right')
-  const isOther = ({ target }: Event): boolean => (target as Element).closest('a, button') !== null
-  const touches = new Map<number, Side>()
-  /** A finger is down on a table that rests. */
-  let isTap = false
-  hero.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || isOther(event)) return
-    // A finger that only wants to scroll must not start the game. So a table that rests waits until it is a real tap.
-    isTap = event.pointerType !== 'mouse' && (view.hero.isAsleep || !clock.runs(part))
-    if (isTap) return
-    letGo(event)
-    touches.set(event.pointerId, sideOf(event))
-    press(sideOf(event), true, event, event.pointerId)
-  })
-  hero.addEventListener('click', (event) => {
-    if (isTap && !isOther(event)) tap(press, sideOf(event), event)
-  })
-  const letGo = (event: Event, pointer = (event as PointerEvent).pointerId): void => {
-    const side = touches.get(pointer)
-    if (!side) return
-    touches.delete(pointer)
-    press(side, false, event, pointer)
-  }
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (event) => letGo(event))
-  // Another window hears how the button goes up.
-  addEventListener('blur', (event) => [...touches.keys()].forEach((pointer) => letGo(event, pointer)))
+  // A finger that only wants to scroll must not start the game. So a table that rests waits until it is a real tap.
+  onSides(hero, press, () => !view.hero.isAsleep && clock.runs(part))
 
   return {
     part,
@@ -125,6 +107,7 @@ export function firstScreen(page: Page): Station {
     press,
     // Somebody is there, so another three balls come.
     next: () => {
+      view.hero.isOneByOne = false
       view.hero.unplayed = 0
       clock.wake()
     },

@@ -24,7 +24,7 @@ A decision may change when there is a better reason than the one beside it. Then
 | A table plays by itself until somebody touches it, and then it is theirs. No value under a hand changes, and no shot that somebody made is replaced by one that they did not make | The page shows what one can do. It must never look as if the visitor did what the page did |
 | A slow device gets a simpler picture, never another game | The same shot must be the same everywhere |
 | Nothing comes from another server. No cookies, no trackers | Privacy without a banner, and the site works as long as its own server does |
-| The homepage stays near 300 kB after compression. In December 2026, it was 294 kB: 219 for the scripts, most of it Three.js, 52 for the fonts, and 23 for the page | It has to open on a phone, and the words must be there before the picture. A new station that does not fit loads its code when the visitor comes near, or takes the place of another one |
+| The homepage stays near 300 kB after compression, and most of it is Three.js. `npm run check` says how much it is now, and fails above 315 kB | It has to open on a phone, and the words must be there before the picture. A new station that does not fit loads its code when the visitor comes near, or takes the place of another one |
 | Each fact has one source | See [The documentation](#the-documentation) |
 
 ## How it looks
@@ -45,12 +45,12 @@ A decision may change when there is a better reason than the one beside it. Then
 | `--coral` | `#e2492f` | `#ff6b4a` | What moves or kicks. With 3.6 to 1 on light paper, it is too weak for small words |
 | `--press` | `#c23a22` | `#ff6b4a` | The same meaning for words, links, and buttons: 4.9 to 1 |
 | `--soft` | `#4a596c` | `#a7b3c2` | Words that come second: hints, legends, the footer |
-| `--rail` | `#7c8a9d` | `#5b6a7d` | What stands still: rails, lanes, the loop |
-| `--line` | `#c4cdd8` | `#2f3b49` | Edges, and the track of a slider |
+| `--rail` | `#7c8a9d` | `#5b6a7d` | What stands still: rails, lanes, the loop, and the track of a slider |
+| `--line` | `#c4cdd8` | `#2f3b49` | Edges |
 
 **Type.** Atkinson Hyperlegible Next for words, and its Mono for code, values, and keys. It was made so that similar letters cannot be mixed up, it has a character of its own, and its license is open. Bold is for headings, results, and values. Sizes grow with the window, and on a very large screen the whole page grows.
 
-**Space.** Much paper, few boxes. No feature cards, no pictures of people, no glass, no glow, no gradients. The only icons are those of four buttons that everybody knows: to the top, pause, light or dark, and the code. Edges are thin lines, and corners are hardly round. The only shadows are those of the tables, because there they say how high something stands.
+**Space.** Much paper, few boxes. No feature cards, no pictures of people, no glass, no glow, no gradients. The only icons are those of five buttons that everybody knows: to the top, pause, light or dark, the code, and copy. Edges are thin lines, and corners are hardly round. The only shadows are those of the tables, because there they say how high something stands.
 
 **The bar** is the same line at the top for the whole page. On the left, the parts of the page, and a coral line slides to the one that one sees. On the right, the other pages, pause, and light or dark. On a phone, there is room for only one of the two, so it shows the other pages on the first screen, and the parts further down. A ball that rolls to the part would be a ball that only looks like physics, and dots at the side would have no names.
 
@@ -62,7 +62,7 @@ A decision may change when there is a better reason than the one beside it. Then
 
 **Lines** mean the same in each station: thick coral is yours or now, thin ink is all others, and dotted is what would have been. They lie in the page under the 3D picture. Only the way through the loop stands in space, because one sees it from the side.
 
-**The logo** was there before the site, and no reason for its form is recorded. The site found its own use for it: each stroke has one thickness and round ends, and that is what a `wall` and an `arc` of the engine are. So the letters are solids, the swoosh is the way of a new ball, and the ball is the dot of the last i. `src/table/logo.ts` has the same numbers as `docs/logo-light.svg` and `docs/logo-dark.svg`: change all three. The small icon of the site is the last i with its ball.
+**The logo** was there before the site, and no reason for its form is recorded. The site found its own use for it: each stroke has one thickness and round ends, and that is what a `wall` and an `arc` of the engine are. So the letters are solids, the swoosh is the way of a new ball, and the ball is the dot of the last i. `src/table/logo.ts` has the same numbers as `docs/logo-light.svg` and `docs/logo-dark.svg`: change all three. The word is far too long for a tab of a browser, so the site has a second mark, `public/favicon.svg`: a P whose bow is open, as a lane that sends the ball out. The ball is where the bow would close, in coral, as in the word. Two groups drew twelve marks, and two juries saw them small and without names. Each jury had another favorite, and side by side at 16 pixels, this one was the clearer of the two. It has one thickness and round ends, as the word has. Both juries refused marks that look like those of known products, but nobody made a search for similar ones.
 
 **Pictures.** `public/share.png`, for shared links, is the first screen without its bar and cards, 1200 x 630. `public/pictures/` has the examples as they run. They are screenshots, so take them again when their tables or colors change.
 
@@ -76,7 +76,7 @@ One sees a table that one can play at once, and reads what it is: name, one line
 - **Text lies beside the flippers**, like the cards on a real table. If there is less room, it gets shorter in steps, and then moves below the table. The controls stay beside the flippers for as long as they fit.
 - **The window is the table.** `heroLayout` in `src/table/hero.ts` makes a table in mm for each size. Two fixed tables would be easier to test, so the tests play it in 23 windows. A bumper stands only where a ball has room on every side. In a gap of its own size, a ball would lie for ever.
 - **No points, no sound.** It is a front door and not a game. What the ball hits before somebody plays does not count, and winning is told by the lights, which blink, and two words.
-- **It goes to sleep** after three balls that nobody plays. No laptop gets warm for an empty room.
+- **It goes to sleep** after three balls that nobody plays, and the tables below after a minute without any sign of a visitor. No laptop gets warm for an empty room.
 - **It gets more exciting only through what the ball does.** No effect that shows no value of the engine, no solid on words, and no level edge where a ball can lie for ever.
 
 ## The stations
@@ -87,7 +87,7 @@ One sees a table that one can play at once, and reads what it is: name, one line
 | A wall of 0.1 mm stops a ball at 300 m/s | Continuous collision detection | Drags the speed, shoots 1,000 balls | In each window, it starts with a speed at which a look at the end of each step would miss the wall |
 | Go back, and the same game plays again | The same calls give the same bits | Drags the time back, presses a flipper there | Each step that plays again is compared in every bit, and counted |
 | Start too low, and the ball falls out of the loop | Roads that bend up, and nothing holds the ball | Drags the height of the start | The way is drawn before the ball starts. The page names the height without any loss, too |
-| A flipper is plain data | The API is numbers in an object | Drags three numbers in the code | The code on the page is the one of the first station, and the line shows the whole way of the ball until it leaves the table |
+| A flipper is plain data | The API is numbers in an object | Drags three numbers in the code | The code on the page is the one of the first station, and the line shows the whole way of the ball until it leaves the table or lies still |
 
 The most surprising claim comes first, and the code comes last, because it leads to the documentation. After the stations stand six more things that the engine does, each with a link to its page in the guide, and an honest list: when to use this engine, and when another kind.
 
@@ -157,6 +157,8 @@ The aim was an API reference that comes from the code, without making the code t
 | The bounce of the flipper as a slider | The ball lies on it already when it goes up, so the bounce hardly changes the shot: 121 to 126 mm on the back wall from 0 to 0.6. Its length does: 212 to 50 mm | A shot where the ball comes flying |
 | Examples in the documentation that start by themselves | They take every touch, so a page full of them could not be scrolled with a finger | A mode without touch in the examples |
 | A sixth station | Each more makes the others weaker, and the page heavier | A proof that no other station gives |
+| A button that floats over the page and leads back to the top | The bar is there all the time, and its first place does it | Nothing known |
+| A switch for light and dark in the bar of a phone, below the first screen | There, the names of the parts need the room. The switch is on the first screen and in the documentation | A shorter list of parts |
 | 300 m/s as the first speed at the wall | A slower ball shows more of its steps | Nothing known |
 | Another flipper for the station with the code | It is the one from the first station on purpose, so the visitor knows it | Nothing known |
 | Names of other engines | No fair comparison that anybody can repeat | A measurement on a phone, with its code |
@@ -180,11 +182,16 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 | After a pause, a flipper went up seconds late | A clock that rests forgets its last time |
 | At 1,085 ms, the page said that the ball does not arrive, and it did | One rule for the end of a shot, in the words and in the picture |
 | On most phones, the wall station opened with a speed that disproved its heading | Test a claim for every width, not only for yours |
-| A screen with 30 pictures a second lost its shadows | Slow is not the same as late. Try the simpler picture, and go back if it does not help |
+| A screen with 30 frames a second lost its shadows | Slow is not the same as late. Try the simpler picture, and go back if it does not help |
 | The way back from another page ended at the top | What moves with the window must not hold its place |
 | Three examples did not start on the finished site | Check what was built, not only what was written |
 | With a changed engine, the ball of the recorded game met no bumper, and no test failed | A game that the page shows needs a test for how much happens in it, not only for its bits |
 | Nobody noticed a win | What the visitor has reached must stay to be seen |
+| The speed of the ball at the wall was a slider that seemed to do nothing, because each flight was stretched to the same time | One scale of time for all values, and the page names it |
+| 1,000 shots changed only a sentence | Whatever a button starts must be seen on the table |
+| The line of a shot stopped at the back wall, and the ball flew on | A line shows the whole way, or says where it ends |
+| A slider hardly changed anything, and it looked like a fault of the engine | Measure what each value of a slider does before you build it |
+| A press that a swipe, a second finger, or the pause cut in half left something behind | `test/hands.test.ts` plays such sequences. Add the new one there first |
 
 ## Before a change goes online
 
@@ -193,7 +200,7 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 - [ ] Look at it in a browser, light and dark: a desktop, a phone on its side and upright, 320 px, 3440 px, and text at 200%.
 - [ ] Play it with keys only, with a finger, and with a swipe that starts on each button. Drag each slider to its ends.
 - [ ] Look at it with "reduce motion", with high contrast, without WebGL, and without scripts.
-- [ ] With a processor slowed 6 times, the pictures still come about 60 times a second.
+- [ ] With a processor slowed 6 times, the frames still come about 60 times a second.
 - [ ] Each new sentence is true at the ends of each slider, too. A wrong copy of the model must make a test fail.
 - [ ] Something larger, such as a station, gets a round of two new reviewers.
 

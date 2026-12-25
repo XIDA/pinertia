@@ -81,7 +81,7 @@ export const API_PAGES: readonly ApiPage[] = [
   {
     path: 'api/play',
     title: 'pinertia/play',
-    description: 'Play makes the steps that are due for a picture, and says where to draw everything between two steps.',
+    description: 'Play makes the steps that are due for a frame, and says where to draw everything between two steps.',
     words: 'An entry of its own, for a game that draws. See [Draw between two steps](%BASE%/guide/draw-between-two-steps/).',
     names: ['Play', 'Quaternion'],
   },

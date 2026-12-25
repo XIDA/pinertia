@@ -13,4 +13,5 @@ test('only a link that leaves the site opens in a new tab, and says so', () => {
   const both = withNewTabs('<a class="x"\n href="https://a.b/">one</a> <a href="/pinertia/">two</a>')
   assert.equal(both, '<a target="_blank" class="x"\n href="https://a.b/">one<span class="sr-only"> (opens in a new tab)</span></a> <a href="/pinertia/">two</a>')
   assert.equal(withNewTabs(both), both, 'a second time changes nothing')
+  assert.equal(withNewTabs('<a href="https://a.b/" aria-label="Source of World">S</a>'), '<a target="_blank" href="https://a.b/" aria-label="Source of World (opens in a new tab)">S</a>')
 })

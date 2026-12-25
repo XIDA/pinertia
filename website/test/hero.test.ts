@@ -54,6 +54,44 @@ test('the first player gets back the letters that the table has hit alone, and a
   assert.ok(hero.down.size > 0, 'later, it changes nothing')
 })
 
+test('while everything stands, each press gives one ball, and then the table rests again', () => {
+  const hero = new Hero(layoutAt(1440, 900), {}, chanceOf(3))
+  hero.rest()
+  let balls = 0
+  /** Plays until it rests, and counts the balls that start. The button goes down once more while the first of them is in play. */
+  const play = (isTwice: boolean): number => {
+    balls = 0
+    hero.isOneByOne = true
+    hero.press('left', true)
+    hero.begin()
+    for (let step = 0, last = hero.phase; step < 90 * STEPS_PER_SECOND && !hero.isAsleep; step++) {
+      hero.step()
+      if (hero.phase === 'play' && last !== 'play') balls++
+      if (isTwice && hero.phase === 'play') hero.press('right', step % 60 < 10)
+      last = hero.phase
+    }
+    assert.ok(hero.isAsleep)
+    return balls
+  }
+  assert.deepEqual([play(false), play(true), play(false)], [1, 1, 1])
+})
+
+test('a win counts only for somebody who plays, and who comes back later begins again', () => {
+  const hero = new Hero(layoutAt(1440, 900), {}, chanceOf(3))
+  hero.begin()
+  hero.press('left', true)
+  hero.press('left', false)
+  // Nobody presses anything any more. After the ball that somebody has played, the table only shows itself.
+  let starts = 0
+  for (let step = 0, last = hero.phase; starts < 2 && step < 90 * STEPS_PER_SECOND; step++) {
+    hero.step()
+    if (hero.phase === 'play' && last !== 'play') starts++
+    if (starts === 1) assert.ok(hero.isPlayed)
+    last = hero.phase
+  }
+  assert.ok(!hero.isPlayed)
+})
+
 test('a window that changes its size keeps the letters that are down and the buttons that are held', () => {
   const old = new Hero(layoutAt(1440, 900), {}, chanceOf(5))
   for (let step = 0; old.down.size < 3; step++) {

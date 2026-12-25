@@ -15,4 +15,6 @@
   :root[data-theme='dark'] .theme .moon, :root:not([data-theme='dark']) .theme .sun { display: none; }
   /* Nobody can press it without a script. */
   :root:not([data-theme]) .theme { display: none; }
+  /* With high contrast, the system chooses the colors. */
+  @media (forced-colors: active) { .theme { display: none; } }
 </style>

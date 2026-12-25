@@ -6,15 +6,15 @@ export interface Levels {
   setLevel(level: number): void
 }
 
-/** So many pictures make one measurement, and their middle counts. So one slow picture means nothing. */
-const PICTURES = 40
-/** Slower than this, in seconds, a picture comes too late for a screen that shows 60 in a second. */
+/** So many frames make one measurement, and their middle counts. So one slow frame means nothing. */
+const FRAMES = 40
+/** Slower than this, in seconds, a frame comes too late for a screen that shows 60 in a second. */
 const LATE = 0.024
 /** After so many tries, the level stays. */
 const TRIES = 3
 
 /**
- * When the pictures come late, it tries the simplest one. If that is no faster, then the screen itself is slow, as on a phone that saves power,
+ * When the frames come late, it tries the simplest one. If that is no faster, then the screen itself is slow, as on a phone that saves power,
  * and the best picture comes back for good. If it is faster, the picture gets better again step by step, as long as it keeps up.
  */
 export class Pace {
@@ -28,13 +28,13 @@ export class Pace {
     this.picture = picture
   }
 
-  /** So long after the last one, a picture was drawn. */
+  /** So long after the last one, a frame was drawn. */
   add(seconds: number): void {
     const { picture, times } = this
     if (this.state === 'done') return
     times.push(seconds)
-    if (times.length < PICTURES) return
-    const middle = times.sort((a, b) => a - b)[PICTURES / 2]!
+    if (times.length < FRAMES) return
+    const middle = times.sort((a, b) => a - b)[FRAMES / 2]!
     times.length = 0
     if (this.state === 'watch') {
       if (middle < LATE) return

@@ -3,9 +3,10 @@ import { Play } from 'pinertia/play'
 import { Group } from 'three'
 import type { Part } from './clock.ts'
 import { drawn, pointsOf } from './lines.ts'
-import { ballMesh, meshOf } from './mesh.ts'
+import { ballMesh, forget, meshOf } from './mesh.ts'
 import { BACK, isOnTarget, isOver, RADIUS, SHOT_TABLE, ShotTable, TARGET, type FlipperNumbers, type Shot } from './shot.ts'
 import type { Stage } from './stage.ts'
+import type { World } from 'pinertia'
 
 /** A replay starts so many seconds before the press. */
 const BEFORE = 0.4
@@ -15,12 +16,13 @@ export class ShotView implements Part {
   readonly group = new Group()
   /** For the lines, which need many shots, and never disturb the ball that one sees. */
   table: ShotTable
-  /** Seconds since the ball started, or null while it waits. Less than 0 if it starts a little after the last picture. */
+  /** Seconds since the ball started, or null while it waits. Less than 0 if it starts a little after the last frame. */
   time: number | null = null
   onEnd: (() => void) | undefined
   private seen: ShotTable
   private readonly lines: SVGGElement
-  private readonly flipper: Group
+  private readonly stage: Stage
+  private flipper: Group
   private readonly ball: Group
   private readonly target: Group
   /** The target was just hit: a share from 1 down to 0. */
@@ -32,6 +34,7 @@ export class ShotView implements Part {
   private isOld = false
 
   constructor(stage: Stage, element: HTMLElement, hasTarget: boolean) {
+    this.stage = stage
     this.element = element
     this.lines = element.querySelector<SVGGElement>('[data-lines]')!
     this.table = new ShotTable()
@@ -44,7 +47,7 @@ export class ShotView implements Part {
       if (solid.id === 'floor' || solid.id === 'flipper') continue
       this.group.add(meshOf(solid, paints.rail))
     }
-    this.flipper = meshOf(solids.find(({ id }) => id === 'flipper')!, paints.coral)
+    this.flipper = this.flipperOf(this.seen.world)
     // The target is a piece of the back wall in another color.
     const { x, half } = TARGET
     this.target = meshOf({ shapes: [{ is: 'wall', path: [[x - half + 5, BACK], [x + half - 5, BACK]], thick: 10.8, top: 18.5 }] }, paints.coral)
@@ -52,6 +55,10 @@ export class ShotView implements Part {
     this.ball = ballMesh(stage.ball, stage.stripe)
     this.ball.scale.setScalar(RADIUS)
     this.group.add(this.flipper, this.ball, this.target)
+  }
+
+  private flipperOf({ solids }: World): Group {
+    return meshOf(solids.find(({ id }) => id === 'flipper')!, this.stage.paints.coral)
   }
 
   /** Draws the way of the ball that belongs to these numbers: thick up to the back wall, and thin from there on. */
@@ -66,9 +73,13 @@ export class ShotView implements Part {
     this.numbers = numbers
     this.isOld = true
     this.stop()
+    // It may have another length.
+    forget(this.flipper)
+    this.flipper = this.flipperOf(this.table.world)
+    this.group.add(this.flipper)
   }
 
-  /** The ball starts, `since` so many seconds after the last picture. */
+  /** The ball starts, `since` so many seconds after the last frame. */
   start(since = 0): void {
     if (this.isOld) this.seen = new ShotTable(this.numbers)
     this.isOld = false
@@ -86,7 +97,7 @@ export class ShotView implements Part {
     this.go(from)
   }
 
-  /** The visitor presses, `since` so many seconds after the last picture. Returns the exact time between the start of the ball and the press. */
+  /** The visitor presses, `since` so many seconds after the last frame. Returns the exact time between the start of the ball and the press. */
   flip(since: number): number {
     const now = this.time!
     const press = Math.max(0, now + since)

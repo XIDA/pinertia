@@ -1,5 +1,5 @@
 ---
-// The one choice of light and dark for the homepage and the documentation. It runs before the first picture, so no page flashes in the other colors.
+// The one choice of light and dark for the homepage and the documentation. It runs before the first frame, so no page flashes in the other colors.
 // It begins with what the system says, and follows it until the visitor presses the button (Theme.astro).
 ---
 
@@ -8,11 +8,13 @@
     const key = 'starlight-theme'
     const root = document.documentElement
     const system = matchMedia('(prefers-color-scheme: dark)')
+    // With the few colors of high contrast, the lines must fit the paper of the system.
+    const isFixed = matchMedia('(forced-colors: active)').matches
     let chosen = null
     try {
       chosen = localStorage.getItem(key)
     } catch {}
-    const follow = () => (root.dataset.theme = (chosen ? chosen === 'dark' : system.matches) ? 'dark' : 'light')
+    const follow = () => (root.dataset.theme = (chosen && !isFixed ? chosen === 'dark' : system.matches) ? 'dark' : 'light')
     follow()
     system.addEventListener('change', follow)
     document.addEventListener('click', ({ target, detail }) => {

@@ -4,7 +4,8 @@ import type { Part } from './clock.ts'
 import { drawn } from './lines.ts'
 import { ballMesh, forget, meshOf } from './mesh.ts'
 import type { Stage } from './stage.ts'
-import { circlesOf, fly, NARROW, RADIUS, slowerIn, START, THICK, THICKER, wallAt, type Flight, type OneShot } from './thin.ts'
+import { blindTime, circlesOf, fly, NARROW, RADIUS, slowerIn, START, THICK, THICKER, wallAt, type Flight, type OneShot } from './thin.ts'
+import { STEPS_PER_SECOND } from 'pinertia'
 
 /** The width and the height of the picture in mm, and where the wall and the start are. It is wider in a wide window. */
 export interface ThinSize {
@@ -15,10 +16,10 @@ export interface ThinSize {
 }
 export const thinSize = (width: number, height: number): ThinSize => ({ width, height, wall: wallAt(width), start: START })
 
-/** The ball leaves a trail: where it was in the last so many seconds of the show. So one also sees a ball that crosses the lane between two pictures. Chosen. */
+/** The ball leaves a trail: where it was in the last so many seconds of the show. So one also sees a ball that crosses the lane between two frames. Chosen. */
 const TRAIL = 0.35
 /** Many shots are drawn in so many seconds, and in so many pieces, and stay so long after that. Chosen. */
-const [DRAWN, PIECES, STAY] = [2.5, 50, 4]
+const [DRAWN, PIECES, STAY] = [2.5, 50, 6]
 
 export class ThinView implements Part {
   readonly element: HTMLElement
@@ -29,6 +30,8 @@ export class ThinView implements Part {
   private readonly lines: SVGGElement
   private wall: Group | undefined
   private readonly stage: Stage
+  /** What the flight leaves in the picture, and from when on, in seconds after the shot. */
+  private marks: { readonly mark: SVGElement; readonly from: number }[] = []
   /** Seconds of the show, or null when it is over. */
   private shown: number | null = null
   /** The shots that are drawn now, and what hears which of them one sees. */
@@ -62,15 +65,21 @@ export class ThinView implements Part {
     this.clear()
     this.flight = flight
     this.shown = isShown ? 0 : null
+    this.ball.visible = true
     const y = -height / 2
-    for (const [name, places] of Object.entries(circlesOf(flight, wall)))
-      places.filter((x) => x <= width - RADIUS).forEach((x, i) => drawn(this.piece(name), 'circle', `${i}`, { cx: x.toFixed(2), cy: y, r: RADIUS }))
+    const mark = (from: number, mark: SVGElement): SVGElement => (this.marks.push({ mark, from }), mark)
+    const { ends, hit, blind } = circlesOf(flight, wall)
+    const circle = (name: string, i: number, x: number): SVGElement => drawn(this.piece(name), 'circle', `${i}`, { cx: x.toFixed(2), cy: y, r: RADIUS })
+    ends.forEach((x, i) => mark((i + 1) / STEPS_PER_SECOND, circle('ends', i, x)))
+    mark(flight.hit.time, circle('hit', 0, hit[0]!))
+    // From the hit on, it flies through the wall, up to the end of the step.
+    mark(flight.hit.time, circle('blind', 0, blind[0]!))
     // A very fast ball would be far outside of the picture, so an arrow shows the way.
     const far = flight.blind.at(-1)!
     if (far > width - RADIUS) {
       const end = width - 10
-      drawn(this.piece('far'), 'path', 'arrow', { class: 'far', d: `M${wall + 10},${y}H${end}m-9,-7l9,7l-9,7` })
-      drawn(this.piece('far'), 'text', 'how far', { class: 'far', x: (wall + end) / 2, y: y - 10 }).textContent = `${Math.round(far - wall).toLocaleString('en-US')} mm${width < NARROW ? '' : ' behind the wall'}`
+      mark(blindTime(flight), drawn(this.piece('far'), 'path', 'arrow', { class: 'far', d: `M${wall + 10},${y}H${end}m-9,-7l9,7l-9,7` }))
+      mark(blindTime(flight), drawn(this.piece('far'), 'text', 'how far', { class: 'far', x: (wall + end) / 2, y: y - 10 })).textContent = `${width < NARROW ? '' : 'Without this check: '}${Math.round(far - wall).toLocaleString('en-US')} mm`
     }
     this.show()
     return flight
@@ -80,6 +89,8 @@ export class ThinView implements Part {
   drawMany(shots: readonly OneShot[], isShown: boolean, onDrawn: (seen: readonly OneShot[]) => void): void {
     this.clear()
     this.shown = null
+    this.flight = undefined
+    this.ball.visible = false
     this.many = { shots, onDrawn, time: isShown ? 0 : DRAWN, pieces: 0 }
     this.show()
   }
@@ -89,7 +100,8 @@ export class ThinView implements Part {
     const { many } = this
     this.many = undefined
     if (many && many.pieces < PIECES) many.onDrawn(many.shots)
-    for (const name of ['ends', 'hit', 'blind', 'far', 'many']) this.piece(name).replaceChildren()
+    this.marks = []
+    for (const name of ['ends', 'hit', 'blind', 'far', 'many', 'trail']) this.piece(name).replaceChildren()
   }
 
   /** A part of the lines, made when it is needed. */
@@ -112,15 +124,21 @@ export class ThinView implements Part {
   show(): void {
     this.showMany()
     if (!this.flight) return
-    const { wall, height } = this.size
+    const { wall, height, width } = this.size
     const now = this.shown ?? Infinity
+    const time = now / this.slower
+    for (const { mark, from } of this.marks) mark.style.visibility = time >= from ? '' : 'hidden'
+    const { ends, blind } = this.flight
+    // Its first step is its speed.
+    const ghost = Math.min(blind.at(-1)!, ends[0]! + (blind[1]! - blind[0]!) * STEPS_PER_SECOND * time)
+    drawn(this.piece('blind'), 'circle', '0', { cx: Math.min(ghost, width + 2 * RADIUS).toFixed(2) })
     const x = this.placeAt(now)
     // Nothing grips it, so it does not roll.
     this.ball.position.set(x, height / 2, RADIUS)
     const from = this.placeAt(now - TRAIL)
     const hit = this.flight.hit.time * this.slower
     const far = now >= hit && now - TRAIL <= hit ? wall - RADIUS : Math.max(x, from)
-    drawn(this.lines, 'path', 'trail', { class: 'trail', d: this.shown === null ? '' : `M${Math.min(x, from).toFixed(2)},${-height / 2}H${far.toFixed(2)}` })
+    drawn(this.piece('trail'), 'path', '0', { d: this.shown === null ? '' : `M${Math.min(x, from).toFixed(2)},${-height / 2}H${far.toFixed(2)}` })
   }
 
   /** Where the middle of the ball is so many seconds after the start of the show. */

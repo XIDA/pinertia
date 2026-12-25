@@ -61,7 +61,7 @@ export class TapeView implements Part {
       return this.onStep?.()
     }
     this.play.go(seconds, (step) => {
-      // The game may be over before the time of this picture is.
+      // The game may be over before the time of this frame is.
       if (tape.now >= LENGTH) return step()
       tape.step(step)
       this.onStep?.()

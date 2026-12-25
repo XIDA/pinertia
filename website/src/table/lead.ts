@@ -15,6 +15,8 @@ export interface Sight<T> {
   /** How far the page is scrolled, and how high the window is, in pixels. */
   readonly scrolled: number
   readonly height: number
+  /** Somebody holds a slider, so no round starts. */
+  readonly isBusy: boolean
   /** From where to where one sees this table, or its whole part of the page with the controls, in pixels from the upper edge of the window, and how high it is. */
   see(one: T, isWhole: boolean): { readonly from: number; readonly to: number; readonly high: number }
   /** Calls it after so many ms. */
@@ -38,8 +40,8 @@ export class Lead<T extends Leader> {
   private sign: number
   /** Since when a table rests. */
   private readonly rests = new Map<T, number>()
-  /** It will look again. */
-  private isWaiting = false
+  /** At this time, it looks again. */
+  private due = Infinity
 
   constructor(sight: Sight<T>, isPaused: boolean) {
     this.sight = sight
@@ -90,9 +92,11 @@ export class Lead<T extends Leader> {
   }
 
   /** The button that stops everything, or lets it go on. */
-  toggle(): void {
-    this.isPaused = this.isRunning
+  toggle(isPaused = this.isRunning): void {
+    this.isPaused = isPaused
     this.asked = undefined
+    // Somebody waits for it, so it starts at once.
+    if (this.table) this.rests.set(this.table, -Infinity)
     this.look()
   }
 
@@ -115,7 +119,7 @@ export class Lead<T extends Leader> {
     return this.sight.now() - this.sign > AWAY
   }
 
-  /** Chooses the table, and starts its next round if it is time. Call it before each picture, and once more when nothing moves any more. */
+  /** Chooses the table, and starts its next round if it is time. Call it before each frame, and once more when nothing moves any more. */
   look(): void {
     const table = this.now
     if (!table || this.isPaused) return
@@ -124,16 +128,18 @@ export class Lead<T extends Leader> {
       return
     }
     const now = this.sight.now()
-    if (!this.rests.has(table)) this.rests.set(table, now)
+    if (this.sight.isBusy || !this.rests.has(table)) this.rests.set(table, now)
     const wait = this.rests.get(table)! + REST - now
     if (wait <= 0) {
       if (this.isAway) return
       this.rests.set(table, now)
       table.next()
-    } else if (!this.isWaiting) {
-      this.isWaiting = true
+    } else if (now + wait < this.due) {
+      const due = (this.due = now + wait)
       this.sight.later(() => {
-        this.isWaiting = false
+        // Another table may have been earlier.
+        if (due !== this.due) return
+        this.due = Infinity
         this.look()
       }, wait)
     }

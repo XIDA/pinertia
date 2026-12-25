@@ -4,7 +4,7 @@ import type { Stage } from './stage.ts'
 
 /** After a longer break than this, in seconds, the game goes on without a rush. */
 const BREAK = 0.1
-/** So long, in ms, a job may work after each picture. */
+/** So long, in ms, a job may work after each frame. */
 const PIECE = 7
 
 /** A table on the page. */
@@ -12,7 +12,7 @@ export interface Part {
   readonly element: HTMLElement
   /** Its game goes on by this time, in seconds. */
   go(seconds: number): void
-  /** Puts everything where it is now, so many seconds after the last picture. */
+  /** Puts everything where it is now, so many seconds after the last frame. */
   show(seconds: number): void
   /** It has something to do. */
   readonly isAwake: boolean
@@ -26,12 +26,12 @@ export class Clock {
   isOff = false
   /** This table may move now. */
   runs: (part: Part) => boolean = () => true
-  /** Hears of each picture before it, and of one more when nothing moves any more. */
-  onPicture: (() => void) | undefined
-  /** Up to here, the time is counted: the last picture, or the start of the clock. Infinity while it rests. */
+  /** Hears of each frame before it, and of one more when nothing moves any more. */
+  onFrame: (() => void) | undefined
+  /** Up to here, the time is counted: the last frame, or the start of the clock. Infinity while it rests. */
   private last = Infinity
   private isRunning = false
-  /** Somebody has asked for one more picture while this one is made. */
+  /** Somebody has asked for one more frame while this one is made. */
   private isAsked = false
   /** Each table, and the part of the page with its buttons. */
   private readonly parts = new Map<Part, Element>()
@@ -58,19 +58,20 @@ export class Clock {
     this.watcher.observe(area)
   }
 
-  /** Does a long job in small pieces, so that the pictures go on. */
+  /** Does a long job in small pieces, so that the frames go on. */
   work(job: Job): void {
     this.jobs.push(job)
     this.wake()
   }
 
-  /** So many seconds after the last picture something happened, for example a press of a key. Less than 0 if the browser tells it late. A clock that rests starts at this moment. */
+  /** So many seconds after the last frame something happened, for example a press of a key. Less than 0 if the browser tells it late. A clock that rests starts at this moment. */
   since(event: Event): number {
     this.wake(event)
-    return Math.min((event.timeStamp - this.last) / 1000, BREAK)
+    // While nothing can be drawn, no time passes.
+    return this.last === Infinity ? 0 : Math.min((event.timeStamp - this.last) / 1000, BREAK)
   }
 
-  /** Something has changed: at least one more picture is needed. The time starts at the moment of the `event`, or with the next picture. */
+  /** Something has changed: at least one more frame is needed. The time starts at the moment of the `event`, or with the next frame. */
   wake(event?: Event): void {
     if (this.isOff || document.hidden) return
     if (event && this.last === Infinity) this.last = event.timeStamp
@@ -82,7 +83,7 @@ export class Clock {
 
   /** Draws everything once more as it is, for a page that has just changed its size. */
   redraw(): void {
-    this.show(0)
+    for (const part of this.up) part.show(0)
     this.stage.draw()
   }
 
@@ -90,22 +91,19 @@ export class Clock {
     return [...this.parts].flatMap(([part, area]) => (this.visible.has(area) ? [part] : []))
   }
 
-  private show(seconds: number): void {
-    for (const part of this.up) part.show(seconds)
-  }
-
   private readonly frame = (now: number): void => {
-    // A press can be a little later than the picture that it asks for. The time never goes back.
+    // A press can be a little later than the frame that it asks for. The time never goes back.
     const from = this.last === Infinity ? now : this.last
     const passed = Math.max(0, now - from) / 1000
     const seconds = Math.min(passed, BREAK)
     this.last = Math.max(now, from)
-    this.onPicture?.()
+    this.onFrame?.()
+    const { jobs, up, isAsked } = this
     this.isAsked = false
-    const { jobs } = this
-    const moving = this.up.filter((part) => part.isAwake && this.runs(part))
+    const moving = up.filter((part) => part.isAwake && this.runs(part))
     for (const part of moving) part.go(seconds)
-    this.show(seconds)
+    // A table that stands still looks the same, if nobody has asked for a new frame.
+    for (const part of isAsked ? up : moving) part.show(seconds)
     this.stage.draw()
     if (passed > 0 && jobs.length === 0) this.pace.add(passed)
     const end = performance.now() + PIECE

@@ -253,8 +253,10 @@ export class Hero {
   phase: Phase = 'gone'
   /** Seconds in this phase. */
   since = 0
-  /** Somebody plays. Before that, the table only shows itself. */
+  /** Somebody plays. Before that, and when they have gone, the table only shows itself. */
   isPlayed = false
+  /** Each ball waits for a press of its own. */
+  isOneByOne = false
   /** How often somebody hit all letters. */
   wins = 0
   /** Balls in a row that nobody played. */
@@ -286,6 +288,7 @@ export class Hero {
     }
     this.isRising = old.isRising
     this.isPlayed = old.isPlayed
+    this.isOneByOne = old.isOneByOne
     this.wins = old.wins
     for (const side of ['left', 'right'] as const) if (old.world.isPowered(side)) this.press(side, true)
     if (old.isAsleep) this.rest()
@@ -295,7 +298,8 @@ export class Hero {
   /** The button of a flipper goes down or up, `after` this many seconds. */
   press(side: Side, on: boolean, after = 0): void {
     this.world.power(side, on, after)
-    if (on) this.unplayed = 0
+    // Between two balls, a press is for the next one.
+    if (on) this.unplayed = this.isOneByOne && this.phase !== 'dot' ? 1 : 0
   }
 
   /** Somebody plays, and has not only touched the table to scroll. The first player starts with all letters, whatever the ball did alone. */
@@ -306,7 +310,7 @@ export class Hero {
 
   /** Nothing moves, and nothing will until somebody plays. */
   get isAsleep(): boolean {
-    return this.phase === 'dot' && this.unplayed >= 3 && this.since > 0.6
+    return this.phase === 'dot' && this.unplayed >= (this.isOneByOne ? 1 : 3) && this.since > 0.6
   }
 
   /** The ball lies as the dot from the start, and nothing moves until somebody plays. */
@@ -391,7 +395,8 @@ export class Hero {
   private drop(): void {
     this.world.place(this.ball!, { at: this.dot(LAST_DOT.at, this.layout.radius), velocity: [(this.chance() - 0.5) * 0.3, 0, HOP] })
     if (!this.world.hold(this.ball!, false)) return
-    this.unplayed++
+    // During the whole last ball, nobody has pressed anything.
+    if (++this.unplayed > 1) this.isPlayed = false
     this.enter('play')
   }
 

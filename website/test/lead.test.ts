@@ -21,7 +21,7 @@ class Table implements Leader {
   }
 }
 
-/** The window shows 800 pixels, and the middle of the first table is the middle of the window. A picture comes every 20 ms while something moves. */
+/** The window shows 800 pixels, and the middle of the first table is the middle of the window. A frame comes every 20 ms while something moves. */
 function page(tables: Table[], isPaused = false, high = 600) {
   let now = 0
   let calls: { at: number; act: () => void }[] = []
@@ -29,6 +29,7 @@ function page(tables: Table[], isPaused = false, high = 600) {
     now: () => now,
     scrolled: 0,
     height: 800,
+    isBusy: false,
     see: (one: Table, isWhole: boolean) => {
       const more = isWhole ? 150 : 0
       const top = 400 - high / 2 + tables.indexOf(one) * 1000 - sight.scrolled
@@ -176,6 +177,66 @@ test('a value that somebody changes again and again starts no round before they 
   assert.equal(a.rounds, 0)
   wait(1400)
   assert.equal(a.rounds, 1)
+})
+
+test('a finger that rests on a slider starts no round either', () => {
+  const a = new Table()
+  const { wait, lead, sight } = page([a])
+  lead.ask(a)
+  sight.isBusy = true
+  wait(10_000)
+  assert.equal(a.rounds, 0)
+  sight.isBusy = false
+  wait(1400)
+  assert.equal(a.rounds, 0, 'it rests from the moment when the finger goes up')
+  wait(1700)
+  assert.equal(a.rounds, 1)
+})
+
+test('a table that comes to the middle does not wait for the rest of another one', () => {
+  const [a, b] = [new Table(1000), new Table()]
+  let now = 0
+  const calls: { at: number; act: () => void }[] = []
+  const sight = { now: () => now, scrolled: 0, height: 800, isBusy: false, see: (one: Table) => ((one === a) === (sight.scrolled === 0) ? { from: 100, to: 700, high: 600 } : { from: 0, to: 0, high: 600 }), later: (act: () => void, ms: number) => calls.push({ at: now + ms, act }) }
+  const lead = new Lead<Table>(sight, false)
+  lead.add(a)
+  lead.add(b)
+  // No frame comes on its own here, because nothing moves: only the timers.
+  const until = (end: number): void => {
+    for (; now < end; now += 10) for (const one of calls.filter(({ at }) => at === now)) one.act()
+  }
+  lead.look()
+  until(500)
+  assert.equal(a.rounds, 1)
+  a.part.isAwake = false
+  lead.look()
+  sight.scrolled = 1000
+  lead.look()
+  until(1000)
+  assert.equal(b.rounds, 1)
+})
+
+test('the button lets the table go on at once, also if its round had to stop', () => {
+  const a = new Table()
+  const { wait, lead } = page([a])
+  wait(1000)
+  lead.toggle()
+  a.part.isAwake = false
+  wait(3000)
+  lead.toggle()
+  assert.equal(a.rounds, 2)
+})
+
+test('a wish for less motion stops everything, also a table that somebody has asked', () => {
+  const a = new Table()
+  const { wait, lead } = page([a], true)
+  lead.ask(a)
+  a.start()
+  wait(100)
+  lead.toggle(true)
+  assert.deepEqual([lead.isPaused, lead.runs(a)], [true, false])
+  lead.toggle(false)
+  assert.ok(lead.runs(a))
 })
 
 test('a table that is higher than the window plays, too', () => {

@@ -1,8 +1,10 @@
 // Looks at the finished site in out/: each link inside of the site leads to one place, and so does each one to a file of the repository. Each module of a script is there.
-// Nothing comes from another server.
+// Nothing comes from another server, and the homepage stays small.
 // Run after the build: npm run check. A test gives a folder of its own.
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { isExample } from './outside.ts'
 import { BASE, REPOSITORY, SITE } from '../site.ts'
 
 const OUT = process.argv[2] ?? join(import.meta.dirname, '../out')
@@ -38,6 +40,7 @@ for (const [page, text] of pages) {
     const to = new URL(address.replaceAll('&amp;', '&'), here)
     if (to.origin !== SITE) {
       if (!tag.startsWith('<a') && !/rel="(?:canonical|sitemap)"/.test(tag)) faults.push(`${page}: ${address} is loaded from another server`)
+      if (tag.startsWith('<a') && !tag.includes('target="_blank"') && !isExample(page)) faults.push(`${page}: ${address} leaves the site, but not in a new tab`)
       const own = /^\/(?:blob|edit|tree)\/main\/([^#]+)/.exec(to.href.startsWith(REPOSITORY) ? to.href.slice(REPOSITORY.length) : '')?.[1]
       if (!own) others.add(to.href)
       else if (existsSync(join(ROOT, own))) links++
@@ -92,6 +95,27 @@ for (const name of globSync('{examples,dist,_astro}/**/*.js', { cwd: OUT }))
     // It cannot know which page uses it, and what the list of that page has.
     else faults.push(`${file}: nobody says where the module ${address} is`)
   }
+
+/* What a visitor of the homepage gets, as DESIGN.md counts it: the page with its styles, all of its scripts, and the fonts for English. */
+const home = pages.get('index.html')
+if (home?.includes('/_astro/')) {
+  const seen = new Set<string>()
+  const parts = { page: gzipSync(home).length, scripts: 0, fonts: 0 }
+  const add = (name: string): void => {
+    // Only for letters that English does not have.
+    if (seen.has(name) || name.includes('-ext-')) return
+    seen.add(name)
+    const file = readFileSync(join(OUT, '_astro', name))
+    if (name.endsWith('.woff2')) return void (parts.fonts += file.length)
+    parts[name.endsWith('.js') ? 'scripts' : 'page'] += gzipSync(file).length
+    for (const [, other] of file.toString().matchAll(/([\w.-]+\.(?:js|css|woff2))/g)) if (existsSync(join(OUT, '_astro', other!))) add(other!)
+  }
+  for (const [, name] of home.matchAll(/\/_astro\/([\w.-]+)/g)) add(name!)
+  const [all, ...each] = [parts.page + parts.scripts + parts.fonts, parts.scripts, parts.fonts, parts.page].map((bytes) => Math.round(bytes / 1000))
+  console.log(`The homepage has ${all} kB: ${each[0]} for the scripts, ${each[1]} for the fonts, and ${each[2]} for the page.`)
+  // Chosen: it stays near 300 kB, see DESIGN.md.
+  if (all! > 315) faults.push(`The homepage has ${all} kB. Fix: make it smaller, or decide it again in DESIGN.md.`)
+}
 
 if (pages.size === 0) faults.push('There is no site in out/. Fix: run `npm run build`.')
 if (faults.length > 0) {

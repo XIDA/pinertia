@@ -1,4 +1,4 @@
-// The press that a visitor sees counted is the real time between the two touches, whatever the pictures do. It plays here with a clock of its own.
+// The press that a visitor sees counted is the real time between the two touches, whatever the frames do. It plays here with a clock of its own.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { STEPS_PER_SECOND } from 'pinertia'
@@ -8,7 +8,7 @@ import { ShotView } from '../src/table/shot-view.ts'
 import type { Stage } from '../src/table/stage.ts'
 import { chanceOf } from './play-hero.ts'
 
-/** Just enough of a page: a table that is always on the screen, and pictures that come when the test says so. */
+/** Just enough of a page: a table that is always on the screen, and frames that come when the test says so. */
 let frames: ((now: number) => void)[] = []
 const paint = [{}, {}, {}]
 const stage = { ball: {}, stripe: {}, paints: { ink: paint, coral: paint, rail: paint }, level: 0, simplest: 1, setLevel() {}, draw() {} } as unknown as Stage
@@ -56,7 +56,7 @@ for (const [name, isMoving] of [['a page that rests', false], ['a page that move
       shot.start(clock.since(at(start)))
       const press = start + 950 + 100 * chance()
       while (now < press - 30) next()
-      // The browser tells of a press between two pictures, or only after the next one.
+      // The browser tells of a press between two frames, or only after the next one.
       if (round % 2 === 0) draw((now = press + 3))
       const moment = shot.flip(clock.since(at(press)))
       assert.ok(Math.abs(moment - (press - start) / 1000) < 1e-9, `it counts ${moment * 1000} ms, and it was ${press - start} ms`)
@@ -110,7 +110,22 @@ test('when the page stands still, the ball waits, too, and the station can tell 
   assert.ok(Math.abs(moment - (now + 10 - 360) / 1000) < 1e-9, `${moment}`)
 })
 
-test('a job that wakes the clock at its end gets another picture, and then everything rests', () => {
+test('while nothing can be drawn, a press has a time, too, and the game goes on after that', () => {
+  frames = []
+  const clock = new Clock(stage)
+  const shot = new ShotView(stage, element, true)
+  clock.add(shot)
+  clock.isOff = true
+  assert.equal(clock.since(at(500)), 0)
+  shot.start(clock.since(at(500)))
+  shot.flip(clock.since(at(600)))
+  clock.isOff = false
+  clock.wake()
+  for (let now = 1000; now < 1400; now += 16) draw(now)
+  assert.ok(shot.time! > 0.3 && shot.time! < 0.5, `${shot.time}`)
+})
+
+test('a job that wakes the clock at its end gets another frame, and then everything rests', () => {
   frames = []
   const clock = new Clock(stage)
   let left = 0

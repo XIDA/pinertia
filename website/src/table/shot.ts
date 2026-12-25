@@ -16,8 +16,13 @@ export const PRESSES = { first: 0.9, last: 1.1, normal: 1.038 } as const
 export const SHOW = [1.036, 1.037] as const
 /** Until here, all shots are the same, so they need to be played only once. */
 const SAME = Math.floor(PRESSES.first * STEPS_PER_SECOND) - 1
-/** A shot is over when the ball has left the table, or when it still rolls so many seconds after the press. */
-export const isOver = (y: number, time: number, press: number): boolean => y < SHOT_TABLE.low - 60 || time > press + 1.6
+/** Below this height, the ball has left the table, in mm. */
+const GONE = SHOT_TABLE.low - 60
+/** So many seconds after the press, a shot is over in any case. Measured: with some numbers of the sliders, the ball stays on the raised flipper, and the last one that leaves the table needs 3.4 s. */
+const LONGEST = 4
+export const isOver = (y: number, time: number, press: number): boolean => y < GONE || time > press + LONGEST
+/** So many shots are remembered: those between two frames, again and again, and the last ones of the sliders. */
+const REMEMBERED = 200
 
 export interface FlipperNumbers {
   /** Speed of the tip in m/s. */
@@ -125,6 +130,7 @@ export class ShotTable {
       later.push(place)
     }
     const shot = { press, way, later, arrives, isMet }
+    if (this.played.size === REMEMBERED) this.played.clear()
     this.played.set(press, shot)
     return shot
   }
@@ -133,10 +139,16 @@ export class ShotTable {
 /** 1,036.0 ms */
 export const inMs = (seconds: number): string => `${(seconds * 1000).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ms`
 
+/** Where a shot arrives, for a table without a target. */
+export function arrivalWords({ arrives }: Shot): string {
+  if (arrives === null) return 'The ball does not reach the back wall.'
+  return `The ball arrives ${Math.abs(arrives).toFixed(0)} mm to the ${arrives < 0 ? 'left' : 'right'} of the middle.`
+}
+
 /** The same in short, for a shot that nobody has asked for. */
 export const resultOf = (shot: Shot): string => `A press after ${inMs(shot.press)} ${isOnTarget(shot) ? 'hits' : 'misses'} the target.`
 
-/** What there is to say about a shot, about the same one 1 ms later, and about the same one at the next picture of a screen. */
+/** What there is to say about a shot, about the same one 1 ms later, and about the same one at the next frame of a screen. */
 export function shotWords(own: Shot, later: Shot, next: Shot): string {
   const arrives = own.arrives
   if (arrives === null && own.press < PRESSES.first) return 'That is too early: the flipper is up before the ball comes.'
@@ -147,10 +159,10 @@ export function shotWords(own: Shot, later: Shot, next: Shot): string {
   }
   const say = [isOnTarget(own) ? 'That hits the target.' : 'That misses the target.']
   if (next.press !== own.press)
-    say.push(`If it counted only at the next picture of a screen, the ball would ${next.arrives === null ? 'not reach the back wall at all' : `arrive ${farther(next.arrives - arrives)}`}.`)
+    say.push(`If it counted only at the next frame of a screen, the ball would ${next.arrives === null ? 'not reach the back wall at all' : `arrive ${farther(next.arrives - arrives)}`}.`)
   if (later.arrives !== null) say.push(`One millisecond later: ${farther(later.arrives - arrives)}.`)
   return say.join(' ')
 }
 
-/** The next moment at which a screen with 60 pictures a second would hear the press. */
-export const atNextPicture = (press: number): number => Math.ceil(press * 60 - 1e-9) / 60
+/** The next moment at which a screen with 60 frames a second would hear the press. */
+export const atNextFrame = (press: number): number => Math.ceil(press * 60 - 1e-9) / 60

@@ -1,0 +1,261 @@
+// What hands do on the stations: press, hold, swipe, drag, and all of it at the same time.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Fake, body, byId, fire, now, pageWith, wait } from './fake-page.ts'
+
+// They ask for the page as soon as they are loaded, so it must be there first.
+const { shotStation } = await import('../src/table/shot-station.ts')
+const { codeStation } = await import('../src/table/code-station.ts')
+const { tapeStation } = await import('../src/table/tape-station.ts')
+const { wallStation } = await import('../src/table/wall-station.ts')
+const { Slider } = await import('../src/table/page.ts')
+const { onKeys } = await import('../src/table/keys.ts')
+const { Lead } = await import('../src/table/lead.ts')
+const { Tape, LENGTH } = await import('../src/table/tape.ts')
+const { inMs } = await import('../src/table/shot.ts')
+type Station = import('../src/table/page.ts').Station
+type ShotView = import('../src/table/shot-view.ts').ShotView
+
+const said = (id: string): string => byId(id).textContent
+/** Presses and lets go. */
+const click = (id: string, details = {}): void => {
+  fire(byId(id), 'pointerdown', details)
+  fire(byId(id), 'pointerup', details)
+  fire(byId(id), 'click', details)
+}
+/** The target was hit in what one sees now. */
+function isHit({ part }: Station): boolean {
+  while (part.isAwake) {
+    wait(16)
+    if ((part as ShotView)['glow'] > 0) return true
+  }
+  return false
+}
+
+test('a try is counted with its exact time, and the same shot plays again', () => {
+  const { station } = pageWith(shotStation)
+  click('shot-go')
+  const start = now
+  assert.equal(said('shot-go'), 'Flip!')
+  wait(1020)
+  // The slider would show 1,036.3 ms, and that is a miss.
+  const press = 1.03634
+  fire(byId('shot-go'), 'pointerdown', { at: start + press * 1000 })
+  fire(byId('shot-go'), 'pointerup')
+  assert.match(said('shot-result'), /^You pressed after 1,036\.3 ms\. That hits the target\./)
+  assert.ok(isHit(station))
+  wait(6000)
+  assert.ok(!station.part.isAwake)
+  station.next()
+  assert.ok(isHit(station), 'it is the same shot, and not the one of the slider')
+  assert.match(said('shot-result'), /1,036\.3 ms\. That hits/)
+})
+
+test('a try far outside of the slider is told, and then the show goes on', () => {
+  const { station } = pageWith(shotStation)
+  click('shot-go')
+  const start = now
+  wait(300)
+  click('shot-go', { at: start + 320 })
+  assert.match(said('shot-result'), /^You pressed after 320\.0 ms\. That is too early/)
+  assert.equal(said('shot-press-value'), `before ${inMs(0.9)}`)
+  wait(6000)
+  station.next()
+  assert.equal(said('shot-result'), 'A press after 1,036.0 ms misses the target.')
+})
+
+for (const pointerType of ['touch', 'pen'])
+  test(`a swipe over the table is no press: ${pointerType}`, () => {
+    const { station } = pageWith(shotStation)
+    const table = byId('shot-table')
+    fire(table, 'pointerdown', { pointerType })
+    fire(table, 'pointercancel', { pointerType })
+    assert.ok(!station.part.isAwake, 'a swipe rolls no ball')
+    fire(table, 'pointerdown', { pointerType })
+    assert.ok(!station.part.isAwake, 'it may still become a swipe')
+    fire(table, 'pointerup', { pointerType })
+    assert.ok(station.part.isAwake)
+    const before = 'A press after 1,038.0 ms hits the target.'
+    wait(330)
+    fire(table, 'pointerdown', { pointerType })
+    wait(30)
+    fire(table, 'pointercancel', { pointerType })
+    assert.equal(said('shot-result'), before)
+    assert.equal(said('shot-go'), 'Roll your ball')
+    assert.ok(!station.part.isAwake)
+  })
+
+test('a key that goes up late does not change what the slider says now', () => {
+  const { station } = pageWith(shotStation)
+  const press = (on: boolean, at = now): void => station.press!('right', on, { type: on ? 'keydown' : 'keyup', timeStamp: at } as Event)
+  press(true)
+  press(false)
+  const start = now
+  wait(1040)
+  press(true, start + 1040)
+  const slider = byId('shot-press')
+  slider.value = '11000'
+  fire(slider, 'input')
+  press(false)
+  assert.equal(slider.value, '11000')
+  assert.doesNotMatch(said('shot-result'), /You pressed/)
+})
+
+test('while a ball of the visitor rolls, the page says nothing about the last one, and a stop ends the try', () => {
+  const { station } = pageWith(shotStation)
+  click('shot-go')
+  assert.equal(said('shot-result'), 'The line still shows the last shot.')
+  station.stop!()
+  assert.equal(said('shot-go'), 'Roll your ball')
+  assert.match(said('shot-result'), /1,038\.0 ms hits/)
+  // Nobody presses, and the ball is gone.
+  click('shot-go')
+  wait(6000)
+  assert.equal(said('shot-go'), 'Roll your ball')
+  assert.match(said('shot-result'), /1,038\.0 ms hits/)
+})
+
+test('a button that is held with the keyboard counts from the moment when it goes down', () => {
+  pageWith(shotStation)
+  const go = byId('shot-go')
+  assert.ok(fire(go, 'keydown', { key: 'Enter' }).isPrevented, 'no click comes after it')
+  fire(go, 'keyup', { key: 'Enter' })
+  const start = now
+  wait(1030)
+  fire(go, 'keydown', { key: ' ', at: start + 1037 })
+  fire(go, 'keydown', { key: ' ', at: start + 1060, repeat: true })
+  fire(go, 'keyup', { key: ' ' })
+  assert.match(said('shot-result'), /^You pressed after 1,037\.0 ms/)
+})
+
+test('one sees the flipper as long as the slider says, and what somebody has chosen stays', () => {
+  const { station } = pageWith(codeStation)
+  const longest = (): number => {
+    const view = station.part as ShotView
+    let most = 0
+    view['flipper'].traverse((one) => {
+      const places = (one as { geometry?: { attributes: { position?: { array: ArrayLike<number> } } } }).geometry?.attributes.position?.array
+      for (let i = 0; places && i < places.length; i += 3) most = Math.max(most, places[i]!)
+    })
+    return most
+  }
+  const slider = byId('slide-length')
+  for (const length of [60, 85]) {
+    slider.value = String(length)
+    fire(slider, 'input')
+    wait(16)
+    assert.ok(Math.abs(longest() - length - 6) < 0.5, `${length} mm: it ends at ${longest()}`)
+  }
+  assert.match(said('code-result'), /^The ball arrives \d+ mm to the (left|right) of the middle\.$/)
+  station.next()
+  assert.equal(slider.value, '85')
+  const other = pageWith(codeStation).station
+  click('code-table')
+  other.next()
+  assert.equal(byId('slide-length').value, '70', 'also after a click on the table')
+})
+
+test('the many shots give way to a newer one', () => {
+  for (const act of [() => click('wall-go'), () => fire(byId('wall-slider'), 'input')]) {
+    pageWith(wallStation)
+    click('wall-many')
+    act()
+    wait(3000)
+    assert.doesNotMatch(said('wall-result'), /balls/)
+    assert.equal(byId('wall').dataset['many'], undefined)
+  }
+  const { station } = pageWith(wallStation)
+  click('wall-many')
+  station.next()
+  wait(4000)
+  assert.match(said('wall-result'), /^1,000 balls.* 1,000 hits, 0 through\. That was/, 'a round of the show waits for them')
+  station.next()
+  assert.match(said('wall-result'), /^At \d+ m\/s, the wall stops the ball/)
+  assert.equal(byId('wall').dataset['many'], undefined)
+})
+
+const played = new Tape()
+played.play()
+const known = played.known()
+const tapePage = () => {
+  played.return(known)
+  const { station } = pageWith((page) => tapeStation(page, played))
+  station.next()
+  return station
+}
+const flip = (station: Station, on: boolean): void => station.press!('left', on, { type: on ? 'keydown' : 'keyup', timeStamp: now } as Event, 'KeyA')
+
+test('a swipe over a flipper of the tape leaves the old game, but not if another hand has played, too', () => {
+  const station = tapePage()
+  const button = byId('tape-right')
+  wait(1000)
+  fire(button, 'pointerdown', { pointerType: 'touch' })
+  wait(100)
+  assert.ok(played.end < LENGTH)
+  fire(button, 'pointercancel', { pointerType: 'touch' })
+  assert.equal(played.end, LENGTH, 'the whole old game is there')
+
+  flip(station, true)
+  const from = played.now
+  wait(400)
+  fire(button, 'pointerdown', { pointerType: 'touch' })
+  wait(100)
+  fire(button, 'pointercancel', { pointerType: 'touch' })
+  assert.ok(played.now > from + 100, 'the game of the other hand goes on')
+  assert.ok(played.world.moved('left') > 0, 'and holds its flipper')
+  flip(station, false)
+  wait(200)
+  assert.ok(played.world.moved('left') < 0)
+})
+
+test('a stop of the whole page stops the tape, its button says so, and it goes on from there', () => {
+  const station = tapePage()
+  wait(500)
+  assert.equal(said('tape-go'), 'Stop')
+  station.stop!()
+  assert.equal(said('tape-go'), 'Play')
+  const at = played.now
+  station.next()
+  assert.deepEqual([played.now, said('tape-go')], [at, 'Stop'])
+})
+
+test('a slider knows whether a finger holds it', () => {
+  pageWith(wallStation)
+  const slider = byId('wall-slider')
+  fire(slider, 'pointerdown', { pointerId: 7 })
+  assert.equal(Slider.dragged.size, 1)
+  fire(byId('wall'), 'pointerup', { pointerId: 8 })
+  assert.equal(Slider.dragged.size, 1)
+  fire(slider, 'pointercancel', { pointerId: 7 })
+  assert.equal(Slider.dragged.size, 0)
+})
+
+test('the keys belong to the table that plays, and letters are off when everything stands', () => {
+  const presses: string[] = []
+  const element = new Fake()
+  const station = { part: { element, isAwake: false }, next() {}, press: (side: string, on: boolean) => presses.push(`${side} ${on ? 'up' : 'down'}`) } as unknown as Station
+  const first = { ...station, part: { element: new Fake(), isAwake: false } } as unknown as Station
+  const lead = new Lead<Station>({ now: () => now, scrolled: 0, height: 600, isBusy: false, see: (one) => ({ from: 0, to: one === station ? 600 : 0, high: 600 }), later() {} }, false)
+  lead.add(station)
+  let isOff = false
+  onKeys(lead, first, () => isOff)
+  const press = (key: string, target = body, details = {}): string[] => {
+    presses.length = 0
+    fire(target, 'keydown', { key, code: `Code ${key}`, ...details })
+    fire(target, 'keyup', { key, code: `Code ${key}`, ...details })
+    return [...presses]
+  }
+  const left = ['left up', 'left down']
+  for (const key of ['a', 'A', 'ArrowLeft']) assert.deepEqual(press(key), left, key)
+  assert.deepEqual(press('ф', body, { code: 'KeyA' }), left, 'the place of the key counts, too')
+  assert.deepEqual(press('a', body, { ctrlKey: true }), [])
+  assert.deepEqual(press('a', new Fake('input')), [])
+  assert.deepEqual(press(' '), [], 'the space bar scrolls the page')
+  assert.deepEqual(press(' ', element), ['left up', 'right up', 'left down', 'right down'])
+  lead.isPaused = true
+  assert.deepEqual(press('a'), [])
+  assert.deepEqual(press('ArrowLeft'), left)
+  assert.deepEqual(press('a', element), left)
+  isOff = true
+  assert.deepEqual(press('ArrowLeft'), [], 'nothing can be drawn')
+})

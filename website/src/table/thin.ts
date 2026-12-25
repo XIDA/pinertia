@@ -8,8 +8,8 @@ export const THICK = 0.1
 export const THICKER = 16
 /** Many balls start and arrive at most so far to both sides of the middle of the lane, and start at least so far before the wall, in mm. Chosen, so that all of it is in the picture. */
 const [HALF, NEAR] = [45, 60]
-/** The slowest and the fastest ball in m/s. */
-export const SPEEDS = { least: 5, most: 300 } as const
+/** The slowest and the fastest ball in m/s. A hard shot on a real table has about 10 m/s, but then one would hardly see the fastest one, because all speeds have the same slow motion. */
+export const SPEEDS = { least: 20, most: 300 } as const
 
 export interface Flight {
   /** Where the middle of the ball was at which second. In between, it flies straight. */
@@ -27,7 +27,7 @@ export interface Flight {
 // On the page: from here
 function thinWorld(wall: number): World {
   const world = createWorld() // level, and nothing slows the ball down
-  world.put({ id: 'floor', shapes: [{ is: 'floor', outline: [[-5000, -5000], [5000, -5000], [5000, 5000], [-5000, 5000]], z: 0 }], bounce: 0, grip: 0 })
+  world.put({ id: 'floor', shapes: [{ is: 'floor', outline: [[-1000, -500], [3000, -500], [3000, 500], [-1000, 500]], z: 0 }], bounce: 0, grip: 0 })
   world.put({ id: 'wall', shapes: [{ is: 'wall', path: [[wall, -400], [wall, 400]], thick: THICK, top: 60 }], bounce: 0.8, grip: 0 })
   return world
 }
@@ -64,6 +64,9 @@ export function fly(speed: number, start: number, wall: number): Flight {
 /** The circles that a flight leaves in the picture: the ball at the end of each step before the hit, at the hit, and in or behind the wall if nobody looked. */
 export const circlesOf = ({ ends, blind, hit }: Flight, wall: number) =>
   ({ ends: ends.slice(1, hit.step), hit: [wall - RADIUS], blind: blind.slice(-1) }) as const
+
+/** When the ball that nobody looks at would be there, in seconds after the shot. */
+export const blindTime = ({ blind }: Flight): number => (blind.length - 1) / STEPS_PER_SECOND
 
 /** What there is to say about a flight, in short. */
 export const shortWordsOf = (speed: number, { hit }: Flight): string => `At ${speed} m/s, the wall stops the ball after ${(hit.time * 1000).toFixed(2)} ms.`
@@ -138,5 +141,5 @@ export function manyWords(shots: readonly OneShot[], seconds?: number): string {
   const inWords = (count: number): string => count.toLocaleString('en-US')
   const [hits, through] = [shots.filter(({ to }) => to).length, shots.filter(({ isThrough }) => isThrough).length]
   const game = shots.reduce((sum, { steps }) => sum + steps, 0) / STEPS_PER_SECOND
-  return `${inWords(shots.length)} shots, one after the other. ${inWords(hits)} hits. ${inWords(through)} balls through.${seconds === undefined ? '' : ` That was ${game.toFixed(0)} seconds of game, and your device needed ${seconds.toFixed(2)} seconds for it.`}`
+  return `${inWords(shots.length)} balls, each with another speed (${SPEEDS.least} to ${SPEEDS.most} m/s), place, and direction: ${inWords(hits)} hits, ${inWords(through)} through.${seconds === undefined ? '' : ` That was ${game.toFixed(0)} seconds of game, and your device needed ${seconds.toFixed(2)} seconds for it.`}`
 }

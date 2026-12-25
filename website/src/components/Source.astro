@@ -19,7 +19,12 @@ const flat = (piece: string): string => {
 ---
 
 <details class="source">
-  <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7L3 12L8 17M16 7L21 12L16 17" /></svg><span>Code</span></summary>
+  <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7L3 12L8 17M16 7L21 12L16 17" /></svg><span class="closed">Show the code</span><span class="open">Hide the code</span></summary>
   <pre class="code" tabindex="0"><code>{pieces.map(flat).join('\n\n')}</code></pre>
   <p class="hint">These lines run the table above. The rest is in <a href={`${REPOSITORY}/blob/${COMMIT}/website/src/table/${file}`}>{file}</a>.</p>
 </details>
+
+<script>
+  // The code opens below what one has pressed, so it comes into the window.
+  for (const one of document.querySelectorAll<HTMLDetailsElement>('.source')) one.addEventListener('toggle', () => one.open && one.scrollIntoView({ block: 'nearest' }))
+</script>

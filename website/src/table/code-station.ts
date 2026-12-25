@@ -1,47 +1,49 @@
 // "A flipper is plain data": three sliders change the numbers in the code, and the ball flies another way.
-import { find, inArea, isHeld, Slider, tapOn, type Page, type Station } from './page.ts'
-import { NORMAL, PRESSES, SHOT_TABLE } from './shot.ts'
+import { find, inArea, say, Show, Slider, tapOn, type Page, type Station } from './page.ts'
+import { arrivalWords, NORMAL, PRESSES, SHOT_TABLE } from './shot.ts'
 import { ShotView } from './shot-view.ts'
 
 /** Nobody has touched it yet: its rounds go through these lengths. */
-const SHOW = [NORMAL.length, 60, 85] as const
+const LENGTHS = [NORMAL.length, 60, 85] as const
 
 export function codeStation(page: Page): Station {
   const { stage, clock } = page
-  const code = new ShotView(stage, find('code-table'), false)
+  const view = new ShotView(stage, find('code-table'), false)
+  const result = find('code-result')
   const sliders = {
     tipSpeed: new Slider('slide-tipSpeed', (value) => `${value} m/s`),
     end: new Slider('slide-end', (value) => `${value}°`),
     length: new Slider('slide-length', (value) => `${value} mm`),
   }
-  let rounds = 0
-  let isChosen = false
+  const show = new Show('code')
   /** The picture has not all changes yet. */
   let isLate = false
   const draw = (): void => {
     if (!isLate) return
     isLate = false
-    code.change({ tipSpeed: sliders.tipSpeed.value, end: sliders.end.value, length: sliders.length.value })
-    code.own(code.table.shot(PRESSES.normal))
+    view.change({ tipSpeed: sliders.tipSpeed.value, end: sliders.end.value, length: sliders.length.value })
+    const shot = view.table.shot(PRESSES.normal)
+    view.own(shot)
+    say(result, arrivalWords(shot))
     clock.wake()
   }
   /** Puts the numbers of the sliders into the code, and then into the picture. */
   const change = (): void => {
-    for (const [name, slider] of Object.entries(sliders)) find(`code-${name}`).textContent = String(slider.value)
-    // A finger may move the slider more often than a picture is drawn.
+    for (const [name, slider] of Object.entries(sliders)) say(find(`code-${name}`), String(slider.value))
+    // A finger may move the slider more often than a frame is drawn.
     if (!isLate) clock.work(() => (draw(), true))
     isLate = true
   }
   const shoot = (): void => {
     draw()
-    code.replay(PRESSES.normal)
+    view.replay(PRESSES.normal)
     clock.wake()
   }
   for (const [name, slider] of Object.entries(sliders)) {
     slider.set(NORMAL[name as keyof typeof NORMAL])
     slider.on(
       () => {
-        isChosen = true
+        show.isChosen = true
         change()
       },
       (_, isDragged) => {
@@ -49,13 +51,17 @@ export function codeStation(page: Page): Station {
       },
     )
   }
-  tapOn([find('code-go'), code.element], shoot)
+  tapOn([find('code-go'), view.element], () => {
+    show.isChosen = true
+    shoot()
+  })
   return {
-    part: code,
+    part: view,
     corner: inArea(SHOT_TABLE),
     next: () => {
-      if (!isChosen && !isHeld('code')) {
-        sliders.length.set(SHOW[rounds++ % SHOW.length]!)
+      const length = show.next(LENGTHS)
+      if (length !== undefined) {
+        sliders.length.set(length)
         change()
       }
       shoot()

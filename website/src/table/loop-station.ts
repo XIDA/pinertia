@@ -2,9 +2,9 @@
 import { pointsOf } from './lines.ts'
 import { fromSide, LOOP_AREA, loopWords, type LoopTable } from './loop.ts'
 import { LoopView } from './loop-view.ts'
-import { find, inArea, isHeld, Slider, tapOn, type Page, type Station } from './page.ts'
+import { find, inArea, say, Show, Slider, tapOn, type Page, type Station } from './page.ts'
 
-/** Nobody has touched it yet: from the first height the ball falls, and from the second one, that of the page, it gets around. Chosen. */
+/** From this height, the ball falls out of the loop. From the one that stands in the page, it gets around. Chosen. */
 const LOW = 170
 
 export function loopStation(page: Page, table: LoopTable): Station {
@@ -12,25 +12,24 @@ export function loopStation(page: Page, table: LoopTable): Station {
   const view = new LoopView(stage, find('loop-table'), table)
   const slider = new Slider('loop-slider', (value) => `${value} mm`)
   const [result, way, mark] = [find('loop-result'), find('loop-way'), find('loop-mark')]
-  const high = slider.value
-  let rounds = 0
-  let isChosen = false
+  const heights = [LOW, slider.value]
+  const show = new Show('loop')
   const put = (): void => {
     const one = view.put(slider.value)
-    result.textContent = isChosen ? loopWords(slider.value, one) : `From ${slider.value} mm, the ball ${one.isAround ? 'gets around' : 'falls out of the loop'}.`
+    say(result, show.isChosen ? loopWords(slider.value, one) : `From ${slider.value} mm, the ball ${one.isAround ? 'gets around' : 'falls out of the loop'}.`)
     // The flat drawing takes over when the canvas is lost.
     way.setAttribute('points', pointsOf(one.way.map(fromSide)))
     mark.style.visibility = one.leaves ? '' : 'hidden'
     clock.wake()
   }
   const run = (): void => {
-    view.run(!isChosen)
+    view.run(!show.isChosen)
     clock.wake()
   }
   put()
   slider.on(
     () => {
-      isChosen = true
+      show.isChosen = true
       result.ariaLive = 'off'
       put()
     },
@@ -40,7 +39,7 @@ export function loopStation(page: Page, table: LoopTable): Station {
     },
   )
   tapOn([find('loop-go'), view.element], () => {
-    isChosen = true
+    show.isChosen = true
     // The slider says its own value, so a reader for the screen says the words only here.
     result.ariaLive = 'polite'
     put()
@@ -50,8 +49,9 @@ export function loopStation(page: Page, table: LoopTable): Station {
     part: view,
     corner: inArea(LOOP_AREA),
     next: () => {
-      if (!isChosen && !isHeld('loop')) {
-        slider.set(rounds++ % 2 ? high : LOW)
+      const height = show.next(heights)
+      if (height !== undefined) {
+        slider.set(height)
         put()
       }
       run()

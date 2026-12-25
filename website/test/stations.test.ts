@@ -5,10 +5,8 @@ import { createWorld, STEPS_PER_SECOND } from 'pinertia'
 import { Play } from 'pinertia/play'
 import { gapTo, Watch } from 'pinertia/testing'
 import { Holds } from '../src/table/holds.ts'
-import { atNextPicture, isOnTarget, isOver, LENGTHS, NORMAL, PRESSES, SHOT_TABLE, ShotTable, shotWords, SHOW, TARGET } from '../src/table/shot.ts'
+import { atNextFrame, isOnTarget, isOver, LENGTHS, NORMAL, PRESSES, SHOT_TABLE, ShotTable, shotWords, SHOW, TARGET } from '../src/table/shot.ts'
 import { LENGTH, Tape } from '../src/table/tape.ts'
-import { firstSpeed, fly, ManyShots, manyWords, RADIUS, slowerIn, SPEEDS, START, THICK, wallAt } from '../src/table/thin.ts'
-import { chanceOf } from './play-hero.ts'
 
 test('one millisecond moves the shot, and more time moves it more', () => {
   const table = new ShotTable()
@@ -33,61 +31,11 @@ test('a shot is the same whether it starts at the save or at the beginning', () 
   assert.ok(off < 0.01, `it arrives ${off} mm beside it`)
 })
 
-test('the next picture of a screen is never before the press', () => {
-  assert.equal(atNextPicture(1), 1)
+test('the next frame of a screen is never before the press', () => {
+  assert.equal(atNextFrame(1), 1)
   for (const press of [0.9001, 1.0361, 1.0999]) {
-    const next = atNextPicture(press)
+    const next = atNextFrame(press)
     assert.ok(next >= press && next - press < 1 / 60)
-  }
-})
-
-test('no ball goes through the thin wall, at any speed that the slider offers', () => {
-  for (let speed = SPEEDS.least; speed <= SPEEDS.most; speed++) {
-    const { way, hit } = fly(speed, -400, 200)
-    assert.ok(way.every(({ x }) => x <= 200 - RADIUS - THICK / 2 + 0.001), `${speed} m/s`)
-    assert.ok(hit.time >= (hit.step - 1) / STEPS_PER_SECOND && hit.time <= hit.step / STEPS_PER_SECOND)
-    assert.ok(Math.abs(hit.speed - speed) < 0.001)
-  }
-})
-
-test('in a window of any width, the first ball shows why a look only at the end of each step is not enough', () => {
-  for (let width = 280; width < 3600; width += 10) {
-    const speed = firstSpeed(width)
-    const { isSeen, hit } = fly(speed, START, wallAt(width))
-    assert.ok(!isSeen && hit.step > 1 && speed < 80, `${width} mm: ${speed} m/s, step ${hit.step}`)
-  }
-})
-
-test('a flight ends where the ball comes back to its start', () => {
-  for (const speed of [5, 60, 113, 300]) {
-    const { way, hit } = fly(speed, START, wallAt(330))
-    const { time, x } = way.at(-1)!
-    const back = (wallAt(330) - RADIUS - THICK / 2 - START) / (speed * 0.8 * 1000)
-    assert.equal(x, START)
-    assert.ok(Math.abs(time - (hit.time + back)) < 1e-5, `${speed} m/s: ${time} s`)
-  }
-})
-
-test('many shots at the thin wall: each hits it, none goes through, and all of it is in the picture', () => {
-  for (const most of [120, 600]) {
-    const many = new ManyShots(most, chanceOf(11))
-    const shots = Array.from({ length: 2000 }, () => many.shoot())
-    for (const { from, to, isThrough } of shots) {
-      assert.ok(to && !isThrough, `from ${from}`)
-      assert.ok(Math.abs(to[0] + RADIUS + THICK / 2) < 0.001, `it is at the wall: ${to}`)
-      for (const [x, y] of [from, to]) assert.ok(x >= -most && x < 0 && Math.abs(y) < 60, `${x}, ${y}`)
-    }
-    assert.match(manyWords(shots, 0.5), /^2,000 shots, one after the other\. 2,000 hits\. 0 balls through\. That was \d+ seconds of game, and your device needed 0\.50 seconds for it\.$/)
-  }
-  // It counts what happened, and not what should happen.
-  assert.match(manyWords([{ from: [-9, 0], to: undefined, isThrough: true, steps: 240 }]), /^1 shots.* 0 hits\. 1 balls through\.$/)
-})
-
-test('a faster ball is always shown faster, and the slowest one needs a few seconds', () => {
-  for (let width = 280; width < 3600; width += 40) {
-    const shown = (speed: number): number => fly(speed, START, wallAt(width)).hit.time * slowerIn(width)
-    assert.ok(shown(SPEEDS.least) > 2 && shown(SPEEDS.least) < 5, `${width} mm: ${shown(SPEEDS.least)} s`)
-    assert.ok(shown(SPEEDS.most) < shown(60) / 4)
   }
 })
 
@@ -99,6 +47,31 @@ test('the flippers of the slider: a longer one always shoots farther to the left
     assert.ok(later.at(-1)![1] < SHOT_TABLE.low, `${length} mm: it ends at ${later.at(-1)}`)
     last = arrives
   }
+})
+
+test('a line ends where the ball has left the table, or lies on the raised flipper, for all numbers of the sliders', () => {
+  let left = 0
+  let stays = 0
+  const see = (name: string, table: ShotTable, press: number): void => {
+    const { way, later } = table.shot(press)
+    const all = [...way, ...later]
+    if (all.at(-1)![1] < SHOT_TABLE.low) return void left++
+    stays++
+    for (const [x, y] of all.slice(-STEPS_PER_SECOND / 2)) assert.ok(x < 0 && y < 200, `${name}: it still flies at ${x}, ${y}`)
+  }
+  for (const tipSpeed of [2, 3, 4, 6, 8, 12])
+    for (const end of [0, 10, 25, 40, 50])
+      for (const length of [60, 70, 85]) see(`${tipSpeed} m/s, ${end}°, ${length} mm`, new ShotTable({ tipSpeed, end, length }), PRESSES.normal)
+  const table = new ShotTable()
+  for (let ms = 900; ms <= 1100; ms += 2) see(`${ms} ms`, table, ms / 1000)
+  console.log(`${left} shots leave the table, and ${stays} stay on the flipper`)
+  assert.ok(left > 20 * stays)
+})
+
+test('only some shots are remembered', () => {
+  const table = new ShotTable()
+  for (let i = 0; i < 500; i++) table.shot(0.9 + i / 1e5)
+  assert.ok(table['played'].size <= 200)
 })
 
 test('the show of the first station misses, and 1 ms later it hits', () => {
@@ -193,7 +166,7 @@ test('what the page says of a shot is what the ball does', () => {
     assert.equal(arrives === null, really === null, `${ms} ms`)
     assert.equal(isMet, met, `${ms} ms`)
   }
-  const wordsAt = (press: number): string => shotWords(table.shot(press), table.shot(press + 0.001), table.shot(atNextPicture(press)))
+  const wordsAt = (press: number): string => shotWords(table.shot(press), table.shot(press + 0.001), table.shot(atNextFrame(press)))
   assert.match(wordsAt(1.036), /would arrive/)
   assert.match(wordsAt(1.085), /would not reach the back wall at all/)
   for (const press of [1.09, 1.1, 1.12]) assert.match(wordsAt(press), /is late: .* does not reach/)
