@@ -7,16 +7,14 @@ import type {
   BallSize,
   Crossing,
   Hit,
-  Motion,
   OwnValues,
   PushedHit,
   Sensor,
-  Shape,
   Solid,
   World,
   WorldOptions,
 } from './api.ts'
-import type { Acceleration, Mm, Speed, XY } from './units.ts'
+import type { Acceleration, Degrees, Mm, Speed, XY } from './units.ts'
 
 /** What lies above something else, as a bridge above a road: a whole number from -99 to 99. What has no layer in common never touches. */
 export type Layer = number
@@ -37,17 +35,45 @@ export interface Growing {
   readonly from?: Mm
 }
 
-type Wall = Extract<Shape, { is: 'wall' }>
-type Arc = Extract<Shape, { is: 'arc' }>
-type Block = Extract<Shape, { is: 'block' }>
+/** A shape of a 2D world, see `Shape`. It has no heights: its `layer` stands at the solid. */
+export type Shape2D =
+  /** A line with round ends. One point is a post. `thickEnd` is for a flipper that gets thinner: only the last piece of the path does. */
+  | {
+      readonly is: 'wall'
+      /** One or more points. */
+      readonly path: readonly XY[]
+      /** Its whole thickness, more than 0: `path` is its middle line. Of a post, its diameter. */
+      readonly thick: Mm
+      /** The same at the last point. Without it, `thick`. */
+      readonly thickEnd?: Mm
+    }
+  /** Exactly round, with round ends like a wall. `sweep` 360 is a full circle. */
+  | {
+      readonly is: 'arc'
+      /** The middle of its circle. */
+      readonly at: XY
+      /** From there to the middle of its thickness, more than half of `thick`. */
+      readonly radius: Mm
+      /** Angle of its first end. */
+      readonly start: Degrees
+      /** How far it goes on from there, to the left. More than 0, up to 360. */
+      readonly sweep: Degrees
+      /** Its whole thickness, more than 0. */
+      readonly thick: Mm
+    }
+  /**
+   * Filled: everything nearer than `round` to the area between the `corners`. No ball gets into it, and nothing starts in it. It stands still, slides, or is
+   * 'pushed'. Only one that stands still or slides may have dents, and that of a sensor has none.
+   */
+  | {
+      readonly is: 'block'
+      /** One or more points, at least 0.01 mm apart, in the order of the edge. */
+      readonly corners: readonly XY[]
+      /** How far the body goes around them, more than 0. */
+      readonly round: Mm
+    }
 
-/**
- * A shape of a 2D world. It has no `bottom` and no `top`. A `block` is filled, may stand still or slide, too, and then its outline may have dents:
- * no ball gets into it, and nothing starts in it.
- */
-export type Shape2D = Omit<Wall, 'bottom' | 'top'> | Omit<Arc, 'bottom' | 'top'> | Omit<Block, 'bottom' | 'top'>
-
-/** How a solid of a 2D world moves, see `Motion`. Everything turns around an axis that comes out of the plane, to the left. */
+/** How a solid of a 2D world moves, see `Motion`. Whatever turns goes to the left if its angle grows, or clockwise if y points down. */
 export type Motion2D =
   /** The game turns it with `aim`, and no ball can push it. */
   | {
@@ -62,22 +88,44 @@ export type Motion2D =
       readonly along: XY
     }
   /** The game leads it anywhere with `carry`, also while it turns. Only for the shape 'wall', and never a sensor. */
-  | (Omit<Extract<Motion, { is: 'carried' }>, 'at'> & {
+  | {
+      readonly is: 'carried'
       /** Its middle while its shapes stand as given. */
       readonly at: XY
-    })
-  /** Balls push it. It has exactly one `block`, without a dent. */
-  | (Omit<Extract<Motion, { is: 'pushed' }>, 'at' | 'brake'> & {
+      /** Normally true: after a quarter of a second, it lets a ball pass that it squeezes, see `freed`. With false, both wait until the game leads it away. */
+      readonly letsGo?: boolean
+    }
+  /** Balls push it, and a 'wall' or an 'arc' that moves. It has exactly one `block`, without a dent, and one `layer` or none. It never turns, and gravity does not pull it. */
+  | {
+      readonly is: 'pushed'
       /** Its middle while its block stands as given. */
       readonly at: XY
-      /** Never more than 0, because it slides on no floor. Slow it with `pull`. */
+      /** In normal balls, more than 0. */
+      readonly mass: number
+      /** Never more than 0, because it slides on nothing. Slow it with `pull`. */
       readonly brake?: 0
-    })
-  /** Its coil and balls move it: flippers, gates, and spinners. */
-  | (Omit<Extract<Motion, { is: 'hinge' }>, 'at' | 'axis' | 'hang'> & {
+      /** Corners of an area without a dent that it never leaves. */
+      readonly within: readonly XY[]
+    }
+  /** Its coil and balls move it: flippers, gates, and spinners. Gravity does not. */
+  | {
+      readonly is: 'hinge'
       /** The place around which it turns. */
       readonly at: XY
-    })
+      /** Rest and end position, never the same. Without `stops`, it turns round and round, as a spinner, and it has no coil. */
+      readonly stops?: readonly [rest: Degrees, end: Degrees]
+      /** Speed of its far end when it reaches the stop without a ball, see `Motion`. Without `tipSpeed` there is no coil. */
+      readonly tipSpeed?: {
+        /** Toward the end, with the coil on. More than 0, up to `limits.solidSpeed`. */
+        readonly up: Speed
+        /** Back to the rest, with the coil off. Normally half of `up`. */
+        readonly down?: Speed
+      }
+      /** The mass that a ball feels at its far end, in normal balls. More than 0. Normally 0.2. */
+      readonly tipMass?: number
+      /** How strongly it slows down by itself, 0 to 1: its far end loses `tipBrake` x 9.81 m/s in each second. Normally 0. Only without `tipSpeed`. */
+      readonly tipBrake?: number
+    }
 
 /** On which layers a solid or a sensor of a 2D world is. */
 export interface Layers {
@@ -217,6 +265,17 @@ export interface World2D extends Omit<World, Other> {
   /**
    * Adds a solid or a sensor, or replaces the one with the same id, see `World.put`.
    * @throws `place-taken` if a ball or a 'pushed' solid is in its place, and `bad-input` if a field is wrong or missing. Then nothing changes.
+   * @example
+   * ```js
+   * flat.put({
+   *   id: 'left',
+   *   shapes: [{ is: 'wall', path: [[-95, 90], [-25, 90]], thick: 18, thickEnd: 12 }],
+   *   motion: { is: 'hinge', at: [-95, 90], stops: [-25, 25], tipSpeed: { up: 7 } }, // a flipper
+   *   bounce: 0.6,
+   *   grip: 0.4,
+   *   layer: 0, // without it, it is on all layers
+   * })
+   * ```
    */
   put(solid: Solid2D | Sensor2D): void
   /** For 'pushed': this acceleration in the next step, in m/s². All calls before the step add up. */
@@ -226,6 +285,11 @@ export interface World2D extends Omit<World, Other> {
   /**
    * Puts a new ball into the world and returns its id, see `World.add`.
    * @throws `place-taken` if a solid or a ball is in its place, and `too-many-balls` if the world has `maxBalls` already. Then there is no new ball.
+   * @example
+   * ```js
+   * const puck = flat.add({ at: [0, 500], velocity: [0, 1], spin: 90 }) // a steel ball that goes up, and turns to the left
+   * flat.change(puck, { layer: 1 }) // on a bridge now, with the same speed and spin
+   * ```
    */
   add(ball: NewBall2D): number
   /** Puts a ball somewhere else, where it lies still or gets a new speed and spin. An error if its place is taken, see `isFree`. */
@@ -243,6 +307,6 @@ export interface World2D extends Omit<World, Other> {
   room(at: XY, radius: Mm, ball?: number | Asking): Mm
   /** What a ball of this size hits first on its layer if it goes straight from `from` by `by`, or null, see `World.ahead`. */
   ahead(from: XY, by: XY, radius: Mm, ball?: number | Asking): Ahead2D | null
-  /** Where a ball of this size can lie, see `World.fit`. Null if it finds none. `from` is the ball as it was: its radius, or `{ layer: 1 }` for another layer than 0, there with a `radius` if it grew. */
+  /** Where a ball of this size can lie, see `World.fit`. Null if it finds none. `from` is the radius of the ball before it grew, or `{ layer: 1, from: 5 }` for another layer than 0. */
   fit(at: XY, radius: Mm, from?: Mm | Growing, except?: readonly string[]): XY | null
 }

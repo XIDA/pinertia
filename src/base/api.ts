@@ -1,7 +1,7 @@
 // The interface of the engine: shapes, motions, balls, hits, and the world. Only types.
 import type { Acceleration, Degrees, Mm, Seconds, Speed, XY, XYZ } from './units.ts'
 
-/** A finished body. A moving solid gives its shapes for q = 0. */
+/** A finished body. A moving solid gives its shapes for q = 0. Those of a 2D world are in `Shape2D`: a wall, an arc, or a block, without heights. */
 export type Shape =
   /** Upright with round ends, from height `bottom` to `top`. One point is a post. `thickEnd` is for a flipper that gets thinner: only the last piece of the path does. */
   | {
@@ -12,9 +12,9 @@ export type Shape =
       readonly thick: Mm
       /** The same at the last point. Without it, `thick`. */
       readonly thickEnd?: Mm
-      /** Height of its lower edge. Normally 0, the height of most floors. */
+      /** Only in 3D: the height of its lower edge. Normally 0, the height of most floors. */
       readonly bottom?: Mm
-      /** Height of its upper edge, more than `bottom`. */
+      /** Only in 3D: the height of its upper edge, more than `bottom`. */
       readonly top: Mm
     }
   /** Upright and exactly round, with round ends like a wall. `sweep` 360 is a full circle. */
@@ -30,12 +30,12 @@ export type Shape =
       readonly sweep: Degrees
       /** Its whole thickness, more than 0. */
       readonly thick: Mm
-      /** Height of its lower edge. Normally 0, the height of most floors. */
+      /** Only in 3D: the height of its lower edge. Normally 0, the height of most floors. */
       readonly bottom?: Mm
-      /** Height of its upper edge, more than `bottom`. */
+      /** Only in 3D: the height of its upper edge, more than `bottom`. */
       readonly top: Mm
     }
-  /** A raised road along a center line with heights: ramps, wire ramps, bridges. Across, it is always level. */
+  /** Only in 3D: a raised road along a center line with heights, for ramps, wire ramps, and bridges. Across, it is always level. In 2D, a bridge is a `layer`. */
   | {
       readonly is: 'road'
       /**
@@ -53,7 +53,7 @@ export type Shape =
       /** Only of a road without a `path`. */
       readonly pieces?: undefined
     }
-  /** The same road, but in pieces that also bend up and down, exactly round: loops, half pipes, hills, ramps without a kink. */
+  /** Only in 3D: the same road, but in pieces that also bend up and down, exactly round, for loops, half pipes, hills, and ramps without a kink. */
   | {
       readonly is: 'road'
       /** The middle of its floor, where it starts. */
@@ -71,7 +71,7 @@ export type Shape =
       /** Only of a road without `pieces`. */
       readonly path?: undefined
     }
-  /** A flat floor at height z with open edges. Its outline has no dent. */
+  /** Only in 3D: a flat floor at height z with open edges. Its outline has no dent. */
   | {
       readonly is: 'floor'
       /** Three or more points, in the order of the edge. */
@@ -79,7 +79,7 @@ export type Shape =
       /** Its height. */
       readonly z: Mm
     }
-  /** A floor that leans: each corner has its own height. */
+  /** Only in 3D: a floor that leans. Each corner has its own height. */
   | {
       readonly is: 'floor'
       /** Three or more points, each with its own height, and all in one plane. */
@@ -94,13 +94,13 @@ export type Shape =
       readonly corners: readonly XY[]
       /** How far the body goes around them, more than 0. */
       readonly round: Mm
-      /** Height of its lower edge. Normally 0, the height of most floors. */
+      /** Only in 3D: the height of its lower edge. Normally 0, the height of most floors. */
       readonly bottom?: Mm
-      /** Height of its upper edge, more than `bottom`. */
+      /** Only in 3D: the height of its upper edge, more than `bottom`. */
       readonly top: Mm
     }
 
-/** The shape `road` alone, along a `path` or in `pieces`. */
+/** The shape `road` alone, along a `path` or in `pieces`. Only in 3D. */
 export type Road = Extract<Shape, { is: 'road' }>
 
 /** A piece of a road. */
@@ -163,7 +163,7 @@ export type Motion =
       readonly is: 'turn'
       /** A point of its axis. */
       readonly at: XYZ
-      /** Direction of the axis, of length 1. Normally [0, 0, 1], straight up. */
+      /** Only in 3D: the direction of the axis, of length 1. Normally [0, 0, 1], straight up. */
       readonly axis?: XYZ
     }
   /** The game moves it with `aim` along a direction of length 1. No ball can push it. */
@@ -197,7 +197,7 @@ export type Motion =
       readonly is: 'hinge'
       /** A point of its axis. */
       readonly at: XYZ
-      /** Direction of the axis, of length 1. Normally [0, 0, 1], straight up. */
+      /** Only in 3D: the direction of the axis, of length 1. Normally [0, 0, 1], straight up. */
       readonly axis?: XYZ
       /** Rest and end position, never the same. It begins at its rest. Without `stops`, it begins at 0 and turns round and round, as a spinner, and it has no coil. */
       readonly stops?: readonly [rest: Degrees, end: Degrees]
@@ -221,7 +221,7 @@ export type Motion =
        */
       readonly tipBrake?: number
       /**
-       * How strongly the gravity of the world pulls it down, 0 to 1: this share of its `tipMass` is at its far end, straight below its axis while it stands
+       * Only in 3D: how strongly the gravity of the world pulls it down, 0 to 1: this share of its `tipMass` is at its far end, straight below its axis while it stands
        * as given. So it hangs like that, and swings back like a pendulum: 1 is one with all its mass at the far end, and a plate that is nearly balanced
        * has a little. Make `tipBrake` clearly smaller, or it can rest at any angle. Normally 0. Only without `tipSpeed`, and not with an `axis` straight up.
        */
@@ -273,7 +273,7 @@ export interface Solid {
   readonly grip: number
   /** How much a ball slows down that rolls there, 0 to 1: on a level floor by `brake` x gravity. Normally 0, and never more than `grip` can hold. Not for 'hinge', 'carried', and 'pushed'. */
   readonly brake?: number
-  /** How fast a ball stops turning on the spot there, 0 to 1. Normally 0. Not for 'hinge', 'carried', and 'pushed'. */
+  /** Only in 3D: how fast a ball stops turning on the spot there, 0 to 1. Normally 0. Not for 'hinge', 'carried', and 'pushed'. */
   readonly spinBrake?: number
   /** Never true: that is a `Sensor`. */
   readonly sensor?: false
@@ -286,7 +286,7 @@ export interface Solid {
 }
 
 /**
- * It stops no ball, and only reports 'enter' and 'leave' of its middle. So the middle must pass between `bottom` and `top`: that of a steel ball is 13.5 above its floor. It has no `bounce`, `grip`, `kick`, or `decide`. With a `brake` and only floors, it is a
+ * It stops no ball, and only reports 'enter' and 'leave' of its middle. So the middle must pass between `bottom` and `top`: that of a steel ball is 13.5 above its floor. It has no `bounce`, `grip`, `kick`, or `decide`. With a `brake` and only floors, which only a 3D world has, it is a
  * ground, such as sand or ice: it reports nothing, and the floor of the same height has this `brake` there.
  */
 export interface Sensor {

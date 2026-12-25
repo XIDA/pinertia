@@ -36,6 +36,7 @@ const cut = (all: ReadonlyMap<number, XYZ>): ReadonlyMap<number, XY> => new Map(
 
 /** Does one step of a world, and not of an own object around it. The first moment is the start, and the last one is what everybody sees after the step. */
 export function insideStep(world: World2D): readonly MomentInStep2D[]
+/** Does one step of a 3D world, and says the same. */
 export function insideStep(world: World): readonly MomentInStep[]
 export function insideStep(world: World | World2D): readonly (MomentInStep | MomentInStep2D)[] {
   if (world instanceof RunningWorld2D)

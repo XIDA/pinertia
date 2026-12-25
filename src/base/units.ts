@@ -10,7 +10,7 @@ export type Speed = number
 export type Acceleration = number
 /** Time in seconds. */
 export type Seconds = number
-/** A point seen from above, in mm. */
+/** A point in mm, seen from above. In a 2D world also a direction, a speed in m/s, or an acceleration in m/s². */
 export type XY = readonly [x: Mm, y: Mm]
-/** A point with height in mm, or a direction, speed, or acceleration in space. */
+/** A point with height in mm, or a direction, speed, or acceleration in space. Only in 3D: a 2D world takes `XY` in its place. */
 export type XYZ = readonly [x: number, y: number, z: number]

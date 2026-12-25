@@ -17,6 +17,7 @@ import { RunningWorld2D } from './running-world-2d.ts'
  */
 export function createWorld(options: WorldOptions2D): World2D
 // The last one, because `ReturnType<typeof createWorld>` takes it.
+/** Opens an empty 3D world. With two numbers of gravity or `is2D: true`, it is a 2D world. */
 export function createWorld(options?: WorldOptions): World
 export function createWorld(options: WorldOptions | WorldOptions2D = {}): World | World2D {
   checkObject('A world', '"createWorld"', options)

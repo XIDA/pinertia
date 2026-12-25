@@ -113,6 +113,7 @@ export function standing(solid: AnySolid | AnySolid2D): AnySolid {
  * of a 'carried' or 'pushed' one is, see `where`. For a solid of a 2D world, a point has two numbers, and its layers do not count.
  */
 export function gapTo(solid: Solid2D | Sensor2D): (point: XY, q?: number, middle?: XY) => Mm
+/** The same for a solid of a 3D world. */
 export function gapTo(solid: Solid | Sensor): (point: XYZ, q?: number, middle?: XY) => Mm
 export function gapTo(solid: AnySolid | AnySolid2D): (point: XY | XYZ, q?: number, middle?: XY) => Mm {
   // The game may use its lists again for the next solid.

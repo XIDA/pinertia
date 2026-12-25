@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { ERROR_CODES } from '../src/base/errors.ts'
-import { createWorld } from '../src/index.ts'
+import { createWorld, type Solid2D } from '../src/index.ts'
 import { floor, open, post, solid } from './support.ts'
 import { ROOT } from './files.ts'
 
@@ -97,10 +97,19 @@ test('the judge of flat tables in docs/2d.md prints what stands there', () => {
 })
 
 test('the examples in the comments of the source run, one after the other', () => {
-  const examples = ['src/base/api.ts', 'src/play.ts'].flatMap((name) => [...read(name).matchAll(/^ *\* @example\n([^]*?)\*\//gm)].flatMap(([, text]) => blocksOf(text!.replace(/^ *\* ?/gm, ''), 'js')))
-  assert.ok(examples.length > 3 && examples.length <= 6, 'only what a reader needs most')
-  run(["import { createWorld } from 'pinertia'", "import { Play } from 'pinertia/play'", 'const world = createWorld()', 'const play = new Play(world)', ...examples].join('\n'))
+  const examplesOf = (...names: string[]): string[] => names.flatMap((name) => [...read(name).matchAll(/^ *\* @example\n([^]*?)\*\//gm)].flatMap(([, text]) => blocksOf(text!.replace(/^ *\* ?/gm, ''), 'js')))
+  const [three, two] = [examplesOf('src/base/api.ts', 'src/play.ts'), examplesOf('src/world/create-world.ts', 'src/base/api-2d.ts')]
+  assert.ok(three.length > 3 && three.length <= 6, 'only what a reader needs most')
+  assert.equal(two.length, 3, 'how a 2D world opens, and what is new in it')
+  run(["import { createWorld } from 'pinertia'", "import { Play } from 'pinertia/play'", 'const world = createWorld()', 'const play = new Play(world)', ...three].join('\n'))
+  run(["import { createWorld, slope } from 'pinertia'", 'const flat = createWorld({ is2D: true })', ...two].join('\n'))
 })
+
+/** The errors that the comments of a file name, as "call code". */
+const throwsIn = (name: string): string[] =>
+  [...read(name).matchAll(/@throws ([^]*?)\n {3}\*(?:\/| @)[^]*?\n {2}(\w+)\(/g)].flatMap(([, words, call]) =>
+    [...words!.matchAll(/`([\w-]+)`/g)].filter(([, code]) => (ERROR_CODES as readonly string[]).includes(code!)).map(([, code]) => `${call} ${code}`),
+  )
 
 test('each error that a comment names is the one that a game gets', () => {
   const at = (x: number, more = {}) => solid('post', post(x, 0), more)
@@ -121,11 +130,23 @@ test('each error that a comment names is the one that a game gets', () => {
     'load too-many-balls': load(open([floor(), at(300)])),
     'load place-taken': load(open([floor(), at(0)], [0, 0, 0], 2), { solidsMayDiffer: true }),
   }
-  const named = [...read('src/base/api.ts').matchAll(/@throws ([^]*?)\n {3}\*(?:\/| @)[^]*?\n {2}(\w+)\(/g)].flatMap(([, words, call]) =>
-    [...words!.matchAll(/`([\w-]+)`/g)].filter(([, code]) => (ERROR_CODES as readonly string[]).includes(code!)).map(([, code]) => `${call} ${code}`),
-  )
-  assert.deepEqual(named.toSorted(), Object.keys(cases).toSorted(), 'Fix: give each error of a comment a case here.')
+  assert.deepEqual(throwsIn('src/base/api.ts').toSorted(), Object.keys(cases).toSorted(), 'Fix: give each error of a comment a case here.')
   for (const [name, act] of Object.entries(cases)) assert.throws(act, { code: name.split(' ')[1] }, name)
+})
+
+test('and so is each one that a comment of the 2D world names', () => {
+  const at = (x: number, bounce = 0.5): Solid2D => ({ id: `post ${x}`, shapes: [{ is: 'wall', path: [[x, 0]], thick: 20 }], bounce, grip: 0.2 })
+  const flat = createWorld({ is2D: true, maxBalls: 2 })
+  flat.put(at(300))
+  for (const x of [0, 100]) flat.add({ at: [x, 0] })
+  const cases: Record<string, () => unknown> = {
+    'put place-taken': () => flat.put(at(0)),
+    'put bad-input': () => flat.put(at(400, -1)),
+    'add place-taken': () => (flat.remove(1), flat.add({ at: [300, 0] })),
+    'add too-many-balls': () => flat.add({ at: [200, 0] }),
+  }
+  assert.deepEqual(throwsIn('src/base/api-2d.ts').toSorted(), Object.keys(cases).toSorted())
+  for (const name of ['put place-taken', 'put bad-input', 'add too-many-balls', 'add place-taken']) assert.throws(cases[name]!, { code: name.split(' ')[1] }, name)
 })
 
 test('the table of llms.txt runs', () => {
@@ -249,6 +270,8 @@ test('each public name and each field has a comment in the source, which is the 
   const look = (file: string, isPublic: (name: string) => boolean): void => {
     const lines = read(file).split('\n')
     const needsComment = (line: number, name: string): void => {
+      // The body below the signatures of a function with several of them. No editor shows it.
+      if (names.includes(name) && lines[line]!.endsWith('{')) return
       names.push(name)
       if (!lines[line - 1]!.endsWith('*/')) missing.push(`${file}:${line + 1} ${name}`)
     }

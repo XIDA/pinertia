@@ -88,9 +88,9 @@ test('the code has no comments, and the types have all that the source has', () 
   for (const { name, text } of types) {
     const source = readFileSync(join(ROOT, name.replace('dist/', 'src/').replace('.d.ts', '.ts')), 'utf8')
     // The interface is all public. Of the other files, only what they export.
-    const isPublic = name === 'dist/base/api.d.ts'
+    const isPublic = name === 'dist/base/api.d.ts' || name === 'dist/base/api-2d.d.ts'
     const wanted = isPublic ? source : (source.match(/\/\*\*(?:(?!\*\/)[^])*\*\/\nexport /g) ?? []).join('')
-    if (isPublic) assert.ok(helpIn(wanted).length > 50, 'the comments of the source are found')
+    if (isPublic) assert.ok(helpIn(wanted).length > 40, 'the comments of the source are found')
     const help = helpIn(text)
     assert.deepEqual(
       helpIn(wanted).filter((one) => !help.includes(one)),
