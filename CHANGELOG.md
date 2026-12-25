@@ -1,5 +1,26 @@
 # Changelog
 
+## Not released yet
+
+`behavior` is 4: saves and recordings of older versions do not fit any more.
+
+- A step in which a ball lies on a moving flipper costs much less. Counted in two whole games, the heaviest steps need 45 to 50% less work.
+- Shots are more exact: compared with ticks of the motor that are much shorter, their direction is off by 0.033° in the mean, before by 0.046°, and their speed by 0.06%, before by 0.10%.
+- Balls that lie on one flipper feel each other through it at once. A shot of three balls lost about 5% of its energy.
+
+**Repaired**
+
+- A strong flipper that pinned a ball to a wall let it hum: the game heard a hit in every step or in every few. Now it hears the first touch, and then nothing.
+- A solid far away could change in which order a ball met two near ones that it touched at the same moment, and so its way.
+- A flipper whose button was let go just before its stop turned back only in the next tick of its motor.
+
+**`Watch`** allows a ball that has just left a flipper another turn, for as long as before: near the axis a smaller one, and near the tip a larger one, up to 202 mm/s in place of 125 with a `tipSpeed` of 9.
+
+### Known limits
+
+- A press that comes 0.1 ms later should move the shot of a flipper by about 0.4 mm, and still moves it by -1.5 to +2.2 mm.
+- The other limits of 0.10.0 stay.
+
 ## 0.10.0
 
 `behavior` is 3: saves and recordings of older versions do not fit any more.
