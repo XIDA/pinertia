@@ -455,8 +455,9 @@ export class Hero {
       if (solid.startsWith('bumper')) {
         this.events.onKick?.(solid)
         this.bumped = { id: solid, times: this.bumped.id === solid ? this.bumped.times + 1 : 1 }
-        // Between a bumper and the wall above it, a ball could go up and down for ever. A push to the side ends that.
-        if (this.bumped.times % 4 === 0 && this.phase === 'play') this.world.push(this.ball!, [this.chance() < 0.5 ? -0.25 : 0.25, 0, 0])
+        // Between a bumper and the wall above it, a ball could go up and down for ever, and a round corner sends it back each time.
+        // So every fourth hit in a row pushes it to the middle of the table, by 0.25 m/s more than the one before. Chosen.
+        if (this.bumped.times % 4 === 0 && this.phase === 'play') this.world.push(this.ball!, [(-Math.sign(this.world.balls[0]!.x) * this.bumped.times) / 16, 0, 0])
       }
       if (solid === 'left' || solid === 'right' || letter) this.bumped.times = 0
       if (!letter || this.down.has(letter)) continue
