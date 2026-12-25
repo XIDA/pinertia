@@ -8,7 +8,7 @@ import {
   LONGEST_BEND_TIME,
   SAME_MOMENT,
 } from './constants.ts'
-import { endPassing } from './ask-game.ts'
+import { endPassing, stops } from './ask-game.ts'
 import { findOverlaps, forgetPushesOfHeldBalls, isThere, rememberContact, settleContacts } from './contacts.ts'
 import { applyForces, finishForces, pullMovers } from './forces.ts'
 import { buildGrid } from './grid.ts'
@@ -132,21 +132,39 @@ function hasLeftCurve(world: SolverWorld, ball: Ball): boolean {
 }
 
 function startMotorTick(world: SolverWorld): void {
-  const timeLeft = world.stepLength - world.now
   const works = aMotorWorks(world)
   world.motorsIdle = !works
   if (!works) letGoAtRest(world)
-  world.tickLength = works ? chooseTickLength(world) : world.motorTick
-  const length = works ? Math.min(world.tickLength, timeLeft) : timeLeft
+  const nextTick = works ? world.now + chooseTickLength(world) : world.stepLength
+  world.nextMotorTick = nextTick < world.stepLength - 1e-9 ? nextTick : world.stepLength
   for (let i = 0; i < world.movers.length; i++) {
-    if (!world.movers[i]!.waiting) runMotor(world, i, length)
+    if (!world.movers[i]!.waiting) runMotor(world, i, world.nextMotorTick - world.now)
   }
-  const nextTick = world.now + world.tickLength
-  world.nextMotorTick = works && nextTick < world.stepLength - 1e-9 ? nextTick : world.stepLength
   world.moversChanged = true
   if (world.now === 0 && world.contacts.length > 1) {
     solveTogether(world, 20, true)
     wakeMotors(world)
+  }
+  // Balls on the same part feel each other through it.
+  if (works && world.sharesPart) solveTogether(world, 20, false)
+  else if (works) pushCarried(world)
+}
+
+/**
+ * The motor has just made the parts faster. A ball that lies on one gets its push now, also when a rounding or the end of the last tick has left
+ * a tiny gap between them, see `TOUCHES` in testing/watch.ts. So nobody must search for this contact first, and a ball on the round end of a flipper does not lose it too early.
+ */
+function pushCarried(world: SolverWorld): void {
+  for (const id of world.there) {
+    const ball = world.balls[id]!
+    if (!ball.active || ball.held || ball.carrierPart < 0 || ball.leftCarrier || ball.touchTime === world.time + world.now)
+      continue
+    const part = world.parts[ball.carrierPart]!
+    const mover = world.movers[part.mover]!
+    if (mover.atStop || mover.pushOn === 0 || mover.waiting || !stops(ball, part)) continue
+    ball.search = ball.touched = true
+    impact.bounced = false
+    hitPartWith(world, ball, id, ball.carrierPart, ball.carrierCorner)
   }
 }
 

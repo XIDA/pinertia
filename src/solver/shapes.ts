@@ -19,9 +19,11 @@ const TINY = 1e-14
 
 /**
  * Result of distanceTo(): the direction from the surface to the point, and if the nearest place really lies on the part.
+ * bend: 1 / the distance from the middle of a round end of a flipper, else 0.
+ * toBend: so far, in m, a ball that touches the straight side of a flipper is from the round end at the tip, else 0.
  * nest: above 0 near the middle of a hole, see nest.ts. isWholeRim: so near that the normal is the axis of the hole.
  */
-export const surface = { nx: 0, ny: 0, nz: 0, onPart: true, nest: 0, isWholeRim: false }
+export const surface = { nx: 0, ny: 0, nz: 0, onPart: true, nest: 0, isWholeRim: false, bend: 0, toBend: 0 }
 
 /** The point that distanceTo() looks at, seen from the part: from its place, and except for a triangle along its axes. Shared like `surface`. */
 const point = { x: 0, y: 0, z: 0 }
@@ -46,6 +48,7 @@ export function distanceTo(part: Part, x: number, y: number, z: number): number 
   surface.onPart = true
   surface.nest = 0
   surface.isWholeRim = false
+  surface.bend = surface.toBend = 0
   if (part.kind === 'triangle') {
     point.x = px
     point.y = py
@@ -235,6 +238,8 @@ function toFlipper(part: Part): number {
   const height = Math.abs(lz) - part.halfZ
   const signZ = lz < 0 ? -1 : 1
   if (height <= 0 && (outline >= height || outline > 0)) {
+    if (gx !== tilt) surface.bend = 1 / (outline + (along <= 0 ? part.radius : part.tipRadius))
+    else surface.toBend = length * straight - along
     setLocalNormal(part, gx, gy * signY, 0)
     return outline
   }

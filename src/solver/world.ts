@@ -2,7 +2,7 @@
 // Balls, parts, and movers are named by their place in the lists of SolverWorld ("id"). -1 means "none".
 
 import { REST_SPEED, STEP } from '../base/limits.ts'
-import { BALL_BOUNCE, BALL_FRICTION, FAR, FINEST_MOTOR_TICK } from './constants.ts'
+import { BALL_BOUNCE, BALL_FRICTION, FAR } from './constants.ts'
 import { Meetings } from './meetings.ts'
 import type { Outline } from './outline.ts'
 
@@ -353,6 +353,12 @@ export class Contact {
   paysHops = false
   speedBefore = 0
   impulseForSpeed = 0
+  /** It was there at the end of the last step, so also after loading. */
+  isOld = true
+  /** See `slip` in curve.ts. */
+  slipX = 0
+  slipY = 0
+  slipZ = 0
   push = 0
   rubX = 0
   rubY = 0
@@ -424,7 +430,6 @@ export class SolverWorld {
   ballFriction = BALL_FRICTION
   /** The bounce of something that moves makes no ball faster than this. */
   mostThrow = FAR
-  motorTick = FINEST_MOTOR_TICK
   /** In a step with more contacts than this, the busiest ball waits, see holdBusiest(). Normal play needs up to about 60. It grows with more than 32 balls. */
   maxEvents = 200
   /** Null, or the busiest ball and its place, if the last step had too many contacts. The game can show it or act on it. */
@@ -435,7 +440,8 @@ export class SolverWorld {
   stepLength = 0
   now = 0
   nextMotorTick = 0
-  tickLength = FINEST_MOTOR_TICK
+  /** Do two balls lie on the same moving part in this tick? */
+  sharesPart = false
   motorsIdle = false
   moversChanged = true
   /** How long the last step was, or the piece of one. */

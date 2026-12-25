@@ -18,8 +18,6 @@ const WORLD_FIELDS = [
   'noBounceSpeed',
   'ballBounce',
   'ballFriction',
-  'motorTick',
-  'tickLength',
   'maxEvents',
   'events',
   'jointSolves',
@@ -154,7 +152,7 @@ const isLength = (value: number): boolean => value > SHORTEST_PIECE && value <= 
 /** All that a running game can hold there. With another number, a step could last for ever, or divide by 0. */
 const RANGES: Readonly<Record<string, (value: number, field: string) => boolean>> = {
   // No game can change these.
-  ...{ noBounceSpeed: isFresh, motorTick: isFresh, tickLength: isFresh, maxEvents: isFresh },
+  ...{ noBounceSpeed: isFresh, maxEvents: isFresh },
   ...{ ballBounce: isShare, ballFriction: isShare, bounce: isShare, grip: isShare, slowed: isShare },
   lastLength: isLength,
   lastPushLength: (value) => value === FRESH.lastPushLength || isLength(value),

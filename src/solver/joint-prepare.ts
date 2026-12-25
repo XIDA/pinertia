@@ -5,13 +5,14 @@ import { askGame, askMeeting, NORMAL_BOUNCE, PASS, stops } from './ask-game.ts'
 import { brakeUnder } from './brake.ts'
 import { REMEMBER, TOUCH } from './constants.ts'
 import { isThere } from './contacts.ts'
-import { goesOnFrom, letHopEnd, onCurve, outgoingSpeed } from './curve.ts'
+import { goesOnFrom, letHopEnd, onCurve, outgoingSpeed, slip, slipFromTurn } from './curve.ts'
 import { pressedTogether, pullBetween, tellBallHit } from './hit-balls.ts'
 import { easeOf, letThrough } from './hit-shape.ts'
-import { correctionNow, loosenessAt, pulledAt, restSpeedAt, restSpeedOf, speedToReport } from './impact.ts'
+import { correctionNow, loosenessAt, pressedAt, pulledAt, restSpeedAt, restSpeedOf, speedToReport } from './impact.ts'
 import { dot, lengthOf } from './math.ts'
 import { lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { findNest, nest } from './nest.ts'
+import { LIES_ON } from './motor.ts'
 import { passes } from './shape-room.ts'
 import { gapThere, meet, meeting, standAt, standBack } from './shape-touch.ts'
 import { fills, pushAgainstWay, surface } from './shapes.ts'
@@ -23,7 +24,8 @@ const TOUCHES_NOW = 1e-7
 /** Works out everything about the contact that stays the same in all rounds. Returns false if it does not count now. */
 export function prepareContact(world: SolverWorld, contact: Contact, atStepStart: boolean): boolean {
   const ball = world.balls[contact.ball]!
-  const reach = atStepStart ? REMEMBER : TOUCHES_NOW
+  const isCarried = contact.part >= 0 && contact.part === ball.carrierPart && !ball.leftCarrier
+  const reach = isCarried ? LIES_ON : atStepStart ? REMEMBER : TOUCHES_NOW
   if (contact.part >= 0) {
     standAt(world, ball, world.parts[contact.part]!, contact.corner)
     const isLive = preparePart(world, contact, ball, reach, atStepStart)
@@ -75,21 +77,27 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
     // A ball that lies in a corner makes no impact, but the game may want to let it fall or to throw it.
     const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
     const correction = correctionNow(world, pull, 0)
-    const looseness = part.mover >= 0 ? loosenessAt(world.movers[part.mover]!, contact.leverNormal) : 0
     const isCarried = part.mover >= 0 && ball.carrierPart === contact.part
+    const looseness = part.mover >= 0 ? loosenessAt(world.movers[part.mover]!, contact.leverNormal, isCarried) : 0
     const speed = -(vn + correction) - (isCarried ? ball.carrierSpeed : 0)
     const pulled = part.mover >= 0 ? pulledAt(world.movers[part.mover]!, contact.leverNormal) : 0
-    const reported = speedToReport(world, speed, isCarried, looseness, restSpeedAt(world, ball, pull) + pulled)
+    const restSpeed = restSpeedAt(world, ball, pull) + pressedAt(world, contact.ball, ball, contact.part) + pulled
+    const reported = speedToReport(world, speed, isCarried, looseness, restSpeed)
     answer = askGame(world, contact.ball, contact.part, reported)
     if (answer === PASS) return false
     answer = Math.max(0, answer - correction)
   }
   contact.oldCurveSpeed = Math.max(0, Math.min(curveSpeedFrom(world, ball, contact), -vn))
   onCurve.speed = 0
-  let hop = contact.nest > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, rx, ry, rz)
+  let hop = contact.nest > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, contact.gap, rx, ry, rz)
   // Off a hinge without a coil, or with one that is off, a ball leaves no faster than it came, because nobody pays for more. See payForHop() in hit-part.ts.
   if (inverseInertia > 0 && !world.movers[part.mover]!.on) hop = Math.min(hop, Math.max(0, -vn))
   contact.wantedSpeed = Math.max(hop, answer)
+  slip.x = slip.y = slip.z = 0
+  if (part.mover >= 0 && contact.nest === 0) slipFromTurn(world, world.movers[part.mover]!, ball, ball.radius)
+  contact.slipX = slip.x
+  contact.slipY = slip.y
+  contact.slipZ = slip.z
   // What the game throws away does not follow the curve, and comes back with an impact.
   let curveSpeed = hop > answer ? hop : 0
   // Off a flat part, or one that takes the ball along, it hops only because the part turns.
@@ -132,7 +140,7 @@ function startsWithHit(world: SolverWorld, { part: id, leverNormal }: Contact, b
   const { nx, ny, nz } = surface
   const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
   const speed = -(vn + correctionNow(world, pull, 0)) - (ball.carrierPart === id ? ball.carrierSpeed : 0)
-  return speed > restSpeedAt(world, ball, pull) + loosenessAt(mover, leverNormal)
+  return speed > restSpeedAt(world, ball, pull) + loosenessAt(mover, leverNormal, ball.carrierPart === id)
 }
 
 /** The hop that brings the ball to this contact. */
@@ -158,7 +166,7 @@ function prepareBalls(world: SolverWorld, contact: Contact, ball: Ball, reach: n
   contact.nest = 0
   contact.brake = 0
   contact.wantedSpeed = closingSpeed(world, contact.gap)
-  contact.oldCurveSpeed = 0
+  contact.oldCurveSpeed = contact.slipX = contact.slipY = contact.slipZ = 0
   contact.impulseForSpeed = 1 / (ball.inverseMass + (other.held ? 0 : other.inverseMass))
   return true
 }
@@ -194,7 +202,7 @@ function prepareShape(world: SolverWorld, contact: Contact, ball: Ball, reach: n
   // This contact can be a used one, from a ball that rolled on a floor with a brake.
   contact.brake = 0
   contact.wantedSpeed = answer + closingSpeed(world, contact.gap)
-  contact.oldCurveSpeed = 0
+  contact.oldCurveSpeed = contact.slipX = contact.slipY = contact.slipZ = 0
   contact.impulseForSpeed = 1 / ease
   return true
 }

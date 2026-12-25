@@ -2,9 +2,9 @@
 
 import { brakeRolling, brakeSpin, brakeUnder } from './brake.ts'
 import { FAR } from './constants.ts'
-import { goesOnFrom, keepEnergy, letHopEnd, outgoingSpeed } from './curve.ts'
+import { goesOnFrom, keepEnergy, letHopEnd, outgoingSpeed, slip, slipFromTurn } from './curve.ts'
 import { askGame, NORMAL_BOUNCE, PASS } from './ask-game.ts'
-import { bouncedSpeed, correctionNow, impact, loosenessAt, pulledAt, restSpeedAt, speedToReport } from './impact.ts'
+import { bouncedSpeed, correctionNow, impact, loosenessAt, pressedAt, pulledAt, restSpeedAt, speedToReport } from './impact.ts'
 import { angle, dot, sinCos } from './math.ts'
 import { heldOf, lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { findNest, nest } from './nest.ts'
@@ -47,15 +47,16 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
   const vn = dot(rx, ry, rz, nx, ny, nz)
 
   // Part of the incoming speed only comes from following the curve. It is no impact.
-  const bendSpeed = strength > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, rx, ry, rz)
+  const bendSpeed = strength > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, d - ball.radius, rx, ry, rz)
   const oldCurveSpeed = curveSpeedFrom(world, ball, partId, mover !== null)
   const incoming = Math.min(0, vn + oldCurveSpeed)
   const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
   // In the middle of a tick, the solver holds the true speed of a part. This much of it is still missing now.
   const missing = mover ? mover.acceleration * (world.now - mover.speedTime) : 0
   const correction = correctionNow(world, pull, -leverNormal * missing)
-  const looseness = mover ? loosenessAt(mover, leverNormal) : 0
-  const restSpeed = restSpeedAt(world, ball, pull) + (mover ? pulledAt(mover, leverNormal) : 0)
+  const looseness = mover ? loosenessAt(mover, leverNormal, ball.carrierPart === partId && !ball.leftCarrier) : 0
+  const restSpeed =
+    restSpeedAt(world, ball, pull) + pressedAt(world, ballId, ball, partId) + (mover ? pulledAt(mover, leverNormal) : 0)
   const reported = speedToReport(world, -(incoming + correction), ball.carrierPart === partId, looseness, restSpeed)
   const answer = part.asksGame && vn < 0 ? askGame(world, ballId, partId, reported) : NORMAL_BOUNCE
   if (answer === PASS) return
@@ -75,9 +76,18 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
     if (mover) out = Math.min(out, mostOut(ball, vn, world.mostThrow))
   }
   const bounced = out
-  const curveSpeed = Math.max(0, bendSpeed - out)
+  const curveSpeed = impact.bounced ? Math.max(0, bendSpeed - out) : bendSpeed
   out += curveSpeed
-  if (vn > out) return
+  if (vn > out) {
+    if (mover && ball.carrierPart === partId && !ball.leftCarrier) {
+      leaveInside(ball, vn - out)
+      letGo(ball)
+    }
+    return
+  }
+
+  slip.x = slip.y = slip.z = 0
+  if (mover && !impact.bounced && strength === 0) slipFromTurn(world, mover, ball, radius)
 
   let inverseInertia = 0
   let canHold = false
@@ -94,7 +104,7 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
     // After a bounce it does not lie on the part, even while it is still very close.
     ball.leftCarrier = impact.bounced
     const share = ball.inverseMass / (ball.inverseMass + leverNormal * leverNormal * inverseInertia)
-    const rest = impact.bounced ? 0 : share * leverNormal * missing
+    const rest = impact.bounced || mover.pushOn === 0 ? 0 : share * (leverNormal * missing - curveSpeed)
     ball.restX = rest * nx
     ball.restY = rest * ny
     ball.restZ = rest * nz
@@ -130,12 +140,45 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
     const hitting = impact.bounced ? Math.max(0, -(incoming + correction)) : 0
     keepSpeedOnCurve(ball, part, mover, ended * (ended + 2 * hitting) - curveSpeed * (curveSpeed + 2 * bounced))
   }
+  along.x -= slip.x
+  along.y -= slip.y
+  along.z -= slip.z
   ball.rolls = rub(ball, grip * push, radius)
   if (radius === 0) return
   const brake = brakeUnder(ball, part)
   if (part.spinBrake > 0 || part.grounds.length > 0) brakeSpin(ball, part, nx, ny, nz, push, ball.rolls ? brake : 0)
   if (!ball.rolls) return
   if (brake > 0) brakeRolling(ball, brake * push, grip * push - rubbed.push)
+}
+
+/**
+ * The ball has left the mover, for example over the round tip, and nothing pushed it after its last touch.
+ * That touch gave it the speed of the middle of the tick. Now it gets the true speed of that moment.
+ */
+export function letGo(ball: Ball): void {
+  ball.leftCarrier = true
+  ball.carrierSpeed = 0
+  ball.vx += ball.restX
+  ball.vy += ball.restY
+  ball.vz += ball.restZ
+  ball.search = true
+}
+
+/**
+ * The ball needs no push at the start of this tick, so it left the part in the last one: over the round tip, the push gets smaller until it is
+ * nothing. Taken as even, this gives the moment when the push ended, and the true speed of the ball there. `rest` had that of its last touch.
+ * tooFast: so much slower the ball would have to be to stay on the part.
+ */
+function leaveInside(ball: Ball, tooFast: number): void {
+  const { nx, ny, nz } = surface
+  const half = -dot(ball.restX, ball.restY, ball.restZ, nx, ny, nz)
+  if (half <= 0) return
+  // The push of a whole tick at its start. Up to the middle, the ball got `half`.
+  const first = (8 * half + tooFast) / 3
+  const share = 1 - (0.5 * first * first) / (first + tooFast) / half
+  ball.restX *= share
+  ball.restY *= share
+  ball.restZ *= share
 }
 
 /**
@@ -178,8 +221,8 @@ function pushMover(
   const leverA = dot(lever.x, lever.y, lever.z, ax, ay, az)
   const leverB = dot(lever.x, lever.y, lever.z, bx, by, bz)
   const easyAlong = ball.inverseMass + radius * radius * ball.inverseInertia
-  let va = dot(rx, ry, rz, ax, ay, az) - radius * dot(ball.wx, ball.wy, ball.wz, bx, by, bz)
-  let vb = dot(rx, ry, rz, bx, by, bz) + radius * dot(ball.wx, ball.wy, ball.wz, ax, ay, az)
+  let va = dot(rx - slip.x, ry - slip.y, rz - slip.z, ax, ay, az) - radius * dot(ball.wx, ball.wy, ball.wz, bx, by, bz)
+  let vb = dot(rx - slip.x, ry - slip.y, rz - slip.z, bx, by, bz) + radius * dot(ball.wx, ball.wy, ball.wz, ax, ay, az)
   let pushed = 0
   let held = 0
   let before = mover.speed
