@@ -3,7 +3,6 @@
 
 import { REST_SPEED, STEP } from '../base/limits.ts'
 import { BALL_BOUNCE, BALL_FRICTION, FAR } from './constants.ts'
-import { Groups } from './groups.ts'
 import { Meetings } from './meetings.ts'
 import type { Outline } from './outline.ts'
 
@@ -419,6 +418,17 @@ export type OnMeet = (first: number, second: number, speed: number) => number
 
 /** Two balls met faster than `noBounceSpeed`, once or more often in a step. It must not change the world. (nx, ny, nz) points from the second to the first. */
 export type OnBallHit = (first: number, second: number, speed: number, nx: number, ny: number, nz: number) => void
+
+/** What groups.ts sorts. The lists keep their room. Each world has its own, because a game may step another one in its answer to a hit, in the middle of a solve. */
+export class Groups {
+  /** One for each ball, and behind them one for each mover: who stands for its group. That one stands for itself. */
+  readonly leaders: number[] = []
+  /** For each leader. */
+  readonly balls: number[] = []
+  readonly contacts: Contact[][] = []
+  /** The contacts of each group, in the order of their first ones. */
+  readonly all: Contact[][] = []
+}
 
 export class SolverWorld {
   parts: Part[] = []

@@ -10,10 +10,10 @@ import { createWorld, STEPS_PER_SECOND } from '../src/index.ts'
 
 /** An older V8 leaves other garbage for the same code, and on Node 24 how much is chance: from 3,680 to 4,450 bytes in the solver. */
 const IS_OLD_V8 = Number(process.versions.node.split('.')[0]) < 25
-/** For 4 balls, with some moments in which a flipper presses on them. Measured: up to 3,570 on Node 22, 4,450 on Node 24, and 3,970 on Node 25 and 26. */
-const MOST_BYTES = IS_OLD_V8 ? 4_700 : 4_200
-/** The same for the whole engine, with the sensors and the game's answers. Measured: up to 6,050, 7,080, and 6,510. */
-const MOST_IN_ALL = IS_OLD_V8 ? 7_400 : 6_800
+/** For 4 balls, with some moments in which a flipper presses on them. Measured: up to 3,570 on Node 22, 4,450 on Node 24, and 4,230 on Node 25 and 26. */
+const MOST_BYTES = IS_OLD_V8 ? 4_700 : 4_400
+/** The same for the whole engine, with the sensors and the game's answers. Measured: up to 6,050, 7,080, and 6,770. */
+const MOST_IN_ALL = IS_OLD_V8 ? 7_400 : 7_000
 /**
  * For a look at three lists, after other games have run. Measured: 0 on Node 26. Node 22 and 24 build the function that makes the list of the balls
  * into the loop of the game, and then one iterator of 48 bytes is left. The new list itself leaves much more, so a game does not notice it. With

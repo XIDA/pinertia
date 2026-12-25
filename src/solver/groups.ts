@@ -6,17 +6,6 @@ import type { Contact, SolverWorld } from './world.ts'
 /** A group with more balls than this is a pile. Chosen: pinball has at most so many balls in play, and these keep the most exact solve. */
 const MOST_BALLS_IN_PLAY = 6
 
-/** The lists keep their room. Each world has its own, because a game may step another one in its answer to a hit, in the middle of a solve. */
-export class Groups {
-  /** One for each ball, and behind them one for each mover: who stands for its group. That one stands for itself. */
-  readonly leaders: number[] = []
-  /** For each leader. */
-  readonly balls: number[] = []
-  readonly contacts: Contact[][] = []
-  /** The contacts of each group, in the order of their first ones. */
-  readonly all: Contact[][] = []
-}
-
 function leaderOf(leaders: number[], one: number): number {
   let id = one
   while (leaders[id] !== id) id = leaders[id] = leaders[leaders[id]!]!

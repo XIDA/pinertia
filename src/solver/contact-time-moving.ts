@@ -193,7 +193,9 @@ export function isApart(part: Part): boolean {
 
 /** Only this far does a turn carry. The height along the axis does not count, so a high flipper plays like a low one, to the last bit. */
 function awayFromAxis(mover: Mover, ball: Ball): number {
-  const [dx, dy, dz] = [ball.x - mover.ox, ball.y - mover.oy, ball.z - mover.oz]
+  const dx = ball.x - mover.ox
+  const dy = ball.y - mover.oy
+  const dz = ball.z - mover.oz
   const height = alongZ(mover, dx, dy, dz)
   return lengthOf(dx - height * mover.zx, dy - height * mover.zy, dz - height * mover.zz)
 }
