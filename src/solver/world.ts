@@ -99,7 +99,7 @@ export class Part extends Frame {
   shareYz = 0
   /**
    * Triangle: the ways along its neighbors, for its three edges (into the face of each neighbor, square to the edge) and its three
-   * corners (along the edges of each neighbor). Three numbers each. See isBeside() in shapes.ts, and seams.ts for the building.
+   * corners (along the edges of each neighbor). Three numbers each. See howFarBeside() in shapes.ts, and seams.ts for the building.
    */
   beside: readonly (readonly number[])[] = NO_NEIGHBORS
 

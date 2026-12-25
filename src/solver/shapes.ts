@@ -95,7 +95,7 @@ function toLine(part: Part, px: number, py: number, pz: number): number {
   const at = clamp(point.x, 0, part.length)
   if (part.beside.length > 0) {
     const ways = part.beside[at <= 0 ? 1 : at >= part.length ? 2 : 0]!
-    surface.onPart = !isBeside(ways, px - at * part.xx, py - at * part.xy, pz - at * part.xz)
+    surface.onPart = howFarBeside(ways, px - at * part.xx, py - at * part.xy, pz - at * part.xz) <= SURELY
   }
   return toLocal(part, at, 0, 0)
 }
@@ -169,21 +169,34 @@ function toEdges(part: Part): number {
     dz = cz
     place = onC <= 0 ? 4 : onC >= 1 ? 5 : 2
   }
-  if (part.beside.length > 0) surface.onPart = !isBeside(part.beside[place]!, dx, dy, dz)
-  return awayFrom(part, dx, dy, dz)
+  if (part.beside.length === 0) return awayFrom(part, dx, dy, dz)
+  const beside = howFarBeside(part.beside[place]!, dx, dy, dz)
+  surface.onPart = beside <= SURELY
+  const d = awayFrom(part, dx, dy, dz)
+  const height = alongZ(part, px, py, pz)
+  if (beside > 0 && d * d - height * height < MOST_BESIDE * MOST_BESIDE) {
+    // A neighbor goes on here, in the same plane, or it would be surely nearer. So the ball touches the face of both, and not the edge.
+    const side = height < 0 ? -1 : 1
+    setNormal(side * part.zx, side * part.zy, side * part.zz)
+  }
+  return d
 }
 
 /** Meters, for triangles up to 1 m, and in larger ones as many times more, see seams.ts. Closer to a seam than this, both sides count. So rounding can never make each side leave the ball to the other. */
 export const SURELY = 1e-7
 
+/** So far from a seam (m), a ball touches the face and not the edge. Chosen: ten times SURELY, for triangles up to 10 m. In a very narrow piece of a larger one, the direction of the edge is more exact than that of the face. */
+const MOST_BESIDE = 10 * SURELY
+
 /**
- * Is a neighbor of this edge or corner surely nearer? It holds the same place and goes on from there, so it is, if one of its ways
- * goes toward the point. Then the edge is only a seam in one surface, and its normal would push the ball aside. This holds for each
- * angle between the two, and nothing jumps: the contact that counts is always the nearest one.
+ * How far does the point lie on the side of a neighbor of this edge or corner? Beyond SURELY, the neighbor is surely nearer: it holds the same place
+ * and goes on from there, so it is, if one of its ways goes toward the point. Then the edge is only a seam in one surface, and its normal would push the
+ * ball aside. This holds for each angle between the two, and nothing jumps: the contact that counts is always the nearest one.
  */
-function isBeside(ways: readonly number[], dx: number, dy: number, dz: number): boolean {
-  for (let i = 0; i < ways.length; i += 3) if (dx * ways[i]! + dy * ways[i + 1]! + dz * ways[i + 2]! > SURELY) return true
-  return false
+function howFarBeside(ways: readonly number[], dx: number, dy: number, dz: number): number {
+  let most = -1
+  for (let i = 0; i < ways.length; i += 3) most = Math.max(most, dx * ways[i]! + dy * ways[i + 1]! + dz * ways[i + 2]!)
+  return most
 }
 
 function toFlipper(part: Part): number {

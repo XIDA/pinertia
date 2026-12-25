@@ -233,3 +233,30 @@ test('a ball rolls straight over the narrow pieces of a floor', () => {
     }
   }
 })
+
+test('a ball that hits exactly beside a seam of a level floor keeps its speed along it', () => {
+  const d = dice(1)
+  for (let game = 0; game < GAMES; game++) {
+    const long = d.pick([10, 100, 1000, 5000])
+    const wide = d.pick([10, 100, 1000])
+    // The floor goes on with a seam from its far corner to one of these points.
+    const more: XY[] = d.pick([[], [[long, 0.002]], [[long, wide / 2]], [[long, 0.002], [long, wide / 2]]]) // prettier-ignore
+    const world = createWorld()
+    world.gravity = [0, 0, 0]
+    world.put(solid('floor', { is: 'floor', outline: [[0, 0], [long, 0], ...more, [long, wide], [0, wide]], z: 0 }, { bounce: 1, grip: 0 })) // prettier-ignore
+    const [x, y] = d.pick([[long, wide], ...more])
+    const at = d.between(0.1, 0.9)
+    const radius = d.pick([0.5, 5, 13.5])
+    const off = d.pick([1, -1]) * tiny(d, -8, -3)
+    // Beyond the outer edge, the edge is what it hits.
+    if (y * at + off < 0) continue
+    const velocity: XYZ = [d.between(-1, 1), d.between(-1, 1), -d.between(0.1, 3)]
+    // It comes there after a millisecond.
+    const start: XYZ = [x * at - velocity[0], y * at + off - velocity[1], radius - velocity[2]]
+    const id = world.add({ at: start, velocity, radius })
+    world.step()
+    const { vx, vy, vz } = world.ball(id)!
+    const wrong = Math.hypot(vx - velocity[0], vy - velocity[1], vz + velocity[2])
+    assert.ok(wrong < 1e-7, `game ${game}: ${off} mm beside a seam of ${long} x ${wide}, ${wrong} m/s wrong`)
+  }
+})
