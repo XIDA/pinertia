@@ -580,6 +580,8 @@ world.ahead([0, 300, 13.5], [0, 400, 0], 13.5) // what a ball hits first on a st
 world.fit([-240, 600, 13.5], 13.5, 5) // the nearest free place for a ball that grew there from a radius of 5
 ```
 
+A place counts as free if the ball is less than 0.01 mm deep in something, so a ball that lies or leans there may ask, too. `add`, `place`, `put`, and `switch` measure the same way.
+
 ## A whole table
 
 A small table as it stands on the floor of an arcade: two flippers, slingshots, lanes on both sides, bumpers, drop targets, a ramp, and a plunger. All of it is plain data, so copy it, and change it piece by piece. In a test, a simple player plays hundreds of games on it: no ball gets into a wall, and none gets stuck.
