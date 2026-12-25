@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.2
+
+Less work in a step, and not one bit is different: `behavior` stays 2, so saves and recordings go on. Counted in two whole games, one step in a hundred that costs most needs 13 and 20% less work.
+
+- A high wall no longer counts as near for a ball that is far beside it. The higher the walls, the more this helps: on a flat table with 5 balls, a step takes about 0.8 of the time with walls of 40 mm, and half with walls of 100 mm.
+- A ball that lies on a moving flipper needs a few looks where it needed up to 127.
+- A ball that leaves a solid which let it pass asks only the shapes of this solid, and no longer all shapes of the table.
+- A step calls nothing for what is empty, such as pushed solids in a world without any.
+
 ## 0.9.1
 
 The engine is the same, so `behavior` stays 2: saves and recordings of 0.8.0 and 0.9.0 go on with the same bits.
