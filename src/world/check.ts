@@ -339,15 +339,23 @@ function checkCrossing(who: string, road: PieceRoad): void {
   if (lengthOf(minus(last.at, first.at)) < LEAST && first.width === last.width && Math.abs(last.slope - first.slope) < 540) return
   const [ahead, left] = [wayAt(road, 0), leftOf(road)]
   const points = stops.map(({ at }): XYZ => [dot(at, ahead), at[2], dot(at, left)])
-  for (let j = 1; j < stops.length; j++)
+  let [least, most] = [first.slope, first.slope]
+  for (let j = 1; j < stops.length; j++) {
+    const to = stops[j]!
+    least = Math.min(least, to.slope)
+    most = Math.max(most, to.slope)
+    // Most roads never turn so far, and a long one has many pairs of lines.
+    if (most - least < 180) continue
     for (let i = 1; i < j; i++) {
-      const [from, to] = [stops[i - 1]!, stops[j]!]
+      const from = stops[i - 1]!
+      if (Math.abs(to.slope - from.slope) < 180) continue
       const [a, b, c, d] = [points[i - 1]!, points[i]!, points[j - 1]!, points[j]!]
-      const least = (from.width + to.width) / 2
+      const apart = (from.width + to.width) / 2
       const aside = Math.max(Math.abs(a[2] - c[2]), Math.abs(a[2] - d[2]), Math.abs(b[2] - c[2]), Math.abs(b[2] - d[2]))
-      if (Math.abs(to.slope - from.slope) >= 180 && aside < least - LEAST && doMeet(a, b, c, d))
-        no('bad-input', who, `the road runs into itself at [${to.at.map(Math.round).join(', ')}]`, `give the loop before that more \`shift\`: its two ways need ${least} mm from middle to middle there`) // prettier-ignore
+      if (aside < apart - LEAST && doMeet(a, b, c, d))
+        no('bad-input', who, `the road runs into itself at [${to.at.map(Math.round).join(', ')}]`, `give the loop before that more \`shift\`: its two ways need ${apart} mm from middle to middle there`) // prettier-ignore
     }
+  }
 }
 
 /** Do the lines from a to b and from c to d cross or almost touch, seen from the side? Then no way shows a gap between them, also not one across a line. */
