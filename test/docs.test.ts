@@ -91,6 +91,11 @@ test('all code of the guide is one program that runs', () => {
   run(blocks.join('\n'))
 })
 
+test('the judge of flat tables in docs/2d.md prints what stands there', () => {
+  const page = read('docs/2d.md')
+  assert.equal(run(blocksOf(page, 'js').join('\n')), blocksOf(page, 'text')[0])
+})
+
 test('the examples in the comments of the source run, one after the other', () => {
   const examples = ['src/base/api.ts', 'src/play.ts'].flatMap((name) => [...read(name).matchAll(/^ *\* @example\n([^]*?)\*\//gm)].flatMap(([, text]) => blocksOf(text!.replace(/^ *\* ?/gm, ''), 'js')))
   assert.ok(examples.length > 3 && examples.length <= 6, 'only what a reader needs most')
@@ -208,7 +213,7 @@ test('the two pictures of the table have the same table and game', () => {
 })
 
 test('no link inside of the repository leads nowhere', () => {
-  const pages = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/guide.md', 'llms.txt']
+  const pages = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/guide.md', 'docs/2d.md', 'llms.txt']
   /** As GitHub names a heading. */
   const anchorsOf = (page: string): string[] =>
     [...read(page).matchAll(/^#+ (.+)$/gm)].map(([, title]) =>

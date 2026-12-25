@@ -260,6 +260,8 @@ The [guide](docs/guide.md) goes through everything with short pieces of code, an
 | Each shot must be the same again | More than about 100 balls move at once |
 | A few balls are in play | Shapes come from a mesh or a height map |
 
+A flat table seen from above needs no 2D engine: its balls keep their height to the last bit. [Here is why, and what we tried](https://github.com/XIDA/pinertia/blob/main/docs/2d.md).
+
 Balls are the only bodies that turn and fly freely. A solid can also be pushed around by balls, but then it only slides on its level and never turns.
 
 A game with 60 frames in a second has 16.7 ms for each. On a desktop PC, 100 balls that fly around take about 1.5 ms of it. 100 balls that fall into one pile take about 6 ms, and up to 25 ms in the worst moments, so there a frame comes late. A phone needs longer.
