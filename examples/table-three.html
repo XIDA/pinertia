@@ -110,13 +110,10 @@
     const since = (time) => Math.min((time - last) / 1000, 0.1)
     const press = (id, on, event) => world.power(id, on, play.after(since(event.timeStamp))) // it keeps its exact time
     const canvas = document.querySelector('canvas')
-    controls(canvas, { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }, press)
+    controls(canvas, { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: ['left', 'right'] }, press)
+    // A touch and the space bar also shoot the ball that waits in the lane.
     canvas.addEventListener('pointerdown', launch)
-    addEventListener('keydown', (event) => {
-      if (event.key !== ' ') return
-      event.preventDefault() // or the page scrolls
-      if (!event.repeat) launch()
-    })
+    addEventListener('keydown', (event) => event.key === ' ' && !event.repeat && launch())
 
     // The picture. The scene uses the axes and millimeters of the engine, so all places go over as they are.
     const text = document.querySelector('p')

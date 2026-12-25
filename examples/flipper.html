@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Two flippers and a ball on a canvas. The arrow keys, A and D, or a touch on the left and right half of the screen. -->
+<!-- Two flippers and a ball on a canvas. The arrow keys, A and D, Space for both, or a touch on the left and right half of the screen. -->
 <html lang="en">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
@@ -54,7 +54,7 @@
     const since = (time) => Math.min((time - last) / 1000, 0.1)
     const press = (id, on, event) => world.power(id, on, play.after(since(event.timeStamp))) // it keeps its exact time
     const canvas = document.querySelector('canvas')
-    controls(canvas, { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }, press)
+    controls(canvas, { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: ['left', 'right'] }, press)
 
     function rules(step) {
       step()

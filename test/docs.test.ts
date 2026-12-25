@@ -74,7 +74,7 @@ function play(page: string, hasFlipper: boolean, keys: readonly string[] = [' ',
   if (hasFlipper) assert.equal(wasUp, 'true', 'the flipper went up')
   assert.equal(isUp, 'false', 'no flipper stays up when the window has lost the focus')
   assert.ok(Number(drawn) >= 200, `it drew ${drawn} times`)
-  const used = keys.filter((key) => whole.includes(key === ' ' ? "' '" : key.length > 1 ? key : `Key${key.toUpperCase()}`)).length
+  const used = keys.filter((key) => (key === ' ' ? /' '|Space: \[/.test(whole) : whole.includes(key.length > 1 ? key : `Key${key.toUpperCase()}`))).length
   assert.equal(keys.length - Number(scrolls), used, 'each key that it uses is kept from scrolling the page')
 }
 
@@ -133,8 +133,8 @@ for (const name of readdirSync(join(ROOT, 'examples')).filter((one) => one !== '
   test(`the example ${name} runs`, () => {
     if (name.endsWith('.html')) {
       play(read(`examples/${name}`), name === 'flipper.html')
-      // The letters do the same as the arrows.
-      if (name === 'flipper.html') play(read(`examples/${name}`), true, ['a', 'd'])
+      // The letters do the same as the arrows, and the space bar moves both.
+      if (name === 'flipper.html') for (const keys of [['a', 'd'], [' ']]) play(read(`examples/${name}`), true, keys)
     }
     else assert.match(run(read(`examples/${name}`)), /\S/)
   })
@@ -150,7 +150,7 @@ test('the keys and fingers of the examples hold a flipper until the last one let
       controls: (canvas: object, keys: object, press: (id: string, on: boolean) => void) => void
     }
     const press = (id: string, on: boolean): void => void said.push(`${id} ${on ? 'up' : 'down'}`)
-    controls({ addEventListener: listen, clientWidth: 100 }, { KeyA: 'left' }, press)
+    controls({ addEventListener: listen, clientWidth: 100 }, { KeyA: 'left', Space: ['left', 'right'] }, press)
   } finally {
     delete page.addEventListener
   }
@@ -176,6 +176,16 @@ test('the keys and fingers of the examples hold a flipper until the last one let
   assert.equal(after('blur'), 'right down,left down')
   assert.equal(after('keyup', { key: 'a', code: 'KeyA' }), '')
   assert.equal(after('pointerup', { pointerId: 2 }), '')
+  assert.equal(after('keydown', { key: ' ', code: 'Space' }), 'left up,right up', 'one key can move both')
+  assert.equal(after('keydown', { key: 'a', code: 'KeyA' }), 'left up')
+  assert.equal(after('keyup', { key: ' ', code: 'Space' }), 'right down', 'the other key still holds the left one')
+  assert.equal(after('keyup', { key: 'a', code: 'KeyA' }), 'left down')
+})
+
+test('the space bar moves both flippers in each example that has two', () => {
+  const pages = readdirSync(join(ROOT, 'examples')).filter((name) => name.endsWith('.html') && read(`examples/${name}`).includes("ArrowLeft: 'left'"))
+  assert.equal(pages.length, 3)
+  for (const name of pages) assert.ok(read(`examples/${name}`).includes("Space: ['left', 'right']"), name)
 })
 
 test('the page in 3D says in words that it has no WebGL or no Three.js', () => {
