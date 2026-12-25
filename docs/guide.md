@@ -850,7 +850,7 @@ A world needs no end. Forget it, and JavaScript takes its memory back.
 What this version cannot do exactly. The first ones can be met in a normal game:
 
 - **A press that comes 0.1 ms later** should move the shot of a flipper by about 0.4 mm, half a meter up the table. It moves it by -1.5 to +2 mm, because the coil works in small ticks.
-- **What moves goes through a `pushed` solid**, except a `wall` or an `arc` that keeps its height, see [Moving solids](#moving-solids). `Watch` tells it if one is inside of the other at the end of a step, so it can miss a very fast one.
+- **What moves goes through a `pushed` solid**, except a `wall` or an `arc` that keeps its height, see [Moving solids](#moving-solids). `Watch` tells it, also if a fast one goes through between two steps.
 - **A road bends exactly round only up and down.** To a side, it turns at the points of its `path`. A `pushed` solid cannot be where one bends up or down.
 - **The same solids in another order**, or the whole table turned by 90 degrees, play another game after a while: hits at the same moment then come in another order, and a round post is 0.001 mm longer in x than in y.
 - **A ball with a `force`** moves with the speed at the end of the step, so after a second with 1 m/s² it is 2 mm too far. With gravity, its place is exact.
@@ -859,7 +859,6 @@ What this version cannot do exactly. The first ones can be met in a normal game:
 And these need a scene that is made for them:
 
 - A ball with more than 200 contacts in one step waits for the rest of the step, and `world.strained` names it. Of six balls that lie around a gate with a `tipMass` below 0.1, one does so in up to 3 of 1000 steps.
-- A flipper that is far lighter than the ball can give it energy from nothing while its coil is off: up to twice what it had with a `tipMass` of 0.001, and a fifth more for a ball with a mass of 50 on a flipper of 25 mm with the normal 0.2. With a normal ball and a `tipMass` of 0.02 or more, it is below 1%.
 - Eight balls that a `force` of 60 m/s² or more presses to one post tremble and do not come to rest.
 - A ball without any friction that swings up and down between two high walls with an arc under them loses a third of its height in a minute.
 - Loose solids that something pressed together can creep on for some seconds, by up to 0.02 mm.
