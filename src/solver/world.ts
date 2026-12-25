@@ -3,6 +3,7 @@
 
 import { REST_SPEED, STEP } from '../base/limits.ts'
 import { BALL_BOUNCE, BALL_FRICTION, FAR } from './constants.ts'
+import type { Hop } from './hops.ts'
 import { Meetings } from './meetings.ts'
 import type { Outline } from './outline.ts'
 
@@ -277,10 +278,10 @@ export class Ball {
   /** Slower than this into a surface counts as resting on it. */
   pressLimit = 0
 
-  /** The curved fixed part that the ball follows, and the outgoing speed of the last piece. */
-  curvePart = -1
-  curveSpeed = 0
-  curveCorner = -1
+  /** The curved parts that the ball follows, see hops.ts. */
+  readonly hopsOff: Hop[] = []
+  /** The fixed part that it touched last, or -1 if it also lies on others. */
+  lastPart = -1
   /**
    * The carried part that the ball touched last, and the outgoing speed that its turning needed. Above 0, the ball hops off and comes back just as
    * fast. Below 0, it only closes a gap, and the shorter the tick, the faster. That is no hop: counted as one, a ball that flies away from a falling

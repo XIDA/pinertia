@@ -9,9 +9,10 @@ import { loadedBy } from './files.ts'
  * for piles of balls that cost nothing in a game with one to six, whose own short ways are worth about 500 bytes, and for wide sensors. Another 900 are
  * for near-movers.ts: with it, 100 balls between 30 flippers need a third of the time. Another 200 keep pressed
  * solids from creeping apart, 500 a ball from getting speed at the corners of a wall or of a bowl, 300 are for faults of a squeeze, of a refused `put`, and of
- * fields that got lost, 300 for the push of a flipper that ends where the ball rolls over its edge, and 60 to brake no ball that a push holds.
+ * fields that got lost, 300 for the push of a flipper that ends where the ball rolls over its edge, and 60 to brake no ball that a push holds. The last
+ * 600 are the hops of hops.ts: a ball that follows a curve on a table is not heard as a hit.
  */
-const MOST_BYTES = 98_300
+const MOST_BYTES = 98_900
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]

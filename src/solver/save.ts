@@ -7,6 +7,7 @@ import { STEP } from '../base/limits.ts'
 import { canUse } from '../base/math.ts'
 import { FAR, SHORTEST_PIECE } from './constants.ts'
 import { buildGrid } from './grid.ts'
+import { Hop } from './hops.ts'
 import { Meetings } from './meetings.ts'
 import { Ball, Contact, Mover, SolverWorld } from './world.ts'
 
@@ -74,9 +75,7 @@ const BALL_FIELDS = [
   'squeezedBy',
   'timesHeld',
   'justPlaced',
-  'curvePart',
-  'curveSpeed',
-  'curveCorner',
+  'lastPart',
   'carrierPart',
   'carrierSpeed',
   'carrierCorner',
@@ -101,6 +100,7 @@ const BALL_FIELDS = [
   'nearMaxY',
 ] as const
 const CONTACT_FIELDS = ['ball', 'part', 'other', 'corner', 'lastPush', 'lastRubX', 'lastRubY', 'lastRubZ'] as const
+const HOP_FIELDS = ['part', 'corner', 'speed', 'all', 'nx', 'ny', 'nz'] as const
 const TURN_FIELDS = ['lastTurnX', 'lastTurnY', 'lastTurnZ'] as const
 
 /** Stands for -0, of which JSON makes 0. The balls would move the same way without it, but a spin of -0 would come back as 0. */
@@ -116,10 +116,14 @@ export interface SavedGame {
   passing: number[][]
   /** For each ball, the balls that it goes through. Only if there are some. */
   through?: number[][]
+  /** For each ball, the curves that it follows. Only if there are some. */
+  hops?: Row[][]
   contacts: Row[]
   /** What the brakes did at each contact. Only if they did something. */
   turns?: Row[]
 }
+
+const isInUse = ({ part }: Hop): boolean => part >= 0
 
 export function saveGame(world: SolverWorld): SavedGame {
   if (!world.gridReady) buildGrid(world)
@@ -129,6 +133,9 @@ export function saveGame(world: SolverWorld): SavedGame {
     balls: world.balls.map(rowOfBall),
     passing: world.balls.map((ball) => [...ball.passing]),
     ...(world.balls.some(({ through }) => through.length) && { through: world.balls.map(({ through }) => [...through]) }),
+    ...(world.balls.some(({ hopsOff }) => hopsOff.some(isInUse)) && {
+      hops: world.balls.map(({ hopsOff }) => hopsOff.filter(isInUse).map((hop) => read(hop, HOP_FIELDS))),
+    }),
     contacts: world.contacts.map((contact) => read(contact, CONTACT_FIELDS)),
     ...(world.contacts.some((contact) => contact.lastTurnX || contact.lastTurnY || contact.lastTurnZ) && {
       turns: world.contacts.map((contact) => read(contact, TURN_FIELDS)),
@@ -185,18 +192,21 @@ function checkRows<T extends object>(kind: string, rows: readonly Row[], fields:
 }
 
 /** An error if something in it is missing or has another type. Whether it fits the solids is for the caller to know. */
-export function checkGame({ world, movers, balls, passing, through, contacts, turns }: SavedGame): void {
+export function checkGame({ world, movers, balls, passing, through, hops, contacts, turns }: SavedGame): void {
   checkRows('world', [world], WORLD_FIELDS, new SolverWorld())
   checkRows('mover', movers, MOVER_FIELDS, new Mover())
   checkRows('ball', balls, BALL_FIELDS, new Ball())
   checkRows('contact', contacts, CONTACT_FIELDS, new Contact())
   if (turns) checkRows('contact', turns, TURN_FIELDS, new Contact())
+  if (hops && !Array.isArray(hops)) noSave('its hops are no list')
+  hops?.forEach((rows) => checkRows('hop', rows, HOP_FIELDS, new Hop()))
   const areLists = (lists: readonly number[][], isRight: (one: number) => boolean): boolean =>
     Array.isArray(lists) && lists.length === balls.length && lists.every((list) => Array.isArray(list) && list.every(isRight))
   const isBall = (place: number): boolean => balls[place] !== undefined
   if (
     !areLists(passing, Number.isInteger) ||
     (through && !areLists(through, isBall)) ||
+    (hops && hops.length !== balls.length) ||
     (turns && turns.length !== contacts.length)
   )
     noSave('its lists for each ball are broken')
@@ -216,6 +226,7 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
     const ball = ballIn(row)
     ball.passing = [...saved.passing[i]!]
     ball.through = [...(saved.through?.[i] ?? [])]
+    for (const hop of saved.hops?.[i] ?? []) ball.hopsOff.push(write(new Hop(), HOP_FIELDS, hop))
     return ball
   })
   world.strained = null

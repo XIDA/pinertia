@@ -1,7 +1,7 @@
 // Turns the shapes of a solid (mm, degrees) into the simple parts of the solver (meters, radians).
 // Every surface needs its faces, its edges, and its ends. A ball gets in where one is missing: shapes.test.ts looks for it.
 import type { Shape, Solid } from '../base/api.ts'
-import type { Mm, XYZ } from '../base/units.ts'
+import type { Mm, XY, XYZ } from '../base/units.ts'
 import { cos, sin } from '../base/math.ts'
 import { barsOf, endsOf, heightsOf, trianglesOf, type Arc, type Bar } from './geometry.ts'
 import { largestShare, lossOf } from '../base/rubber.ts'
@@ -98,5 +98,11 @@ function addArc(arc: Arc, add: Add): void {
     add('ring', [...at, z], x, y, UP, { innerRadius: inner, outerRadius: outer, cosHalfAngle })
     for (const edge of [inner, outer]) add('wire', [...at, z], x, y, UP, { radius: edge, cosHalfAngle, curved: true })
   }
-  for (const end of endsOf(arc)) addBar({ a: end, b: end, rA: r, rB: r }, heights, add)
+  // The length of these posts goes into the arc. Toward the ball that comes along it, even a thousandth of a millimeter is a bump that it hits.
+  endsOf(arc).forEach((end, i) => {
+    const angle = i === 0 ? start : start + sweep
+    const into = i === 0 ? POST_LENGTH : -POST_LENGTH
+    const next: XY = [end[0] - into * sin(angle), end[1] + into * cos(angle)]
+    addBar({ a: end, b: next, rA: r, rB: r }, heights, add)
+  })
 }

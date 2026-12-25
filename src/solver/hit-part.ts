@@ -3,10 +3,11 @@
 import { brakeRolling, brakeSpin, brakeUnder } from './brake.ts'
 import { FAR, IN_LINE, TOUCH } from './constants.ts'
 import { gapOfPart } from './contacts.ts'
-import { goesOnFrom, keepEnergy, letHopEnd, outgoingSpeed, slip, slipFromTurn, timeToRoundEnd } from './curve.ts'
+import { keepEnergy, letHopEnd, outgoingSpeed, slip, slipFromTurn, timeToRoundEnd } from './curve.ts'
 import { askGame, NORMAL_BOUNCE, PASS } from './ask-game.ts'
 import { bouncedSpeed, correctionNow, impact, loosenessAt, pressedAt, pulledAt, restSpeedAt, speedToReport } from './impact.ts'
 import { angle, dot, sinCos } from './math.ts'
+import { comesBackWith, rememberHop } from './hops.ts'
 import { heldOf, lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { findNest, nest } from './nest.ts'
 import { fills, pushAgainstWay, surface } from './shapes.ts'
@@ -40,13 +41,14 @@ function changeSide(world: SolverWorld, ballId: number, partId: number): void {
   gapThere(world, world.parts[partId]!, ball)
 }
 
-export function hitPart(world: SolverWorld, ballId: number, partId: number): void {
+/** `corner` is the one with which a shape touches the part. */
+export function hitPart(world: SolverWorld, ballId: number, partId: number, corner: number): void {
   const ball = world.balls[ballId]!
   const part = world.parts[partId]!
   const mover = part.mover >= 0 ? world.movers[part.mover]! : null
   const d = gapThere(world, part, ball) + ball.radius
   // Nearly all hits are of the part that it lies on already. To search all contacts in each of them made a step of 100 balls 12% longer.
-  if (!mover && !ball.outline && (ball.contactCount > 1 || ball.curvePart !== partId)) changeSide(world, ballId, partId)
+  if (!mover && !ball.outline && (ball.contactCount > 1 || ball.lastPart !== partId)) changeSide(world, ballId, partId)
   const isFilled = fills(part, ball.radius)
   if (isFilled && !mover) pushAgainstWay(part, ball.vx, ball.vy, ball.vz)
   findNest(world, part, ball)
@@ -75,7 +77,7 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
 
   // Part of the incoming speed only comes from following the curve. It is no impact.
   const bendSpeed = strength > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, d - ball.radius, rx, ry, rz)
-  const oldCurveSpeed = curveSpeedFrom(world, ball, partId, mover !== null)
+  const oldCurveSpeed = comesBackWith(world, ball, partId, corner)
   const incoming = Math.min(0, vn + oldCurveSpeed)
   const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
   // In the middle of a tick, the solver holds the true speed of a part. This much of it is still missing now.
@@ -151,10 +153,8 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
       ry -= missing * (lever.y - leverNormal * ny)
       rz -= missing * (lever.z - leverNormal * nz)
     }
-  } else {
-    ball.curvePart = partId
-    ball.curveSpeed = curveSpeed
-  }
+  } else ball.lastPart = ball.outline ? -1 : partId
+  if (part.curved) rememberHop(ball, partId, corner, Math.max(0, curveSpeed), out)
   if (
     mover &&
     inverseInertia > 0 &&
@@ -336,11 +336,6 @@ function payForHop(ball: Ball, mover: Mover, had: number, radius: number): void 
 /** Only then a stop holds the mover. One that another ball knocked away in this same moment is still at its stop, but nothing holds it there. */
 const restsHigh = ({ position, high, speed }: Mover): boolean => position >= high && speed >= 0
 const restsLow = ({ position, low, speed }: Mover): boolean => position <= low && speed <= 0
-
-function curveSpeedFrom(world: SolverWorld, ball: Ball, partId: number, carried: boolean): number {
-  if (carried) return ball.carrierPart === partId ? Math.max(0, ball.carrierSpeed) : 0
-  return goesOnFrom(world, ball.curvePart, partId) ? ball.curveSpeed : 0
-}
 
 /**
  * How easily the mover gives way to this push of a ball that does not bounce: its inverse inertia, or 0 if it acts like a wall. A stop pushes

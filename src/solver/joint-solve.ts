@@ -8,6 +8,7 @@ import { clearLastPush } from './contacts.ts'
 import { brakeOnTable, pushLength } from './forces.ts'
 import { dot, lengthOf } from './math.ts'
 import { along, keepSpeedOnCurve } from './hit-part.ts'
+import { rememberHop } from './hops.ts'
 import { findGroups, findPiles, groupOf, hasMover, mayHavePile, moverOf } from './groups.ts'
 import { frictionOf } from './hit-shape.ts'
 import { prepareContact } from './joint-prepare.ts'
@@ -193,8 +194,10 @@ function countContacts({ balls, there, contacts }: SolverWorld): number {
     ball.contactCount = ball.mostBraked > 0 ? 1 : 0
     ball.hops = false
   }
-  for (const { ball, other } of contacts) {
-    if (++balls[ball]!.contactCount === 2) wedged++
+  for (const { ball: id, part, other } of contacts) {
+    const ball = balls[id]!
+    if (++ball.contactCount === 2) wedged++
+    if (ball.lastPart !== part) ball.lastPart = -1
     if (other < 0) continue
     if (balls[other]!.contactCount < 2) wedged++
     balls[other]!.contactCount += 2
@@ -445,7 +448,7 @@ function endHops(world: SolverWorld): boolean {
     contact.wantedSpeed -= hop
     contact.hop = 0
     if (world.parts[contact.part]!.mover >= 0) ball.carrierSpeed = 0
-    else ball.curveSpeed = 0
+    if (world.parts[contact.part]!.curved) rememberHop(ball, contact.part, contact.corner, 0, 0)
     for (const one of world.group) if (isOf(contact.ball, one)) one.paysHops = false
   }
   return didEnd

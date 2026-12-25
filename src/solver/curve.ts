@@ -137,10 +137,6 @@ function speedAcross(part: Part): number {
   return vx * vx + vy * vy + vz * vz - out * out - up * up
 }
 
-/** The next bend of a road goes on where the last one ended, so what the ball followed there is no impact here. `last` is the part that it followed. */
-export const goesOnFrom = (world: SolverWorld, last: number, part: number): boolean =>
-  last === part || (last >= 0 && world.parts[part]!.halfAngle > 0 && world.parts[last]!.halfAngle > 0)
-
 /** A faster ball hops higher than TOUCH anyway. */
 const MOST_HOP_SPEED = 1e-3
 

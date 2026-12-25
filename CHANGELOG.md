@@ -4,12 +4,17 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## Next
 
-`behavior` is 7: saves and recordings of older versions do not fit any more. Most games play the same as in 0.14.0, to the last digit. Two kinds play in another way: with a ball that runs over the edge between the straight side and a round end of a flipper while its coil moves it, and with one that a `push` in each step holds in its place. The numbers of a ball that swings in a hollow can change, too, because it gets slower at the end of a step and not at the start of the next one.
+`behavior` is 7: saves and recordings of older versions do not fit any more. Most games play the same as in 0.14.0, to the last digit. Four kinds play in another way: with a ball that runs along an `arc`, with one that runs over the edge between the straight side and a round end of a flipper while its coil moves it, with one that rolls over that round end while it turns, and with one that a `push` in each step holds in its place. The numbers of a ball that swings in a hollow can change, too, because it gets slower at the end of a step and not at the start of the next one.
 
 **Repaired**
 
 - A ball that runs over the edge to a round end of a flipper while its coil moves it gets the push until it is there. Before, it left with the speed that it had when the tick of the motor began, up to half a millisecond too early. Compared with ticks 64 times as short, half of the balls that lost more than 0.12 m/s by that were more than 0.12 m/s wrong, and now 0.008. A ball that is shot from rest, rolls slowly, or is thrown onto the flipper flies as before, to the last digit.
 - A ball that a `push` in each step holds in the air, under a ceiling, or on a steep slope stays there. Before, the engine took it for a ball that swings in a hollow, and took a tenth of its speed in each step to calm it: it sank by 70 mm in four seconds. Now it calms only a ball that touches something, and it looks at the speed after the step, where the push is used up.
+- A ball that runs along an `arc` while it lies on a table, a road, or another curve is not heard as a hit any more. Before, it was: up to 44 hits of as much as 0.7 m/s on one half circle that nothing had hit. The ball follows a curve in small hops, and each touch of the table made the engine forget with how much speed it hops. Its way is more exact, too: compared with steps 16 times as short, half of the balls along an `arc` are less than 0.08% wrong, and before 0.48%. A real hit on the way is heard with its speed.
+- A ball that bounces along an `arc` gets slower with each hit. Before, it could go on with the same small bounce in each step, and each was heard.
+- A ball that rolls from a straight wall into an `arc` of the same solid follows it at once. Before, it got up to 0.4 mm deep into the `arc` and was thrown back.
+- The end of an `arc` that points to the left is no bump of a thousandth of a millimeter any more, which a ball could hit.
+- A ball that rolls off the round end of a flipper is never held there. Before, it stood still for a step in one of 4,000 random games, and lost most of its speed.
 
 ## 0.14.0
 

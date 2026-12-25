@@ -5,6 +5,7 @@ import { FAR, REMEMBER } from './constants.ts'
 import { NO_CONTACT, timeToMeet, timeToPart } from './contact-time.ts'
 import { flight, lookAlong } from './flight.ts'
 import { findPartsAround } from './grid.ts'
+import { comesBackWith } from './hops.ts'
 import { dot, lengthOf } from './math.ts'
 import { gapNow, lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { passes, roomForShape } from './shape-room.ts'
@@ -104,8 +105,8 @@ function goesIntoIt(world: SolverWorld, ballId: number): boolean {
         vx = seenSpeed.x
         vy = seenSpeed.y
         vz = seenSpeed.z
-        if (ball.carrierPart === contact.part) hop = Math.max(0, ball.carrierSpeed)
-      } else if (ball.curvePart === contact.part) hop = ball.curveSpeed
+      }
+      hop = comesBackWith(world, ball, contact.part, contact.corner)
     }
     return -dot(vx, vy, vz, surface.nx, surface.ny, surface.nz) > world.noBounceSpeed + hop
   })
