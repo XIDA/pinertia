@@ -46,7 +46,7 @@ function motionByHand(motion: Motion2D): Motion {
   return { ...motion, at: up(motion.at) }
 }
 
-function solidByHand({ layer, shapes, motion, ...solid }: Solid2D | Sensor2D): Solid | Sensor {
+export function solidByHand({ layer, shapes, motion, ...solid }: Solid2D | Sensor2D): Solid | Sensor {
   const { decide } = solid as Solid2D
   return {
     ...solid,

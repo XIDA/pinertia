@@ -1,13 +1,30 @@
 // The third entry of the package, for a game that draws: as many steps as a frame needs, and where everything is between the last two of them.
-import type { Pose, World } from './base/api.ts'
+import type { World2D } from './base/api-2d.ts'
+import type { Ball, Pose, World } from './base/api.ts'
 import { no } from './base/errors.ts'
 import { checkWorld } from './base/world.ts'
 import { STEP, STEPS_PER_SECOND } from './base/limits.ts'
-import { cos, sin } from './base/math.ts'
-import type { Seconds, XYZ } from './base/units.ts'
+import { cos, RADIANS, sin } from './base/math.ts'
+import type { Seconds, XY, XYZ } from './base/units.ts'
 
 /** A turn as most 3D libraries take it, for example `mesh.quaternion.set(...turned)`. [0, 0, 0, 1] is not turned. */
 export type Quaternion = [x: number, y: number, z: number, w: number]
+
+/** Where to draw a ball. */
+export interface DrawnBall {
+  /** Its middle. */
+  readonly at: XYZ
+  /** How it is turned. */
+  readonly turned: Quaternion
+}
+
+/** Where to draw a ball of a 2D world. */
+export interface DrawnBall2D {
+  /** Its middle. */
+  readonly at: XY
+  /** How it is turned, in radians, as a canvas and most libraries take it. It grows on after a whole turn. */
+  readonly turned: number
+}
 
 /** Of a ball: x, y, z. Of a solid: q, and for a 'carried' or 'pushed' one, also x and y. And the number of the look that saw it, see `looks`. */
 type Seen = [a: number, b: number, c: number, look: number]
@@ -18,14 +35,16 @@ class Track {
   readonly after: Seen = [0.5, 0.5, 0.5, 0]
   /** How a ball was turned just before the last step, and its turning speed after it. */
   readonly turned: Quaternion = [0, 0, 0, 1]
+  /** The same in a 2D world, in degrees. */
+  angle = 0
   sx = 0
   sy = 0
   sz = 0
 }
 
-/** Runs a world in real time and says what to draw. */
-export class Play {
-  private readonly world: World
+/** Runs a world in real time and says what to draw. For a 2D world, its type is `Play<World2D>`. */
+export class Play<W extends World | World2D = World> {
+  private readonly world: W
   /** So much of the next step is over already, 0 to 1. */
   private due = 0
   /** Steps that nobody looked at, because more of them came before the next frame. */
@@ -33,12 +52,12 @@ export class Play {
   /** How often it looked before and after a step. */
   private looks = 0
   private readonly tracks = new Map<number | string, Track>()
-  private solids: World['solids'] = []
+  private solids: (World | World2D)['solids'] = []
   /** Those of them that move. To go through all solids of a table takes longer. */
   private moving: readonly { readonly id: string; readonly roams: boolean }[] = []
 
   /** One for each world that is drawn. */
-  constructor(world: World) {
+  constructor(world: W) {
     checkWorld('Play', world)
     this.world = world
   }
@@ -79,14 +98,18 @@ export class Play {
   }
 
   /** Where to draw a ball now, and how it is turned. Null if it is not in the world. Through the steps between two frames, it turns evenly. In its first frame, it is not turned. */
-  ball(id: number): { readonly at: XYZ; readonly turned: Quaternion } | null {
+  ball(id: number): (W extends World2D ? DrawnBall2D : DrawnBall) | null
+  ball(id: number): DrawnBall2D | DrawnBall | null {
     const now = this.world.ball(id)
     if (!now) return null
     const track = this.tracks.get(id)
-    const { sx, sy, sz, turned: before } = track ?? new Track()
+    const { sx, sy, sz, angle, turned: before } = track ?? new Track()
+    // To another layer of a 2D world, it goes on its way.
+    const [x, y, z] = this.place(track, now.x, now.y, (now as Ball).z ?? 0)
+    if (this.world.is2D) return { at: [x, y], turned: (angle + sz * STEP * this.due) * RADIANS }
     const turned: Quaternion = [...before]
-    turn({ turned, sx, sy, sz }, this.due)
-    return { at: this.place(track, now.x, now.y, now.z), turned }
+    turn({ turned, angle, sx, sy, sz }, this.due)
+    return { at: [x, y, z], turned }
   }
 
   /** Where to draw a moving solid now: degrees, or mm for 'slide'. */
@@ -141,13 +164,13 @@ export class Play {
       const seen = track[when]
       seen[0] = ball.x
       seen[1] = ball.y
-      seen[2] = ball.z
+      seen[2] = (ball as Ball).z ?? 0
       seen[3] = looks
       // It ends the last step that was drawn, and then turns through those that nobody saw as it does now.
       const isKnown = when === 'before' && track.after[3] > 0
       if (isKnown) turn(track, 1)
-      track.sx = ball.held ? 0 : ball.sx
-      track.sy = ball.held ? 0 : ball.sy
+      track.sx = ball.held ? 0 : ((ball as Ball).sx ?? 0)
+      track.sy = ball.held ? 0 : ((ball as Ball).sy ?? 0)
       track.sz = ball.held ? 0 : ball.sz
       if (isKnown) turn(track, this.skipped)
     }
@@ -174,7 +197,9 @@ export class Play {
 }
 
 /** Lets it go on turning for so many steps. */
-function turn({ turned, sx, sy, sz }: Pick<Track, 'turned' | 'sx' | 'sy' | 'sz'>, steps: number): void {
+function turn(track: Pick<Track, 'turned' | 'angle' | 'sx' | 'sy' | 'sz'>, steps: number): void {
+  const { turned, sx, sy, sz } = track
+  track.angle += sz * STEP * steps
   const speed = Math.sqrt(sx * sx + sy * sy + sz * sz)
   if (!speed || !steps) return
   const x = turned[0]
