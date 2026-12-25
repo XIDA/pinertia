@@ -180,7 +180,7 @@ export type Motion =
       /** Normally true: after a quarter of a second, it lets a ball pass that it squeezes, see `freed`. With false, both wait until the game leads it away. */
       readonly letsGo?: boolean
     }
-  /** Balls and all moving solids push it. It never turns, rises, or falls, and gravity does not pull it. */
+  /** Balls push it, and a 'wall' or an 'arc' that moves without changing its height. All else that moves goes through it, and `Watch` tells. It never turns, rises, or falls, and gravity does not pull it. */
   | {
       readonly is: 'pushed'
       /** Its middle while its block stands as given. */

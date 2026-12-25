@@ -268,7 +268,7 @@ The last point is where the next road starts: `const { at, angle, slope, width }
 | `turn` | Your game, with `aim` | Spinning discs, lifting ramps |
 | `slide` | Your game, with `aim` | Plungers, doors, elevators |
 | `carried` | Your game, with `carry`: anywhere, also while it turns | Things that hunt or patrol |
-| `pushed` | Balls and moving solids | A puck, a crate |
+| `pushed` | Balls, and solids that move level | A puck, a crate |
 
 **A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. Normally, it goes back half as fast (`tipSpeed.down`), and a ball at its far end feels it like a fifth of a ball (`tipWeight` 0.2). Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
 
@@ -325,7 +325,7 @@ for (let step = 0; step < 60; step++) {
 }
 ```
 
-A solid that moves goes through all others, and only meets balls and what is `pushed`. A coil, `aim`, and `carry` move no solid faster than `limits.solidSpeed`, which is 12 m/s. That is 50 mm in one step.
+A solid that moves goes through all others, and only meets balls and what is `pushed`. **It pushes only with a `wall` or an `arc` that keeps its height:** a `slide` whose `along` has a height of 0, or a `turn` or `hinge` with an upright `axis`. A lift, a gate that swings up, and a `floor` or `road` that moves go through a `pushed` solid, and `Watch` [tells you](#test-your-game). A coil, `aim`, and `carry` move no solid faster than `limits.solidSpeed`, which is 12 m/s. That is 50 mm in one step.
 
 **`carried`** is for something that goes anywhere. `world.where(id)` says where it is, and `carry` where it shall be after the next step:
 
@@ -741,7 +741,7 @@ for (let step = 0; step < 100; step++) {
 }
 ```
 
-- **`Watch`** follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball. It is slow, so let it judge some games.
+- **`Watch`** follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball, or if a moving solid goes through a `pushed` one. It is slow, so let it judge some games.
 - **`Stuck`** returns a text if a ball stayed at one place for 10 s, for example under a ramp. It is fast, so let it look at hundreds of games. If a ball may wait somewhere, say so: `new Stuck(world, { mayRest: ({ x, y }) => x > 250 && y < 100 })`.
 
 Both take the world itself, and see what your game puts, removes, and switches. If it has its own object around the world, let that object take the step from outside, as in `game.step(() => watch.step())`. `insideStep` does a step and gives you the places on the way, and `gapTo` tells how far a point is from a solid.

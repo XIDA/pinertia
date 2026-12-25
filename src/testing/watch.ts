@@ -9,6 +9,7 @@ import { no } from '../base/errors.ts'
 import { gapTo } from './reference.ts'
 import { STEP } from '../base/limits.ts'
 import { copyOfSolid } from '../world/copy.ts'
+import { throughPushed, type Through } from './through-pushed.ts'
 import { outsideOf, portionOf, reachOf } from './watch-bounds.ts'
 
 /** Steps in which the solver may give up in one scene. Everything stands still for 4 ms then, which nobody sees. */
@@ -63,7 +64,7 @@ export interface WatchOptions {
 }
 
 /**
- * Judges a world with its own geometry: it finds a ball that is inside of a solid or of another ball, or that went through one. It follows each ball inside of
+ * Judges a world with its own geometry: it finds a ball that is inside of a solid or of another ball, or that went through one, and a moving solid that goes through a pushed one. It follows each ball inside of
  * each step, so it is slow, and only for tests. Give it what `createWorld` returned, and use one for the whole game.
  */
 export class Watch {
@@ -75,6 +76,7 @@ export class Watch {
   /** The list that `all` was made from. */
   private seen: readonly AnySolid[] = []
   private all: readonly Watched[] = []
+  private intoPushed: readonly Through[] = []
   /** Those of them that are switched on. */
   private watched: readonly Watched[] = []
   /** Balls that a solid lets through, until they have left it. */
@@ -138,7 +140,17 @@ export class Watch {
       if (lost) return lost
     }
     this.before = trail
-    return this.betweenBalls(trail)
+    return this.betweenBalls(trail) ?? this.betweenSolids()
+  }
+
+  /** At the end of the step: is a pushed solid in one that never pushes it? */
+  private betweenSolids(): string | undefined {
+    const { world } = this
+    const isThere = (one: Solid): boolean => this.watched.some(({ solid }) => solid === one)
+    const pair = this.intoPushed.find(
+      ({ pushed, mover, areIn }) => isThere(pushed) && isThere(mover) && areIn(world.moved(mover.id), world.where(pushed.id).at),
+    )
+    return pair && `${pair.mover.id} went into ${pair.pushed.id}: only walls and arcs that move level push a 'pushed' solid`
   }
 
   /** What stands there in the next step. Between two steps, a game may put, remove, and switch solids. */
@@ -147,6 +159,7 @@ export class Watch {
     if (own !== this.seen) {
       const known = new Map(this.all.map((watched) => [watched.solid, watched]))
       this.all = own.filter((solid): solid is Solid => !solid.sensor).map((solid) => known.get(solid) ?? watchedOf(solid))
+      this.intoPushed = throughPushed(this.all.map(({ solid }) => solid))
       this.seen = own
     }
     const isThere = (id: string): boolean => (this.own && !world.solids.some((solid) => solid.id === id)) || world.isOn(id)
