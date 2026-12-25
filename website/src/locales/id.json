@@ -1,8 +1,8 @@
 {
   "page": {
-    "title": "Pinertia: mesin fisika 3D sumber terbuka untuk pinball dan game lain dengan bola cepat",
-    "description": "Mesin fisika 3D sumber terbuka untuk pinball dan game lain dengan bola cepat. Presisi, ringan, dan ditulis dalam TypeScript.",
-    "picture": "Logo Pinertia berupa benda padat di atas meja pinball, dengan bola warna koral sebagai titik pada huruf i terakhir",
+    "title": "Pinertia: mesin fisika 3D dan 2D sumber terbuka untuk pinball dan game lain dengan bola cepat",
+    "description": "Mesin fisika 3D dan 2D sumber terbuka untuk pinball dan game lain dengan bola cepat. Presisi, ringan, dan ditulis dalam TypeScript.",
+    "picture": "Logo Pinertia berupa benda padat di atas meja pinball, dengan bola warna koral di dalam huruf P",
     "skip": "Lewati meja",
     "newTab": "(terbuka di tab baru)"
   },
@@ -19,12 +19,14 @@
     "get": "Pasang",
     "docs": "Dokumen",
     "examples": "Contoh",
+    "npm": "Pinertia di npm",
     "github": "Pinertia di GitHub",
     "languages": "Bahasa",
+    "auto": "Otomatis: {language}",
     "theme": "Ganti antara terang dan gelap"
   },
   "hero": {
-    "line": "Mesin fisika 3D sumber terbuka untuk pinball <span>dan game lain dengan bola cepat</span>",
+    "line": "Mesin fisika 3D dan 2D sumber terbuka <span>untuk pinball dan game lain dengan bola cepat</span>",
     "slogan": "Bola yang bergerak tetap dalam permainan.",
     "why": "Presisi, ringan, dan ditulis dalam TypeScript. {size} kB setelah gzip, tanpa dependensi. Gratis, dengan Lisensi MIT.",
     "whyShort": "{size} kB, tanpa dependensi, Lisensi MIT.",
@@ -44,7 +46,9 @@
     "copyTitle": "Salin perintah"
   },
   "features": {
-    "title": "Dibuat untuk bola, dan hanya untuk bola",
+    "header": "Fitur",
+    "title": "Untuk bola baja, kelereng, bola karet, dan lainnya",
+    "text": "Setiap bola punya ukuran, berat, pantulan, dan cengkeraman sendiri.",
     "press": "Waktu tekan yang persis",
     "pressValue": "Selisih 1 ms bisa menggeser bola {far} mm",
     "wall": "Dinding tipis menahan bola cepat",
@@ -64,7 +68,11 @@
     "tests": "Meja yang menguji dirinya",
     "testsValue": "di Node, tanpa layar",
     "errors": "Pesan error yang menyebut solusinya",
-    "errorsValue": "“{repair}”"
+    "errorsValue": "“{repair}”",
+    "agents": "Siap untuk agen AI dan LLM",
+    "agentsValue": "API dalam {size} kB teks biasa",
+    "flat": "Game 2D dengan bola",
+    "flatValue": "dilihat dari atas atau dari samping"
   },
   "shot": {
     "title": "Satu milidetik mengubah pukulan",
@@ -119,7 +127,7 @@
     "back": "Kembali ke 10",
     "mean": "Mesin, rata-rata selama satu detik terakhir",
     "slowest": "{steps} langkah berturut-turut paling lambat dalam satu detik terakhir",
-    "hint": "Perangkat lain memberi angka lain. Tumpukan banyak bola masih lama dihitung.",
+    "hint": "Perangkat lain memberi angka lain. Jika banyak bola jatuh bertumpuk, perhitungannya lebih lama.",
     "table": "Meja miring dengan tiga bumper dan banyak bola kecil. Dinding bawahnya bisa melontarkan bola ke atas lagi, atau membiarkannya bertumpuk."
   },
   "code": {
@@ -161,12 +169,14 @@
     "agents": "llms.txt untuk agen AI",
     "imprint": "Tentang pengelola",
     "privacy": "Privasi",
+    "brand": "Merek",
     "licenses": "Lisensi situs ini"
   },
   "table": {
     "pause": "Jeda semua yang bergerak",
     "go": "Jalankan lagi semua meja",
     "goal": "Kenai kedelapan huruf.",
+    "demo": "Demo. Giliran Anda!",
     "won": "Kedelapannya kena!",
     "wonAgain": "Kedelapannya kena! ×{times}",
     "hit": "{hit} dari 8 kena.",

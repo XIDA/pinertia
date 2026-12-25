@@ -2,7 +2,7 @@
 import { Group, Mesh, PlaneGeometry, type BufferGeometry, type Material } from 'three'
 import type { Sensor, Solid } from 'pinertia'
 import { Play } from 'pinertia/play'
-import { Hero, RAIL, type HeroLayout } from './hero.ts'
+import { Hero, RAIL, STOPS, type HeroLayout } from './hero.ts'
 import { sayHit } from './live.ts'
 import { LETTERS, type Letter } from './logo.ts'
 import { ballMesh, meshOf } from './mesh.ts'
@@ -21,7 +21,7 @@ export class HeroView {
   /** How high something still jumps after a kick, down to 0. */
   private readonly kicks = new Map<string, number>()
 
-  /** `onLetters` hears it when other letters are down. The game of `old` goes on. */
+  /** `onLetters` hears it when other letters are down, and when somebody else plays. The game of `old` goes on. */
   constructor(stage: Stage, layout: HeroLayout, onLetters: () => void, old?: HeroView) {
     this.hero = new Hero(layout, {
       onLetters: () => {
@@ -29,6 +29,7 @@ export class HeroView {
         if (this.hero.down.size === LETTERS.length) for (const id of this.parts.keys()) this.kicks.set(id, 2)
         onLetters()
       },
+      onTurn: onLetters,
       onHit: sayHit,
       onKick: (id) => this.kicks.set(id, 1),
     })
@@ -41,7 +42,7 @@ export class HeroView {
       const group = meshOf(solid, paintsOf(solid))
       if (solid.id === 'rails') rise((group.children[0] as Mesh).geometry, layout)
       this.parts.set(solid.id, group)
-      this.heights.set(solid.id, this.hero.down.has(solid.id as Letter) ? 0 : 1)
+      this.heights.set(solid.id, this.hero.isFlat(solid.id as Letter) ? 0 : 1)
       this.group.add(group)
     }
     this.ball = ballMesh(stage.ball, stage.stripe)
@@ -63,7 +64,7 @@ export class HeroView {
         mesh.scale.set(1, 1, 1 + kick * 0.35)
       }
       if (!LETTERS.includes(id as Letter)) continue
-      const goal = hero.down.has(id as Letter) ? 0 : 1
+      const goal = hero.isFlat(id as Letter) ? 0 : 1
       const now = this.heights.get(id)!
       const next = goal > now ? Math.min(goal, now + SINKS * seconds) : Math.max(goal, now - SINKS * seconds)
       this.heights.set(id, next)
@@ -81,7 +82,9 @@ export class HeroView {
 
   /** Something still moves in the picture. */
   get isMoving(): boolean {
-    return !this.hero.isAsleep || [...this.kicks.values()].some((kick) => kick > 0)
+    const { hero, kicks, play } = this
+    // Also a flipper that somebody has let go, until it lies at its lower stop.
+    return !hero.isAsleep || [...kicks.values()].some((kick) => kick > 0) || (['left', 'right'] as const).some((side) => !hero.isUp(side) && Math.abs(play.moved(side)) !== -STOPS[0])
   }
 }
 

@@ -2,7 +2,7 @@
 // A carried part is described in the frame of its mover at position 0. So the world point is turned back, not the part forward.
 
 import { angle, clamp, dot, sinCos } from './math.ts'
-import { alongX, alongY, alongZ, distanceTo, surface } from './shapes.ts'
+import { alongX, alongY, alongZ, awayFromAxis, distanceTo, surface } from './shapes.ts'
 import type { Mover, Part, SolverWorld } from './world.ts'
 
 /** Result of leverAt(): the speed of the point when the mover has speed 1. */
@@ -158,9 +158,5 @@ export function gapNow(world: SolverWorld, part: Part, x: number, y: number, z: 
 
 /** How round the part is at the place of the last distanceToCarried(): the radius for the safe limit in contact-time-moving.ts. */
 export function roundnessThere(part: Part): number {
-  const x = seen.x - part.ox
-  const y = seen.y - part.oy
-  const z = seen.z - part.oz
-  const up = alongZ(part, x, y, z)
-  return Math.sqrt(Math.max(1e-10, x * x + y * y + z * z - up * up))
+  return Math.max(1e-5, awayFromAxis(part, seen.x - part.ox, seen.y - part.oy, seen.z - part.oz))
 }

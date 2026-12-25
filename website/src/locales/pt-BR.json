@@ -1,8 +1,8 @@
 {
   "page": {
-    "title": "Pinertia: motor de física 3D de código aberto para pinball e outros jogos rápidos com bolas",
-    "description": "Motor de física 3D de código aberto para pinball e outros jogos rápidos com bolas. Preciso, leve e escrito em TypeScript.",
-    "picture": "O logotipo do Pinertia em peças sólidas sobre uma mesa de pinball, com uma bola coral como pingo do último i",
+    "title": "Pinertia: motor de física 3D e 2D de código aberto para pinball e outros jogos rápidos com bolas",
+    "description": "Motor de física 3D e 2D de código aberto para pinball e outros jogos rápidos com bolas. Preciso, leve e escrito em TypeScript.",
+    "picture": "O logotipo do Pinertia em peças sólidas sobre uma mesa de pinball, com uma bola coral dentro do P",
     "skip": "Pular a mesa",
     "newTab": "(abre em uma nova aba)"
   },
@@ -19,12 +19,14 @@
     "get": "Instalar",
     "docs": "Docs",
     "examples": "Exemplos",
+    "npm": "Pinertia no npm",
     "github": "Pinertia no GitHub",
     "languages": "Idioma",
+    "auto": "Automático: {language}",
     "theme": "Alternar entre claro e escuro"
   },
   "hero": {
-    "line": "Motor de física 3D de código aberto para pinball <span>e outros jogos rápidos com bolas</span>",
+    "line": "Motor de física 3D e 2D de código aberto <span>para pinball e outros jogos rápidos com bolas</span>",
     "slogan": "Uma bola em movimento permanece em jogo.",
     "why": "Preciso, leve e escrito em TypeScript. {size} kB com gzip, sem dependências. Grátis, sob a licença MIT.",
     "whyShort": "{size} kB, sem dependências, licença MIT.",
@@ -44,7 +46,9 @@
     "copyTitle": "Copiar o comando"
   },
   "features": {
-    "title": "Feito para bolas, e só para bolas",
+    "header": "Recursos",
+    "title": "Para bolas de aço, bolas de gude, bolas de borracha e mais",
+    "text": "Cada bola tem seu próprio tamanho, peso, quique e aderência.",
     "press": "Toques no momento exato",
     "pressValue": "1 ms pode desviar a bola {far} mm",
     "wall": "Paredes finas detêm bolas rápidas",
@@ -64,7 +68,11 @@
     "tests": "Mesas que se testam sozinhas",
     "testsValue": "no Node, sem tela",
     "errors": "Erros que dizem como corrigir",
-    "errorsValue": "“{repair}”"
+    "errorsValue": "“{repair}”",
+    "agents": "Pronto para agentes de IA e LLMs",
+    "agentsValue": "a API em {size} kB de texto puro",
+    "flat": "Jogos com bolas em 2D",
+    "flatValue": "vistos de cima ou de lado"
   },
   "shot": {
     "title": "Um milissegundo muda a jogada",
@@ -119,7 +127,7 @@
     "back": "Voltar a 10",
     "mean": "O motor, em média no último segundo",
     "slowest": "Os {steps} passos seguidos mais lentos do último segundo",
-    "hint": "Outro aparelho dá outro número. Calcular muitas bolas empilhadas ainda leva muito tempo.",
+    "hint": "Outro aparelho dá outro número. Quando muitas bolas caem em uma pilha, o cálculo demora mais.",
     "table": "Uma mesa inclinada com três bumpers e muitas bolas pequenas. A parede de baixo pode lançá-las de novo para cima ou deixar que se empilhem."
   },
   "code": {
@@ -161,12 +169,14 @@
     "agents": "llms.txt para agentes de IA",
     "imprint": "Aviso legal",
     "privacy": "Privacidade",
+    "brand": "Marca",
     "licenses": "Licenças deste site"
   },
   "table": {
     "pause": "Pausar tudo o que se move",
     "go": "Deixar as mesas jogarem",
     "goal": "Acerte as oito letras.",
+    "demo": "Demo. É a sua vez!",
     "won": "Todas as oito!",
     "wonAgain": "Todas as oito! ×{times}",
     "hit": "Você acertou {hit} de 8.",

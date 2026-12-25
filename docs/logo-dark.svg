@@ -1,16 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 304 104" role="img" aria-label="Pinertia">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 315 104" role="img" aria-label="Pinertia">
   <title>Pinertia</title>
-  <path fill="#ff6b4a" fill-opacity="0.3" d="M66 38 C100 -6 200 -12 243 27 L238 39 C200 6 110 4 66 38 Z" />
+  <path fill="#ff6b4a" fill-opacity="0.3" d="M257.27 39.58C219.5 14.37 181.77 2.41 142.3 6.56C102.84 10.7 62.35 30.78 22.13 66.23A10 10 0 1 0 35.87 80.77C71.65 44.5 107.16 23.04 143.7 16.02C180.23 8.99 218.5 16.24 256.73 40.42Z" />
   <g fill="none" stroke="#f1f4f8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M16 90 V38 H29 A14 14 0 0 1 29 66 H16" />
-    <path d="M65 90 V58" />
-    <path d="M86 90 V58 M86 71 A13 13 0 0 1 112 71 V90" />
-    <path d="M133 74 H163 A15 16 0 1 0 158.5 86" />
-    <path d="M184 90 V58 M184 72 A14 14 0 0 1 199 58" />
-    <path d="M218 44 V80 A10 10 0 0 0 228 90 M209 58 H228" />
-    <path d="M247 90 V58" />
-    <path d="M293 90 V58 M293 74 A14.5 16 0 1 0 264 74 A14.5 16 0 1 0 293 74" />
+    <path d="M12 90V38H33.5A17 17 0 0 1 45.83 66.7" />
+    <path d="M71 90V58" />
+    <path d="M92 90V58M92 71A13 13 0 0 1 118 71V90" />
+    <path d="M139 74H169A15 16 0 1 0 164.5 86" />
+    <path d="M190 90V58M190 72A14 14 0 0 1 205 58" />
+    <path d="M228 44V80A10 10 0 0 0 238 90M219 58H238" />
+    <path d="M257 90V58" />
+    <path d="M303 90V58M303 74A14.5 16 0 1 0 274 74A14.5 16 0 1 0 303 74" />
   </g>
-  <circle cx="65" cy="40" r="5.5" fill="#f1f4f8" />
-  <circle cx="247" cy="36" r="10" fill="#ff6b4a" />
+  <circle cx="71" cy="40" r="5.5" fill="#f1f4f8" />
+  <circle cx="257" cy="40" r="5.5" fill="#f1f4f8" />
+  <circle cx="29" cy="73.5" r="10" fill="#ff6b4a" />
 </svg>

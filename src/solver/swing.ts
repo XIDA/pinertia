@@ -21,8 +21,7 @@ export function calmSwinging({ stepLength }: SolverWorld, ball: Ball): void {
   ball.swingWay += speed * stepLength
   ball.swingTime += stepLength
   if (lengthOf(ball.x - ball.swingX, ball.y - ball.swingY, ball.z - ball.swingZ) > PLACE) {
-    watchFromHere(ball)
-    ball.swings = false
+    watchAnew(ball)
   } else if (ball.swingTime >= WATCH_TIME) {
     ball.swings = ball.swingWay > SHORTEST_WAY
     watchFromHere(ball)
@@ -34,6 +33,12 @@ export function calmSwinging({ stepLength }: SolverWorld, ball: Ball): void {
   ball.wx *= LEFT
   ball.wy *= LEFT
   ball.wz *= LEFT
+}
+
+/** Also call it when the game puts a ball somewhere. Else, the first look would depend on how far that is from where the ball, or nothing, was before. */
+export function watchAnew(ball: Ball): void {
+  watchFromHere(ball)
+  ball.swings = false
 }
 
 function watchFromHere(ball: Ball): void {

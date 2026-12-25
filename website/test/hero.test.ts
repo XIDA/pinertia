@@ -1,36 +1,115 @@
 // The way of a new ball, and the sleep of the table.
 import assert from 'node:assert/strict'
-import './fake-page.ts'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import './fake-page.ts'
 import { createWorld, STEPS_PER_SECOND, type XY } from 'pinertia'
 import { freeAt, GOAL, Hero, heroSolids, RAIL } from '../src/table/hero.ts'
 import { rise } from '../src/table/hero-view.ts'
 import { DISTANCE, LEAN } from '../src/table/lens.ts'
-import { LAST_DOT, LETTERS, onTable } from '../src/table/logo.ts'
+import { HOME, LAST_DOT, LETTERS, onTable } from '../src/table/logo.ts'
 import { geometryOf } from '../src/table/mesh.ts'
 import { chanceOf, layoutAt, TALL, WIDE } from './play-hero.ts'
 
-test('a new ball rolls along the swoosh and comes to the dot of the last i', () => {
+/** The outline of the swoosh in docs/logo-light.svg, as points in units of the logo. Its round end, which the ball covers, is left out. */
+const swoosh = ((): XY[] => {
+  const [, path] = / d="(M[^"]*A[^"]*)"/.exec(readFileSync(join(import.meta.dirname, '../../docs/logo-light.svg'), 'utf8'))!
+  const points: XY[] = []
+  let at: XY = [0, 0]
+  for (const [, command, rest] of path!.matchAll(/([MCA])([^MCAZ]*)/g)) {
+    const numbers = rest!.trim().split(/[ ,]+/).map(Number)
+    if (command === 'C')
+      for (let i = 0; i < numbers.length; i += 6) {
+        const [a, b, c, d, x, y] = numbers.slice(i, i + 6) as [number, number, number, number, number, number]
+        for (let t = 0.05; t <= 1.001; t += 0.05) {
+          const mix = (p: number, q: number, r: number, s: number): number => (1 - t) ** 3 * p + 3 * (1 - t) ** 2 * t * q + 3 * (1 - t) * t * t * r + t ** 3 * s
+          points.push([mix(at[0], a, c, x), mix(at[1], b, d, y)])
+        }
+        at = [x, y]
+      }
+    else {
+      at = numbers.slice(-2) as unknown as XY
+      points.push(at)
+    }
+  }
+  return points
+})()
+/** So far from this place to the outline, less than 0 inside of it. */
+function outOfSwoosh([x, y]: XY): number {
+  let isInside = false
+  let least = Infinity
+  swoosh.forEach(([x1, y1], i) => {
+    const [x2, y2] = swoosh.at(i - 1)!
+    if (y1 > y !== y2 > y && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1) isInside = !isInside
+    const long = (x2 - x1) ** 2 + (y2 - y1) ** 2
+    const share = Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / long))
+    least = Math.min(least, Math.hypot(x - x1 - share * (x2 - x1), y - y1 - share * (y2 - y1)))
+  })
+  return isInside ? -least : least
+}
+
+test('a new ball leaves the dot of the last i, rolls along the swoosh, and comes home into the P, which closes around it', () => {
   for (const [width, height] of [...WIDE, ...TALL]) {
     const layout = layoutAt(width, height)
-    const hero = new Hero(layout)
-    let last = hero.world.balls[0]
-    let highest = 0
-    while (hero.phase !== 'dot') {
-      hero.step()
-      if (hero.phase === 'rolling') { last = { ...hero.world.balls[0]! }; highest = Math.max(highest, last.y) }
-      if (hero.phase === 'rolling') assert.deepEqual(hero.world.hits.filter(({ solid }) => solid !== 'floor').map(({ solid }) => solid), [], `${width} x ${height}: it touches nothing on its way`)
+    const { scale, left, top } = layout.logo
+    // Also when the P was hit: then it stays down, and the ball lies in its print.
+    for (const isDown of [false, true]) {
+      const hero = new Hero(layout)
+      const where = `${width} x ${height}${isDown ? ', P down' : ''}`
+      if (isDown) {
+        hero.down.add('P')
+        hero.world.switch('P', false)
+      }
+      let [last, highest, first] = [{ x: 0, y: 0 }, 0, undefined as XY | undefined]
+      while (hero.phase !== 'home') {
+        hero.step()
+        if (hero.phase !== 'rolling') continue
+        const { x, y, radius } = hero.world.balls[0]!
+        const at: XY = [(x - left) / scale, (top - y) / scale]
+        first ??= at
+        ;[last, highest] = [{ x, y }, Math.max(highest, y + radius)]
+        assert.deepEqual(hero.world.hits.filter(({ solid }) => solid !== 'floor').map(({ solid }) => solid), [], `${where}: it touches nothing on its way`)
+        // In the last part, the P covers the swoosh.
+        if (hero.since < layout.roll * 0.9) assert.ok(outOfSwoosh(at) < 0.5, `${where}: ${at} is ${outOfSwoosh(at)} beside the swoosh`)
+      }
+      assert.ok(Math.hypot(first![0] - LAST_DOT.at[0], first![1] - LAST_DOT.at[1]) < 3, where)
+      const [x, y] = onTable(layout.logo, HOME.at)
+      const off = Math.hypot(last.x - x, last.y - y)
+      assert.ok(off < 6, `${where}: it is ${off.toFixed(1)} mm off`)
+      assert.ok(highest < layout.ceiling - 3, 'it stays under the upper wall')
+      assert.equal(hero.world.solids.some(({ id }) => id === 'P') && hero.world.isOn('P'), !isDown, `${where}: the P stands, if nobody has hit it`)
+      assert.equal(hero.isOpen, false)
+      assert.equal(hero.down.has('P'), isDown, 'a ball that comes home hits nothing')
+      // And out at the open foot, without a touch of the P.
+      while ((hero.phase as string) !== 'play') hero.step()
+      for (let step = 0; step < STEPS_PER_SECOND / 4; step++) {
+        hero.step()
+        assert.ok(!hero.world.hits.some(({ solid }) => solid === 'P'), `${where}: it leaves through the open foot`)
+      }
     }
-    const [x, y] = onTable(layout.logo, LAST_DOT.at)
-    const off = Math.hypot(last!.x - x, last!.y - y)
-    assert.ok(off < 6, `${width} x ${height}: it is ${off.toFixed(1)} mm off`)
-    assert.ok(highest + layout.radius < layout.ceiling - 3, 'it stays under the upper wall')
   }
 })
 
-test('a ball that nobody plays goes to sleep as the dot, and a press wakes it up', () => {
+test('the P does not come up again in front of a ball that rolls into it', () => {
+  const hero = new Hero(layoutAt(1440, 900))
+  while (hero.phase !== 'rolling' || !hero.isOpen) hero.step()
+  hero.down.add('P')
+  hero.begin()
+  Object.assign(hero, { isPlayed: false })
+  hero.begin()
+  for (let step = 0; step < 2 * STEPS_PER_SECOND && hero.phase === 'rolling'; step++) {
+    hero.step()
+    if (hero.phase === 'rolling') assert.ok(hero.isOpen)
+    assert.ok(!hero.world.hits.some(({ solid }) => solid === 'P'))
+  }
+  assert.equal(hero.phase, 'home')
+})
+
+test('a ball that nobody plays goes to sleep in the P, and a press wakes it up', () => {
   const hero = new Hero(layoutAt(1440, 900), {}, chanceOf(3))
-  for (let step = 0; step < 90 * STEPS_PER_SECOND && !hero.isAsleep; step++) hero.step()
+  // The table lets each of its three balls go after 30 seconds. In 240 games at six sizes, all three together were gone after 102 seconds at the latest.
+  for (let step = 0; step < 3 * 40 * STEPS_PER_SECOND && !hero.isAsleep; step++) hero.step()
   assert.ok(hero.isAsleep)
   hero.press('left', true)
   assert.ok(!hero.isAsleep)
@@ -46,11 +125,13 @@ test('the first player gets back the letters that the table has hit alone, and a
   for (let step = 0; step < 20; step++) hero.step()
   assert.ok(hero.down.size >= 2 && !hero.isPlayed)
   hero.begin()
-  // A letter under the ball waits until the ball is gone.
-  for (let step = 0; step < STEPS_PER_SECOND / 2 && hero.down.size > 0; step++) hero.step()
   assert.equal(hero.down.size, 0)
-  while (hero.down.size < 1) {
-    hero.press('left', hero.since % 0.5 < 0.2)
+  // A letter under the ball waits until the ball is gone.
+  for (let step = 0; step < STEPS_PER_SECOND / 2; step++) hero.step()
+  assert.ok(LETTERS.every((letter) => hero.world.isOn(letter) || hero.down.has(letter)))
+  for (let step = 0; hero.down.size < 1; step++) {
+    assert.ok(step < 60 * STEPS_PER_SECOND, 'some press sends the ball up')
+    hero.press('left', step % 113 < 40)
     hero.step()
   }
   hero.begin()
