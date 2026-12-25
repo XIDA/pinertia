@@ -45,11 +45,11 @@ world.gravity = slope(6.5)
 
 A new world is empty, and its gravity is `[0, 0, -9.81]`, as on a level floor. The floor of a table stays level here too, and its slope is part of the gravity. `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees: `[0, -1.11, -9.75]`, with all digits, and the same bits in every browser.
 
-`world.step()` goes on by exactly 1/240 of a second. Call it 240 times for each second of play, however many pictures your game draws. Everything that you read afterwards, such as `world.balls` and `world.hits`, belongs to the end of this step.
+`world.step()` goes on by exactly 1/240 of a second. Call it 240 times for each second of play, however many frames your game draws. Everything that you read afterwards, such as `world.balls` and `world.hits`, belongs to the end of this step.
 
 The engine is deterministic: the same calls give the same game, to the last bit. And it works out the moment of each hit inside of the step. This is called continuous collision detection, and it keeps a fast ball from tunneling through a thin wall.
 
-For a game with pictures, [`Play`](#draw-between-two-steps) makes these calls.
+For a game that draws, [`Play`](#draw-between-two-steps) makes these calls.
 
 A press of a button can have its exact time. The third number says how long after the start of the next step it happens. It may also be longer than a step:
 
@@ -77,13 +77,13 @@ world.step()
 
 ## Draw between two steps
 
-A screen does not show 240 pictures in a second, and often not a whole number of steps for each picture. `pinertia/play` does the steps that are due and says where everything is between the last two of them. It is an entry of its own, so a game that does not draw loads nothing of it.
+A screen does not show 240 frames in a second, and often not a whole number of steps for each frame. `pinertia/play` does the steps that are due and says where everything is between the last two of them. It is an entry of its own, so a game that does not draw loads nothing of it.
 
 ```js
 import { Play } from 'pinertia/play'
 
 const play = new Play(world)
-let last = 0 // the time of the last picture, in ms
+let last = 0 // the time of the last frame, in ms
 const since = (now) => Math.min((now - last) / 1000, 0.1) // after a pause, the game goes on without a rush
 
 function frame(now, draw) {
@@ -103,7 +103,7 @@ function frame(now, draw) {
 frame(1000 / 60, () => {})
 ```
 
-- **Your function is called once for each step**, and it calls `step` exactly once. A slow phone may need 12 steps for one picture, and a fast screen sometimes none. `hits` and all other events hold only the last step, so read them in this function, and never beside `go`. A game that needs no events leaves it out.
+- **Your function is called once for each step**, and it calls `step` exactly once. A slow phone may need 12 steps for one frame, and a fast screen sometimes none. `hits` and all other events hold only the last step, so read them in this function, and never beside `go`. A game that needs no events leaves it out.
 - **`play.ball(id)`** gives `at`, the place, and `turned`, for a ball with a pattern. In Three.js, that is `mesh.position.set(...at)` and `mesh.quaternion.set(...turned)`. **`play.moved(id)`** is for a `hinge`, a `turn`, and a `slide`, and **`play.pose(id)`** for something `carried` or `pushed`.
 - What your game puts somewhere else with `place`, `jump`, or `load` is drawn there at once, and never on the way.
 - `go` has no limit: `go(60)` plays a minute. So limit the time yourself, as `since` does. Slow motion is a smaller time, such as `0.2 * since(now)`, for `go` and for `after`. A pause is no `go` at all.
@@ -118,7 +118,7 @@ const press = (id, on, event) => world.power(id, on, play.after(since(event.time
 press('left', true, { timeStamp: 20 }) // here in place of the event of a key
 ```
 
-**In a worker**, `Play` stays beside the world, because it asks the world directly. The page can then ask for each picture with a message, and draws it one message late. If the page shall not wait, let the worker send the places of each step, and mix them in the page.
+**In a worker**, `Play` stays beside the world, because it asks the world directly. The page can then ask for each frame with a message, and draws it one message late. If the page shall not wait, let the worker send the places of each step, and mix them in the page.
 
 ## Solids and their shapes
 
@@ -181,9 +181,9 @@ In TypeScript, give a helper such as `at` its type, `(points: XY[]): Shape`, and
 
 **The space under a road** is a trap where it is lower than a ball, 27 mm for a steel ball: one that rolls down the table from behind gets wedged there. So close it with a wall that stands a little higher up the table, where the road is higher, and has its tip there. A ball rolls off from it to both sides, as in `ramp` above.
 
-Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back.
+Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back. A glass over the table is a `floor` above everything, such as one at `z: 110`: a floor stops balls from both sides.
 
-`put` replaces a solid with the same name. If a ball is in the way, it is an error and nothing changes. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place. `world.isOn(id)` says which of the two it is.
+`put` replaces a solid with the same `id`. So if a list has the same `id` twice, only the last of the two stands. If a ball is in the way, it is an error and nothing changes. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place. `world.isOn(id)` says which of the two it is.
 
 `world.solids` has all solids as you put them, in the same order. A drawing can start from it, so your game needs no list of its own.
 
@@ -382,6 +382,10 @@ Numbers to start with. They are chosen, not measured, so change them until it fe
 | Metal, such as a rail | 0.4 | 0.2 |
 | Wood, such as the floor | 0.3 | 0.2 |
 
+A rolling ball hops at a wall, because its spin climbs it: 17 mm high at 2 m/s, and 37 mm at 3 m/s. If that is too much, give the wall less `grip`: with 0.1, it is 10 mm at 3 m/s.
+
+On a flipper, `bounce` counts only while the ball hits it. A ball that lies there is carried by it, so its shot changes with `tipSpeed`, and hardly with `bounce`.
+
 Two balls that hit each other keep the share `world.ballBounce` of their speed, and grip each other with `world.ballGrip`. The normal values, 0.92 and 0.15, were measured with steel balls. Set your own if your balls should feel duller:
 
 ```js
@@ -414,7 +418,7 @@ for (let step = 0; step < STEPS_PER_SECOND; step++) {
 console.log(points)
 ```
 
-`speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. A ball that `kick` or `decide` sends away faster than that is always reported: one that lay there and was kicked has a `speed` of nearly 0. `after` is the time since the start of the step, and `place` is where it was.
+`speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. A ball that `kick` or `decide` sends away faster than that is always reported: one that lay there and was kicked has a `speed` of nearly 0. `after` is the time since the start of the step, and `place` is where it was. The floor is a solid like all others, and a ball that hops hits it, too. So leave it out for lights and sounds.
 
 A solid with `sensor: true` stops nothing. It only reports in `world.crossings` when the middle of a ball goes in and out, for lanes, holes, and drains. So the middle must pass between its `bottom` and `top`: that of a steel ball is 13.5 mm above its floor. It has no `bounce` and no `grip`. In TypeScript, it has the type `Sensor`, and a list of a whole table is an `AnySolid[]`:
 
@@ -451,6 +455,8 @@ world.put({
 ```
 
 It kicks after each hit that `world.hits` reports, so faster than `limits.restSpeed`, 0.05 m/s. A ball that only lies there is not kicked. If it should need a harder hit, say how hard: `kick: { speed: 2.5, above: 0.2 }`. A slower one bounces normally.
+
+A bumper beside a round or a parallel wall can play a ball back and forth for ever, because the same hit always gives the same way. So look for a ball that has been away from the flippers for too long, and `push` it a little, as a real table does. `Stuck` does not see it, because the ball moves.
 
 **`decide`** is for all other rules. It is a function of a solid, in place of `kick`. The engine asks it at the moment of a hit, before the bounce. It answers with one of three things:
 
@@ -638,7 +644,7 @@ Its sizes fit a steel ball, which is 27 mm wide:
 | Between the two flippers | 51 mm while both are down. A wider gap is harder |
 | Slingshot | 85 mm long, and kicks with 2 m/s |
 | Bumper | 50 mm wide, and at least 70 mm from the next one |
-| Ramp | 50 mm wide, and 60 mm high, so a ball fits under its upper end |
+| Ramp | 50 mm wide, and 60 mm high, so a ball fits under its upper end. Its start points about at the tip of the flipper on the other side, because a ball comes from there |
 
 ## What says no, and how
 
@@ -659,7 +665,9 @@ world.step()
 world.load(JSON.parse(saved)) // back to the moment of the save
 ```
 
-A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids. The order of their fields does not count, but `brake: 0` is not the same as no `brake`. Everything goes on exactly as it would have without the save, to the last bit. Only a picture can differ: how a ball is turned for `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps `turned` itself.
+A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids. The order of their fields does not count, but `brake: 0` is not the same as no `brake`. Everything goes on exactly as it would have without the save, to the last bit. Only the drawing can differ: how a ball is turned for `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps `turned` itself.
+
+Buttons are in the save, too. A flipper that was held is still up after `load`, also if nobody presses its key any more. So call `power(id, false)` for each of them.
 
 If one solid is not as it was, `load` throws `wrong-save`: the game could not go on exactly, and a ball could be inside of a wall. But while you try out a table, you want just that: change a number, and the ball flies on. So build a second world with the changed solids, and let it take over the game:
 
