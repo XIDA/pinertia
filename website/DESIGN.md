@@ -115,7 +115,7 @@ The aim was an API reference that comes from the code, without making the code t
 - **TypeDoc only reads, and `build/api.ts` lays out.** Its own pages show how TypeScript is built, not what a game needs. Here, each name shows how it is written, one paragraph, and its fields. A type shows its unit, such as `Seconds`. The calls of the world are grouped by task, and each kind of a shape has its own heading. TypeDoc cannot read with the TypeScript of the engine yet, so the website has an older one of its own.
 - **Starlight does the rest:** menu, search, dark mode, phones, with little of our own CSS. It was chosen because the homepage can be a plain Astro page beside it, the search is built in, and its pages load little JavaScript. It is still 0.x, so all texts stay outside of it, as plain Markdown and comments. Only `src/content/docs/examples.mdx` is written by hand.
 - **The guide is one file**, `docs/guide.md`, because people read it on GitHub and a test runs its code as one program. The site makes a page of each part, and says what a part uses from the ones before it.
-- **Drawings are calculated** in `build/drawings.ts` from the same numbers as a solid. Each has the names of the fields on it, and all have one scale.
+- **Drawings are calculated** in `build/drawings.ts` from the same numbers as a solid. Each has the names of the fields on it, and all have one scale. The drawing of the whole table is made from the code of the guide itself, and names its parts.
 - **Examples** run as they are in the repository. Each is a picture with a Play button until somebody starts it, because an example takes every touch on it. One runs at a time, and the 3D one comes first.
 - **Licenses:** whatever a visitor gets that is not our own stands with its text on one page, from `build/licenses.ts`. The imprint and the privacy notice are linked on every page.
 
@@ -168,6 +168,7 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 | A screen with 30 pictures a second lost its shadows | Slow is not the same as late. Try the simpler picture, and go back if it does not help |
 | The way back from another page ended at the top | What moves with the window must not hold its place |
 | Three examples did not start on the finished site | Check what was built, not only what was written |
+| With a changed engine, the ball of the recorded game met no bumper, and no test failed | A game that the page shows needs a test for how much happens in it, not only for its bits |
 | Nobody noticed a win | What the visitor has reached must stay to be seen |
 
 ## Before a change goes online
@@ -186,5 +187,4 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 - If the picture ever slides against the words on a real phone, give each table a canvas of its own, and keep everything else.
 - Nobody has tried it on a real phone or with a spoken reader for the screen, only with the browser's simulation. Firefox and WebKit were tried only now and then.
 - Wish: what one step costs on the visitor's device, as a measured number.
-- A drawing for the part of the guide that builds a whole table.
 - The search window of Starlight can lose a letter that somebody types in its first moment. That is a fault of Starlight.
