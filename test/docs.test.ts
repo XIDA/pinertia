@@ -5,6 +5,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { ERROR_CODES } from '../src/base/errors.ts'
+import { createWorld } from '../src/index.ts'
+import { floor, open, post, solid } from './support.ts'
 import { ROOT } from './files.ts'
 
 /** Where `pinertia` is found: this package, or an empty project in which its packed file is installed. */
@@ -93,6 +95,32 @@ test('the examples in the comments of the source run, one after the other', () =
   const examples = ['src/base/api.ts', 'src/play.ts'].flatMap((name) => [...read(name).matchAll(/^ *\* @example\n([^]*?)\*\//gm)].flatMap(([, text]) => blocksOf(text!.replace(/^ *\* ?/gm, ''), 'js')))
   assert.ok(examples.length > 3 && examples.length <= 6, 'only what a reader needs most')
   run(["import { createWorld } from 'pinertia'", "import { Play } from 'pinertia/play'", 'const world = createWorld()', 'const play = new Play(world)', ...examples].join('\n'))
+})
+
+test('each error that a comment names is the one that a game gets', () => {
+  const at = (x: number, more = {}) => solid('post', post(x, 0), more)
+  const two = open([floor(), at(300)], [0, 0, 0], 2)
+  for (const x of [0, 100]) two.add({ at: [x, 0, 13.5] })
+  const load = (into: ReturnType<typeof open>, options = {}) => () => into.load(two.save(), options)
+  const small = createWorld({ maxBalls: 1 })
+  small.add({ at: [0, 0, 13.5] })
+  const cases: Record<string, () => unknown> = {
+    'put place-taken': () => two.put({ ...at(0), id: 'other' }),
+    'put bad-input': () => two.put({ ...at(400, { grip: -1 }), id: 'other' }),
+    'aim too-fast': () => open([at(0, { motion: { is: 'slide', along: [1, 0, 0] } })]).aim('post', 500),
+    'aim wrong-motion': () => open([at(0)]).aim('post', 1),
+    'power wrong-motion': () => open([at(0)]).power('post', true),
+    'add place-taken': () => two.add({ at: [0, 0, 13.5] }),
+    'add too-many-balls': () => small.add({ at: [100, 0, 13.5] }),
+    'load wrong-save': load(open([floor(), at(301)], [0, 0, 0], 2)),
+    'load too-many-balls': load(open([floor(), at(300)])),
+    'load place-taken': load(open([floor(), at(0)], [0, 0, 0], 2), { solidsMayDiffer: true }),
+  }
+  const named = [...read('src/base/api.ts').matchAll(/@throws ([^]*?)\n {3}\*(?:\/| @)[^]*?\n {2}(\w+)\(/g)].flatMap(([, words, call]) =>
+    [...words!.matchAll(/`([\w-]+)`/g)].filter(([, code]) => (ERROR_CODES as readonly string[]).includes(code!)).map(([, code]) => `${call} ${code}`),
+  )
+  assert.deepEqual(named.toSorted(), Object.keys(cases).toSorted(), 'Fix: give each error of a comment a case here.')
+  for (const [name, act] of Object.entries(cases)) assert.throws(act, { code: name.split(' ')[1] }, name)
 })
 
 test('the table of llms.txt runs', () => {
