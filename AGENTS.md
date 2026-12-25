@@ -14,7 +14,7 @@
 
 | Path | What it is |
 | --- | --- |
-| `src/index.ts`, `src/play.ts`, `src/testing.ts` | The three entries. Only what they export is public. `play.ts` is all of its entry |
+| `src/index.ts`, `src/play.ts`, `src/debug.ts`, `src/testing.ts` | The four entries. Only what they export is public. `play.ts` and `debug.ts` are all of their entries |
 | `src/base/` | The types of the interface, units, limits, errors, and small math |
 | `src/solver/` | The motion of a step, in meters |
 | `src/world/` | The interface around the solver: names, checks, and questions, in mm |
@@ -25,7 +25,7 @@
 | `website/` | The homepage and the documentation, a package of its own. See its [README](website/README.md), and its [design](website/DESIGN.md) before you change what a visitor sees |
 | `website/src/locales/` | The words of the homepage in ten languages. Change only `en.json`, then translate what `npx whisper-i18n todo` lists, as [TRANSLATING.md](website/src/locales/TRANSLATING.md) says, and run `npm run check:locales`. Never write a word of the homepage into a component or a script |
 
-Imports go only down: `testing`, `play`, and `index`, `world`, `solver`, `base`. A test checks it.
+Imports go only down: `testing`, `debug`, `play`, and `index`, `world`, `solver`, `base`. A test checks it.
 
 ## Commands
 

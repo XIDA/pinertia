@@ -212,7 +212,7 @@ function gapOfPart(world: SolverWorld, ball: Ball, contact: Contact): number {
 }
 
 /** Also sets `surface` to the direction from the other ball to this one. */
-function gapToBall(ball: Ball, other: Ball): number {
+export function gapToBall(ball: Ball, other: Ball): number {
   if (ball.outline || other.outline) {
     if (passes(ball, other)) return FAR
     const gap = meet(ball, other)

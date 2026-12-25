@@ -18,7 +18,7 @@ const MOST_BYTES = 103_700
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
   assert.ok(!files.some(({ name }) => name.includes('testing')), 'the help for tests is not in the main entry')
-  assert.ok(!files.some(({ name }) => name.includes('play')), 'what helps to draw is not in the main entry')
+  assert.ok(!files.some(({ name }) => /play|debug/.test(name)), 'what helps to draw is not in the main entry')
   const size = gzipSync(files.map(({ text }) => text).join('\n')).length
   assert.ok(size > 1000, 'the files were found')
   assert.ok(
@@ -35,4 +35,20 @@ test(`the entry for a game that draws adds less than ${MOST_OF_PLAY} bytes`, () 
   const own = [...loadedBy('dist/play.js').values()].filter(({ name }) => !main.has(name))
   const size = gzipSync(own.map(({ text }) => text).join('\n')).length
   assert.ok(size > 500 && size <= MOST_OF_PLAY, `It has ${size} bytes.`)
+})
+
+/**
+ * Of `pinertia/debug` alone, beside the main entry. A bundler that shortens the names makes 4,200 of them. About 500 are for leaving almost no garbage, 500 for hits
+ * that no picture would show, 300 for contacts, 250 for axes with their stops, 200 for balls that turn, and 150 for the sentence about files of two versions.
+ */
+const MOST_OF_DEBUG = 5_600
+
+test(`the entry that shows what the engine knows adds less than ${MOST_OF_DEBUG} bytes, and nothing of \`Play\``, () => {
+  const main = loadedBy('dist/index.js')
+  const all = [...loadedBy('dist/debug.js').values()]
+  assert.ok(!all.some(({ name }) => name.includes('play')))
+  const own = all.filter(({ name }) => !main.has(name))
+  assert.deepEqual(own.map(({ name }) => name), ['dist/debug.js']) // prettier-ignore
+  const size = gzipSync(own.map(({ text }) => text).join('\n')).length
+  assert.ok(size > 500 && size <= MOST_OF_DEBUG, `It has ${size} bytes.`)
 })

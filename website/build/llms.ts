@@ -10,8 +10,8 @@ const ELSEWHERE = ['limits', 'ErrorCode', 'PinertiaError', 'version', 'behavior'
 /** The types of a 2D world. They are those of 3D with fewer numbers, so one sentence says what a list of 3,000 letters would. */
 const isOf2D = ({ name, sources }: Entry): boolean => /2D$/.test(name) || sources![0]!.fileName === 'base/api-2d.ts'
 
-/** A piece of the API pages without its links. Who writes a game may give a list that is not `readonly`, and `Missing`, a type that api.ts keeps for itself, means never. */
-const plain = (html: string): string => html.replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&').replaceAll('readonly ', '').replaceAll('Missing<Solid[Name]>', 'never')
+/** A piece of the API pages without its links. Who writes a game may give a list that is not `readonly`, and `Missing`, a type that api.ts keeps for itself, means never. What a `?` marks may be undefined anyway. */
+const plain = (html: string): string => html.replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&').replaceAll('readonly ', '').replaceAll('Missing<Solid[Name]>', 'never').replace(/ \| undefined$/, '')
 
 /** What must be there comes first. */
 function fieldsOf(writer: Writer, fields: readonly Entry[]): string {
@@ -52,7 +52,7 @@ export async function llmsOf(root: string): Promise<string> {
       .join('\n')
   const parts: Record<string, string> = {
     Install: install[1]!,
-    'Names and types': `\`?\` marks what may be missing. What the world gives is read-only: a ball changes only by calls such as \`place\` and \`push\`, and \`gravity\` only as a whole. Not here: ${ELSEWHERE.map((name) => `\`${name}\``).join(', ')}. In 2D, names end with \`2D\`, such as \`World2D\` and \`Ball2D\`: \`XYZ\` is \`XY\`, \`spin\` a number, also of a \`Ball2D\`, solids and balls have a \`layer?\`, questions take a \`ball\` or \`{ layer?, ball? }\`, and \`fit\` takes \`{ layer?, from? }\` for \`from\`. From \`pinertia\`:\n\n\`\`\`text\n${namesIn((file) => /^(base|world)\//.test(file))}\n\`\`\`\n\nFrom \`pinertia/play\`:\n\n\`\`\`text\n${namesIn((file) => file === 'play.ts')}\n\`\`\``,
+    'Names and types': `\`?\` marks what may be missing. What the world gives is read-only: a ball changes only by calls such as \`place\` and \`push\`, and \`gravity\` only as a whole. Not here: ${ELSEWHERE.map((name) => `\`${name}\``).join(', ')}. In 2D, names end with \`2D\`, such as \`World2D\` and \`Ball2D\`: \`XYZ\` is \`XY\`, \`spin\` a number, also of a \`Ball2D\`, solids and balls have a \`layer?\`, questions take a \`ball\` or \`{ layer?, ball? }\`, and \`fit\` takes \`{ layer?, from? }\` for \`from\`. From \`pinertia\`:\n\n\`\`\`text\n${namesIn((file) => /^(base|world)\//.test(file))}\n\`\`\`\n\nFrom \`pinertia/play\`:\n\n\`\`\`text\n${namesIn((file) => file === 'play.ts')}\n\`\`\`\n\nFrom \`pinertia/debug\`:\n\n\`\`\`text\n${namesIn((file) => file === 'debug.ts')}\n\`\`\``,
   }
   let text = textOf('llms.txt')
   const old = /^> .*?(?= It only calculates)/m

@@ -19,6 +19,7 @@ All pieces of code of this page, one after the other, are one program that runs 
 - [What says no, and how](#what-says-no-and-how)
 - [Save, load, and record](#save-load-and-record)
 - [Errors](#errors)
+- [See what the engine knows](#see-what-the-engine-knows)
 - [Test your game](#test-your-game)
 - [Known limits](#known-limits)
 
@@ -900,6 +901,205 @@ try {
 | `unfinished-step` | An earlier error in `decide` or `force` stopped a step in the middle | Load a save, or start with a new world |
 | `wrong-save` | The save is broken, or belongs to other solids or another `behavior` | Put the solids of the save, or load with `{ solidsMayDiffer: true }`, and use the version that saved it |
 | `lost-number` | A place or speed is not a number any more | If you pulled a solid extremely hard, pull less. Otherwise it is our fault: please report it with a save from before the step |
+
+## See what the engine knows
+
+`pinertia/debug` gives you lines to draw over your picture: the edges of all solids as the engine has them, the axes of those that move, each ball with its speed, and where something touches or was hit. So you see at once that a picture stands 5 mm beside its wall, or how far a flipper goes. It is an entry of its own, so a game without it loads nothing of it. This is a whole page in 2D:
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<canvas width="400" height="600"></canvas>
+<script type="importmap">
+  {
+    "imports": {
+      "pinertia": "./node_modules/pinertia/dist/pinertia.min.js",
+      "pinertia/play": "./node_modules/pinertia/dist/pinertia.min.js",
+      "pinertia/debug": "./node_modules/pinertia/dist/debug.js"
+    }
+  }
+</script>
+<script type="module">
+  import { createWorld } from 'pinertia'
+  import { Play } from 'pinertia/play'
+  import { debugLines } from 'pinertia/debug'
+
+  const world = createWorld({ gravity: [0, -0.79] })
+  const wall = (path, thick) => ({ is: 'wall', path, thick })
+  const rubber = { bounce: 0.7, grip: 0.4 }
+  world.put({ id: 'walls', shapes: [wall([[10, 0], [10, 590], [390, 590], [390, 0]], 10)], ...rubber })
+  world.put({ id: 'bumper', shapes: [wall([[230, 400]], 50)], ...rubber, kick: 1.5 })
+  const hinge = { is: 'hinge', at: [150, 100], stops: [-25, 25], tipSpeed: { up: 7 } }
+  world.put({ id: 'flipper', shapes: [wall([[150, 100], [240, 100]], 18)], motion: hinge, ...rubber })
+  const start = { at: [220, 500], velocity: [0.2, 0] }
+  const ball = world.add(start)
+  for (const [name, on] of [['keydown', true], ['keyup', false]])
+    addEventListener(name, ({ key }) => key === ' ' && world.power('flipper', on))
+
+  const play = new Play(world)
+  debugLines(play) // the first call takes longer
+
+  const COLORS = {
+    still: '#64748b', moving: '#0d9488', off: '#cbd5e1', sensor: '#a855f7', axis: '#eab308', ball: '#0f172a',
+    held: '#2563eb', strained: '#dc2626', speed: '#16a34a', contact: '#ea580c', hit: '#dc2626',
+  }
+  const pen = document.querySelector('canvas').getContext('2d')
+  pen.setTransform(1, 0, 0, -1, 0, 600) // y points up on the table, and down on a canvas
+  function draw() {
+    pen.clearRect(0, 0, 400, 600)
+    for (const { kind, points } of debugLines(play)) {
+      pen.strokeStyle = COLORS[kind]
+      pen.beginPath()
+      for (let i = 0; i < points.length; i += 4) {
+        pen.moveTo(points[i], points[i + 1])
+        pen.lineTo(points[i + 2], points[i + 3])
+      }
+      pen.stroke()
+    }
+  }
+
+  let last = performance.now()
+  requestAnimationFrame(function frame(now) {
+    play.go(Math.min((now - last) / 1000, 0.1))
+    last = now
+    if (world.ball(ball).y < -50) world.place(ball, start)
+    draw()
+    requestAnimationFrame(frame)
+  })
+</script>
+```
+
+In a 3D world, each point has three numbers. Then a view from above goes in steps of 6, from `points[i], points[i + 1]` to `points[i + 3], points[i + 4]`. In Three.js, all lines together are one object with one color for each point. So this page draws them with one call to the graphics card:
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<canvas width="800" height="600"></canvas>
+<script type="importmap">
+  {
+    "imports": {
+      "pinertia": "./node_modules/pinertia/dist/pinertia.min.js",
+      "pinertia/play": "./node_modules/pinertia/dist/pinertia.min.js",
+      "pinertia/debug": "./node_modules/pinertia/dist/debug.js",
+      "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"
+    }
+  }
+</script>
+<script type="module">
+  import * as THREE from 'three'
+  import { createWorld, slope } from 'pinertia'
+  import { Play } from 'pinertia/play'
+  import { debugLines } from 'pinertia/debug'
+
+  const world = createWorld({ gravity: slope(6.5) })
+  const steel = { bounce: 0.6, grip: 0.2 }
+  const outline = [[0, 0], [400, 0], [400, 600], [0, 600]]
+  world.put({ id: 'floor', shapes: [{ is: 'floor', outline, z: 0 }], ...steel })
+  world.put({ id: 'walls', shapes: [{ is: 'wall', path: [...outline, outline[0]], thick: 10, top: 40 }], ...steel })
+  world.put({ id: 'ramp', shapes: [{ is: 'road', path: [[300, 100, 0], [300, 400, 60]], width: 50, side: 20 }], ...steel })
+  const spinner = { is: 'turn', at: [150, 300, 0] }
+  world.put({ id: 'spinner', shapes: [{ is: 'wall', path: [[100, 300], [200, 300]], thick: 12, top: 40 }], motion: spinner, ...steel })
+  for (const x of [80, 150, 220]) world.add({ at: [x, 500, 13.5] })
+  const play = new Play(world)
+
+  const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera(50, 800 / 600, 10, 5000)
+  camera.position.set(200, -350, 550)
+  camera.up.set(0, 0, 1)
+  camera.lookAt(200, 260, 0)
+  const renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('canvas'), antialias: true })
+
+  const COLORS = {
+    still: 0x64748b, moving: 0x2dd4bf, off: 0x334155, sensor: 0xc084fc, axis: 0xfacc15, ball: 0xf8fafc,
+    held: 0x60a5fa, strained: 0xef4444, speed: 0x4ade80, contact: 0xfb923c, hit: 0xef4444,
+  }
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ vertexColors: true }))
+  lines.frustumCulled = false // or Three.js hides it, because it looks for its size only once
+  scene.add(lines)
+  let room = 0
+  const color = new THREE.Color()
+  function draw() {
+    const all = debugLines(play)
+    const size = all.reduce((sum, { points }) => sum + points.length, 0)
+    if (size > room) {
+      room = 2 * size
+      lines.geometry.dispose()
+      lines.geometry = new THREE.BufferGeometry()
+      for (const name of ['position', 'color']) lines.geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(room), 3))
+    }
+    const { position, color: shades } = lines.geometry.attributes
+    let at = 0
+    for (const { kind, points } of all) {
+      position.array.set(points, at)
+      color.set(COLORS[kind])
+      for (let i = 0; i < points.length; i += 3) color.toArray(shades.array, at + i)
+      at += points.length
+    }
+    position.needsUpdate = shades.needsUpdate = true
+    lines.geometry.setDrawRange(0, at / 3)
+    renderer.render(scene, camera)
+  }
+
+  let last = performance.now()
+  requestAnimationFrame(function frame(now) {
+    play.go(Math.min((now - last) / 1000, 0.1), (step) => {
+      world.aim('spinner', world.moved('spinner') + 0.7)
+      step()
+    })
+    last = now
+    draw()
+    requestAnimationFrame(frame)
+  })
+</script>
+```
+
+Each entry of the list is one solid, ball, contact, or hit. `solid` and `ball` are its ids, `points` has two points for each line, and `kind` says what it shows:
+
+| Kind | What it shows |
+| --- | --- |
+| `still`, `moving` | A solid without and with a `motion` |
+| `off` | A solid that is switched off |
+| `sensor` | A sensor, or a ground: a sensor with a `brake` |
+| `axis` | The axis of a `hinge` or a `turn`, and between two stops the arc that it swings. For a `slide`, a piece of its way |
+| `ball` | A ball, and how it is turned. `held` in its place while the game holds it |
+| `strained` | In place of `ball` or `moving`, for 0.25 s: a ball that was squeezed or gave the engine trouble, or a solid that had to wait for something in its way |
+| `speed` | How a ball flies, 20 mm long for each m/s |
+| `contact` | Where a ball or something `pushed` touches something now, 10 mm long, toward the ball, or without one, toward its `solid` |
+| `hit` | A hit of the last 0.25 s, 20 mm long for each m/s. As `away` of its event, it goes from its place away from what was hit |
+
+- **Give it your `Play`**, and the lines stand where your picture does. If you give it the world, they stand where everything is after its last step.
+- **Call it once after you have built the table.** The first call makes the lines of all solids, and takes much longer than the next ones. What stands still is made only once: `moves` is false, and its `points` stay the same until you `put` this solid again, also after `load` and in a new `Play`.
+- **The list and all that is in it are used again.** They are valid until the next call for the same `Play` or world, also if it asks for other kinds. So draw or copy them at once, and do not ask twice for two lists, see below.
+- **Two solids that hit each other give one line**, and not two as in `pushedHits`. Its `solid` is the `pushed` one, and the line goes toward it, away from the other one. If both are `pushed`, `solid` is the one whose id is sorted first.
+- **Some kinds** are `debugLines(play, ['still', 'moving', 'hit'])`.
+- **It changes nothing in the game**, which plays the same with it to the last bit. While you ask, the world notes its hits for you, so also those between two frames are there. It begins with the first call, and ends when nobody asked for 1 s of the game. Inside of `decide` and `force`, it is an error, because a step is only half done there.
+- **Some lines are inside of a filled shape**, where no ball gets. They show the pieces that the engine has: the triangles of a floor, the inner sides of the edges of a `block`, and the joints of a wall.
+- **`pinertia.min.js` does not have it.** The maps of the two pages show how it goes beside that file: the browser then loads 42 more files of the package, and your finished game none of them. Take both from the same version of the package.
+
+Two calls give no two lists:
+
+```js
+import { debugLines } from 'pinertia/debug'
+
+// Wrong: the second call fills the same list again, so both show only the balls.
+const wrongSolids = debugLines(screen, ['still'])
+const wrongBalls = debugLines(screen, ['ball'])
+console.log(wrongSolids === wrongBalls) // true
+
+// Right: ask once, and sort by the kind.
+const lines = debugLines(screen, ['still', 'ball'])
+const onlySolids = lines.filter(({ kind }) => kind === 'still')
+const onlyBalls = lines.filter(({ kind }) => kind === 'ball')
+console.log(onlySolids.length, onlyBalls.length)
+```
+
+In a 2D world, `layer` is the layer of a ball or the layers of a solid. Without it, the solid is on all of them. So this is what a ball on layer 1 meets, for a picture with only one layer or with a color for each:
+
+```js
+const onLayer = (layer) => debugLines(screen).filter((one) => one.layer === undefined || [one.layer].flat().includes(layer))
+
+console.log(onLayer(1).map(({ solid }) => solid)) // the outline, the rails, and the sensor at their end
+```
 
 ## Test your game
 

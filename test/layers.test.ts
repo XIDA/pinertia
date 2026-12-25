@@ -5,14 +5,16 @@ import { test } from 'node:test'
 import { importsOf, sources, type SourceFile } from './files.ts'
 
 /** The lowest one first. */
-const LAYERS = ['src/base/', 'src/solver/', 'src/world/', 'src/index.ts', 'src/play.ts', 'src/testing/', 'src/testing.ts']
-const ENTRIES = ['src/index.ts', 'src/play.ts', 'src/testing.ts']
+const LAYERS = ['src/base/', 'src/solver/', 'src/world/', 'src/index.ts', 'src/play.ts', 'src/debug.ts', 'src/testing/', 'src/testing.ts'] // prettier-ignore
+const ENTRIES = ['src/index.ts', 'src/play.ts', 'src/debug.ts', 'src/testing.ts']
+/** An entry may only know the types of another one, or a game would load both. */
+const TYPES = /^import type .* from '\.\/play\.ts'$/gm
 const layerOf = (name: string): number => LAYERS.findIndex((layer) => name.startsWith(layer))
 
 function wrongImports(files: readonly SourceFile[]): string[] {
   const names = new Set(files.map(({ name }) => name))
   return files.flatMap((file) =>
-    importsOf(file)
+    importsOf({ ...file, text: file.text.replace(TYPES, '') })
       .filter((from) => !names.has(from) || layerOf(from) > layerOf(file.name) || ENTRIES.includes(from))
       .map((from) => `${file.name} imports ${from}`),
   )
@@ -69,6 +71,10 @@ test('the search finds each kind of wrong import', () => {
   ])
     assert.equal(wrongWith(text), 1, text)
   assert.equal(wrongWith("// import { high } from '../world/high.ts'"), 0)
+  const [play, debug] = ['src/play.ts', 'src/debug.ts']
+  const asEntry = (text: string): number => wrongImports([{ name: play, text: '' }, { name: debug, text }]).length // prettier-ignore
+  assert.equal(asEntry("import type { Play } from './play.ts'"), 0, 'only its types')
+  assert.equal(asEntry("import { Play } from './play.ts'"), 1)
   const around = [
     { name: low, text: "import '../world/high.ts'" },
     { name: high, text: "import '../base/low.ts'" },

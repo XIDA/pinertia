@@ -115,6 +115,13 @@ export const API_PAGES: readonly ApiPage[] = [
     names: ['Play', 'DrawnBall', 'DrawnBall2D', 'Quaternion'],
   },
   {
+    path: 'api/debug',
+    title: 'pinertia/debug',
+    description: 'debugLines gives the lines of all that the engine knows: solids, axes, balls, contacts, and hits, for a game to draw.',
+    words: 'An entry of its own, to look at a table while you build it. See [See what the engine knows](%BASE%/guide/see-what-the-engine-knows/).',
+    names: ['debugLines', 'DebugItem', 'DebugKind'],
+  },
+  {
     path: 'api/testing',
     title: 'pinertia/testing',
     description: 'A judge with its own geometry that finds a ball inside of a solid, for tests of games.',
