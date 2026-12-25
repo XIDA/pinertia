@@ -1,5 +1,5 @@
 // The third entry of the package, for a game that draws: as many steps as a frame needs, and where everything is between the last two of them.
-import type { World2D } from './base/api-2d.ts'
+import type { Ball2D, World2D } from './base/api-2d.ts'
 import type { Ball, Pose, World } from './base/api.ts'
 import { no } from './base/errors.ts'
 import { checkWorld } from './base/world.ts'
@@ -171,7 +171,7 @@ export class Play<W extends World | World2D = World> {
       if (isKnown) turn(track, 1)
       track.sx = ball.held ? 0 : ((ball as Ball).sx ?? 0)
       track.sy = ball.held ? 0 : ((ball as Ball).sy ?? 0)
-      track.sz = ball.held ? 0 : ball.sz
+      track.sz = ball.held ? 0 : ((ball as Ball).sz ?? (ball as Ball2D).spin)
       if (isKnown) turn(track, this.skipped)
     }
     if (this.solids !== world.solids) {

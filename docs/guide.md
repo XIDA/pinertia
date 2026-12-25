@@ -706,7 +706,7 @@ Its sizes fit a steel ball, which is 27 mm wide:
 | A new ball | `add({ at: [0, 300, 13.5], velocity: [0, 2, 0], spin: [0, 0, 90] })` | `add({ at: [0, 300], velocity: [0, 2], spin: 90 })` |
 | A push | `push(ball, [0, 1, 0])` | `push(ball, [0, 1])` |
 | A question | `isFree([0, 300, 13.5], 13.5, ball)` | `isFree([0, 300], 13.5, ball)` |
-| Read a ball | `x, y, z, vx, vy, vz, sx, sy, sz` | `x, y, vx, vy, sz`, and its `layer` |
+| Read a ball | `x, y, z, vx, vy, vz, sx, sy, sz` | `x, y, vx, vy, spin`, and its `layer` |
 | An event | `place` and `away` with three numbers | `place` and `away` with two numbers |
 | Draw a ball | `turned` is a quaternion | `turned` is one angle, in radians |
 

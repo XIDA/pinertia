@@ -58,9 +58,9 @@ export function solidByHand({ layer, shapes, motion, ...solid }: Solid2D | Senso
 }
 
 type Ball3D = NonNullable<ReturnType<World['ball']>>
-const ballByHand = ({ z, vz, sx, sy, gravity, ...ball }: Ball3D): Ball2D => {
+const ballByHand = ({ z, vz, sx, sy, sz, gravity, ...ball }: Ball3D): Ball2D => {
   assert.deepEqual([vz + 0, sx + 0, sy + 0, (z % APART) + 0], [0, 0, 0, 0], 'it is flat by hand')
-  return { ...ball, layer: z / APART, gravity: gravity && cut(gravity) }
+  return { ...ball, spin: sz, layer: z / APART, gravity: gravity && cut(gravity) }
 }
 const eventByHand = <T extends object>(event: T): object => {
   const { place, away, at, ...rest } = event as { place: XYZ; away?: XYZ; at?: XYZ }
@@ -239,7 +239,7 @@ export function playTwins(seed: number, steps: number, other: number, met: Map<s
   for (let i = d.pick([1, 12, 25]); i > 0; i--) throwBall()
   const drag = d.pick([0, 0.5, 5])
   if (drag > 0) {
-    flat.force = ({ vx, vy, layer, sz }) => (layer === 0 || sz > 0 ? [-drag * vx, -drag * vy] : null)
+    flat.force = ({ vx, vy, layer, spin }) => (layer === 0 || spin > 0 ? [-drag * vx, -drag * vy] : null)
     hand.force = ({ vx, vy, z, sz }) => (z === 0 || sz > 0 ? [-drag * vx, -drag * vy, 0] : null)
   }
 

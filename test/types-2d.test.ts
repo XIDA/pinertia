@@ -92,6 +92,9 @@ function flat(world: World2D): void {
   world.jump('it', { at: [0, 0, 0], angle: 0 })
   // @ts-expect-error: nothing here has a height.
   void world.balls[0]!.z
+  // @ts-expect-error: it turns with one number, `spin`, as it comes in.
+  void world.balls[0]!.sz
+  world.place(1, { at: [0, 0], spin: world.balls[0]!.spin })
   // @ts-expect-error: nothing here has a height.
   void world.hits[0]!.place[2]
   // @ts-expect-error: a ball of a 2D world is no ball of a 3D world.

@@ -53,7 +53,7 @@ const ballIn2D = ({ id, tag, x, y, z, vx, vy, sz, radius, mass, held, gravity, b
     layer: layerAt(z),
     vx,
     vy,
-    sz,
+    spin: sz,
     radius,
     mass,
     held,

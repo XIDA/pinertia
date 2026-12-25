@@ -289,7 +289,7 @@ test('`decide` may be a method of a class, and is asked as such, also when the s
     readonly bounce = 0
     readonly grip = 0
     readonly tag = 'mine'
-    decide(this: Solid2D, hit: Hit2D, ball: { readonly layer: Layer; readonly sz: number }): 'pass' | 'bounce' {
+    decide(this: Solid2D, hit: Hit2D, ball: { readonly layer: Layer; readonly spin: number }): 'pass' | 'bounce' {
       assert.deepEqual([this.id, this.tag, hit.place.length, hit.away.length, ball.layer], ['gate', 'mine', 2, 2, 0])
       return 'pass'
     }

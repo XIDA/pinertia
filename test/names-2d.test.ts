@@ -29,9 +29,9 @@ const PUSHED: Names<PushedHit2D> = { solid: true, other: true, otherTag: true, a
 const BALLS: Names<BallHit2D> = { ball: true, other: true, after: true, speed: true, place: true }
 const AHEAD: Names<Ahead2D> = { solid: true, ball: true, share: true, at: true, place: true, away: true }
 const POSE: Names<PoseNow> = { at: true, angle: true, velocity: true }
-const BALL: Names<Ball2D> = { id: true, tag: true, x: true, y: true, layer: true, vx: true, vy: true, sz: true, radius: true, mass: true, held: true, gravity: true, bounce: true, grip: true, ignores: true } // prettier-ignore
+const BALL: Names<Ball2D> = { id: true, tag: true, x: true, y: true, layer: true, vx: true, vy: true, spin: true, radius: true, mass: true, held: true, gravity: true, bounce: true, grip: true, ignores: true } // prettier-ignore
 /** What only a ball with heights has. */
-const MISSING: Record<Exclude<keyof Ball, keyof Ball2D>, true> = { z: true, vz: true, sx: true, sy: true }
+const MISSING: Record<Exclude<keyof Ball, keyof Ball2D>, true> = { z: true, vz: true, sx: true, sy: true, sz: true }
 
 /** Is a pair where 3D has three numbers? Goes through everything that is in it. */
 function look(value: unknown, where: string, names?: object): void {
@@ -157,7 +157,6 @@ test('no refusal of a 2D world speaks of a height, except to say that there is n
     shape({ is: 'arc', at: [0, 0], radius: 5, start: 0, sweep: 90, thick: 1, top: 9 }),
     shape({ is: 'arc', at: [0, 0], radius: 5, start: 0, sweep: 90 }),
     shape({ is: 'block', corners: box(0, 0, 9, 9), round: 1, top: 9 }),
-    shape({ is: 'block', corners: [[0, 0], [9, 9], [9, 0], [0, 9]], round: 1 }), // prettier-ignore
     shape({ is: 'block', corners: box(0, 0, 9, 9) }),
     moves({ is: 'turn', at: [0, 0], axis: [0, 0, 1] }),
     moves({ is: 'hinge', at: [0, 0], axis: [0, 1, 0] }),
@@ -184,6 +183,7 @@ test('no refusal of a 2D world speaks of a height, except to say that there is n
     moves(pushed, { ...crate, spinBrake: 0.1 }),
     moves(pushed, { ...crate, brake: 0.1 }),
     moves(pushed, { shapes: [block(0, 150), block(0, 160)] }),
+    moves(pushed, { shapes: [{ is: 'block', corners: [[0, 30], [18, -24], [-29, 9], [29, 9], [-18, -24]], round: 1 }] }), // prettier-ignore
     moves(pushed, { shapes: [{ is: 'block', corners: [[0, 0], [50, 0], [50, 50], [40, 10], [0, 50]], round: 1 }] }), // prettier-ignore
     eye({ brake: 0.1 }),
     eye({ brake: 0 }),

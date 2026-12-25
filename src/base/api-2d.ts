@@ -170,9 +170,11 @@ export type AnySolid2D =
   Solid2D | (Sensor2D & { readonly [Name in Exclude<keyof Solid2D, keyof Sensor2D>]?: Missing<Solid2D[Name]> })
 
 /** A ball of a 2D world at one moment, read only, see `Ball`. */
-export interface Ball2D extends Omit<Ball, 'z' | 'vz' | 'sx' | 'sy' | 'gravity'> {
+export interface Ball2D extends Omit<Ball, 'z' | 'vz' | 'sx' | 'sy' | 'sz' | 'gravity'> {
   /** On which layer it is. */
   readonly layer: Layer
+  /** How fast it turns, in degrees per second, to the left. As `add` and `place` take it. */
+  readonly spin: number
   /** Its own gravity, or null: that of the world. */
   readonly gravity: XY | null
 }

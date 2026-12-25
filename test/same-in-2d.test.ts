@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createWorld, slope } from '../src/index.ts'
-import type { Motion2D, Shape2D, Solid2D, World, World2D, XY } from '../src/index.ts'
+import type { Ball, Ball2D, Motion2D, Shape2D, Solid2D, World, World2D, XY } from '../src/index.ts'
 import { box } from './pushed-shapes.ts'
 import { ALL, playTwins, Twins } from './twin-worlds.ts'
 
@@ -72,6 +72,8 @@ test('each shape with each motion is the same on six layers, or refused in both 
   assert.ok(games >= 44, `${games} pairs`)
 })
 
+const spinOf = (ball: Ball | Ball2D): number => ('spin' in ball ? ball.spin : ball.sz)
+
 test('a view from the side falls down with y up and with y down, as a 3D world does that stands upright', () => {
   const play = (world: World | World2D, down: 1 | -1): number[] => {
     const at = (x: number, y: number): never => (world.is2D ? [x, y * down] : [x, y * down, 0]) as never
@@ -81,7 +83,7 @@ test('a view from the side falls down with y up and with y down, as a 3D world d
     world.put({ id: 'ground', shapes: [{ is: 'wall', path: [[-300, -60 * down], [300, -60 * down]], thick: 20, ...height }], bounce: 0.3, grip: 0.3, brake: 0.05 } as never) // prettier-ignore
     for (let i = 0; i < 5; i++) world.add({ at: at(i * 50 - 97, 400 + 40 * i), radius: 8 })
     for (let step = 0; step < 720; step++) world.step()
-    return world.balls.flatMap(({ x, y, vx, vy, sz }) => [x, y * down, vx, vy * down, sz * down])
+    return world.balls.flatMap((ball) => [ball.x, ball.y * down, ball.vx, ball.vy * down, spinOf(ball) * down])
   }
   assert.deepEqual([...slope(90)].map((x) => x + 0), [0, -9.81, 0]) // prettier-ignore
   const up = play(createWorld({ gravity: [0, -9.81] }), 1)
@@ -115,7 +117,7 @@ test('one function plays the same game in both kinds of world', () => {
       world.step()
       const next = world.ahead(v(300, 1, 0), v(-600, 0, 0), 10)
       all.push(next!.share, next!.at[0], next!.away[1], world.room(v(90, 90, 0), 5))
-      for (const { x, y, vx, vy, sz } of world.balls) all.push(x, y, vx, vy, sz)
+      for (const ball of world.balls) all.push(ball.x, ball.y, ball.vx, ball.vy, spinOf(ball))
       for (const { after, speed, place, away } of world.hits) all.push(after, speed, place[0], place[1], away[0], away[1])
     }
     return all
