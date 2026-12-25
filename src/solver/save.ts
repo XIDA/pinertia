@@ -225,6 +225,18 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
   })
 }
 
+/** After `checkGame`: does nothing in it move or turn a ball out of a level plane? */
+export function isLevel({ world, balls, contacts, turns = [] }: SavedGame): boolean {
+  const areZero = <T>(rows: readonly Row[], fields: readonly T[], names: readonly T[]): boolean =>
+    rows.every((row) => names.every((name) => !Number(row[fields.indexOf(name)])))
+  return (
+    areZero([world], WORLD_FIELDS, ['gravityZ']) &&
+    areZero(balls, BALL_FIELDS, ['vz', 'wx', 'wy', 'gravityZ', 'az', 'restZ']) &&
+    areZero(contacts, CONTACT_FIELDS, ['lastRubZ']) &&
+    areZero(turns, TURN_FIELDS, ['lastTurnX', 'lastTurnY'])
+  )
+}
+
 export const rowOfBall = (ball: Ball): Row => read(ball, BALL_FIELDS)
 export const rowOfMover = (mover: Mover): Row => read(mover, MOVER_FIELDS)
 export function ballIn(row: Row): Ball {

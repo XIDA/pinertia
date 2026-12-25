@@ -71,8 +71,7 @@ function addShape(shape: Shape, add: Add): void {
     const [low, high] = heightsOf(shape)
     const filled: Area = { corners: shape.corners.map(([x, y]): XY => [x * M, y * M]), low: low * M, high: high * M }
     for (const bar of barsOf(shape)) addBar(bar, [low, high], add, { filled })
-  }
-  else for (const [a, b, c] of trianglesOf(shape)) add('triangle', a, times(minus(b, a), M), times(minus(c, a), M), UP)
+  } else for (const [a, b, c] of trianglesOf(shape)) add('triangle', a, times(minus(b, a), M), times(minus(c, a), M), UP)
 }
 
 /** The solver knows this body with its flat top and bottom and all its edges. */

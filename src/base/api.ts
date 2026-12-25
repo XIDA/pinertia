@@ -477,6 +477,8 @@ export interface SavedWorld {
   readonly behavior: number
   /** How `data` is built. */
   readonly format: number
+  /** Only in the save of a 2D world, and only such a world takes it. */
+  readonly is2D?: true
   /** Only for `load`. JSON can hold it. */
   readonly data: unknown
 }
@@ -497,6 +499,8 @@ export interface LoadOptions {
 export interface WorldOptions {
   /** 1 or more. One ball more is an error. Normally there is no limit. */
   readonly maxBalls?: number
+  /** At the start [0, 0, -9.81], see `World.gravity`. With only two numbers, it is a 2D world, see `World2D`. */
+  readonly gravity?: readonly [Acceleration, Acceleration, Acceleration]
 }
 
 /** Balls, solids, and what happens between them. */

@@ -165,6 +165,14 @@ export class Balls {
     this.look()
   }
 
+  /** To another layer of a 2D world. All other digits stay. */
+  rise(id: number, z: Mm): void {
+    const place = this.placeOf(id)
+    this.forgetContacts(place)
+    Object.assign(this.inSolver(place), { z: z * M, justPlaced: !this.names[place]!.held })
+    this.look()
+  }
+
   /** The force on a ball in the next step, as an acceleration in m/s². */
   pull(id: number, [x, y, z]: XYZ): void {
     const ball = this.world.balls[this.placeOf(id)]!

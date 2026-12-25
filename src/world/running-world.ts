@@ -15,11 +15,13 @@ import type {
   PoseNow,
   SavedWorld,
   Sensor,
+  Shape,
   Solid,
   PushedHit,
   WorldOptions,
 } from '../base/api.ts'
 import type { Mm, Seconds, Speed, XYZ } from '../base/units.ts'
+import { heightsOf, type Wall } from './geometry.ts'
 import { lookAhead } from './ahead.ts'
 import { BallHits } from './ball-hits.ts'
 import { Balls, STEEL_RADIUS } from './balls.ts'
@@ -42,7 +44,7 @@ import {
   checkVector,
   FARTHEST,
 } from './check.ts'
-import { checkSaved } from './check-save.ts'
+import { checkLayers, checkSaved } from './check-save.ts'
 import { copyOfSolid, withExactDirection } from './copy.ts'
 import { placeToGrow } from './growing.ts'
 import { Sensors } from './sensors.ts'
@@ -141,7 +143,7 @@ export class RunningWorld implements World {
   constructor(options: WorldOptions, hasHeights = true) {
     this.hasHeights = hasHeights
     checkObject('A world', '"createWorld"', options)
-    const { maxBalls = Infinity, ...others } = options
+    const { maxBalls = Infinity, gravity, ...others } = options
     checkFields('A world', 'createWorld', others)
     if (!(typeof maxBalls === 'number' && maxBalls >= 1))
       no('bad-input', 'A world', `it has room for ${maxBalls} balls`, 'use 1 or more for `maxBalls`, or leave it out')
@@ -160,6 +162,7 @@ export class RunningWorld implements World {
       return NORMAL_BOUNCE
     }
     this.solver.onMeet = (first, second, arrives) => this.meet(first, second, arrives)
+    if (gravity !== undefined) this.gravity = gravity
   }
 
   /** Two things met, and at least one of them is pushed. `meeting` points from the second to the first one. */
@@ -448,22 +451,42 @@ export class RunningWorld implements World {
     this.pushed.push(placed, by)
   }
 
-  change(ball: number, to: BallSize & OwnValues): boolean {
+  /** `z`: the ball goes to this height first, see RunningWorld2D. */
+  change(ball: number, to: BallSize & OwnValues, z?: Mm): boolean {
     this.mayChange('change')
     checkChange(`Ball ${ball}`, to)
     const now = this.ballList.get(ball)
+    if (z !== undefined && z !== now.z) return this.rise(ball, now, to, z)
     if (to.radius !== undefined || to.mass !== undefined) {
       const { radius = now.radius, mass = now.mass } = to
-      let at: XYZ | null = [now.x, now.y, now.z]
-      if (radius > now.radius) {
-        if (this.ballList.passedBy(ball).length > 0) return false
-        at = this.roomToGrow(at, now.radius, radius, () => false)
-        if (!at || this.ballList.inPlace(at, radius, NEAR, ball)) return false
-      }
+      const at = this.placeFor(ball, now, radius, [now.x, now.y, now.z])
+      if (!at || (radius > now.radius && this.ballList.inPlace(at, radius, NEAR, ball))) return false
       this.ballList.resize(ball, radius, mass, at)
     }
     this.ballList.setOwn(ball, to)
     return true
+  }
+
+  /** To another layer, together with all other changes: there, it is as large as it will be, and goes through whom it will ignore. */
+  private rise(ball: number, now: Ball, to: BallSize & OwnValues, z: Mm): boolean {
+    const { radius = now.radius, mass = now.mass, tag = now.tag, ignores = now.ignores } = to
+    const from: XYZ = [now.x, now.y, z]
+    if (this.room(from, Math.min(radius, now.radius), ball) < -NEAR) return false
+    const at = this.placeFor(ball, now, radius, from)
+    if (!at || this.ballList.inPlace(at, radius, NEAR, { tag, ignores })) return false
+    this.ballList.rise(ball, z)
+    if (to.radius !== undefined || to.mass !== undefined) this.ballList.resize(ball, radius, mass, at)
+    this.ballList.setOwn(ball, to)
+    return true
+  }
+
+  /** Where a ball with this new radius can be if it was here, or null. Other balls do not count. */
+  private placeFor(ball: number, now: Ball, radius: Mm, at: XYZ): XYZ | null {
+    if (!(radius > now.radius)) return at
+    if (this.ballList.passedBy(ball).length > 0) return null
+    const [x, y, z] = this.roomToGrow(at, now.radius, radius, () => false) ?? []
+    // What is as high as its walls grows only to the side.
+    return x === undefined ? null : [x, y!, this.hasHeights ? z! : at[2]]
   }
 
   /** `at` itself if it is free, or the nearest free place for a ball that grows there. Balls do not count. */
@@ -506,14 +529,24 @@ export class RunningWorld implements World {
   room(at: XYZ, radius: Mm, ball?: number): Mm {
     checkQuestion('room', at, radius)
     const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
-    return this.solidList.room(at, ({ number }) => passes.includes(number)) - radius
+    return this.solidList.room(at, (placed) => passes.includes(placed.number) || this.isElsewhere(placed, at[2])) - radius
+  }
+
+  /** Is it only on other layers of a 2D world than this height? Far above or below, it would still count as near something. */
+  private isElsewhere({ solid }: PlacedSolid, z: Mm): boolean {
+    const isAt = (shape: Shape): boolean => {
+      const [low, high] = heightsOf(shape as Wall)
+      return low < z && z < high
+    }
+    return !this.hasHeights && !solid.shapes.some(isAt)
   }
 
   ahead(from: XYZ, by: XYZ, radius: Mm, ball?: number): Ahead | null {
     const who = 'ahead'
     checkVector(who, 'the start', from)
     checkVector(who, 'the way', by)
-    if (![...from, ...by].every((x) => Math.abs(x) <= FARTHEST))
+    // Of a layer, the height is no way that somebody goes.
+    if (![from, by].flatMap((one) => (this.hasHeights ? one : one.slice(0, 2))).every((x) => Math.abs(x) <= FARTHEST))
       no('bad-input', who, 'it is farther than 1,000 km', 'lengths are in mm')
     checkRadius(who, radius)
     const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
@@ -595,7 +628,7 @@ export class RunningWorld implements World {
   save(): SavedWorld {
     this.mayChange('save')
     this.isWhole()
-    return { behavior, format: FORMAT, data: this.now() }
+    return { behavior, format: FORMAT, ...(!this.hasHeights && { is2D: true }), data: this.now() }
   }
 
   private now(): Saved {
@@ -627,6 +660,10 @@ export class RunningWorld implements World {
         'load it with the version that saved it',
       )
     }
+    if (!saved.is2D !== this.hasHeights) {
+      const [own, other] = this.hasHeights ? ['3D', '2D'] : ['2D', '3D']
+      no('wrong-save', who, `it is from a ${other} world, and this one is ${own}`, 'load it into a world of its own kind')
+    }
     if (saved.format !== FORMAT)
       no(
         'wrong-save',
@@ -636,6 +673,7 @@ export class RunningWorld implements World {
       )
     const data = (saved.data ?? {}) as Saved
     checkSaved(data)
+    if (!this.hasHeights) checkLayers(data)
     this.ballList.checkCount(who, data.balls.names, 0)
     const changed = this.solidList.changed(data.solids)
     if (changed.size > 0) {
@@ -911,7 +949,7 @@ export class RunningWorld implements World {
         no(
           'place-taken',
           who,
-          `it cannot be at ${at.join(', ')}, because ball ${other.id} is there`,
+          `it cannot be at ${this.told(at)}, because ball ${other.id} is there`,
           'wait until the place is free, see `isFree`',
         )
       return
@@ -923,9 +961,14 @@ export class RunningWorld implements World {
     no(
       'place-taken',
       who,
-      `it cannot be at ${at.join(', ')}, because ${name!.solid.id} is there`,
+      `it cannot be at ${this.told(at)}, because ${name!.solid.id} is there`,
       'choose a free place, see `room`',
     )
+  }
+
+  /** A place in an error. */
+  private told(at: XYZ): string {
+    return at.slice(0, this.hasHeights ? 3 : 2).join(', ')
   }
 }
 
@@ -939,6 +982,3 @@ function kicked(kick: Solid['kick'], speed: Speed): Answer {
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 const byAfter = (a: Press, b: Press): number => a.after - b.after
 const byTime = (a: Hit, b: Hit): number => a.after - b.after || compare(a.solid, b.solid) || a.ball - b.ball
-
-/** Opens an empty world, with the gravity of a level floor. A wrong name such as `world.ballbounce = 0.9` is an error, and no new field that nobody reads. */
-export const createWorld = (options: WorldOptions = {}): World => Object.preventExtensions(new RunningWorld(options))

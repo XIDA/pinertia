@@ -273,7 +273,7 @@ export class Pushed {
     for (const [id, , , , , partIds] of solids.solids)
       this.solids.get(id).partIds.forEach((own, i) => parts.set(partIds[i]!, this.world.parts[own]!))
     for (const { id, place } of pushed) {
-      const { outline, mass, radius } = this.solids.get(id).body!
+      const { outline, mass, radius, z } = this.solids.get(id).body!
       const saved = ballIn(engine.balls[place]!)
       const fits = (part: number, corner: number): boolean => {
         const touched = parts.get(part)
@@ -282,13 +282,14 @@ export class Pushed {
       if (
         !isNearly(saved.mass, mass) ||
         !isNearly(saved.radius, radius) ||
+        saved.z !== z ||
         saved.inverseMass !== 1 / saved.mass ||
         saved.inverseInertia !== 0 ||
         !fits(saved.curvePart, saved.curveCorner) ||
         !fits(saved.carrierPart, saved.carrierCorner) ||
         !engine.contacts.every(([ball, part, , corner]) => ball !== place || fits(part as number, corner as number))
       )
-        noSave(`the size or a touch of ${id} does not fit its outline`)
+        noSave(`the size, the height, or a touch of ${id} does not fit its outline`)
     }
   }
 

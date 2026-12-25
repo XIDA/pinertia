@@ -1,5 +1,6 @@
 // The world's own copy of a solid, so that a game may change or use again the objects that it gave. And a frozen one for a game that reads it back.
 import type { Sensor, Solid } from '../base/api.ts'
+import type { Sensor2D, Solid2D } from '../base/api-2d.ts'
 import { exactly } from '../base/vectors.ts'
 
 /** What is done with each new object and list. */
@@ -23,5 +24,5 @@ export function withExactDirection<T extends Solid | Sensor>(solid: T): T {
 }
 
 /** After `checkSolid`, which looks at the same fields. `decide` may also be a method of a class, and then it is no entry. */
-export const copyOfSolid = <T extends Solid | Sensor>(solid: T, finish: Finish = (made) => made): T =>
+export const copyOfSolid = <T extends Solid | Sensor | Solid2D | Sensor2D>(solid: T, finish: Finish = (made) => made): T =>
   finish({ ...copyOf(solid, finish), ...(!solid.sensor && solid.decide && { decide: solid.decide }) })
