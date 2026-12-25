@@ -171,9 +171,15 @@ The aim was an API reference that comes from the code, without making the code t
 3. **An attack on the plan** by both, before any code of the homepage. It removed the robot and the extra balls, and gave most headings.
 4. **One hand built it all**, so that it has one voice. The documentation came first, because it has most of the words. Then came the part that could fail: a lens over real words.
 5. **Tests play the tables.** On the first screen, a clumsy finger plays 12 minutes in each of 23 windows, and no ball may get stuck. For 12 more seconds, the engine's own judge looks for a ball in a wall. A stuck ball is a fault of the design, not of the test.
-6. **Reviews in rounds**, each by two new reviewers who do not know each other. They get the wishes, the decisions, all that was found before, and what was refused. They say how to repeat each fault, where it is, and if they saw it or only read it, and they change nothing. The first version had five rounds. The loop had two, and in its second one only one of the two finished.
+6. **Reviews in rounds**, each by two new reviewers who do not know each other. They get the wishes, the decisions, all that was found before, and what was refused. They say how to repeat each fault, where it is, and if they saw it or only read it, and they change nothing. The first version had five rounds, and the second one two. The loop had two, and in its second one only one of the two finished.
 7. **Each valid finding gets a repair**, and first a test that fails, wherever a test can see it. A refused one gets its reason, so that nobody finds it again.
 8. **A last look by those who know the engine**, before it goes online.
+
+**The second version** began with about 20 wishes for the finished page, and with the rule that each one is challenged before anybody builds it. Two reviewers looked for a better answer to each wish for the page, two others did the same for the documentation, and all four worked apart. One plan came out of it, and two more attacked it. Then it went on as above: one hand, tests, and two rounds of reviews with four new reviewers each. Three things are worth doing again:
+
+- **What seems wrong in a table gets a measurement, not an argument.** "The bounce hardly changes the shot" could have been a fault of the engine. A second solver, which shares no code with it, gave the same shots, so the page got a slider for the length in its place. The same solver found a small fault in the engine that nobody had looked for.
+- **A text for a machine gets a test with a machine.** Three readers wrote six small programs each, with nothing but `llms.txt`. With the old file, 9 of the 18 were right, and with the new one 14.
+- **A mark is chosen without names.** Those who vote see it small, on light and dark, and do not know who made it.
 
 The reviews had more than 200 findings, some of them twice. These are the ones that a next change will most likely repeat:
 
