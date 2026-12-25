@@ -35,14 +35,17 @@ function nudged(scene: Scene, seed: number): Scene {
 
 async function measure(name: string, seed: number, folders: readonly string[]): Promise<Shares> {
   const scene = nudged(scenes[name]!, seed)
-  const versions = await Promise.all(
-    folders.map(async (folder) => {
-      const { createWorld } = (await import(pathToFileURL(join(ROOT, folder, 'src/index.ts')).href)) as { createWorld: Create }
-      const bits = new Bits()
-      play(scene, createWorld, () => {}, bits.look)
-      return { createWorld, bits: bits.value, times: [] as number[] }
-    }),
-  )
+  const load = async (folder: string) => {
+    const { createWorld } = (await import(pathToFileURL(join(ROOT, folder, 'src/index.ts')).href)) as { createWorld: Create }
+    const bits = new Bits()
+    play(scene, createWorld, () => {}, bits.look)
+    return { createWorld, bits: bits.value, times: [] as number[] }
+  }
+  // The version that is loaded first seems to run about 1% faster, measured with the same code twice. So they take turns, in all pairs with the names.
+  const isNewFirst = seed % 4 > 1
+  const first = await load(folders[isNewFirst ? 1 : 0]!)
+  const second = await load(folders[isNewFirst ? 0 : 1]!)
+  const versions = isNewFirst ? [second, first] : [first, second]
   const start = performance.now()
   for (let i = 0; i < LEAST_REPLAYS || performance.now() - start < LASTS; i++)
     for (const { createWorld, times } of i % 2 ? versions : versions.toReversed())

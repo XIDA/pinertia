@@ -14,7 +14,7 @@ import type {
   Solid,
 } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
-import { bendsOf, boxAround, type Box } from './box.ts'
+import { boxOf, withRoom } from './box.ts'
 import { distanceTo } from './distance.ts'
 import {
   heightsOf,
@@ -31,7 +31,7 @@ import { limits } from '../base/limits.ts'
 import { no, type ErrorCode } from '../base/errors.ts'
 import { RADIANS } from '../base/math.ts'
 import { LEAST_FAST } from '../base/rubber.ts'
-import { jointsOf, leftOf } from './pieces.ts'
+import { cornersAt, FINE, leftOf, stopsOf, wayAt } from './pieces.ts'
 import { cross, dot, lengthOf, minus, plus, unit } from '../base/vectors.ts'
 
 /** The fields of everything that comes in. A field with ? may be missing. */
@@ -328,29 +328,35 @@ function checkPieces(who: string, road: PieceRoad): void {
     if (aside + LEAST > most)
       no('bad-input', who, `${it} is too short or too tight: its edges go ${aside} mm to a side, and ${most.toFixed(3)} is too little for that`, 'use a larger radius or angle, or less `side` or `shift`') // prettier-ignore
   })
-  checkLoops(who, road)
+  checkCrossing(who, road)
 }
 
-/** Chosen, in mm, seen from the side. A loop comes back to the same place if it ends as near as this. */
-const SAME_PLACE = 1
-
-/** Only a road that is nothing but a closed drum may end on its own start. */
-function checkLoops(who: string, road: PieceRoad): void {
-  const joints = jointsOf(road)
-  const [first, last] = [joints[0]!, joints.at(-1)!]
-  const isClosed = lengthOf(minus(last.at, first.at)) < LEAST && first.width === last.width
-  if (isClosed && Math.abs(last.slope - first.slope) < 540) return
-  joints.forEach((end, j) =>
-    joints.slice(0, j).forEach((start, i) => {
-      const way = minus(end.at, start.at)
-      const aside = Math.abs(dot(way, leftOf(road)))
-      const least = (start.width + end.width) / 2
-      const isRound = Math.abs(end.slope - start.slope) >= 180
-      if (isRound && dot(way, way) - aside * aside <= SAME_PLACE && aside <= least - LEAST)
-        no('bad-input', who, `piece ${j - 1} of the road ends on the start of piece ${i}, so this loop runs into itself`, `give this loop a shift of at least ${least} in all`) // prettier-ignore
-    }),
-  )
+/** Seen from the side, a road is a line that can cross itself only after half a turn. There, its two ways must be beside each other. */
+function checkCrossing(who: string, road: PieceRoad): void {
+  const stops = stopsOf(road, FINE)
+  const [first, last] = [stops[0]!, stops.at(-1)!]
+  // Only a road that is nothing but a closed drum may end on its own start.
+  if (lengthOf(minus(last.at, first.at)) < LEAST && first.width === last.width && Math.abs(last.slope - first.slope) < 540) return
+  const [ahead, left] = [wayAt(road, 0), leftOf(road)]
+  const points = stops.map(({ at }): XYZ => [dot(at, ahead), at[2], dot(at, left)])
+  for (let j = 1; j < stops.length; j++)
+    for (let i = 1; i < j; i++) {
+      const [from, to] = [stops[i - 1]!, stops[j]!]
+      const [a, b, c, d] = [points[i - 1]!, points[i]!, points[j - 1]!, points[j]!]
+      const least = (from.width + to.width) / 2
+      const aside = Math.max(Math.abs(a[2] - c[2]), Math.abs(a[2] - d[2]), Math.abs(b[2] - c[2]), Math.abs(b[2] - d[2]))
+      if (Math.abs(to.slope - from.slope) >= 180 && aside < least - LEAST && doMeet(a, b, c, d))
+        no('bad-input', who, `the road runs into itself at [${to.at.map(Math.round).join(', ')}]`, `give the loop before that more \`shift\`: its two ways need ${least} mm from middle to middle there`) // prettier-ignore
+    }
 }
+
+/** Do the lines from a to b and from c to d cross or almost touch, seen from the side? Then no way shows a gap between them, also not one across a line. */
+const doMeet = (a: XYZ, b: XYZ, c: XYZ, d: XYZ): boolean =>
+  [[1, 0], [0, 1], [a[1] - b[1], b[0] - a[0]], [c[1] - d[1], d[0] - c[0]]].every(([x, y]) => {
+    const [p, q, r, s] = [a, b, c, d].map((point) => point[0] * x! + point[1] * y!) as [number, number, number, number]
+    const gap = FINE * lengthOf([x!, y!, 0])
+    return Math.min(p, q) - Math.max(r, s) <= gap && Math.min(r, s) - Math.max(p, q) <= gap
+  }) // prettier-ignore
 
 /** Chosen, in mm. A corner that is farther from the plane of its floor is a mistake. Less comes from rounding, and nobody sees the edge. */
 const SAME_PLANE = 0.1
@@ -550,10 +556,19 @@ export function checkBends(solid: Solid | Sensor, others: readonly (Solid | Sens
       [other, solid],
     ] as const) {
       if (block.motion?.is !== 'pushed' || road.motion?.is === 'pushed') continue
-      const area = boxAround([{ ...(block.shapes[0] as Block), corners: block.motion.within, round: 0 }])
-      const isInside = ({ low, high }: Box): boolean => low.every((x, i) => x < area.high[i]! && high[i]! > area.low[i]!)
-      // Nobody knows where a road that moves will be.
-      if (bendsOf(road.shapes).some((bend) => road.motion || isInside(bend)))
+      const heights = heightsOf(block.shapes[0] as Block)
+      const area = boxOf(block.motion.within.flatMap(([x, y]) => heights.map((z): XYZ => [x, y, z])))
+      const reachesBend = (shape: Shape): boolean =>
+        shape.is === 'road' &&
+        !!shape.pieces &&
+        stopsOf(shape, FINE).some((to, i, stops) => {
+          const from = stops[i - 1]
+          if (!from || from.slope === to.slope) return false
+          const { low, high } = boxOf(withRoom([from, to].flatMap((stop) => cornersAt(shape, stop))))
+          // Nobody knows where a road that moves will be.
+          return road.motion || low.every((x, k) => x < area.high[k]! && high[k]! > area.low[k]!)
+        })
+      if (road.shapes.some(reachesBend))
         no('bad-input', solid.id, `${block.id} could be pushed against a bend of a road of ${road.id}`, 'make its `within` smaller, or build this road along a `path`') // prettier-ignore
     }
 }

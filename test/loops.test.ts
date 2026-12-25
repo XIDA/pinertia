@@ -367,19 +367,29 @@ const wrong: Record<string, [Shape, RegExp]> = {
   'more than a loop': [road([{ up: 400, radius: 50 }]), /360/],
   'a radius below 0': [road([{ up: -90, radius: -50 }]), /radius/],
   'walls that meet': [road([{ up: 90, radius: 50 }], { side: 50 }), /piece 0.* too tight[^]*less `side`/],
-  'a loop that runs into itself': [
-    road([{ up: 360, radius: 150, shift: 30 }]),
-    /runs into itself[^]*shift of at least 60 in all/,
-  ],
+  'a loop that runs into itself': [road([{ up: 360, radius: 150, shift: 30 }]), /runs into itself[^]*more `shift`[^]*60 mm/],
   'a loop without a shift in a road': [
     road([{ go: 100 }, { up: 360, radius: 150 }, { go: 100 }]),
-    /piece 1 .*ends on the start of piece 1/,
+    /runs into itself at \[0, 100, 0\]/,
   ],
   'two halves of a loop with too little shift': [
     road([{ go: 100 }, { up: 180, radius: 150, shift: 10 }, { up: 180, radius: 150, shift: 10 }, { go: 100 }]),
-    /runs into itself[^]*shift of at least 60 in all/,
+    /runs into itself[^]*more `shift`[^]*60 mm/,
   ],
   'a loop that ends a little too early': [road([{ go: 100 }, { up: 359.9, radius: 150 }, { go: 100 }]), /runs into itself/],
+  'a loop like a drop, which crosses itself away from its ends': [
+    road([{ go: 100 }, { up: 90, radius: 100 }, { up: 180, radius: 60 }, { up: 90, radius: 100 }, { go: 200 }]),
+    /runs into itself/,
+  ],
+  'a flat loop': [road([{ go: 100 }, { up: 180, radius: 80 }, { go: 50 }, { up: 180, radius: 80 }, { go: 200 }]), /runs into itself/], // prettier-ignore
+  'a loop with too little shift where it crosses itself': [
+    road([{ go: 100 }, { up: 90, radius: 100, shift: 60 }, { up: 180, radius: 60 }, { up: 90, radius: 100 }, { go: 200 }]),
+    /runs into itself/,
+  ],
+  'two loops that go through each other': [
+    road([{ go: 60 }, { up: 360, radius: 80, shift: 65 }, { go: 60 }, { up: 360, radius: 80, shift: -65 }, { go: 60 }]),
+    /runs into itself/,
+  ],
   'two rounds on each other': [
     road([
       { up: 360, radius: 150 },
@@ -429,6 +439,25 @@ test('a floor that leans may have rounded corners, and corners on a side', () =>
   open([floor([50, 0, 5], [90, 0, 9], [90, 90, 9], [0, 90, 0], [0, 0, 0])])
   open([floor([0, 0, 0], [90, 0, 0], [90, 90, 0.15], [0, 90, 0])])
   assert.throws(() => open([floor([0, 0, 0], [90, 0, 0], [90, 90, 0.5], [0, 90, 0])]), /not flat/)
+})
+
+test('a road may pass beside, over, and under itself', () => {
+  for (const pieces of [
+    // A drop with its shift at the top, a flat loop that ends before its start, and an S that never comes back.
+    [{ go: 100 }, { up: 90, radius: 100 }, { up: 180, radius: 60, shift: 60 }, { up: 90, radius: 100 }, { go: 200 }],
+    [{ go: 100 }, { up: 180, radius: 80 }, { go: 400 }, { up: 180, radius: 80 }, { go: 100 }],
+    [{ go: 100 }, { up: 180, radius: 80 }, { go: 100 }, { up: -180, radius: 80 }, { go: 100 }],
+    [{ go: 200 }, { up: 30, radius: 100 }, { up: -210, radius: 60 }, { go: 300 }],
+    [
+      { up: 180, radius: 40 },
+      { up: 180, radius: 40 },
+    ],
+    [
+      { up: 360, radius: 80, shift: 60 },
+      { up: 360, radius: 80, shift: 60 },
+    ],
+  ] satisfies RoadPiece[][])
+    open([steel(road(pieces))])
 })
 
 test('what an error says as a repair works', () => {
@@ -508,6 +537,10 @@ test('a pushed solid may not reach a bend, whichever comes first', () => {
   open([block, steel(road([{ go: 80 }, { up: 30, radius: 200 }], { at: [100, 0, 0] }))])
   open([block, steel(road([{ go: 80 }, { up: 30, radius: 200 }], { at: [0, 0, 30] }))])
   open([block, steel(road([{ go: 80 }]))])
+  // Under the back of a loop, up to where the floor bends up. The loop comes down beside the area.
+  const loop = road([{ go: 260 }, { up: 360, radius: 80, shift: -120 }, { go: 100 }], { at: [-20, -59.5, 0] })
+  open([block, steel(loop)])
+  assert.throws(() => open([block, steel({ ...loop, at: [-20, -61, 0] } as Shape)]), /pushed against a bend/)
   // Nobody knows where one that moves will be.
   const turning = steel(road([{ up: 30, radius: 200 }], { at: [900, 0, 0] }), { motion: { is: 'turn', at: [0, 0, 0] } })
   assert.throws(() => open([block, turning]), /pushed against a bend[^]*build this road along a `path`/)

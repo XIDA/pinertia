@@ -199,3 +199,28 @@ test('a table whose numbers differ by the last digit is the same table', () => {
   assert.throws(() => line(beside(border, 1n)).load(line(beside(border, -1n)).save()), { code: 'wrong-save' })
   assert.throws(() => line(100.0001).load(line(100).save()), { code: 'wrong-save' })
 })
+
+test('a ball in a loop goes on in a table with one more post', () => {
+  const steel = { bounce: 0, grip: 0.2 }
+  const loop = solid('loop', { is: 'road', at: [0, 0, 0], angle: 90, width: 40, side: 20, pieces: [{ go: 60 }, { up: 360, radius: 80, shift: 60 }, { go: 900 }] }, steel) // prettier-ignore
+  let inBend = 0
+  for (const speed of [2.5, 4]) {
+    const world = open([loop], LEVEL)
+    world.add({ at: [0, 10, R], velocity: [0, speed, 0], spin: [((-speed * 1000) / R) * (180 / Math.PI), 0, 0] })
+    // In every step on its way through the loop, all the way up and down.
+    const nexts: World[] = []
+    for (let i = 0; i < 80; i++) {
+      world.step()
+      for (const next of nexts) next.step()
+      if (world.balls[0]!.z < R + 1) continue
+      inBend++
+      nexts.push(goOn(world, [loop, solid('new', post(500, 500))]))
+    }
+    for (const one of [world, ...nexts]) run(one, 40)
+    for (const next of nexts) {
+      assert.ok(next.balls[0]!.y > 300 && next.balls[0]!.x < -40, `${speed} m/s: it came out at ${next.balls[0]!.y}`)
+      assert.ok(near(speedOf(next), speedOf(world), 0.02 * speed), `${speedOf(next)} and not ${speedOf(world)} m/s`)
+    }
+  }
+  assert.ok(inBend > 60, `only ${inBend} saves`)
+})

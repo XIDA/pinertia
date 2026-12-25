@@ -5,12 +5,10 @@ import { distance, RADIANS } from '../base/math.ts'
 import { no } from '../base/errors.ts'
 import { angleOf } from '../solver/math.ts'
 import { checkRoad } from './check.ts'
-import { roadEdges, type PathRoad, type PieceRoad } from './geometry.ts'
-import { awayAt, goOn, jointsOf, leftOf, wayAt, type Stop } from './pieces.ts'
+import { roadEdges, type PathRoad } from './geometry.ts'
+import { awayAt, FINE, leftOf, stopsOf, wayAt } from './pieces.ts'
 
 const UP: XYZ = [0, 0, 1]
-/** Chosen, in mm: much less than what a player can see. */
-const FINE: Mm = 0.1
 /** Chosen, in mm. Less gives only more points, in the end more than the memory holds. */
 const LEAST_OFF: Mm = 1e-4
 
@@ -32,19 +30,6 @@ export function lineOf(road: Road, off: Mm = FINE): RoadPoint[] {
     left,
     up: awayAt(road, stop.slope),
   }))
-}
-
-/** The start, and then so many places that no straight line between two of them is farther than `off` from the floor or the walls. */
-function stopsOf(road: PieceRoad, off: Mm): Stop[] {
-  const joints = jointsOf(road)
-  const stops = road.pieces.flatMap((piece, i) => {
-    if ('go' in piece) return [joints[i + 1]!]
-    // The middle of a line between two points of a circle is radius * (1 - cos(angle / 2)) from it, and that is less than radius * angle² / 8.
-    const farthest = piece.radius + (piece.up < 0 ? road.side : 0)
-    const steps = Math.max(1, Math.ceil((Math.abs(piece.up) * RADIANS) / Math.sqrt((8 * off) / farthest)))
-    return Array.from({ length: steps }, (_, k) => goOn(road, joints[i]!, piece, (k + 1) / steps))
-  })
-  return [joints[0]!, ...stops]
 }
 
 function alongPath(road: PathRoad): RoadPoint[] {
