@@ -99,6 +99,17 @@ test('a sensor that moves or is round sees balls too, and forgets them when it i
   assert.deepEqual(crossed(physics, 1), [])
 })
 
+test('a ball that is removed inside of a sensor is forgotten, so no save grows', () => {
+  const physics = open([line(0, 5)])
+  for (let i = 0; i < 3; i++) {
+    const id = physics.add(state([0, 0, 20]))
+    assert.deepEqual(crossed(physics, 1).map(({ what }) => what), ['enter']) // prettier-ignore
+    physics.remove(id)
+    assert.deepEqual(crossed(physics, 1), [])
+  }
+  assert.deepEqual((physics.save().data as { sensors: unknown }).sensors, [['line', []]])
+})
+
 test('a ball that goes along the border of a long sensor looks only at the pieces nearby, and sees the same', () => {
   const d = dice(9)
   const shapes: Shape[] = [

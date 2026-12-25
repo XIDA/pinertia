@@ -1,7 +1,7 @@
 // Solids that move: arms, presses, lifting ramps, and flippers. No ball gets through, and a press keeps its exact time.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { World, Solid, XYZ } from '../src/index.ts'
+import type { Shape, World, Solid, XYZ } from '../src/index.ts'
 import { rotate } from '../src/testing/reference.ts'
 import { ballOf, dice, flipper, floor, near, open, R, run, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
 
@@ -141,6 +141,31 @@ test('the end of a flipper reaches its stop with tipSpeed', () => {
   }
   physics.step()
   assert.ok(near(physics.moved('left'), 25, 1e-9))
+})
+
+test('the far end of an arc is its farthest point, also between its ends', () => {
+  // The axis is 100 mm beside its middle, so the point straight ahead is the farthest one: 100 + 50 + 3 mm.
+  const bow: Shape = { is: 'arc', at: [100, 0], radius: 50, start: -60, sweep: 120, thick: 6, top: 40 }
+  const motion = { is: 'hinge', at: STILL, stops: [0, 50], tipSpeed: { up: 9 } } as const
+  const physics = open([solid('bow', bow, { motion })])
+  const lasts = (2 * 50 * (Math.PI / 180) * 0.153) / 9
+  physics.power('bow', true)
+  run(physics, Math.floor(lasts / STEP))
+  const wanted = 50 * ((Math.floor(lasts / STEP) * STEP) / lasts) ** 2
+  assert.ok(near(physics.moved('bow'), wanted, 1e-6), `${physics.moved('bow')} instead of ${wanted} degrees`)
+})
+
+test('a press that still waits is gone with its flipper', () => {
+  const physics = open([LEFT])
+  physics.power('left', true, 5 * STEP)
+  physics.remove('left')
+  run(physics, 10)
+  physics.put(LEFT)
+  physics.power('left', true, 5 * STEP)
+  physics.remove('left')
+  physics.put(LEFT)
+  run(physics, 10)
+  assert.equal(physics.moved('left'), -25, 'a new one with the same name does not get the press')
 })
 
 test('no ball gets through a flipper, with taps, double presses, and long presses', () => {

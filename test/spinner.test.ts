@@ -214,6 +214,26 @@ test('with a brake, it always comes to rest near to where it hangs, also in a ta
       }
 })
 
+test('while it whirls, the brake takes the same on each part of its round, also at the top', () => {
+  for (const [hang, brake] of [
+    [0.1, 0.05],
+    [0.5, 0.1],
+  ] as const) {
+    const world = hanging(hang, { brake })
+    turn(world, 9000)
+    const length = (FAR_END ** 2 + 1) ** 0.5 / 1000
+    const seen = angles(world, 1)
+    // At the same height, the weight has given back all that it took. So only the brake is missing: its strength times the way.
+    const speedAt = (step: number): number => (((seen[step]! - seen[step - 1]!) * Math.PI) / 180 / STEP) * length
+    const rounds = 10
+    const start = 1
+    const end = seen.findIndex((angle) => angle >= seen[start]! + 360 * rounds)
+    const lost = speedAt(start) ** 2 - speedAt(end) ** 2
+    const wanted = 2 * brake * EARTH * 2 * Math.PI * rounds * length
+    assert.ok(near(lost, wanted, 0.05 * wanted), `hang ${hang}: it lost ${lost} instead of ${wanted}`)
+  }
+})
+
 test('a flap between two stops falls back, and holds a ball with its weight and its brake', () => {
   const back = hanging(0.5, { brake: 0.05, stops: [0, 80] }, slope(6.5))
   turn(back, 500)
@@ -338,6 +358,9 @@ test('a coil and a brake or a weight, a coil without stops, or too much of it is
     /it has a coil and a `hang`[^]*Fix: leave out `hang`/,
   )
   assert.throws(() => hanging(1.1), /hang is[^]*Fix:/)
+  const leaning = (degrees: number): XYZ => [Math.sin((degrees * Math.PI) / 180), 0, Math.cos((degrees * Math.PI) / 180)]
+  hanging(0.5, { axis: leaning(1) })
+  assert.throws(() => hanging(0.5, { axis: leaning(0.5) }), /its axis is straight up/)
   assert.throws(() => open([spinner({ hang: 0.5 })]), /its axis is straight up[^]*Fix: give it a level `axis`/)
   open([spinner({ stops: [0, 40], tipSpeed: { up: 5 }, brake: 0, hang: 0 })])
 })
