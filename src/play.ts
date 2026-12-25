@@ -69,7 +69,7 @@ export class Play {
     return Math.max(0, this.due * STEP + seconds)
   }
 
-  /** Where to draw a ball now, and how it is turned. Null if it is not in the world. Through the steps between two pictures, it turns evenly. */
+  /** Where to draw a ball now, and how it is turned. Null if it is not in the world. Through the steps between two pictures, it turns evenly. In its first picture, it is not turned. */
   ball(id: number): { readonly at: XYZ; readonly turned: Quaternion } | null {
     const now = this.world.ball(id)
     if (!now) return null
