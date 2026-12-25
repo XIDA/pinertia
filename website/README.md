@@ -79,4 +79,4 @@ A push to `main` puts the site online if the variable `PAGES` of the repository 
 
 `build/brand.ts` makes the badge, the logo, and the icon that [docs/brand.md](../docs/brand.md) offers, in all sizes. It reads `docs/logo-light.svg` and `public/favicon.svg`, and writes into `public/brand/`, which is not committed. So change one of those two, and all files follow. Their addresses are in games and pages of others: never change one.
 
-`public/share.png` is taken by hand. GitHub shows the same file for the repository, and only somebody with the right to its settings can put it there: Settings, General, Social preview.
+`public/share.png` is taken by hand, from the first screen in dark. GitHub shows the same file for the repository, and only somebody with the right to its settings can put it there: Settings, General, Social preview.

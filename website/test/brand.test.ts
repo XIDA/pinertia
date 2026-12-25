@@ -32,7 +32,7 @@ test('each picture has the size that its name says, and lets the page through on
     const { width, height, hasAlpha } = await sharp(data).metadata()
     const [, size] = /-(\d+)\.png$/.exec(name) ?? []
     if (size) assert.deepEqual([width, height], [Number(size), Number(size)], name)
-    assert.equal(hasAlpha, name !== 'apple-touch-icon.png', name)
+    assert.equal(hasAlpha, name !== 'icon-180.png', name)
   }
 })
 

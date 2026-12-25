@@ -66,6 +66,11 @@ for (const [page, text] of pages) {
     }
   }
 }
+/* An app may show nothing of a shared link but this title. */
+for (const [page, text] of pages) {
+  const [, title] = /<meta property="og:title" content="([^"]*)"/.exec(text) ?? []
+  if (title !== undefined && !title.includes('Pinertia')) faults.push(`${page}: a shared link says only "${title}", and not of what`)
+}
 /* Files of the repository link to the site, too. */
 for (const name of ['README.md', 'llms.txt', 'docs/guide.md'])
   for (const [, path, anchor] of readFileSync(join(ROOT, name), 'utf8').matchAll(new RegExp(`${SITE}(${BASE}/[^#)\\s"]*)#?([^)\\s"]*)`, 'g'))) {

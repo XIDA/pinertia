@@ -22,7 +22,7 @@ import loopText from '../table/loop.ts?raw'
 import shotText from '../table/shot.ts?raw'
 import tapeText from '../table/tape.ts?raw'
 import thinText from '../table/thin.ts?raw'
-import { BASE, COMMIT, REPOSITORY, SHARE, SITE } from '../../site.ts'
+import { BASE, COMMIT, REPOSITORY, shareTags, SITE } from '../../site.ts'
 import { ALTERNATES, LANGUAGES, pathOf as pageOf, wordsIn, type Tag } from '../languages.ts'
 import { rich, to } from '../rich.ts'
 import { exact } from '../words.ts'
@@ -132,17 +132,14 @@ const frame = exact(FRAME, 1)
     <link rel="canonical" href={address} />
     {ALTERNATES.map(({ lang, url }) => <link rel="alternate" hreflang={lang} href={url} />)}
     <link rel="icon" href={`${BASE}/favicon.svg`} type="image/svg+xml" />
-    <link rel="apple-touch-icon" href={`${BASE}/brand/apple-touch-icon.png`} />
-    <meta property="og:title" content={t('page.title')} />
+    <link rel="apple-touch-icon" href={`${BASE}/brand/icon-180.png`} />
+    <meta property="og:title" content={`Pinertia | ${t('hero.slogan')}`} />
     <meta property="og:description" content={t('page.description')} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Pinertia" />
     <meta property="og:url" content={address} />
     <meta property="og:locale" content={place} />
-    <meta property="og:image" content={`${SITE}${BASE}/share.png`} />
-    <meta property="og:image:width" content={String(SHARE.width)} />
-    <meta property="og:image:height" content={String(SHARE.height)} />
-    <meta property="og:image:alt" content={t('page.picture')} />
+    {shareTags(t('page.picture')).map((attributes) => <meta {...attributes} />)}
     <meta name="twitter:card" content="summary_large_image" />
     <ThemeStart />
     <script is:inline>
