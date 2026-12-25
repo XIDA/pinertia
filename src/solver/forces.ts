@@ -17,7 +17,8 @@ export const gravityOn = (world: SolverWorld, ball: Ball): SolverWorld | Ball =>
  * The whole push of a `force` comes here, and then that of gravity, too: the force can depend on the place, and with the one of an old place for
  * the second half, a ball near a magnet would get faster and faster. And a force that takes gravity away must do so in each moment.
  */
-export function applyForces(world: SolverWorld, ball: Ball, time: number): void {
+export function applyForces(world: SolverWorld, ball: Ball): void {
+  const time = world.stepLength
   if (ball.outline) return applyOwnForces(ball, ball.outline.brake * Math.max(0, -world.gravityZ), time)
   const { gravityX, gravityY, gravityZ } = gravityOn(world, ball)
   ball.ax = gravityX + ball.pullX

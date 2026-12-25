@@ -8,12 +8,12 @@ import { play, small } from './small-game.ts'
 import { R } from './support.ts'
 import { createWorld, STEPS_PER_SECOND } from '../src/index.ts'
 
-/** An older V8 leaves more garbage for the same code, and on Node 24 how much more is chance: from 4,780 to 5,420 bytes in the solver. */
+/** An older V8 leaves other garbage for the same code, and on Node 24 how much is chance: from 3,680 to 4,450 bytes in the solver. */
 const IS_OLD_V8 = Number(process.versions.node.split('.')[0]) < 25
-/** For 4 balls, with some moments in which a flipper presses on them. Measured: up to 4,780 on Node 22, 5,420 on Node 24, and 4,350 on Node 26. */
-const MOST_BYTES = IS_OLD_V8 ? 5_800 : 4_700
-/** The same for the whole engine, with the sensors and the game's answers. Measured: up to 7,320, 8,180, and 7,140. */
-const MOST_IN_ALL = IS_OLD_V8 ? 8_600 : 7_700
+/** For 4 balls, with some moments in which a flipper presses on them. Measured: up to 3,570 on Node 22, 4,450 on Node 24, and 4,230 on Node 25 and 26. */
+const MOST_BYTES = IS_OLD_V8 ? 4_700 : 4_400
+/** The same for the whole engine, with the sensors and the game's answers. Measured: up to 6,050, 7,080, and 6,770. */
+const MOST_IN_ALL = IS_OLD_V8 ? 7_400 : 7_000
 /**
  * For a look at three lists, after other games have run. Measured: 0 on Node 26. Node 22 and 24 build the function that makes the list of the balls
  * into the loop of the game, and then one iterator of 48 bytes is left. The new list itself leaves much more, so a game does not notice it. With
@@ -25,15 +25,23 @@ const MOST_FOR_A_LOOK = IS_OLD_V8 ? 60 : 20
  * on how busy the computer is.
  */
 const NOT_COUNTED = 'askGame'
-/** 40 seconds of play, in steps. */
-const WARM_UP = 40 * STEPS_PER_SECOND
 /**
  * How often a ball lies on a flipper is chance, and it makes most of the garbage: one play of 40 seconds leaves from 4,400 to 12,000 bytes in each
  * step, whatever the solver does. So the test counts many plays that begin a little differently, 10 seconds of each. 24 plays were too few: a repair
  * that leaves no more garbage in 432 plays left 5% more in those.
  */
 const PLAYS = 72
+/** V8 leaves more garbage until it has built all functions, and how long that takes is chance. So these plays before are not counted. */
+const WARM_UP = 150
 const STEPS = 10 * STEPS_PER_SECOND
+
+function playMany(plays: number): void {
+  for (let i = 0; i < plays; i++) {
+    const physics = small()
+    physics.place(1, { at: [-200, 650, R], velocity: [0.8 + i * 0.01, 0.4, 0] })
+    play(physics, 0, STEPS, () => {})
+  }
+}
 
 type Frame = HeapProfiler.SamplingHeapProfileNode['callFrame']
 function bytesOf(node: HeapProfiler.SamplingHeapProfileNode, counts: (frame: Frame) => boolean): number {
@@ -42,8 +50,7 @@ function bytesOf(node: HeapProfiler.SamplingHeapProfileNode, counts: (frame: Fra
 }
 
 test(`a step leaves less than ${MOST_BYTES} bytes in the solver, and ${MOST_IN_ALL} in the whole engine`, async () => {
-  const physics = small()
-  play(physics, 0, WARM_UP, () => {})
+  playMany(WARM_UP)
   const session = new Session()
   session.connect()
   await session.post('HeapProfiler.startSampling', {
@@ -51,11 +58,7 @@ test(`a step leaves less than ${MOST_BYTES} bytes in the solver, and ${MOST_IN_A
     includeObjectsCollectedByMajorGC: true,
     includeObjectsCollectedByMinorGC: true,
   })
-  for (let i = 0; i < PLAYS; i++) {
-    const other = small()
-    other.place(1, { at: [-200, 650, R], velocity: [0.8 + i * 0.01, 0.4, 0] })
-    play(other, 0, STEPS, () => {})
-  }
+  playMany(PLAYS)
   const { profile } = await session.post('HeapProfiler.stopSampling')
   session.disconnect()
   const isSolver = ({ url, functionName }: Frame): boolean => url.includes('/src/solver/') && functionName !== NOT_COUNTED

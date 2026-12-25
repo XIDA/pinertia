@@ -2,6 +2,19 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## Not released yet
+
+`behavior` is 5: saves and recordings of older versions do not fit any more. A game with up to six balls that touch each other plays the same as before, except for the last digits of its numbers.
+
+- Many balls that come to rest in a pile cost much less. Counted in three games in which 40 balls fall into a box, a frame needs about a third of the work, and the slowest 1 of 100 frames a quarter to a half. On a PC, 100 balls that fall into one pile take half as long.
+- More than six balls that touch each other are a pile. Each pile is solved alone, and only as exactly as its speed needs.
+- A pile or a jam far away changes nothing any more for a ball, not even the last digit. Before, a jam could move a pile far away by up to 0.2 mm. A flipper or another solid that moves far away still changes last digits, because all motors work in the same ticks.
+- Two balls that lie on one flipper always feel each other through it. Before, a ball on another flipper could hide that.
+- One to six balls cost as much as before: in 22 timed cases, a step took from 4% less to 2% more time.
+- A pile of balls of very different sizes could tremble without end. Now such piles came to rest in all games that were tried.
+- How high a flipper or another solid that turns is changes nothing any more for a ball that rolls against its side. Before, two tables that differed only in such a height played two games after a while.
+- In a pile, two hits a few microseconds apart can change their order, and then the balls behind them go another way than before.
+
 ## 0.12.0
 
 `behavior` is 4: saves and recordings of older versions do not fit any more.

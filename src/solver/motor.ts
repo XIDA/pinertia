@@ -31,7 +31,6 @@ export function aMotorWorks(world: SolverWorld): boolean {
 /** Length of the next motor tick: short while a ball lies on a moving part, because that ball feels every change of its speed. */
 export function chooseTickLength(world: SolverWorld): number {
   let length = FINEST_MOTOR_TICK
-  let carrier = -1
   world.sharesPart = false
   for (const id of world.there) {
     const ball = world.balls[id]!
@@ -46,10 +45,19 @@ export function chooseTickLength(world: SolverWorld): number {
     const mover = world.movers[part.mover]!
     if (mover.atStop) continue
     if (surface.toBend > 0 && surface.toBend < NEAR_THE_TIP && leapsOff(ball, mover, part)) length = FINEST_MOTOR_TICK / 2
-    if (carrier === part.mover && mover.pushOn > 0) world.sharesPart = true
-    carrier = part.mover
+    if (mover.pushOn > 0 && isOnWithOther(world, part.mover, id)) world.sharesPart = true
   }
   return length
+}
+
+/** Has one of the balls before this one the same carrier? */
+function isOnWithOther({ balls, parts, there }: SolverWorld, mover: number, ball: number): boolean {
+  for (const id of there) {
+    if (id === ball) return false
+    const { active, carrierPart } = balls[id]!
+    if (active && carrierPart >= 0 && parts[carrierPart]!.mover === mover) return true
+  }
+  return false
 }
 
 /**

@@ -29,7 +29,7 @@ export function leapAhead(world: SolverWorld, roundsDone: number): boolean {
   if (turn < LEAP_EVERY - 3) return false
   let both = 0
   let last = 0
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     if (!contact.live) continue
     const push = contact.push - contact.seenPush
     const rubX = contact.rubX - contact.seenRubX
@@ -49,7 +49,7 @@ export function leapAhead(world: SolverWorld, roundsDone: number): boolean {
   }
   if (turn < LEAP_EVERY - 1 || !(both > SLOW * last) || both >= last) return false
   const share = Math.min(both / (last - both), LONGEST_LEAP)
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     if (!contact.live) continue
     // From here on, the way of a contact is its leap.
     contact.wayPush = Math.max(-contact.push, share * contact.wayPush)
@@ -65,7 +65,7 @@ export function leapAhead(world: SolverWorld, roundsDone: number): boolean {
 }
 
 function goOnByLeap(world: SolverWorld, share: number): void {
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     if (!contact.live) continue
     impulse.push = share * contact.wayPush
     impulse.rubX = share * contact.wayRubX
@@ -82,7 +82,7 @@ function goOnByLeap(world: SolverWorld, share: number): void {
 /** How much energy the leap adds at the speeds of now, for each share of it. Below 0, it takes energy away, as a push without bounce must. */
 function powerOfLeap(world: SolverWorld): number {
   let sum = 0
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     if (!contact.live) continue
     speedAtTouch(world, contact)
     const { nx, ny, nz, wayPush, wayRubX, wayRubY, wayRubZ } = contact

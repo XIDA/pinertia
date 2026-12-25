@@ -7,6 +7,7 @@ import { clearLastPush } from './contacts.ts'
 import { brakeOnTable, pushLength } from './forces.ts'
 import { dot, lengthOf } from './math.ts'
 import { along, keepSpeedOnCurve } from './hit-part.ts'
+import { findGroups, findPiles, groupOf, hasMover, mayHavePile, moverOf } from './groups.ts'
 import { frictionOf } from './hit-shape.ts'
 import { prepareContact } from './joint-prepare.ts'
 import { applyImpulse, impulse } from './joint-push.ts'
@@ -18,6 +19,14 @@ import type { Ball, Contact, SolverWorld } from './world.ts'
 
 /** The rounds stop when no speed changes by more than this. */
 const GOOD_ENOUGH = 1e-9
+/**
+ * The same in a pile, as a share of the speed of its fastest ball, and never more than MOST_LEFT. 1,000 rounds would not end a pile, and the next step
+ * goes on from its pushes. Chosen: with a hundredth, some piles take three times as long to come to rest, and with 1e-4 m/s for all, some never do.
+ */
+const GOOD_FOR_PILE = 1e-3
+const MOST_LEFT = 1e-4
+/** A pile gets at least so many rounds. With 20, too much speed is left over, and each rest of it is a touch that starts another solve. */
+const ROUNDS_FOR_PILE = 60
 
 /**
  * A press cuts a step into pieces, and only the pushes of a piece that is at least so long are the first guess for the next one. A push has
@@ -26,76 +35,129 @@ const GOOD_ENOUGH = 1e-9
  */
 const SHORTEST_TO_REMEMBER = STEP / 2
 
-/** The most that a speed changed in this round, and the visits of contacts in all rounds so far. Shared, like `impulse`. */
-const round = { change: 0, visits: 0 }
+/**
+ * The most that a speed changed in this round, the visits of contacts in all rounds so far, the change that ends them, how much of the last pushes is
+ * the first guess, and whether the table brakes a shape. Shared, like `impulse`.
+ */
+const round = { change: 0, visits: 0, enough: GOOD_ENOUGH, share: 1, hasShapes: false }
+
+/** Solves all groups at the start of a step. */
+export function solveAtStart(world: SolverWorld): void {
+  const wedged = countContacts(world)
+  if (wedged > 1 || mayHavePile(world)) {
+    const groups = findGroups(world, 2)
+    if (mayHavePile(world)) findPiles(world)
+    for (const group of groups) solve(world, group, 20, true)
+  }
+  // Most steps of a game: nothing to sort, because the contacts of the other balls do not count.
+  else if (wedged === 1) solve(world, world.contacts, 20, true)
+  else for (const contact of world.contacts) clearLastPush(contact)
+  if (world.stepLength >= SHORTEST_TO_REMEMBER) world.lastPushLength = pushLength(world)
+}
+
+/** Solves the group of this ball in the middle of a step. Returns false if nothing in it can carry a ball. */
+export function solveAround(world: SolverWorld, ball: number, rounds: number): boolean {
+  const group = groupOf(world, ball)
+  solve(world, group, rounds, false)
+  return hasMover(world, group)
+}
+
+/** Balls on the same moving part feel each other through it. */
+export function solveCarried(world: SolverWorld): void {
+  for (const group of findGroups(world)) if (hasMover(world, group)) solve(world, group, 20, false)
+}
 
 /** atStepStart: also uses the pushes of the last step as a first guess, and remembers the new ones. */
-export function solveTogether(world: SolverWorld, rounds: number, atStepStart: boolean): void {
-  const contacts = world.contacts
-  if (atStepStart) countContacts(world)
-  for (const mover of world.movers) {
-    mover.speedBefore = mover.speed
-    mover.holdBefore = mover.holdImpulse
-    mover.solveTurn = 0
-  }
+function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atStepStart: boolean): void {
+  world.group = contacts
+  const { inPile } = world.balls[contacts[0]!.ball]!
+  const rounds = inPile ? Math.max(leastRounds, ROUNDS_FOR_PILE) : leastRounds
   let live = 0
   let isCarried = false
   let isOnCurve = false
-  for (const contact of contacts) world.balls[contact.ball]!.hops = false
+  let mayPay = false
+  let hasShapes = false
+  // At the start of a step, countContacts() has done it.
+  if (!atStepStart) for (const contact of contacts) world.balls[contact.ball]!.hops = false
   for (const contact of contacts) {
     contact.live = false
     contact.push = contact.rubX = contact.rubY = contact.rubZ = 0
     contact.turnX = contact.turnY = contact.turnZ = 0
     const ball = world.balls[contact.ball]!
-    // A ball with one contact needs no joint solve. The impact handles it, with bounce.
-    if (ball.held || !ball.active || (atStepStart && ball.contactCount < 2)) {
+    // A ball with one contact needs no joint solve. The impact handles it, with bounce. But on a pile, its impact would shake all others in each step.
+    if (ball.held || !ball.active || (atStepStart && ball.contactCount < 2 && !(inPile && contact.other >= 0))) {
       clearLastPush(contact)
       continue
     }
     contact.hop = 0
     contact.live = prepareContact(world, contact, atStepStart)
     if (!contact.live) continue
+    forgetSettled(world, contact)
     ball.touched = true
     if (contact.other >= 0) world.balls[contact.other]!.touched = true
     live++
+    const mover = moverOf(world, contact)
+    if (mover) {
+      mover.speedBefore = mover.speed
+      mover.holdBefore = mover.holdImpulse
+      mover.solveTurn = 0
+    }
+    hasShapes ||= ball.mostBraked > 0 || (contact.other >= 0 && world.balls[contact.other]!.mostBraked > 0)
     isOnCurve ||= ball.hops
+    mayPay ||= contact.oldCurveSpeed > 0
+    contact.paysHops = false
     isCarried ||= isPushedByGame(world, contact)
   }
   if (live === 0) return
   world.jointSolves++
-  findWhoPaysHops(world, isOnCurve)
+  // Not before: in its answer to a touch, the game may step another world.
+  round.hasShapes = hasShapes
+  round.enough = inPile ? enoughForPile(world) : GOOD_ENOUGH
+  if (isOnCurve || mayPay) findWhoPaysHops(world, isOnCurve)
   if (isCarried || isOnCurve) rememberSpeeds(world)
   runRounds(world, rounds, atStepStart)
   // Again without the hop of a ball that something stops, or the part that pushed too hard: it stands still now. So this ends when none is left.
   while ((isOnCurve && endHops(world)) || (isCarried && stopTooHard(world))) {
     takeBack(world)
+    forgetAllSettled(world)
     runRounds(world, rounds, atStepStart)
   }
   finish(world, atStepStart)
 }
 
+function enoughForPile({ group, balls }: SolverWorld): number {
+  let fastest = 0
+  for (const { ball, other } of group) {
+    fastest = Math.max(fastest, balls[ball]!.startSpeedSquared)
+    if (other >= 0) fastest = Math.max(fastest, balls[other]!.startSpeedSquared)
+  }
+  return Math.max(GOOD_ENOUGH, Math.min(MOST_LEFT, GOOD_FOR_PILE * Math.sqrt(fastest)))
+}
+
 function runRounds(world: SolverWorld, rounds: number, atStepStart: boolean): void {
-  const contacts = world.contacts
+  const contacts = world.group
   if (atStepStart) chooseFirstGuess(world)
-  forgetSettled(world)
+  round.visits = 0
   for (let i = 0; i < rounds; i++) {
     round.change = 0
     for (let n = 0; n < contacts.length; n++) {
       const contact = contacts[n]!
       if (contact.live && !isSettled(world, contact)) improve(world, contact)
     }
-    if (round.change < GOOD_ENOUGH) break
-    if (rounds > LEAP_EVERY * 2 && i < rounds - LEAP_EVERY && leapAhead(world, i)) forgetSettled(world)
+    if (round.change < round.enough) break
+    if (rounds > LEAP_EVERY * 2 && i < rounds - LEAP_EVERY && leapAhead(world, i)) forgetAllSettled(world)
   }
 }
 
-function forgetSettled(world: SolverWorld): void {
+function forgetAllSettled(world: SolverWorld): void {
   round.visits = 0
-  for (const contact of world.contacts) {
-    contact.settledAt = 0
-    world.balls[contact.ball]!.changedAt = 0
-    if (contact.other >= 0) world.balls[contact.other]!.changedAt = 0
-  }
+  for (const contact of world.group) forgetSettled(world, contact)
+}
+
+function forgetSettled({ balls }: SolverWorld, contact: Contact): void {
+  contact.settledAt = 0
+  balls[contact.ball]!.changedAt = 0
+  if (contact.other >= 0) balls[contact.other]!.changedAt = 0
 }
 
 /**
@@ -108,14 +170,22 @@ function isSettled(world: SolverWorld, { settledAt, ball, other }: Contact): boo
 
 /**
  * A contact with another ball counts double for that ball, because it rests on something that can move. A shape also has the table that
- * brakes it, so the push of one ball that leans on it is solved together with its brake.
+ * brakes it, so the push of one ball that leans on it is solved together with its brake. Returns how many balls have more than one.
  */
-function countContacts(world: SolverWorld): void {
-  for (const id of world.there) world.balls[id]!.contactCount = world.balls[id]!.mostBraked > 0 ? 1 : 0
-  for (const contact of world.contacts) {
-    world.balls[contact.ball]!.contactCount++
-    if (contact.other >= 0) world.balls[contact.other]!.contactCount += 2
+function countContacts({ balls, there, contacts }: SolverWorld): number {
+  let wedged = 0
+  for (const id of there) {
+    const ball = balls[id]!
+    ball.contactCount = ball.mostBraked > 0 ? 1 : 0
+    ball.hops = false
   }
+  for (const { ball, other } of contacts) {
+    if (++balls[ball]!.contactCount === 2) wedged++
+    if (other < 0) continue
+    if (balls[other]!.contactCount < 2) wedged++
+    balls[other]!.contactCount += 2
+  }
+  return wedged
 }
 
 /**
@@ -125,10 +195,12 @@ function countContacts(world: SolverWorld): void {
  */
 function chooseFirstGuess(world: SolverWorld): void {
   const errorWithout = worstError(world)
-  for (const contact of world.contacts) if (contact.live) startWithLastPush(world, contact)
-  for (const contact of world.contacts) if (contact.live) brakeShapes(world, contact)
+  // A press cuts a step into pieces, and gravity pushes for a shorter time in a shorter piece.
+  round.share = pushLength(world) / world.lastPushLength
+  for (const contact of world.group) if (contact.live) startWithLastPush(world, contact)
+  if (round.hasShapes) for (const contact of world.group) if (contact.live) brakeShapes(world, contact)
   if (worstError(world) <= errorWithout) return
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     if (!contact.live) continue
     impulse.push = -contact.push
     impulse.rubX = -contact.rubX
@@ -143,7 +215,7 @@ function chooseFirstGuess(world: SolverWorld): void {
 /** How far the worst contact is from its answer, in m/s: it still closes too fast, or it pushes although it opens. */
 function worstError(world: SolverWorld): number {
   let worst = 0
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     if (!contact.live) continue
     const tooSlow = contact.wantedSpeed - speedAlongNormal(world, contact)
     worst = Math.max(worst, tooSlow > 0 ? tooSlow : Math.min(-tooSlow, contact.push / contact.impulseForSpeed))
@@ -168,8 +240,7 @@ function speedAlongNormal(world: SolverWorld, contact: Contact): number {
 
 function startWithLastPush(world: SolverWorld, contact: Contact): void {
   const { nx, ny, nz } = contact
-  // A press cuts a step into pieces, and gravity pushes for a shorter time in a shorter piece.
-  const share = pushLength(world) / world.lastPushLength
+  const { share } = round
   contact.push = contact.lastPush * share
   // The normal may have turned since then. Keep only what still lies along the surface.
   const v = dot(contact.lastRubX, contact.lastRubY, contact.lastRubZ, nx, ny, nz)
@@ -201,6 +272,7 @@ function improve(world: SolverWorld, contact: Contact): void {
   // A part that gives way also changes by its other contacts, and a shape by its brake.
   let canSettle = !ball.outline
   let easiness = ball.inverseMass + radius * radius * ball.inverseInertia
+  let { inverseMass } = ball
   if (contact.part >= 0) {
     const part = world.parts[contact.part]!
     friction = ball.outline ? 0 : part.friction * ball.grip + contact.nest
@@ -228,6 +300,8 @@ function improve(world: SolverWorld, contact: Contact): void {
       wx += other.wx * other.radius
       wy += other.wy * other.radius
       wz += other.wz * other.radius
+      // The lighter ball of the two changes most.
+      if (other.inverseMass > inverseMass) inverseMass = other.inverseMass
       easiness += other.inverseMass + other.radius * other.radius * other.inverseInertia
     }
   }
@@ -255,12 +329,15 @@ function improve(world: SolverWorld, contact: Contact): void {
   contact.rubY = rubY
   contact.rubZ = rubZ
   applyImpulse(world, contact)
-  round.change = Math.max(round.change, Math.abs(impulse.push) * ball.inverseMass)
+  let change = Math.abs(impulse.push) * inverseMass
   const { turnX, turnY, turnZ } = contact
-  if (contact.brake > 0 && radius > 0) round.change = Math.max(round.change, brakeInSolve(ball, contact, contact.brake * push))
-  round.change = Math.max(round.change, brakeShapes(world, contact))
+  if (contact.brake > 0 && radius > 0) change = Math.max(change, brakeInSolve(ball, contact, contact.brake * push))
+  if (!canSettle) change = Math.max(change, brakeShapes(world, contact))
+  if (change > round.change) round.change = change
   round.visits++
-  const hasPushed = impulse.push !== 0 || impulse.rubX !== 0 || impulse.rubY !== 0 || impulse.rubZ !== 0
+  const hasPushed = ball.inPile
+    ? pushesEnough(inverseMass)
+    : impulse.push !== 0 || impulse.rubX !== 0 || impulse.rubY !== 0 || impulse.rubZ !== 0
   const hasTurned = turnX !== contact.turnX || turnY !== contact.turnY || turnZ !== contact.turnZ
   if (canSettle && !hasPushed && !hasTurned) {
     contact.settledAt = round.visits
@@ -268,6 +345,11 @@ function improve(world: SolverWorld, contact: Contact): void {
   }
   ball.changedAt = round.visits
   if (contact.other >= 0) world.balls[contact.other]!.changedAt = round.visits
+}
+
+function pushesEnough(inverseMass: number): boolean {
+  const { push, rubX, rubY, rubZ } = impulse
+  return Math.max(Math.abs(push), Math.abs(rubX), Math.abs(rubY), Math.abs(rubZ)) * inverseMass > round.enough
 }
 
 /** The table brakes the shapes of this contact. Returns the largest change of a speed. */
@@ -283,8 +365,7 @@ function brakeShapes(world: SolverWorld, contact: Contact): number {
 function finish(world: SolverWorld, atStepStart: boolean): void {
   let leftOver = 0
   const remembers = atStepStart && world.stepLength >= SHORTEST_TO_REMEMBER
-  if (remembers) world.lastPushLength = pushLength(world)
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     if (!contact.live) {
       if (atStepStart) clearLastPush(contact)
       continue
@@ -305,7 +386,7 @@ function finish(world: SolverWorld, atStepStart: boolean): void {
   }
   // The search for the next contact would find these contacts again and again, if it saw the speed that is left over.
   const pressLimit = Math.max(1e-7, Math.min(2e-3, 1.2 * leftOver))
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     if (!contact.live) continue
     raisePressLimit(world.balls[contact.ball]!, pressLimit)
     if (contact.other >= 0) raisePressLimit(world.balls[contact.other]!, pressLimit)
@@ -334,7 +415,7 @@ const isOf = (id: number, { ball, other }: Contact): boolean => ball === id || o
  */
 function endHops(world: SolverWorld): boolean {
   let didEnd = false
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     const { live, hop, speedOnCurve, nx, ny, nz } = contact
     if (!live || hop === 0) continue
     const ball = world.balls[contact.ball]!
@@ -344,20 +425,20 @@ function endHops(world: SolverWorld): boolean {
     const across = dot(x, y, z, nx, ny, nz)
     const lost = dot(x, y, z, x, y, z) - across * across
     let cost = 0
-    for (const one of world.contacts) if (one.live && isOf(contact.ball, one)) cost += costOfHop(one) * ball.inverseMass
+    for (const one of world.group) if (one.live && isOf(contact.ball, one)) cost += costOfHop(one) * ball.inverseMass
     if (Math.max(lost, cost) < (speedOnCurve * speedOnCurve) / 4) continue
     didEnd = true
     contact.wantedSpeed -= hop
     contact.hop = 0
     if (world.parts[contact.part]!.mover >= 0) ball.carrierSpeed = 0
     else ball.curveSpeed = 0
-    for (const one of world.contacts) if (isOf(contact.ball, one)) one.paysHops = false
+    for (const one of world.group) if (isOf(contact.ball, one)) one.paysHops = false
   }
   return didEnd
 }
 
 function findWhoPaysHops(world: SolverWorld, isOnCurve: boolean): void {
-  for (const contact of world.contacts) {
+  for (const contact of world.group) {
     const { live, ball, other, oldCurveSpeed } = contact
     contact.paysHops =
       live && (oldCurveSpeed > 0 || (isOnCurve && (world.balls[ball]!.hops || (other >= 0 && world.balls[other]!.hops))))

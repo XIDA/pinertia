@@ -92,10 +92,13 @@ function reportStrain(world: SolverWorld, ballId: number): void {
 }
 
 /** At the end of a step: a ball that did not move has no speed. Neither gravity nor the pushes of a jam may add hidden speed or spin to it. */
-export function calmHeldBalls(world: SolverWorld): void {
+export function calmHeldBalls(world: SolverWorld): boolean {
+  let areThere = false
   for (let i = 0; i < world.balls.length; i++) {
     const ball = world.balls[i]!
-    if (!ball.held || ball.parked) continue
+    if (!ball.held) continue
+    areThere = true
+    if (ball.parked) continue
     calmSpin(ball)
     if (ball.wasHeld) {
       ball.vx = ball.vy = ball.vz = 0
@@ -108,6 +111,7 @@ export function calmHeldBalls(world: SolverWorld): void {
     ball.vy *= share
     ball.vz *= share
   }
+  return areThere
 }
 
 function calmSpin(ball: Ball): void {
