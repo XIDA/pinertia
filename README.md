@@ -93,7 +93,7 @@ Until there is an npm package, install it from GitHub, in the folder of your pro
 npm install git+https://github.com/XIDA/pinertia.git#main
 ```
 
-npm builds it on your computer. That needs Git and Node 22.18 or newer. To run it, Node 20 is enough. npm 12 takes a package from Git only if the line `allow-git=root` is in the `.npmrc` of your project.
+npm builds it on your computer, which needs Git and Node 22.18 or newer. npm 12 takes a package from Git only if the line `allow-git=root` is in the `.npmrc` of your project.
 
 ### Run it in Node
 

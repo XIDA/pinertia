@@ -14,4 +14,6 @@ What you send us for inclusion comes under the [MIT License](LICENSE), and you c
 4. Run `npm run types` and `npm test`, which has the fast tests. `npm run test:all` runs all of them, and `npm run test:long` plays many more scenes. A slow file is called `*.slow.test.ts`.
 5. Say in the pull request what was wrong, and why your change is right.
 
+`npm run dev` builds after each change, for a project that has this folder as a link. Stop it before `npm run build` or `npm test`, because both delete `dist`.
+
 If you want to add something larger, please open an issue first.

@@ -57,6 +57,7 @@ What the engine can do:
 - `tipWeight` is 0.2 if you leave it out, and `down` of `tipSpeed` is half of `up`.
 - `dist/pinertia.min.js` has the main entry and `pinertia/play` in one file, for pages without a bundler: 63 kB after gzip, in place of 76 files with 108 kB.
 - The guide is in the package, as `docs/guide.md`. It has a whole table to copy, numbers for four materials, and the reach of a flipper.
+- Node 22.18 or newer in place of Node 20, whose support has ended. So npm can install the package from Git and build it.
 
 **Errors in place of silence**
 

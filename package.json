@@ -26,7 +26,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18"
   },
   "exports": {
     ".": {
@@ -55,6 +55,7 @@
   ],
   "scripts": {
     "build": "node --eval \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc --project tsconfig.build.json && tsc --project tsconfig.build.json --declaration --emitDeclarationOnly --removeComments false && node tools/one-file.ts",
+    "dev": "tsc --project tsconfig.build.json --watch --declaration --noEmitOnError",
     "types": "tsc",
     "test": "npm run build && node --test \"test/!(*.slow).test.ts\"",
     "test:all": "npm run build && node --test \"test/*.test.ts\"",
