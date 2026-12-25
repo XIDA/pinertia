@@ -76,7 +76,7 @@ It prints:
 | --- | --- |
 | Balls are fast, and walls are thin | Objects other than balls must tumble, or you need joints, ropes, or cloth |
 | The game has flippers, bumpers, spinners, ramps, or gates | Bodies pile up in towers |
-| Each shot must be the same again | More than about 100 balls are in play |
+| Each shot must be the same again | More than about 100 balls move at once |
 | A few balls are in play | Shapes come from a mesh or a height map |
 
 Balls are the only bodies that turn and fly freely. A solid can also be pushed around by balls, but then it only slides on its level and never turns.
@@ -93,13 +93,11 @@ In the folder of your project:
 npm install pinertia
 ```
 
-All documents describe the newest state, which can be a little ahead of npm. It comes from GitHub:
+**Or, in its place, the newest state from GitHub.** All documents describe it, and it can be a little ahead of npm. Here npm builds the package on your computer, so you need Git, and Node 22.18 or newer. With npm 12, first write the line `allow-git=root` into the `.npmrc` of your project.
 
 ```sh
 npm install git+https://github.com/XIDA/pinertia.git#main
 ```
-
-Then npm builds it on your computer, which needs Git and Node 22.18 or newer. npm 12 takes a package from Git only if the line `allow-git=root` is in the `.npmrc` of your project.
 
 ### Run it in Node
 

@@ -96,7 +96,7 @@ export function startPage(root: string): Page {
   return {
     path: 'start',
     title: 'First steps',
-    description: 'Install Pinertia from its source, run the first example in Node, and play it in a browser.',
+    description: 'Install Pinertia, run the first example in Node, and play it in a browser.',
     body: withLinks(
       text.replace('Save the example above as `table.mjs`', () => `Save this as \`table.mjs\``).replace(/(run `node table\.mjs`\.)/, (line) => `${line}\n\n${example}`),
       '.',

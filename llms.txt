@@ -10,13 +10,11 @@ In the folder of your project:
 npm install pinertia
 ```
 
-All documents describe the newest state, which can be a little ahead of npm. It comes from GitHub:
+**Or, in its place, the newest state from GitHub.** All documents describe it, and it can be a little ahead of npm. Here npm builds the package on your computer, so you need Git, and Node 22.18 or newer. With npm 12, first write the line `allow-git=root` into the `.npmrc` of your project.
 
 ```sh
 npm install git+https://github.com/XIDA/pinertia.git#main
 ```
-
-Then npm builds it on your computer, which needs Git and Node 22.18 or newer. npm 12 takes a package from Git only if the line `allow-git=root` is in the `.npmrc` of your project.
 
 ## Rules that are easy to get wrong
 
