@@ -72,10 +72,6 @@ npm run bench:shots # does a ball go through a wall or a flipper? The documents 
 - Never commit a secret, and never force-push `main`.
 - Each merge into `main` that changes `src` raises the version: `npm version patch` for a repair or more speed, `npm version minor` for anything new, renamed, or with a new `behavior`. 1.0.0 comes when it is ready for production.
 
-## npm
-
-- Never publish this package, and never reserve its name, without an explicit yes of the maintainers at that moment. It goes out only from the npm account of XIDA, never from a personal one. Until then, `"private": true` stays in `package.json`, and nobody adds a token or a trusted publisher. A new version, also 1.0.0, is no such yes.
-
 ## License
 
 [MIT](LICENSE). A dependency for development needs a license that allows this use. There are none at runtime.
