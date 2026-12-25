@@ -233,8 +233,8 @@ export class Solids {
     }
   }
 
-  /** The id must be free. */
-  add(placed: PlacedSolid): void {
+  /** The id must be free. `parts`: of the same solid, if somebody has them already. */
+  add(placed: PlacedSolid, parts?: Part[]): void {
     this.shown = null
     this.changes++
     const { solid, movement } = placed
@@ -244,7 +244,7 @@ export class Solids {
     this.byId.set(solid.id, placed)
     this.sort()
     if (movement) placed.moverId = take(this.world.movers, this.freeMovers, movement.mover)
-    if (!solid.sensor) this.addParts(placed)
+    if (!solid.sensor) this.addParts(placed, parts ?? partsFor(placed))
     this.limitThrows()
     this.layGrounds()
     this.world.moversChanged = true
@@ -258,10 +258,8 @@ export class Solids {
     this.sensors = all.filter(({ solid }) => solid.sensor && !isGround(solid))
   }
 
-  private addParts(placed: PlacedSolid): void {
-    const { obstacle: solid, movement, moverId, number } = placed
-    const parts =
-      solid.motion?.is === 'pushed' ? fenceOf(solid, solid.motion.within) : partsOf(solid, movement?.axes ?? WORLD_AXES)
+  private addParts(placed: PlacedSolid, parts: Part[]): void {
+    const { movement, moverId, number } = placed
     placed.partIds = parts.map((part) =>
       take(this.world.parts, this.freeParts, Object.assign(part, { mover: moverId, owner: number })),
     )
@@ -409,3 +407,6 @@ function take<T>(list: T[], free: number[], item: T): number {
   list[place] = item
   return place
 }
+
+const partsFor = ({ obstacle: solid, movement }: PlacedSolid): Part[] =>
+  solid.motion?.is === 'pushed' ? fenceOf(solid, solid.motion.within) : partsOf(solid, movement?.axes ?? WORLD_AXES)

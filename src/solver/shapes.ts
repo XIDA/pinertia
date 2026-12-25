@@ -19,9 +19,11 @@ const TINY = 1e-14
 
 /**
  * Result of distanceTo(): the direction from the surface to the point, and if the nearest place really lies on the part.
+ * bend: 1 / the distance from the middle of a round end of a flipper, else 0.
+ * toBend: so far, in m, a ball that touches the straight side of a flipper is from the round end at the tip, else 0.
  * nest: above 0 near the middle of a hole, see nest.ts. isWholeRim: so near that the normal is the axis of the hole.
  */
-export const surface = { nx: 0, ny: 0, nz: 0, onPart: true, nest: 0, isWholeRim: false }
+export const surface = { nx: 0, ny: 0, nz: 0, onPart: true, nest: 0, isWholeRim: false, bend: 0, toBend: 0 }
 
 /** The point that distanceTo() looks at, seen from the part: from its place, and except for a triangle along its axes. Shared like `surface`. */
 const point = { x: 0, y: 0, z: 0 }
@@ -46,6 +48,7 @@ export function distanceTo(part: Part, x: number, y: number, z: number): number 
   surface.onPart = true
   surface.nest = 0
   surface.isWholeRim = false
+  surface.bend = surface.toBend = 0
   if (part.kind === 'triangle') {
     point.x = px
     point.y = py
@@ -95,7 +98,7 @@ function toLine(part: Part, px: number, py: number, pz: number): number {
   const at = clamp(point.x, 0, part.length)
   if (part.beside.length > 0) {
     const ways = part.beside[at <= 0 ? 1 : at >= part.length ? 2 : 0]!
-    surface.onPart = !isBeside(ways, px - at * part.xx, py - at * part.xy, pz - at * part.xz)
+    surface.onPart = howFarBeside(ways, px - at * part.xx, py - at * part.xy, pz - at * part.xz) <= SURELY
   }
   return toLocal(part, at, 0, 0)
 }
@@ -169,21 +172,34 @@ function toEdges(part: Part): number {
     dz = cz
     place = onC <= 0 ? 4 : onC >= 1 ? 5 : 2
   }
-  if (part.beside.length > 0) surface.onPart = !isBeside(part.beside[place]!, dx, dy, dz)
-  return awayFrom(part, dx, dy, dz)
+  if (part.beside.length === 0) return awayFrom(part, dx, dy, dz)
+  const beside = howFarBeside(part.beside[place]!, dx, dy, dz)
+  surface.onPart = beside <= SURELY
+  const d = awayFrom(part, dx, dy, dz)
+  const height = alongZ(part, px, py, pz)
+  if (beside > 0 && d * d - height * height < MOST_BESIDE * MOST_BESIDE) {
+    // A neighbor goes on here, in the same plane, or it would be surely nearer. So the ball touches the face of both, and not the edge.
+    const side = height < 0 ? -1 : 1
+    setNormal(side * part.zx, side * part.zy, side * part.zz)
+  }
+  return d
 }
 
 /** Meters, for triangles up to 1 m, and in larger ones as many times more, see seams.ts. Closer to a seam than this, both sides count. So rounding can never make each side leave the ball to the other. */
 export const SURELY = 1e-7
 
+/** So far from a seam (m), a ball touches the face and not the edge. Chosen: ten times SURELY, for triangles up to 10 m. In a very narrow piece of a larger one, the direction of the edge is more exact than that of the face. */
+const MOST_BESIDE = 10 * SURELY
+
 /**
- * Is a neighbor of this edge or corner surely nearer? It holds the same place and goes on from there, so it is, if one of its ways
- * goes toward the point. Then the edge is only a seam in one surface, and its normal would push the ball aside. This holds for each
- * angle between the two, and nothing jumps: the contact that counts is always the nearest one.
+ * How far does the point lie on the side of a neighbor of this edge or corner? Beyond SURELY, the neighbor is surely nearer: it holds the same place
+ * and goes on from there, so it is, if one of its ways goes toward the point. Then the edge is only a seam in one surface, and its normal would push the
+ * ball aside. This holds for each angle between the two, and nothing jumps: the contact that counts is always the nearest one.
  */
-function isBeside(ways: readonly number[], dx: number, dy: number, dz: number): boolean {
-  for (let i = 0; i < ways.length; i += 3) if (dx * ways[i]! + dy * ways[i + 1]! + dz * ways[i + 2]! > SURELY) return true
-  return false
+function howFarBeside(ways: readonly number[], dx: number, dy: number, dz: number): number {
+  let most = -1
+  for (let i = 0; i < ways.length; i += 3) most = Math.max(most, dx * ways[i]! + dy * ways[i + 1]! + dz * ways[i + 2]!)
+  return most
 }
 
 function toFlipper(part: Part): number {
@@ -222,6 +238,8 @@ function toFlipper(part: Part): number {
   const height = Math.abs(lz) - part.halfZ
   const signZ = lz < 0 ? -1 : 1
   if (height <= 0 && (outline >= height || outline > 0)) {
+    if (gx !== tilt) surface.bend = 1 / (outline + (along <= 0 ? part.radius : part.tipRadius))
+    else surface.toBend = length * straight - along
     setLocalNormal(part, gx, gy * signY, 0)
     return outline
   }

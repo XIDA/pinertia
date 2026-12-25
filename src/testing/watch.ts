@@ -36,6 +36,8 @@ const TURNS = 0.01
 const STRIDE = 0.5
 /** Chosen: along a wall, so many looks are 500 m in one step. Who asks for more gets an answer, and no test that never ends. */
 const MOST_LOOKS = 1e6
+/** Chosen: so often is it asked in one step if two solids are in each other. For a crate of 30 mm, that is a way of 15 m. */
+const MOST_PLACES = 1000
 
 interface Watched {
   readonly solid: Solid
@@ -44,7 +46,7 @@ interface Watched {
   readonly reach: number
   readonly outside: (point: XYZ) => number
   /** Of a flipper with a coil, see `portionOf`. */
-  readonly portion: number
+  readonly portion: (point: XYZ) => number
 }
 
 const watchedOf = (solid: Solid): Watched => ({
@@ -145,15 +147,14 @@ export class Watch {
       if (lost) return lost
     }
     this.before = trail
-    return this.betweenBalls(trail) ?? this.betweenSolids()
+    return this.betweenBalls(trail) ?? this.betweenSolids(trail)
   }
 
-  /** At the end of the step: is a pushed solid in one that never pushes it? */
-  private betweenSolids(): string | undefined {
-    const { world } = this
+  /** Is a pushed solid in one that never pushes it, at the end of the step or on the way there? */
+  private betweenSolids(trail: readonly MomentInStep[]): string | undefined {
     const isThere = (one: Solid): boolean => this.watched.some(({ solid }) => solid === one)
     const pair = this.intoPushed.find(
-      ({ pushed, mover, areIn }) => isThere(pushed) && isThere(mover) && areIn(world.moved(mover.id), world.where(pushed.id).at),
+      (one) => isThere(one.pushed) && isThere(one.mover) && placesOf(one, trail).some(([q, middle]) => one.areIn(q, middle)),
     )
     return pair && `${pair.mover.id} went into ${pair.pushed.id}: only walls and arcs that move level push a 'pushed' solid`
   }
@@ -269,11 +270,10 @@ export class Watch {
       ({ after, balls }) => after <= now && now - after < MADE_RIGHT && balls.has(id),
     )
     return near.some(({ solid, gap, portion }) => {
-      if (size > portion + most) return false
       return moments.some(({ balls, q }) => {
         const at = balls.get(id)!
         const far = (point: XYZ): number => gap(point, q.get(solid.id) ?? 0)
-        if (far(at) - radius >= TOUCHES) return false
+        if (size > portion(at) + most || far(at) - radius >= TOUCHES) return false
         const away = at.map((_, axis) => {
           const [one, other] = [-APART, APART].map((by) => far(at.map((x, i) => (i === axis ? x + by : x)) as unknown as XYZ))
           return (other! - one!) / (2 * APART)
@@ -319,6 +319,33 @@ const arrives = ({ motion }: Solid, before: number | undefined, now = 0): boolea
   before !== undefined &&
   before !== now &&
   (motion.stops ?? []).some((stop) => Math.abs(now - stop) < 1e-6)
+
+/** Where the two are at the end of the step, and before it after each `stride` of their way to or through each other. */
+function placesOf(
+  { mover, pushed, reach, stride }: Through,
+  trail: readonly MomentInStep[],
+): (readonly [q: number, middle: XY])[] {
+  const all = trail.flatMap(({ q, middles }) => {
+    const [turn, middle] = [q.get(mover.id), middles?.get(pushed.id)]
+    return turn === undefined || !middle ? [] : [[turn, middle] as const]
+  })
+  const lengths = all.slice(1).map(([q, [x, y]], i) => {
+    const [q0, [x0, y0]] = all[i]!
+    return Math.abs(q - q0) * reach + Math.hypot(x - x0, y - y0)
+  })
+  const each = Math.max(stride, lengths.reduce((sum, length) => sum + length, 0) / MOST_PLACES)
+  const places = all.slice(-1)
+  let left = each
+  for (const [i, length] of lengths.entries()) {
+    const [[q0, [x0, y0]], [q1, [x1, y1]]] = [all[i]!, all[i + 1]!]
+    for (; left < length; left += each) {
+      const share = left / length
+      places.push([q0 + (q1 - q0) * share, [x0 + (x1 - x0) * share, y0 + (y1 - y0) * share]])
+    }
+    left -= length
+  }
+  return places
+}
 
 /** Runs the world and returns the first fault. */
 export function watchFor(watch: Watch, seconds: number, before?: (step: number) => void): string | undefined {

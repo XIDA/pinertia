@@ -2,7 +2,7 @@
 // Balls, parts, and movers are named by their place in the lists of SolverWorld ("id"). -1 means "none".
 
 import { REST_SPEED, STEP } from '../base/limits.ts'
-import { BALL_BOUNCE, BALL_FRICTION, FAR, FINEST_MOTOR_TICK } from './constants.ts'
+import { BALL_BOUNCE, BALL_FRICTION, FAR } from './constants.ts'
 import { Meetings } from './meetings.ts'
 import type { Outline } from './outline.ts'
 
@@ -99,7 +99,7 @@ export class Part extends Frame {
   shareYz = 0
   /**
    * Triangle: the ways along its neighbors, for its three edges (into the face of each neighbor, square to the edge) and its three
-   * corners (along the edges of each neighbor). Three numbers each. See isBeside() in shapes.ts, and seams.ts for the building.
+   * corners (along the edges of each neighbor). Three numbers each. See howFarBeside() in shapes.ts, and seams.ts for the building.
    */
   beside: readonly (readonly number[])[] = NO_NEIGHBORS
 
@@ -207,6 +207,8 @@ export class Ball {
   mostBraked = 0
   /** The visit of a joint solve that changed its speed last, see improve() in joint-solve.ts. */
   changedAt = 0
+  /** It follows a curve in this joint solve. */
+  hops = false
   /** The mover that may not push it harder, until this one has its full speed again. -1: none. */
   squeezedBy = -1
   radius = 0
@@ -261,7 +263,11 @@ export class Ball {
   curvePart = -1
   curveSpeed = 0
   curveCorner = -1
-  /** The carried part that the ball touched last, and the outgoing speed that its turning needed. */
+  /**
+   * The carried part that the ball touched last, and the outgoing speed that its turning needed. Above 0, the ball hops off and comes back just as
+   * fast. Below 0, it only closes a gap, and the shorter the tick, the faster. That is no hop: counted as one, a ball that flies away from a falling
+   * flipper would seem to hit it, bounce, and get energy from nothing.
+   */
   carrierPart = -1
   carrierSpeed = 0
   carrierCorner = -1
@@ -344,7 +350,19 @@ export class Contact {
   /** The speed that the ball should leave with, and the outgoing speed that a curve gave before. */
   wantedSpeed = 0
   oldCurveSpeed = 0
+  /** The part of wantedSpeed that only follows a curve, and the speed of the ball along that. */
+  hop = 0
+  speedOnCurve = 0
+  /** One of its balls follows a curve. Then speedBefore is how fast the contact opened before the solve. Below 0 it closed. */
+  paysHops = false
+  speedBefore = 0
   impulseForSpeed = 0
+  /** It was there at the end of the last step, so also after loading. */
+  isOld = true
+  /** See `slip` in curve.ts. */
+  slipX = 0
+  slipY = 0
+  slipZ = 0
   push = 0
   rubX = 0
   rubY = 0
@@ -416,7 +434,6 @@ export class SolverWorld {
   ballFriction = BALL_FRICTION
   /** The bounce of something that moves makes no ball faster than this. */
   mostThrow = FAR
-  motorTick = FINEST_MOTOR_TICK
   /** In a step with more contacts than this, the busiest ball waits, see holdBusiest(). Normal play needs up to about 60. It grows with more than 32 balls. */
   maxEvents = 200
   /** Null, or the busiest ball and its place, if the last step had too many contacts. The game can show it or act on it. */
@@ -427,7 +444,8 @@ export class SolverWorld {
   stepLength = 0
   now = 0
   nextMotorTick = 0
-  tickLength = FINEST_MOTOR_TICK
+  /** Do two balls lie on the same moving part in this tick? */
+  sharesPart = false
   motorsIdle = false
   moversChanged = true
   /** How long the last step was, or the piece of one. */

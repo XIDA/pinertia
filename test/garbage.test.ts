@@ -9,9 +9,9 @@ import { R } from './support.ts'
 import { createWorld, STEPS_PER_SECOND } from '../src/index.ts'
 
 /** For 4 balls, with some moments in which a flipper presses on them. */
-const MOST_BYTES = 5_600
+const MOST_BYTES = 4_700
 /** The same for the whole engine, with the sensors and the game's answers. */
-const MOST_IN_ALL = 9_900
+const MOST_IN_ALL = 7_700
 /**
  * V8 sometimes builds the game's answer (`decide` in running-world.ts) into this function, and then counts the garbage of both here. That depends
  * on how busy the computer is.
@@ -21,9 +21,10 @@ const NOT_COUNTED = 'askGame'
 const WARM_UP = 40 * STEPS_PER_SECOND
 /**
  * How often a ball lies on a flipper is chance, and it makes most of the garbage: one play of 40 seconds leaves from 4,400 to 12,000 bytes in each
- * step, whatever the solver does. So the test counts many plays that begin a little differently, 10 seconds of each.
+ * step, whatever the solver does. So the test counts many plays that begin a little differently, 10 seconds of each. 24 plays were too few: a repair
+ * that leaves no more garbage in 432 plays left 5% more in those.
  */
-const PLAYS = 24
+const PLAYS = 72
 const STEPS = 10 * STEPS_PER_SECOND
 
 type Frame = HeapProfiler.SamplingHeapProfileNode['callFrame']

@@ -1,17 +1,20 @@
 // The motor and stops of a mover.
 
 import { FAR, FINEST_MOTOR_TICK } from './constants.ts'
-import { along, rub } from './hit-part.ts'
-import { clamp, dot } from './math.ts'
-import { lever, leverAt } from './moving.ts'
+import { slip, slipToMiddle } from './curve.ts'
+import { along, letGo, rub } from './hit-part.ts'
+import { clamp, dot, lengthOf } from './math.ts'
+import { lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { gapThere, gapToPart, standAt, standBack } from './shape-touch.ts'
 import { surface } from './shapes.ts'
-import type { Ball, Mover, SolverWorld } from './world.ts'
+import type { Ball, Mover, Part, SolverWorld } from './world.ts'
 
 /** Further away than this, a ball no longer lies on the part. */
-const LIES_ON = 1e-4
-/** A mover that hardly pushes the ball touches it only in some of the ticks. In between, the ball stays closer than this. */
-const TOUCHES_AGAIN = 5e-6
+export const LIES_ON = 1e-4
+/** In m. A ball farther from the edge to the round tip does not get there in one tick. */
+const NEAR_THE_TIP = 0.01
+/** A ball that is farther away than this when a tick ends got its last push in it. The judge in testing/watch.ts knows no touch farther away, too. */
+const HAS_LEFT = 5e-5
 
 /** Is there a mover that its motor can move? If not, the whole step is one tick. */
 export function aMotorWorks(world: SolverWorld): boolean {
@@ -27,21 +30,37 @@ export function aMotorWorks(world: SolverWorld): boolean {
 
 /** Length of the next motor tick: short while a ball lies on a moving part, because that ball feels every change of its speed. */
 export function chooseTickLength(world: SolverWorld): number {
-  let length = world.motorTick
+  let length = FINEST_MOTOR_TICK
+  let carrier = -1
+  world.sharesPart = false
   for (const id of world.there) {
     const ball = world.balls[id]!
     if (!ball.active || ball.carrierPart < 0) continue
     const part = world.parts[ball.carrierPart]!
     const gap = gapToPart(world, part, ball, ball.carrierCorner)
-    const hadTouch = world.time + world.now - ball.touchTime < 1.01 * FINEST_MOTOR_TICK
-    if (gap > TOUCHES_AGAIN && !hadTouch && !ball.leftCarrier) letGo(ball)
+    if (!ball.leftCarrier && gap > HAS_LEFT) letGo(ball)
     if (gap > LIES_ON) {
       ball.carrierPart = -1
       continue
     }
-    if (!world.movers[part.mover]!.atStop) length = Math.min(world.motorTick, FINEST_MOTOR_TICK)
+    const mover = world.movers[part.mover]!
+    if (mover.atStop) continue
+    if (surface.toBend > 0 && surface.toBend < NEAR_THE_TIP && leapsOff(ball, mover, part)) length = FINEST_MOTOR_TICK / 2
+    if (carrier === part.mover && mover.pushOn > 0) world.sharesPart = true
+    carrier = part.mover
   }
   return length
+}
+
+/**
+ * Does a fast ball get over the edge to the round tip in the next tick? Its straight way would end so high above the round end that the motor
+ * no longer pushes it, see pushCarried() in step.ts. After half a tick it is a quarter as high.
+ */
+function leapsOff(ball: Ball, mover: Mover, part: Part): boolean {
+  leverAt(mover, ball.x, ball.y, ball.z)
+  seenFromPoint(mover, lever.x, lever.y, lever.z, ball.vx, ball.vy, ball.vz)
+  const way = lengthOf(seenSpeed.x, seenSpeed.y, seenSpeed.z) * FINEST_MOTOR_TICK
+  return way > surface.toBend && way * way > 2 * HAS_LEFT * (ball.radius + part.tipRadius)
 }
 
 /** When all motors rest, nobody looks at the ticks any more. A ball that left just before gets its last speed now, not when a flipper moves again. */
@@ -53,20 +72,8 @@ export function letGoAtRest(world: SolverWorld): void {
     if (ball.restX === 0 && ball.restY === 0 && ball.restZ === 0) continue
     const gap = gapToPart(world, world.parts[ball.carrierPart]!, ball, ball.carrierCorner)
     // The part stands still now. So a ball that moves away from it has left, even if it is still very near.
-    if (gap > TOUCHES_AGAIN || dot(ball.vx, ball.vy, ball.vz, surface.nx, surface.ny, surface.nz) > 0) letGo(ball)
+    if (gap > HAS_LEFT || dot(ball.vx, ball.vy, ball.vz, surface.nx, surface.ny, surface.nz) > 0) letGo(ball)
   }
-}
-
-/**
- * A ball that got no touch in a whole tick has left the mover, for example over the round tip, and nothing pushed it after its last touch.
- * That touch gave it the speed of the middle of the tick. Now it gets the true speed of that moment.
- */
-function letGo(ball: Ball): void {
-  ball.leftCarrier = true
-  ball.vx += ball.restX
-  ball.vy += ball.restY
-  ball.vz += ball.restZ
-  ball.search = true
 }
 
 /** The motor for the next `time` seconds. */
@@ -113,13 +120,18 @@ export function arriveAtStop(world: SolverWorld, moverId: number): void {
   const mover = world.movers[moverId]!
   mover.position = mover.speed > 0 ? mover.high : mover.low
   const timeLeft = Math.max(0, world.nextMotorTick - world.now)
-  if (!mover.drivenByCode) shareSpeed(world, moverId, speedNow(world, mover), forceOf(mover))
+  // With its coil off, the ball lacks nothing, see `rest` in hit-part.ts. And a light part that turns fast would throw it with its friction, for nothing.
+  if (mover.on) shareSpeed(world, moverId, speedNow(world, mover), forceOf(mover))
   mover.speed = mover.speedToCome = mover.acceleration = 0
-  if (!mover.drivenByCode) {
-    mover.atStop = true
-    if (!mover.isFree) mover.holdImpulse = Math.abs(forceOf(mover)) * timeLeft
-  }
   world.moversChanged = true
+  if (mover.drivenByCode) return
+  // Its button was let go on the way: then it turns back at once, not only in the next tick.
+  if (forceOf(mover) * (mover.position === mover.high ? 1 : -1) < 0) {
+    world.nextMotorTick = world.now
+    return
+  }
+  mover.atStop = true
+  if (!mover.isFree) mover.holdImpulse = Math.abs(forceOf(mover)) * timeLeft
 }
 
 /**
@@ -146,17 +158,21 @@ function shareSpeed(world: SolverWorld, moverId: number, speed: number, force: n
     const leverNormal = leverOfBallOn(world, moverId, ball, speed, onePush)
     if (leverNormal === 0) continue
     const { nx, ny, nz } = surface
+    // A ball that rolled until now still rolls. One that slides still does so in the direction of the middle of the tick.
+    slip.x = slip.y = slip.z = 0
+    if (!ball.rolls) slipToMiddle(mover, ball, ball.radius, mover.speedTime - world.now)
+    const turns = ball.rolls ? shared : mover.speed
     const difference = shared * leverNormal - dot(ball.vx, ball.vy, ball.vz, nx, ny, nz)
     ball.vx += difference * nx
     ball.vy += difference * ny
     ball.vz += difference * nz
-    along.x = ball.vx - shared * lever.x
-    along.y = ball.vy - shared * lever.y
-    along.z = ball.vz - shared * lever.z
+    const across = (shared - turns) * leverNormal
+    along.x = ball.vx - turns * lever.x - slip.x - across * nx
+    along.y = ball.vy - turns * lever.y - slip.y - across * ny
+    along.z = ball.vz - turns * lever.z - slip.z - across * nz
     const grip = (world.parts[ball.carrierPart]!.friction * ball.grip) / ball.inverseMass
-    // A ball that rolled until now still rolls.
     if (!ball.outline) rub(ball, ball.rolls ? Infinity : grip * difference, ball.radius)
-    ball.restX = ball.restY = ball.restZ = 0
+    ball.restX = ball.restY = ball.restZ = ball.carrierSpeed = 0
     ball.search = true
   }
   return shared
@@ -178,6 +194,6 @@ function leverOfBallOn(world: SolverWorld, moverId: number, ball: Ball, speed: n
   const leverNormal = dot(lever.x, lever.y, lever.z, nx, ny, nz)
   const difference = speed * leverNormal - dot(ball.vx, ball.vy, ball.vz, nx, ny, nz)
   // A larger difference is a real bounce, which must stay.
-  const most = 1e-4 + 1.1 * (ball.carrierSpeed + Math.abs(onePush * leverNormal))
+  const most = 1e-4 + 1.1 * (Math.abs(ball.carrierSpeed) + Math.abs(onePush * leverNormal))
   return Math.abs(difference) > most ? 0 : leverNormal
 }

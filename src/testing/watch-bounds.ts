@@ -1,6 +1,7 @@
 // Rough bounds of a solid for the judge (watch.ts), so that far solids need no exact distance.
 import type { RoadPiece, Shape, Solid } from '../base/api.ts'
 import type { XYZ } from '../base/units.ts'
+import { FINEST_MOTOR_TICK } from '../solver/constants.ts'
 import { sectionsOf } from './reference.ts'
 
 type PieceRoad = Extract<Shape, { is: 'road'; pieces: readonly RoadPiece[] }>
@@ -25,27 +26,26 @@ export function reachOf({ motion, shapes }: Solid): number {
 }
 
 /**
- * A coil pushes a flipper evenly, but the solver does it in portions of 1/3840 s while a ball lies on it, and a touch gives the ball the speed of the
+ * A coil pushes a flipper evenly, but the solver does it in portions, one for each motor tick, while a ball lies on it, and a touch gives the ball the speed of the
  * middle of the portion. A ball that leaves in this portion went a little too fast or too slowly, and gets its true speed when the next one has passed
- * without a touch. This is the most that it can be, at the tip, in mm per second: half of a portion of an even push over the way between both stops,
- * at whose end the tip has its `tipSpeed`.
+ * without a touch. This is the most that it can be for a ball with its middle there, in mm per second: half of a portion of an even push over the way
+ * between both stops, at whose end the tip has its `tipSpeed`. Nearer to the axis it is less.
  */
-export function portionOf({ motion, shapes }: Solid): number {
-  if (motion?.is !== 'hinge' || !motion.tipSpeed || !motion.stops) return 0
+export function portionOf({ motion, shapes }: Solid): (point: XYZ) => number {
+  if (motion?.is !== 'hinge' || !motion.tipSpeed || !motion.stops) return () => 0
   const [x, y, z] = motion.at
   const [u, v, w] = motion.axis ?? [0, 0, 1]
+  const fromAxis = ([px, py, pz]: XYZ): number => {
+    const [a, b, c] = [px - x, py - y, pz - z]
+    return Math.hypot(b * w - c * v, c * u - a * w, a * v - b * u)
+  }
   // Its middle line, so that the tip is a little nearer and the push a little stronger than they are.
-  const far = shapes.flatMap((shape) => {
-    const points = shape.is === 'wall' ? shape.path.flatMap(([px, py]) => [[px, py, shape.bottom ?? 0], [px, py, shape.top]]) : [] // prettier-ignore
-    return points.map(([px, py, pz]) => {
-      const [a, b, c] = [px! - x, py! - y, pz! - z]
-      return Math.hypot(b * w - c * v, c * u - a * w, a * v - b * u)
-    })
-  })
+  const ends = shapes.flatMap((shape) => (shape.is === 'wall' ? shape.path.flatMap(([px, py]): XYZ[] => [[px, py, shape.bottom ?? 0], [px, py, shape.top]]) : [])) // prettier-ignore
+  const far = Math.max(0, ...ends.map(fromAxis))
   const { up, down = 0 } = motion.tipSpeed
   const sweep = (Math.abs(motion.stops[1] - motion.stops[0]) * Math.PI) / 180
-  const push = (Math.max(up, down) * 1000) ** 2 / (2 * sweep * Math.max(0, ...far))
-  return push / 3840 / 2
+  const push = (Math.max(up, down) * 1000) ** 2 / (2 * sweep * far)
+  return (point) => (push * FINEST_MOTOR_TICK * Math.min(1, fromAxis(point) / far)) / 2
 }
 
 /** Distance to a box around a still solid, or to a ball around a hinge. The real distance is never smaller. */
