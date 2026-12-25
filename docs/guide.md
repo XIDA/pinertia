@@ -867,8 +867,7 @@ And these need a scene that is made for them:
 
 - A pile of more than six equal balls in a narrow upright tray, with the full 9.81 m/s², can tremble without end: 6 of 310 such piles did. One ball goes to and fro by 0.06 mm with 0.011 m/s, which nobody sees. On the slope of a table, none did. A game that waits until all balls rest should count a ball below 0.02 m/s as at rest, or wait only for so many seconds.
 - A ball with more than 200 contacts in one step waits for the rest of the step, and `world.strained` names it. Of six balls that lie around a gate with a `tipMass` below 0.1, one does so in up to 3 of 1000 steps.
-- Two pushed solids with a `brake` that were pressed together can creep apart by a few micrometers, at about 0.03 mm/s, some seconds after everything else is at rest.
 - Eight balls that a `force` of 60 m/s² or more presses to one post tremble and do not come to rest.
 - A ball without any friction that swings up and down between two high walls with an arc under them loses a third of its height in a minute.
-- Loose solids that something pressed together can creep on for some seconds, by up to 0.02 mm.
+- A loose solid that was pressed together with a ball can creep on for some seconds, by less than 0.001 mm. 2 of 90 such scenes did.
 - A plate with a `hang` that is very short for its gravity turns without end: one of 0.5 mm at 300 m/s², or of 10 mm at 2000 m/s².

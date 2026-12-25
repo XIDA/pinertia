@@ -2,8 +2,11 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
-## Not released yet
+## 0.14.0
 
+`behavior` is 6: saves and recordings of older versions do not fit any more. Only games with `pushed` solids play in another way.
+
+- Two `pushed` solids that were pressed together do not creep apart any more some seconds later. Before, one of two rows of crates did so after a press. And none stays deeper than 0.008 mm in another one or in a wall: they come apart without a speed, however strong their brakes are.
 - Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
 - How high a moving solid is costs nothing any more. A few very high hinges between many balls took up to 15 times as long.
 
