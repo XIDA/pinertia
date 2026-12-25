@@ -87,7 +87,7 @@ A game with 60 pictures in a second has 16.7 ms for each. On a desktop PC, 100 b
 
 ### Install
 
-Until there is an npm package, build the package yourself. You need Git, npm, and Node 20 or newer:
+Until there is an npm package, build the package yourself. That needs Git, npm, and Node 22.18 or newer. To use it, Node 20 is enough:
 
 ```sh
 git clone https://github.com/XIDA/pinertia
