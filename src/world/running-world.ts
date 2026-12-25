@@ -39,6 +39,7 @@ import {
   checkVector,
   FARTHEST,
 } from './check.ts'
+import { checkSaved } from './check-save.ts'
 import { copyOfSolid } from './copy.ts'
 import { placeToGrow } from './growing.ts'
 import { Sensors } from './sensors.ts'
@@ -67,19 +68,10 @@ const SAME_SIDE = 0.7
 
 /** The form of `SavedWorld`. */
 const FORMAT = 2
-const PARTS_OF_A_SAVE = [
-  'solids',
-  'engine',
-  'balls',
-  'off',
-  'sensors',
-  'goals',
-  'places',
-  'presses',
-  'waits',
-  'pushed',
-] as const satisfies readonly (keyof Saved)[]
 
+/** What a goal may ask for: a little more than the limit, because sums are not exact. */
+const MOST_SPEED: Speed = limits.solidSpeed * 1.001
+const ELSEWHERE = 'put one of the two somewhere else before you load'
 const FIX_NUMBERS = 'load the save from before this step, and report it: this is a fault of the engine'
 
 /** A save shares nothing with the game that goes on. */
@@ -139,9 +131,9 @@ export class RunningWorld implements World {
   private before: Seconds = 0
 
   constructor(options: WorldOptions) {
-    checkFields('A world', 'createWorld', options)
-    const { maxBalls = Infinity } = options
-    if (!(maxBalls >= 1))
+    const { maxBalls = Infinity, ...others } = options
+    checkFields('A world', 'createWorld', others)
+    if (!(typeof maxBalls === 'number' && maxBalls >= 1))
       no('bad-input', 'A world', `it has room for ${maxBalls} balls`, 'use 1 or more for `maxBalls`, or leave it out')
     this.solidList = new Solids(this.solver)
     this.ballList = new Balls(this.solver, maxBalls)
@@ -294,7 +286,7 @@ export class RunningWorld implements World {
     if (!Number.isFinite(q)) no('bad-input', id, `it was aimed at ${q}`, 'use a normal number')
     const speed = (Math.abs(q * movement.scale - movement.mover.position) / STEP) * movement.lever
     const { solidSpeed } = limits
-    if (speed > solidSpeed * 1.001) {
+    if (speed > MOST_SPEED) {
       const most = (solidSpeed * STEP) / movement.lever / Math.abs(movement.scale)
       const unit = solid.motion?.is === 'slide' ? 'mm' : 'degrees'
       no(
@@ -317,7 +309,7 @@ export class RunningWorld implements World {
     const straight = lengthOf([to.at[0] - middle[0], to.at[1] - middle[1], 0]) * M
     const speed = (straight + Math.abs(angle * scale - mover.position) * lever) / STEP
     const { solidSpeed } = limits
-    if (speed > solidSpeed * 1.001) {
+    if (speed > MOST_SPEED) {
       const most = solidSpeed * STEP
       no(
         'too-fast',
@@ -576,7 +568,11 @@ export class RunningWorld implements World {
   save(): SavedWorld {
     this.mayChange('save')
     this.isWhole()
-    const data: Saved = {
+    return { behavior, format: FORMAT, data: this.now() }
+  }
+
+  private now(): Saved {
+    return {
       solids: this.solidList.save(),
       engine: saveGame(this.solver),
       balls: this.ballList.save(),
@@ -588,7 +584,6 @@ export class RunningWorld implements World {
       waits: this.lettingGo.save(),
       pushed: this.pushed.save(),
     }
-    return { behavior, format: FORMAT, data }
   }
 
   load(saved: SavedWorld, options: LoadOptions = {}): void {
@@ -612,8 +607,8 @@ export class RunningWorld implements World {
         'load it with the version that saved it',
       )
     const data = (saved.data ?? {}) as Saved
-    const missing = PARTS_OF_A_SAVE.find((part) => data[part] === undefined || data[part] === null)
-    if (missing) no('wrong-save', who, `its \`data\` has no "${missing}"`, 'use another save, or look for what cut this one')
+    checkSaved(data)
+    this.ballList.checkCount(who, data.balls.names, 0)
     const changed = this.solidList.changed(data.solids)
     if (changed.size > 0) {
       if (options.solidsMayDiffer) return this.loadChanged(saved, data, [...changed.keys()])
@@ -648,23 +643,47 @@ export class RunningWorld implements World {
   }
 
   private loadChanged(saved: SavedWorld, data: Saved, changed: readonly string[]): void {
-    const own = this.save()
-    this.load({ ...saved, data: carryOver(data, own.data as Saved, this.solidList) })
+    // First in another world, because this one must stay as it is if something does not fit.
+    const trial = new RunningWorld({ maxBalls: this.ballList.most })
+    for (const { solid } of this.solidList.all) trial.enter(new PlacedSolid(solid))
+    trial.load({ ...saved, data: carryOver(data, this.now(), this.solidList) })
+    trial.checkChanged(changed)
+    this.load(trial.save())
+  }
+
+  /** An error if one of these solids cannot be where the save has it. A goal that is too far for its new form does not count. */
+  private checkChanged(changed: readonly string[]): void {
+    const isThere = [...this.solidList.all].filter(({ solid }) => changed.includes(solid.id))
+    for (const placed of isThere) {
+      const { id } = placed.solid
+      if (this.speedToGoal(placed) > MOST_SPEED) {
+        this.goals.delete(id)
+        this.places.delete(id)
+      }
+      if (placed.body) this.pushed.checkWithin(placed, placed.middle, NEAR)
+      const inWay = placed.on && this.pushed.inWay(placed)
+      if (inWay) no('place-taken', id, `it is inside of ${inWay.solid.id} now`, ELSEWHERE)
+    }
     for (const { id, held, x, y, z } of this.ballList.seen) {
       const passes = this.ballList.passedBy(id)
-      const inside = [...this.solidList.all].find(
-        (placed) =>
-          changed.includes(placed.solid.id) && placed.isObstacle && !passes.includes(placed.number) && placed.gap([x, y, z]) < 0,
-      )
-      if (held || !inside) continue
-      this.load(own)
-      no(
-        'place-taken',
-        inside.solid.id,
-        `the middle of ball ${id} is in its place now, so nobody knows on which side the ball belongs`,
-        'put the ball or the solid somewhere else before you load',
-      )
+      const inside = isThere.find((placed) => placed.isObstacle && !passes.includes(placed.number) && placed.gap([x, y, z]) < 0)
+      if (!held && inside)
+        no(
+          'place-taken',
+          inside.solid.id,
+          `the middle of ball ${id} is in its place now, so nobody knows on which side the ball belongs`,
+          ELSEWHERE,
+        )
     }
+  }
+
+  /** So fast must the farthest point of this solid be to reach its goal in one step. */
+  private speedToGoal({ solid: { id }, movement, middle }: PlacedSolid): Speed {
+    if (!movement) return 0
+    const { mover, scale, lever } = movement
+    const { at = middle, angle = this.goals.get(id) } = this.places.get(id) ?? {}
+    const straight = lengthOf([at[0] - middle[0], at[1] - middle[1], 0]) * M
+    return angle === undefined ? 0 : (straight + Math.abs(angle * scale - mover.position) * lever) / STEP
   }
 
   private driveSolids(): void {

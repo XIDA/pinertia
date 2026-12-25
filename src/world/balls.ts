@@ -48,7 +48,7 @@ export class Balls {
   private given: readonly Ball[] = []
   private isOld = false
   private readonly world: SolverWorld
-  private readonly most: number
+  readonly most: number
   private names: (Names | null)[] = []
   private nextId = 1
 
@@ -80,6 +80,12 @@ export class Balls {
     this.isOld = true
   }
 
+  /** An error if there is no room for `more` than these. */
+  checkCount(who: string, names: SavedBalls['names'], more = 1): void {
+    if (names.filter(Boolean).length + more > this.most)
+      no('too-many-balls', who, `the world is full with ${this.most} balls`, 'take one away, or open the world with more')
+  }
+
   add({
     radius = STEEL_RADIUS,
     mass = 1,
@@ -90,14 +96,7 @@ export class Balls {
     ignores = [],
     ...state
   }: NewBall): number {
-    if (this.names.filter(Boolean).length >= this.most) {
-      no(
-        'too-many-balls',
-        'A new ball',
-        `the world is full with ${this.most} balls`,
-        'take one away, or open the world with more',
-      )
-    }
+    this.checkCount('A new ball', this.names)
     const place = takePlace(this.world)
     while (this.names.length <= place) this.names.push(null)
     const id = this.nextId++

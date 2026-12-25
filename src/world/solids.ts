@@ -38,6 +38,9 @@ export interface SavedSolids {
   freeMovers: number[]
 }
 
+/** The same for the same solid. */
+const markOf = ([, mark, motion, , , partIds]: SavedSolid): string => `${mark} ${motion} ${partIds.length}`
+
 const offPart = (): Part => Object.assign(new Part(), { role: 'off' })
 const offMover = (): Mover => Object.assign(new Mover(), { drivenByCode: true })
 
@@ -322,12 +325,12 @@ export class Solids {
 
   /** The solids that are only here, only in the save, or not the same in both, and what is wrong with them. */
   changed({ solids }: SavedSolids): Map<string, string> {
-    const marks = new Map(solids.map(([id, mark]) => [id, mark]))
+    const theirs = new Map(solids.map((row) => [row[0], markOf(row)]))
+    const own = new Map(this.save().solids.map((row) => [row[0], markOf(row)]))
     const found = new Map<string, string>()
-    for (const id of new Set([...marks.keys(), ...this.byId.keys()])) {
-      const mark = this.byId.get(id)?.mark
-      if (mark === marks.get(id)) continue
-      found.set(id, mark === undefined ? 'is not in this world' : marks.has(id) ? 'is not as it was' : 'is new')
+    for (const id of new Set([...theirs.keys(), ...own.keys()])) {
+      if (own.get(id) === theirs.get(id)) continue
+      found.set(id, !own.has(id) ? 'is not in this world' : theirs.has(id) ? 'is not as it was' : 'is new')
     }
     return found
   }

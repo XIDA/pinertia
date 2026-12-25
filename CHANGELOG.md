@@ -61,6 +61,8 @@ Since 0.1.0-dev.4:
 - `world.load` throws `wrong-save` if a solid is not the one of the save. It took every solid with the same name, also one that now stood on a ball, and
   a flipper that was moved turned around its old pivot. A save from before does not fit any more.
 - `world.load(saved, { solidsMayDiffer: true })` lets a game go on in a table that you have changed: the ball flies on, and a held flipper stays up.
+- A save is checked in full before a world takes anything of it. A broken one could leave a world with the gravity of the save and the balls of the old game, and a text in place of a number gave a ball without a place. `maxBalls` counts for a save, too.
+- With `solidsMayDiffer`, a `load` that is refused leaves the world as it was, also its `hits`. A `pushed` solid that is outside of its new `within`, or inside of another solid, is an error, and a goal that is too far for the new form of a solid does not count.
 - A save keeps the sign of a 0 through JSON.
 - `world.isPowered` is the state after all presses, also those that wait. It changed by itself when a press with an earlier `after` was given last.
 - `dist/pinertia.min.js` has the main entry and `pinertia/play` in one short file, for pages without a bundler: 1 file of 55 kB in place of 71 with 94 kB, after gzip. In a page with a simulated line of 1.6 Mbit/s and a delay of 150 ms, it is there after 0.6 s in place of 2.6 s.

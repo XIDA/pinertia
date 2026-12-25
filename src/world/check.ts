@@ -466,10 +466,16 @@ function checkPushed({ id, shapes, motion, sensor }: Solid | Sensor): void {
 }
 
 /** The edge of its area only stops it from the inside. `way` is how far the block is from where it is drawn. */
-export function checkWithin(who: string, { corners, round: r }: Block, within: readonly XY[], [wayX, wayY]: XY): void {
+export function checkWithin(
+  who: string,
+  { corners, round: r }: Block,
+  within: readonly XY[],
+  [wayX, wayY]: XY,
+  over: Mm = ROUNDED,
+): void {
   const toEdge = distanceTo([areaOf(within)])
   for (const [x, y] of corners)
-    if (toEdge([x + wayX, y + wayY, 0]) > ROUNDED - r)
+    if (toEdge([x + wayX, y + wayY, 0]) > over - r)
       no('bad-input', who, `its corner at ${x + wayX}, ${y + wayY} is outside of \`within\``, 'move it, or make `within` larger')
 }
 

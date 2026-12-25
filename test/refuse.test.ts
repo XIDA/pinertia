@@ -156,6 +156,7 @@ test('a wrong call stops with a repair', () => {
     'fit without an end': () => physics.fit([0, 0, 50], Infinity),
     'unknown option of a load': () => physics.load(physics.save(), { solidMayDiffer: true } as never),
     'option of a load as a text': () => physics.load(physics.save(), { solidsMayDiffer: 'false' as never }),
+    'text as the number of balls': () => createWorld({ maxBalls: '3' as never }),
     'unknown option of a world': () => createWorld({ maxBall: 1 } as never),
     'gravity that is not a number': () => (physics.gravity = [0, NaN, 0]),
     'unknown ball': () => physics.remove(77),
@@ -184,6 +185,7 @@ test('a wrong call stops with a repair', () => {
   // A radius in meters is the usual mistake with units.
   assert.throws(() => physics.add({ ...state(STILL), radius: 0.0135 }), /radius is 0.0135 mm[\s\S]*Fix: use at least 0.5/)
   assert.throws(() => createWorld({ maxBalls: 0 }), /Fix:/)
+  createWorld({ maxBalls: Infinity })
   assert.throws(() => physics.add({ ...state(STILL), bouncy: 1 } as never), /Fix: use only at, velocity, .*bounce, grip, ignores/)
   assert.deepEqual([ballOf(physics).x, physics.gravity[1]], [0, 0], 'nothing has changed')
 })
