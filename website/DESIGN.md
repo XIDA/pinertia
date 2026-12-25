@@ -232,7 +232,7 @@ The homepage is there in ten languages: English, Spanish, Simplified Chinese, Br
 
 **The languages** came after that. All words moved out of the page and its scripts first, and a comparison of the finished page before and after showed that no English word had changed. Only then came the translations, each read once more on its own, without the English text beside it. Then came three reviews: two of the texts, and one of the code. After them, ten English sentences and about one translation in eight were changed.
 
-**The fourth version** made the logo and the icon one mark, and the first table plays itself. The owner wished for the robot that the first plan had refused. So two proposals, made apart, asked how it could stay a front door for visitors: it plays as somebody who tries, says that it is a demo, and hands over the ball that is in play. A script measured its numbers, and the reviewers let it play more than 3,000 balls. The first review found what no picture shows: with a finger, the first shot of a visitor was taken back.
+**The fourth version** made the logo and the icon one mark, and the first table plays itself. It began with the wish for the robot that the first plan had refused. So two proposals, made apart, asked how it could stay a front door for visitors: it plays as somebody who tries, says that it is a demo, and hands over the ball that is in play. A script measured its numbers, and the reviewers let it play more than 3,000 balls. The first review found what no picture shows: with a finger, the first shot of a visitor was taken back.
 
 The reviews had more than 200 findings, some of them twice. These are the ones that a next change will most likely repeat:
 
