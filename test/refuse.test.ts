@@ -141,6 +141,14 @@ test('rubber that is just inside of its limits is taken', () => {
       physics.put(change({ id: `${slow} ${fast}`, bounce: { slow: slow / 100, fast } }))
 })
 
+test('the repair of rubber that gives back too little is taken', () => {
+  for (const slow of [0.501, 0.5, 0.3337, 0.9999, 1, 0.0123]) {
+    const least = Number(/here ([\d.]+\d)/.exec(fixOf(() => open().put(change({ bounce: { slow, fast: slow / 10 } }))))![1])
+    open().put(change({ bounce: { slow, fast: least } }))
+    assert.ok(least < slow / 5 + 0.0011, `${least} is much more than a fifth of ${slow}`)
+  }
+})
+
 test('a wrong call stops with a repair', () => {
   const arm = solid('arm', wall([[200, 0], [300, 0]]), { motion: { is: 'turn', at: [200, 0, 0] } }) // prettier-ignore
   const lift = solid('lift', post(-200, 0), { motion: { is: 'carried', at: [-200, 0, 0] } })

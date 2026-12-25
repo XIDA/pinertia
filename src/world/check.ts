@@ -323,7 +323,7 @@ function checkBounce(who: string, bounce: Bounce): void {
       'bad-input',
       who,
       `rubber gives back only ${fast} of a fast hit, and ${slow} of a slow one`,
-      `use at least a fifth of slow for fast, here ${Number(least.toFixed(3))}`,
+      `use at least a fifth of slow for fast, here ${Math.ceil(least * 1000 - 1e-6) / 1000}`,
     )
 }
 
