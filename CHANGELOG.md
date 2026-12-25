@@ -11,6 +11,8 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - A pile of very different balls that lies still is cheap. Before, a heavy ball that was wedged could cost 24 solves in each step without end. Counted in 120 random piles of 28 balls after 6 s, the most expensive one needed 86 events and 43 solves in each step, and now 6 and 4.
 - How high a moving solid is costs nothing any more. A few very high hinges between many balls took up to 15 times as long.
 
+**Gone:** the errors that knew the names from before 0.11.0. `world.touches` is `undefined` now: use `pushedHits`. `brake` and `tipWeight` of a `hinge` and `weight` of a `pushed` solid stop like every other wrong field, with a list of the right ones: `tipBrake`, `tipMass`, and `mass`.
+
 **Repaired**
 
 - A slow ball got speed from nothing where a wall has a corner on a straight side: 0.05 m/s became 0.13 in 40 seconds with a corner in every mm. A ball laid down beside such a corner rolled off, and a small fast one could be kicked there by a wall with a `kick`. Now it only feels the side. At the end of a wall, nothing has changed. Over an outer corner, a ball goes another way by less than 0.003 mm.

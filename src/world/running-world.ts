@@ -402,11 +402,6 @@ export class RunningWorld implements World {
     return this.ballList.seen.find((ball) => ball.id === id) ?? null
   }
 
-  /** The old name of `pushedHits`. Without it, a game would read undefined. */
-  get touches(): never {
-    return no('bad-input', 'world', 'it has no `touches`', 'it is called `pushedHits` now')
-  }
-
   add(ball: NewBall): number {
     this.mayChange('add')
     checkBall('A new ball', ball)
