@@ -1,6 +1,6 @@
 // Makes the picture of a solid from the same shapes that the engine uses, so what one sees is what a ball hits.
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, SphereGeometry, type Material } from 'three'
-import { lineOf, type Road, type RoadPoint, type Shape, type Solid } from 'pinertia'
+import { lineOf, type Road, type Shape, type Solid, type XYZ } from 'pinertia'
 
 type Point = readonly [x: number, y: number, z: number]
 
@@ -92,27 +92,50 @@ function arc(to: Triangles, { at, radius, start, sweep, thick, bottom: from = 0,
 /** Half of the thickness with which the side walls of a road are drawn. For the engine, they have none. */
 const EDGE = 1.3
 
-/** A road with its side walls. */
+/** A road with its side walls. One that also bends up is seen from its side, so its floor gets an edge there, as thick as the walls. */
 function road(to: Triangles, shape: Road): void {
   const { side } = shape
   const points = lineOf(shape)
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1]!, points[i]!]
-    // So many halves of its width to the left, then so far beyond that, and so far up along the wall.
-    const on = ({ at, left, width, up }: RoadPoint, halves: number, beyond: number, high: number): Point => {
-      const across = (halves * width) / 2 + beyond
-      return [at[0] + left[0] * across + up[0] * high, at[1] + left[1] * across + up[1] * high, at[2] + up[2] * high]
+    /** A place so far beside the edge of the road, 1 for the left one and -1 for the right one, and so high above its floor. */
+    const on = ({ at, left, up, width }: typeof a, sign: number, beside: number, high: number): Point => {
+      const across = sign * (width / 2 + beside)
+      return [at[0] + left[0] * across + up[0] * high, at[1] + left[1] * across + up[1] * high, at[2] + left[2] * across + up[2] * high]
     }
     to.quad('bed', [on(a, -1, 0, 0), on(b, -1, 0, 0), on(b, 1, 0, 0), on(a, 1, 0, 0)], a.up, b.up)
     if (side === 0) continue
     for (const sign of [1, -1] as const) {
-      const [right, left] = sign === 1 ? [0, 2 * EDGE] : [-2 * EDGE, 0]
-      const normal: Point = [(a.left[0] + b.left[0]) / 2, (a.left[1] + b.left[1]) / 2, 0]
-      to.quad('top', [on(a, sign, right, side), on(b, sign, right, side), on(b, sign, left, side), on(a, sign, left, side)], a.up, b.up)
-      to.quad('side', [on(b, sign, left, 0), on(a, sign, left, 0), on(a, sign, left, side), on(b, sign, left, side)], normal)
-      to.quad('side', [on(a, sign, right, 0), on(b, sign, right, 0), on(b, sign, right, side), on(a, sign, right, side)], [-normal[0], -normal[1], 0])
+      // Turned the other way around on the right side, so that each surface shows its front.
+      const quad = (kind: Kind, corners: readonly [Point, Point, Point, Point], n0: Point, n1: Point): void => {
+        const [p, q, r, s] = corners
+        to.quad(kind, sign === 1 ? corners : [q, p, s, r], sign === 1 ? n0 : n1, sign === 1 ? n1 : n0)
+      }
+      const beside = ([x, y, z]: Point, by: number): Point => [x * by, y * by, z * by]
+      const [out0, out1] = [beside(a.left, sign), beside(b.left, sign)]
+      const thick = 2 * EDGE
+      quad('top', [on(a, sign, 0, side), on(b, sign, 0, side), on(b, sign, thick, side), on(a, sign, thick, side)], a.up, b.up)
+      quad('side', [on(b, sign, thick, 0), on(a, sign, thick, 0), on(a, sign, thick, side), on(b, sign, thick, side)], out1, out0)
+      quad('side', [on(a, sign, 0, 0), on(b, sign, 0, 0), on(b, sign, 0, side), on(a, sign, 0, side)], beside(a.left, -sign), beside(b.left, -sign))
+      if (shape.pieces) quad('top', [on(b, sign, thick, -thick), on(a, sign, thick, -thick), on(a, sign, thick, 0), on(b, sign, thick, 0)], out1, out0)
     }
   }
+}
+
+/** A flat band along a way, seen from the front: from smaller y. */
+export function bandOf(way: readonly XYZ[], wide: number, paint: Material): Mesh {
+  const triangles = new Triangles()
+  for (let i = 1; i < way.length; i++) {
+    const [a, b] = [way[i - 1]!, way[i]!]
+    const [x, z] = [b[0] - a[0], b[2] - a[2]]
+    const long = Math.hypot(x, z)
+    if (long === 0) continue
+    // Each piece goes on for a hair, so that no gap opens in a bend.
+    const [ex, ez] = [(x / long) * wide * 0.25, (z / long) * wide * 0.25]
+    const [nx, nz] = [(-z / long) * wide * 0.5, (x / long) * wide * 0.5]
+    triangles.quad('top', [[a[0] - ex - nx, a[1], a[2] - ez - nz], [b[0] + ex - nx, b[1], b[2] + ez - nz], [b[0] + ex + nx, b[1], b[2] + ez + nz], [a[0] - ex + nx, a[1], a[2] - ez + nz]], [0, -1, 0])
+  }
+  return new Mesh(triangles.build(), [paint])
 }
 
 /** The geometry of all shapes of a solid, in mm. A wall that is too thin to see is drawn `least` mm thick to each side. */
