@@ -1,7 +1,7 @@
 name: Publish to npm
 
-# Switched off: it does nothing until the repository variable NPM_PUBLISH is "on", and npm refuses a package that is private in package.json.
-# Runs for a version tag. npm trusts this workflow by trusted publishing, so no token is stored anywhere.
+# It cannot publish yet: npm refuses a package that is private in package.json, and no npm account trusts this workflow. See "npm" in AGENTS.md.
+# Runs for a version tag. Later, npm trusts it by trusted publishing, so no token is stored anywhere.
 # Safe to run again: a version that is on npm is not published twice.
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.repository == 'XIDA/pinertia' && vars.NPM_PUBLISH == 'on'
+    if: github.repository == 'XIDA/pinertia'
     runs-on: ubuntu-latest
     permissions:
       contents: write # the release on GitHub
