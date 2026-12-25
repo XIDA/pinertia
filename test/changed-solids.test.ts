@@ -178,6 +178,21 @@ test('with its middle inside of a changed solid, a ball has no side: an error, a
   assert.ok(moved.balls[0]!.x > 100, 'it goes on through the gate')
 })
 
+test('a solid that is new starts as it is in the world that loads', () => {
+  const door = (id: string): Solid => solid(id, post(0, 100), { motion: { is: 'slide', along: [1, 0, 0] } })
+  const old = open([floor(), door('old')])
+  const next = open([floor(), door('old'), door('new'), solid('gate', post(0, 200)), solid('wall', post(0, 300))])
+  next.remove('old')
+  next.put(solid('old', post(200, 100), { motion: { is: 'slide', along: [1, 0, 0] } }))
+  next.switch('gate', false)
+  next.switch('old', false)
+  next.aim('new', -2)
+  next.step()
+  next.load(old.save(), { solidsMayDiffer: true })
+  assert.deepEqual([next.isOn('gate'), next.isOn('wall'), next.isOn('old')], [false, true, true])
+  assert.deepEqual([next.moved('new'), next.moved('old')].map(Math.round), [-2, 0])
+})
+
 test('a pushed solid brings its new weight, and one that is new starts as it was put', () => {
   const pin = (weight: number): Solid => pushed('pin', [0, 0], box(-10, -10, 10, 10), { r: 2, mass: weight, brake: 0, within: box(-300, -300, 300, 300) }) // prettier-ignore
   const pushOf = (world: World): number => {

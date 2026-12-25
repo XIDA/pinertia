@@ -481,7 +481,7 @@ export interface SavedWorld {
 export interface LoadOptions {
   /**
    * True: go on although the solids have changed. It is for tools that change a table while it runs, not a way to bring the save of a player into a new
-   * version of a game. A changed solid with the same id and motion goes on as it was, in its new form, and all others start as after `put`. It is an
+   * version of a game. A changed solid with the same id and motion goes on as it was, in its new form, and all others start as they are in this world: after `put`, or as you switched and moved them there. It is an
    * error, and nothing changes, if the middle of a ball is inside of a changed solid, or if a 'pushed' solid is inside of another one or outside of its `within`. A goal of
    * `aim` or `carry` that is too far for the new form does not count. `load` does not know the way from the old to the new place: a wall that
    * jumps over a ball leaves it on the other side, and a floor that rises above the middle of a ball lets it fall. Normally false.
