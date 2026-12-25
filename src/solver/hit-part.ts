@@ -51,7 +51,9 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
   const oldCurveSpeed = curveSpeedFrom(world, ball, partId, mover !== null)
   const incoming = Math.min(0, vn + oldCurveSpeed)
   const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
-  const correction = correctionNow(world, pull, mover ? -leverNormal * mover.acceleration * (world.now - mover.speedTime) : 0)
+  // In the middle of a tick, the solver holds the true speed of a part. This much of it is still missing now.
+  const missing = mover ? mover.acceleration * (world.now - mover.speedTime) : 0
+  const correction = correctionNow(world, pull, -leverNormal * missing)
   const looseness = mover ? loosenessAt(mover, leverNormal) : 0
   const restSpeed = restSpeedAt(world, ball, pull) + (mover ? pulledAt(mover, leverNormal) : 0)
   const reported = speedToReport(world, -(incoming + correction), ball.carrierPart === partId, looseness, restSpeed)
@@ -91,11 +93,17 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
     // After a bounce it does not lie on the part, even while it is still very close.
     ball.leftCarrier = impact.bounced
     const share = ball.inverseMass / (ball.inverseMass + leverNormal * leverNormal * inverseInertia)
-    const rest = impact.bounced ? 0 : share * leverNormal * mover.acceleration * (world.now - mover.speedTime)
+    const rest = impact.bounced ? 0 : share * leverNormal * missing
     ball.restX = rest * nx
     ball.restY = rest * ny
     ball.restZ = rest * nz
     letHopEnd(ball, curveSpeed)
+    if (impact.bounced) {
+      // Friction feels the true speed along the surface, too.
+      rx -= missing * (lever.x - leverNormal * nx)
+      ry -= missing * (lever.y - leverNormal * ny)
+      rz -= missing * (lever.z - leverNormal * nz)
+    }
   } else {
     ball.curvePart = partId
     ball.curveSpeed = curveSpeed
