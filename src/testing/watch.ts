@@ -44,7 +44,7 @@ interface Watched {
   readonly reach: number
   readonly outside: (point: XYZ) => number
   /** Of a flipper with a coil, see `portionOf`. */
-  readonly portion: number
+  readonly portion: (point: XYZ) => number
 }
 
 const watchedOf = (solid: Solid): Watched => ({
@@ -268,11 +268,10 @@ export class Watch {
       ({ after, balls }) => after <= now && now - after < MADE_RIGHT && balls.has(id),
     )
     return near.some(({ solid, gap, portion }) => {
-      if (size > portion + most) return false
       return moments.some(({ balls, q }) => {
         const at = balls.get(id)!
         const far = (point: XYZ): number => gap(point, q.get(solid.id) ?? 0)
-        if (far(at) - radius >= TOUCHES) return false
+        if (size > portion(at) + most || far(at) - radius >= TOUCHES) return false
         const away = at.map((_, axis) => {
           const [one, other] = [-APART, APART].map((by) => far(at.map((x, i) => (i === axis ? x + by : x)) as unknown as XYZ))
           return (other! - one!) / (2 * APART)
