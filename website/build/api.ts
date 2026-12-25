@@ -143,6 +143,8 @@ export class Writer {
       case 'reference': {
         const kind = this.kinds.get(type.name)
         if (type.refersToTypeParameter && kind) return this.type(kind)
+        // A word for the compiler alone, about where a type is taken from.
+        if (type.name === 'NoInfer') return this.type(type.typeArguments![0], isInner)
         const more = type.typeArguments?.map((one) => this.type(one)).join(', ')
         return this.link(type.name) + (more ? `&lt;${more}&gt;` : '')
       }
