@@ -5,7 +5,7 @@ import { endWhoIsApart, ignoreEachOther, updateWhoGoesThrough, type Leaving, typ
 import { BALL_KG } from './movement.ts'
 import { no } from '../base/errors.ts'
 import { letPass } from '../solver/ask-game.ts'
-import { clearLastPush, findOverlapsWithBalls, forgetContactsOf, meetAnew } from '../solver/contacts.ts'
+import { clearLastPush, findOverlapsWithBalls, forgetContactsOf, meetAnew, riseTo } from '../solver/contacts.ts'
 import { emptyPlace, takePlace } from '../solver/places.ts'
 import { watchAnew } from '../solver/swing.ts'
 import type { Ball as SolverBall, SolverWorld } from '../solver/world.ts'
@@ -186,8 +186,8 @@ export class Balls {
   /** To another layer of a 2D world. All other digits stay. */
   rise(id: number, z: Mm): void {
     const place = this.placeOf(id)
-    this.forgetContacts(place)
-    Object.assign(this.inSolver(place), { z: z * M, justPlaced: !this.names[place]!.held })
+    riseTo(this.world, place, z * M)
+    this.inSolver(place).justPlaced = !this.names[place]!.held
     this.look()
   }
 

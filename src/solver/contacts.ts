@@ -17,6 +17,8 @@ import { Contact, type Ball, type Part, type SolverWorld } from './world.ts'
 const ROUNDING = 1e-6
 /** An overlap that a game might see. Counted in SolverWorld.overlaps. */
 const VISIBLE_OVERLAP = 1e-4
+/** Rounding at the height of the last layer is far less, and no other place of a solid is so near by chance. */
+const SAME_GAP = 1e-7
 /** The most that one step pushes a ball out. Faster would look like a shot. */
 const MOST_PUSH_OUT = 1e-3
 /** A ball that is farther away than this cannot stop it. */
@@ -65,6 +67,52 @@ export function forgetContactsOf(world: SolverWorld, ballId: number): void {
     else contacts[kept++] = contact
   }
   contacts.length = kept
+}
+
+/**
+ * To another height, in a 2D world. It goes on along what is there, too, as if nothing had happened: a bend would hear a hit of a ball that forgot it, and
+ * a `kick` would shoot it away.
+ */
+export function riseTo(world: SolverWorld, ballId: number, z: number): void {
+  const { contacts, parts } = world
+  const ball = world.balls[ballId]!
+  const from = ball.z
+  const gapAt = (part: Part, corner: number, height: number): number => {
+    ball.z = height
+    return gapToPart(world, part, ball, corner)
+  }
+  /** This part, or that of the same solid at the same place on the new layer, or -1. By the gap, because the box of a part that moves is in its own axes. */
+  const partThere = (id: number, corner: number): number => {
+    const part = parts[id]
+    if (!part) return -1
+    const gap = gapAt(part, corner, from)
+    const isSame = (one: Part): boolean =>
+      one.owner === part.owner && one.kind === part.kind && Math.abs(gapAt(one, corner, z) - gap) < SAME_GAP && surface.onPart
+    return isSame(part) ? id : parts.findIndex(isSame)
+  }
+  ball.curvePart = partThere(ball.curvePart, ball.curveCorner)
+  ball.carrierPart = partThere(ball.carrierPart, ball.carrierCorner)
+  // The place that swing.ts watches goes with it.
+  ball.swingZ = z
+  const lasts = (contact: Contact): boolean => {
+    contact.part = partThere(contact.part, contact.corner)
+    ball.z = z
+    return (
+      contact.part >= 0 || (contact.other >= 0 && gapToBall(world.balls[contact.ball]!, world.balls[contact.other]!) <= REMEMBER)
+    )
+  }
+  let [kept, own] = [0, 0]
+  for (const contact of contacts) {
+    const isOwn = contact.ball === ballId || contact.other === ballId
+    if (isOwn && !lasts(contact)) world.spareContacts.push(contact)
+    else {
+      contacts[kept++] = contact
+      if (isOwn) own++
+    }
+  }
+  contacts.length = kept
+  ball.z = z
+  ball.held &&= ball.parked || own > 0
 }
 
 /**

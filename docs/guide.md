@@ -809,7 +809,7 @@ for (let step = 0; step < STEPS_PER_SECOND; step++) stepBridge()
 screen.ball(one).y // more than 400: it went over the street
 ```
 
-- **A ball keeps its speed and its spin** when `change` gives it another layer.
+- **A ball keeps its speed and its spin** when `change` gives it another layer, and it goes on along a wall that is on both.
 - **A question** asks on the layer of the ball that it names, or on layer 0. For another one, give an object: `isFree(at, radius, { layer: 1 })`, and also `{ layer: 1, ball }`. `fit` has no ball, and takes `{ layer: 1, from: 5 }`.
 - **The shapes** are `wall`, `arc`, and `block`. A `block` is filled here, for islands and walls of any form, and nothing starts inside of it. One that stands still or slides may have dents, and its outline may cross itself, as real drawings do: all that it goes around is filled, so a star has no hole. One that is `pushed`, or a sensor, has no dents. A solid that turns or is `carried` takes no block: build it from walls. A block that slides pushes balls and crates, as walls do. A closed outline made of thin walls is hollow: `isFree` says true in it, and a ball that starts there never comes out.
 - **What needs a height is not there**, and an error says so: `floor`, `road`, `bottom`, `top`, `axis`, `hang`, and `spinBrake`. Everything turns around the axis that points out of the picture, so a spinner over a lane, whose axis lies level, is a sensor here that your game counts and draws. Neither is the `brake` of something `pushed`, because it slides on nothing. Slow it with `pull`, against its `velocity` in `where`. The `brake` of a solid slows a ball that rolls along it, as on the ground in a view from the side.

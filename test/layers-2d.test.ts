@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createWorld, PinertiaError, slope } from '../src/index.ts'
-import type { Hit2D, Layer, SavedWorld, Sensor2D, Shape2D, Solid2D, World2D, XY } from '../src/index.ts'
+import type { Hit2D, Layer, NewBall2D, SavedWorld, Sensor2D, Shape2D, Solid2D, World2D, XY } from '../src/index.ts'
 import { box } from './pushed-shapes.ts'
-import { near } from './support.ts'
+import { near, R } from './support.ts'
 
 const stuff = { bounce: 1, grip: 0 }
 const wall = (path: readonly XY[], thick = 10): Shape2D => ({ is: 'wall', path, thick })
@@ -507,4 +507,52 @@ test('a list in the place of a number is told as a list', () => {
   const world = open()
   assert.throws(() => world.add({ at: [0, 0], layer: [1] as never }), /its layer is a list/)
   assert.throws(() => world.add({ at: [0, 0], mass: [1] as never }), /is a list/)
+})
+
+test('a ball that changes its layer goes on along everything that is on both layers', () => {
+  const own = { bounce: 0.5, grip: 0.3 }
+  const ring: Shape2D = { is: 'arc', at: [0, 0], radius: 120, start: 0, sweep: 360, thick: 10 }
+  const hinge = { is: 'hinge', at: [0, 0], stops: [-30, 40], tipSpeed: { up: 5 } } as const
+  const crate: Shape2D = { is: 'block', corners: box(-20, 3, 20, 33), round: 2 } // prettier-ignore
+  const ground: Solid2D = { id: 'ground', shapes: [{ is: 'wall', path: [[-300, -10], [300, -10]], thick: 20 }], ...own } // prettier-ignore
+  const scenes: Record<string, { solids: Solid2D[]; ball: NewBall2D; each?: (world: World2D, step: number) => void }> = {
+    'a bend': { solids: [{ id: 'bend', shapes: [ring], ...own }], ball: { at: [0, R - 115], velocity: [3, 0], spin: -12_732 } },
+    'a bend with a kick': { solids: [{ id: 'bend', shapes: [ring], ...own, kick: 2 }], ball: { at: [0, R - 115], velocity: [5, 0], spin: -21_220 } },
+    'a flipper': {
+      solids: [{ id: 'bat', shapes: [{ is: 'wall', path: [[0, 0], [80, 0]], thick: 16 }], motion: hinge, ...own }],
+      ball: { at: [50 * Math.cos(-Math.PI / 6) + (8 + R) / 2, 50 * Math.sin(-Math.PI / 6) + (8 + R) * Math.cos(-Math.PI / 6)] },
+      each: (world, step) => world.power('bat', step > 30 && step < 60),
+    },
+    'a crate': {
+      solids: [ground, { id: 'crate', shapes: [crate], motion: { is: 'pushed', at: [0, 18], mass: 1, within: box(-200, -5, 200, 200) }, ...own }],
+      ball: { at: [-22 - R, R], velocity: [0.5, 0] },
+      each: (world) => world.pull('crate', [-1, 0]),
+    },
+    'a press': {
+      solids: [ground, { id: 'press', shapes: [{ is: 'wall', path: [[-40, 60], [40, 60]], thick: 10 }], motion: { is: 'slide', along: [0, -1] }, ...own }],
+      ball: { at: [0, R] },
+      each: (world, step) => world.aim('press', step < 60 ? step / 2 : 60 - step / 2),
+    },
+  } // prettier-ignore
+  const wrong: string[] = []
+  for (const [name, { solids, ball, each }] of Object.entries(scenes))
+    for (const layer of [undefined, [0, 1], [0, 3]] as const) {
+      const play = (to: number): string[] => {
+        const world = createWorld({ gravity: name.startsWith('a bend') ? [0, 0] : [0, -9.81] })
+        for (const solid of solids)
+          world.put(solid.motion?.is === 'pushed' || layer === undefined ? solid : ({ ...solid, layer } as Solid2D))
+        const id = world.add(ball)
+        return Array.from({ length: 120 }, (_, step) => {
+          each?.(world, step)
+          world.step()
+          const { x, y, vx, vy, spin, layer: on } = world.ball(id)!
+          assert.ok(world.change(id, { layer: on === 0 ? to : 0 }), `${name}: step ${step}`)
+          return JSON.stringify([x, y, vx, vy, spin, world.hits, world.pushedHits, world.strained?.ball])
+        })
+      }
+      const [stays, changes] = [play(0), play(layer?.[1] ?? 1)]
+      const other = changes.findIndex((step, i) => step !== stays[i])
+      if (other >= 0) wrong.push(`${name} on the layers ${layer ?? 'all'}, step ${other}: ${changes[other]}, not ${stays[other]}`)
+    }
+  assert.deepEqual(wrong, [])
 })
