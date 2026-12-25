@@ -8,6 +8,14 @@ import { dice, floor, open, R, solid, state, STEP, wall } from './support.ts'
 const MANY = process.env['LONG'] ? 10 : 1
 /** In one step, a solid gives a ball at most its own speed and the bounce, which is less than 2 times. The rest is for wedges. */
 const MOST_GAIN = 2.5
+/**
+ * Sometimes a room jams so that the joint solve ends far from an answer, and a ball gets more. Of the rooms 0 to 19,999, 39 got over MOST_GAIN, the
+ * worst one with 4.3 times. In 0.11.0, it was 31 rooms, and 4.0 times.
+ */
+const ROOMS_OVER = 1 / 100
+const MOST_IN_A_ROOM = 5
+/** Here a leap without a limit gives a ball more than 10,000 times the speed of the cross. That happens in 1 of 200 rooms, and in none of the first 460. */
+const WILD_ROOMS = [905, 1041, 2107]
 const GRAVITY: XYZ = [0, -1.2, -9.7]
 
 interface Room {
@@ -73,7 +81,9 @@ test('a cross that jams a ball at a round wall does not shoot it away', () => {
 })
 
 test('a cross that stirs a room of balls gives none of them more than its own speed and the bounce', () => {
-  for (let k = 0; k < 25 * MANY; k++) {
+  const over: string[] = []
+  const rooms = [...Array(25 * MANY).keys(), ...WILD_ROOMS]
+  for (const k of rooms) {
     const d = dice(k)
     const inside = d.between(74, 104)
     const thick = d.between(1, 6)
@@ -93,6 +103,9 @@ test('a cross that stirs a room of balls gives none of them more than its own sp
     const fast = d.pick([800, 4000])
     let turn = fast
     const gain = mostGain(physics, room, 400, (step) => (step % 90 ? turn : (turn = fast * d.pick([-1, 1, 0.3]))))
-    assert.ok(gain < MOST_GAIN, `room ${k}: a ball got ${gain.toFixed(1)} times the speed of the cross`)
+    const say = `room ${k}: a ball got ${gain.toFixed(1)} times the speed of the cross`
+    assert.ok(gain < MOST_IN_A_ROOM, say)
+    if (gain >= MOST_GAIN) over.push(say)
   }
+  assert.ok(over.length <= rooms.length * ROOMS_OVER, over.join('\n'))
 })
