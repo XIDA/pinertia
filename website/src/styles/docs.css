@@ -35,6 +35,8 @@
   --sl-color-black: #10151c;
 }
 .site-title img { height: 2.1rem; width: auto; }
+/* No line between the icon of GitHub and the button for light and dark, as on the homepage. */
+.header .social-icons::after { content: none; }
 
 /* A link to another site. The words for readers of the screen are put in when the site is built. */
 a[target='_blank']:not(:has(svg))::after { content: '\2197'; content: '\2197' / ''; margin-inline-start: 0.15em; font-size: 0.8em; }
