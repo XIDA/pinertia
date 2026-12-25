@@ -107,7 +107,7 @@ export type Motion2D =
       /** Normally true: after a quarter of a second, it lets a ball pass that it squeezes, see `freed`. With false, both wait until the game leads it away. */
       readonly letsGo?: boolean
     }
-  /** Balls push it, and a 'wall' or an 'arc' that moves. It has exactly one `block`, without a dent, and one `layer` or none. It never turns, and gravity does not pull it. */
+  /** Balls push it, and what moves: a 'wall', an 'arc', and a 'block' that slides. It has exactly one `block`, without a dent, and one `layer` or none. It never turns, and gravity does not pull it. */
   | {
       readonly is: 'pushed'
       /** Its middle while its block stands as given. */
@@ -279,7 +279,7 @@ export interface World2D extends Omit<World, Other> {
    * @throws `place-taken` if a ball or a 'pushed' solid is in its place, and `bad-input` if a field is wrong or missing. Then nothing changes.
    * @example
    * ```js
-   * flat.put({
+   * world.put({
    *   id: 'left',
    *   shapes: [{ is: 'wall', path: [[-95, 90], [-25, 90]], thick: 18, thickEnd: 12 }],
    *   motion: { is: 'hinge', at: [-95, 90], stops: [-25, 25], tipSpeed: { up: 7 } }, // a flipper
@@ -299,8 +299,8 @@ export interface World2D extends Omit<World, Other> {
    * @throws `place-taken` if a solid or a ball is in its place, and `too-many-balls` if the world has `maxBalls` already. Then there is no new ball.
    * @example
    * ```js
-   * const puck = flat.add({ at: [0, 500], velocity: [0, 1], spin: 90 }) // a steel ball that goes up, and turns to the left
-   * flat.change(puck, { layer: 1 }) // on a bridge now, with the same speed and spin
+   * const puck = world.add({ at: [0, 500], velocity: [0, 1], spin: 90 }) // a steel ball that goes up, and turns to the left
+   * world.change(puck, { layer: 1 }) // on a bridge now, with the same speed and spin
    * ```
    */
   add(ball: NewBall2D): number

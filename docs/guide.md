@@ -723,7 +723,7 @@ const fromAbove = createWorld({ is2D: true }) // seen from above, and nothing pu
 - **A table that leans has no floor here**, on which a ball would roll. Rolling takes a share of the pull, so on a real table a ball gets only 5/7 of it. For the way that it takes on a floor with `slope(6.5)`, write `[0, -0.79]`, and for a ball that slides there without any grip, `[0, slope(6.5)[1]]`, which is about -1.11.
 - **y may point down**, as on a screen: write the gravity with a plus. Then all angles, turns, and spins go clockwise, and nothing else changes. And 1 px can be 1 mm: then a speed in m/s is one in px per ms.
 
-**Layers** say what lies above something else. A layer is a whole number from -99 to 99, and a new ball is on layer 0. A solid names one with `layer: 1`, or some with `layer: [0, 1]`, and without `layer` it is on all of them. What has no layer in common never touches. So a bridge is two rails on layer 1, and a sensor at each end that sends the ball up or down:
+**Layers** say what lies above something else. A layer is a whole number from -99 to 99, and a new ball is on layer 0. A solid names one with `layer: 1`, or some with `layer: [0, 1]`, and without `layer` it is on all of them. Layers beside each other, such as `[1, 2]`, are one body, and `[1, 3]` are two, one on each layer, that belong to one solid. What has no layer in common never touches. So a bridge is two rails on layer 1, and a sensor at each end that sends the ball up or down:
 
 ```js
 const screen = createWorld({ gravity: [0, 1.5] }) // y points down

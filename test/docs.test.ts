@@ -102,7 +102,7 @@ test('the examples in the comments of the source run, one after the other', () =
   assert.ok(three.length > 3 && three.length <= 6, 'only what a reader needs most')
   assert.equal(two.length, 3, 'how a 2D world opens, and what is new in it')
   run(["import { createWorld } from 'pinertia'", "import { Play } from 'pinertia/play'", 'const world = createWorld()', 'const play = new Play(world)', ...three].join('\n'))
-  run(["import { createWorld, slope } from 'pinertia'", 'const flat = createWorld({ is2D: true })', ...two].join('\n'))
+  run(["import { createWorld, slope } from 'pinertia'", 'const world = createWorld({ is2D: true })', ...two].join('\n'))
 })
 
 /** The errors that the comments of a file name, as "call code". */
