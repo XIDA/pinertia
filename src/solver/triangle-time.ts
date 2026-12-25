@@ -37,9 +37,6 @@ const timeToZero = (below: number, speed: number): number => (below >= 0 ? 0 : s
 /** The earliest time so far, and the place from which it counts. See timeToCount(). */
 const from = { x: 0, y: 0, z: 0, hair: 0, first: 0 }
 
-/** For lookAtWays(): from the point where the ways begin to the ball. Three fractions for each call would be garbage. */
-const off = { x: 0, y: 0, z: 0 }
-
 /**
  * The ball touches a neighbor of this triangle at this place. Time until the triangle itself counts: when the ball comes over its face, or
  * before that to an edge or corner that no neighbor holds there. The face alone is not enough: a ball that slides from the corner of a
@@ -54,21 +51,8 @@ export function timeToCount(part: Part, x: number, y: number, z: number): number
   from.y = y
   from.z = z
   from.first = part.kind === 'line' ? Infinity : timeToFace(part, x, y, z) + from.hair
-  if (part.kind === 'line') lookAtLine(part)
-  else lookBesideFace(part)
+  lookBesideFace(part)
   return from.first
-}
-
-function lookAtLine(part: Part): void {
-  const [px, py, pz] = [from.x - part.ox, from.y - part.oy, from.z - part.oz]
-  lookAtEnds(part, alongX(part, px, py, pz), alongX(part, flight.vx, flight.vy, flight.vz), part.length)
-  part.beside.forEach((ways, place) => {
-    const far = place === 2 ? part.length : 0
-    off.x = px - far * part.xx
-    off.y = py - far * part.xy
-    off.z = pz - far * part.xz
-    lookAtWays(part, ways)
-  })
 }
 
 /** What is nearest changes only where the ball passes the end of an edge, and who holds it only where it leaves the ways of a neighbor. */
@@ -80,28 +64,28 @@ function lookBesideFace(part: Part): void {
   const alongB = alongY(part, px, py, pz)
   const speedA = alongX(part, vx, vy, vz)
   const speedB = alongY(part, vx, vy, vz)
-  lookAtEnds(part, alongA, speedA, aa)
-  lookAtEnds(part, alongB, speedB, bb)
-  lookAtEnds(part, alongB - alongA + aa - ab, speedB - speedA, aa + bb - 2 * ab)
+  const isLine = part.kind === 'line'
+  lookAtEnds(part, alongA, speedA, isLine ? part.length : aa)
+  if (!isLine) {
+    lookAtEnds(part, alongB, speedB, bb)
+    lookAtEnds(part, alongB - alongA + aa - ab, speedB - speedA, aa + bb - 2 * ab)
+  }
+  // The side of a triangle is as long as itself, and that of a line is 1 long.
+  const long = isLine ? part.length : 1
   for (let place = 0; place < part.beside.length; place++) {
     const ways = part.beside[place]!
-    // Seen from a corner that lies there: edge 0 and 1 begin at corner 3, edge 2 at corner 4.
+    // Seen from a corner that lies there: edge 0 and 1 begin at corner 3, edge 2 at corner 4. A line has its edge, its start, and its end.
     const isAtA = place === 2 || place === 4
     const isAtB = place === 5
-    off.x = px - (isAtA ? part.xx : isAtB ? part.yx : 0)
-    off.y = py - (isAtA ? part.xy : isAtB ? part.yy : 0)
-    off.z = pz - (isAtA ? part.xz : isAtB ? part.yz : 0)
-    lookAtWays(part, ways)
-  }
-}
-
-function lookAtWays(part: Part, ways: readonly number[]): void {
-  const { vx, vy, vz } = flight
-  for (let i = 0; i < ways.length; i += 3) {
-    const beside = off.x * ways[i]! + off.y * ways[i + 1]! + off.z * ways[i + 2]!
-    const speed = vx * ways[i]! + vy * ways[i + 1]! + vz * ways[i + 2]!
-    // To the place where neither side is nearer. Both hold it from SURELY before that, but on a flat seam the ball would feel the edge.
-    if (beside > SURELY && speed < 0) lookThere(part, beside / -speed)
+    const dx = px - (isAtA ? long * part.xx : isAtB ? part.yx : 0)
+    const dy = py - (isAtA ? long * part.xy : isAtB ? part.yy : 0)
+    const dz = pz - (isAtA ? long * part.xz : isAtB ? part.yz : 0)
+    for (let i = 0; i < ways.length; i += 3) {
+      const beside = dx * ways[i]! + dy * ways[i + 1]! + dz * ways[i + 2]!
+      const speed = vx * ways[i]! + vy * ways[i + 1]! + vz * ways[i + 2]!
+      // To the place where neither side is nearer. Both hold it from SURELY before that, but on a flat seam the ball would feel the edge.
+      if (beside > SURELY && speed < 0) lookThere(part, beside / -speed)
+    }
   }
 }
 
