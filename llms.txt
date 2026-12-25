@@ -16,11 +16,13 @@ npm builds it on your computer, which needs Git and Node 22.18 or newer. npm 12 
 
 - Lengths are in mm, speeds in m/s, accelerations in m/s², angles in degrees. A steel ball has the radius 13.5.
 - x points right, y up the table, z up from the floor. The floor stays level: the slope is in the gravity, `world.gravity = slope(6.5)`. A ball that lies on the floor has z = 13.5.
-- Call `world.step()` 240 times for each second of play, and not once for each picture. A game that draws lets `Play` do that.
+- Call `world.step()` 240 times for each second of play, and not once for each frame. A game that draws lets `Play` do that.
 - `add`, `place`, and `put` throw if the place is taken. `switch`, `change`, and `hold` return false instead, because it is normal in play. A ball without `velocity` lies still, also after `place`.
 - `aim` and `carry` count for one step only. Call them before each step, and start from `world.moved(id)` or `world.where(id)`.
 - A solid needs `bounce` and `grip`. One with `sensor: true` has neither: it stops nothing, and only reports `enter` and `leave` in `world.crossings`.
 - The `thick` of a wall is its whole thickness, so a post of `thick: 50` has a radius of 25.
+- A `pushed` solid has exactly one shape, a `block`, and its `round` is more than 0. No other solid may have a `block`.
+- A drop target sinks with `world.switch(id, false)`, called after `step()`, and comes back with `world.switch(id, true)`.
 - A `path` that bends to a side needs a point at least every 15 degrees, or a ball loses much speed there. For a round wall, use `arc`.
 - `kick: 2.5` makes a bumper. `decide` is for other rules, such as one-way gates. A solid without `decide` is plain data.
 - `decide` and `force` may only ask the world. Change it after `step()`.
@@ -69,8 +71,8 @@ const ball = world.add(start)
 const play = new Play(world)
 let [score, drains] = [0, 0]
 
-/** For each picture, with the seconds since the last one. */
-function picture(seconds) {
+/** For each frame, with the seconds since the last one. */
+function frame(seconds) {
   play.go(Math.min(seconds, 0.1), (step) => {
     step()
     // What happened is there for one step only, so read it here.
@@ -86,11 +88,11 @@ function picture(seconds) {
 }
 
 world.power('left', true) // the button goes down, and false lets it up. At its exact time: world.power('left', true, play.after(secondsSinceGo))
-for (let i = 0; i < 5 * 60; i++) picture(1 / 60) // in a browser, requestAnimationFrame does this
+for (let i = 0; i < 5 * 60; i++) frame(1 / 60) // in a browser, requestAnimationFrame does this
 console.log({ score, drains })
 ```
 
-Without a picture, call `world.step()` yourself, `STEPS_PER_SECOND` times for each second.
+Without a screen, call `world.step()` yourself, `STEPS_PER_SECOND` times for each second.
 
 `power` moves a `hinge` that has a `tipSpeed`. Without it, balls move the hinge: a gate between `stops`, or a spinner without them, with `brake` and `hang` so that it comes to rest upright. `aim` moves a `turn` or a `slide`, `carry` a `carried` solid, and balls push a `pushed` one. A `road` is a ramp along a `path`, or a loop, half pipe, or hill from `pieces` such as `{ go: 60 }` and `{ up: 360, radius: 80, shift: 60 }`. `lineOf` gives its line to draw it.
 
