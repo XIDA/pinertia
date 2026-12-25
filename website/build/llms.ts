@@ -38,8 +38,8 @@ function linesOf(writer: Writer, entry: Entry): string[] {
 export async function llmsOf(root: string): Promise<string> {
   const textOf = (name: string): string => readFileSync(join(root, name), 'utf8').replaceAll('\r\n', '\n')
   const { description } = JSON.parse(textOf('package.json')) as { description: string }
-  const install = /```sh\nnpm install git[^\n]+\n```\n\n[^\n]+/.exec(textOf('README.md'))
-  if (!install) throw new Error('The README does not say how to install it from Git.\nFix: look at website/build/llms.ts.')
+  const install = /\n### Install\n\n([^]+?)\n\n#/.exec(textOf('README.md'))
+  if (!install) throw new Error('The README has no part "Install".\nFix: look at website/build/llms.ts.')
   const entries = await read(root)
   const writer = new Writer(entries)
   const namesIn = (isIn: (file: string) => boolean): string =>
@@ -48,7 +48,7 @@ export async function llmsOf(root: string): Promise<string> {
       .flatMap((one) => linesOf(writer, one))
       .join('\n')
   const parts: Record<string, string> = {
-    Install: `There is no npm package yet, and \`npm install pinertia\` is not this one. Install it from GitHub:\n\n${install[0]}`,
+    Install: install[1]!,
     'Every name': `\`?\` marks what may be missing. From \`pinertia\`:\n\n\`\`\`text\n${namesIn((file) => /^(base|world)\//.test(file))}\n\`\`\`\n\nFrom \`pinertia/play\`:\n\n\`\`\`text\n${namesIn((file) => file === 'play.ts')}\n\`\`\``,
   }
   let text = textOf('llms.txt').replace(/^> .*?(?= It only calculates)/m, () => `> ${description}`)

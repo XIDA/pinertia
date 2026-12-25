@@ -93,7 +93,7 @@ In the folder of your project:
 npm install pinertia
 ```
 
-This README and the website describe the newest state, which can be a little ahead of npm. It comes from GitHub:
+All documents describe the newest state, which can be a little ahead of npm. It comes from GitHub:
 
 ```sh
 npm install git+https://github.com/XIDA/pinertia.git#main

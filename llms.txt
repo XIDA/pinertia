@@ -4,13 +4,19 @@
 
 ## Install
 
-There is no npm package yet, and `npm install pinertia` is not this one. Install it from GitHub:
+In the folder of your project:
+
+```sh
+npm install pinertia
+```
+
+All documents describe the newest state, which can be a little ahead of npm. It comes from GitHub:
 
 ```sh
 npm install git+https://github.com/XIDA/pinertia.git#main
 ```
 
-npm builds it on your computer, which needs Git and Node 22.18 or newer. npm 12 takes a package from Git only if the line `allow-git=root` is in the `.npmrc` of your project.
+Then npm builds it on your computer, which needs Git and Node 22.18 or newer. npm 12 takes a package from Git only if the line `allow-git=root` is in the `.npmrc` of your project.
 
 ## Rules that are easy to get wrong
 
@@ -160,7 +166,7 @@ World
   aim(id: string, q: number): void
   carry(id: string, to: Pose): void
   where(id: string): PoseNow
-  pull(id: string, by: XYZ): void
+  pull(id: string, by: [x: Acceleration, y: Acceleration, z: Acceleration]): void
   jump(id: string, to: Pose): void
   power(id: string, on: boolean, after?: Seconds): void
   isPowered(id: string): boolean
@@ -169,7 +175,7 @@ World
   ball(id: number): Ball | null
   add(ball: NewBall): number
   place(ball: number, to: BallState): void
-  push(what: number | string, by: XYZ): void
+  push(what: number | string, by: [x: Speed, y: Speed, z: Speed]): void
   change(ball: number, to: BallSize & OwnValues): boolean
   hold(ball: number, on: boolean): boolean
   isFree(at: XYZ, radius: Mm, ball?: number): boolean
