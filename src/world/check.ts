@@ -312,10 +312,12 @@ function checkBounce(who: string, bounce: Bounce): void {
 /** With more turns, an angle has too few digits left for the place of a wall: here, the end of a wall of 1 m is still right to 0.0001 mm. */
 const isTurn = (angle: number): boolean => isNormal(angle) && Math.abs(angle * RADIANS) <= FAR
 
-export function checkPlace(who: string, to: Pose): void {
+export function checkPlace(who: string, to: Pose & { readonly velocity?: XY }): void {
   checkObject(who, 'its new place', to)
-  const { at, angle } = to
+  const { at, angle, velocity = at } = to
   checkLength(who, 'at', at, 2)
+  // Nobody reads it, but the answer of `where` may be given back.
+  checkLength(who, 'velocity', velocity, 2)
   if (!at.every(isNormal) || !isTurn(angle))
     no(
       'bad-input',

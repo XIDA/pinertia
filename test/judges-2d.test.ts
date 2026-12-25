@@ -36,9 +36,10 @@ test('`gapTo` measures a 2D solid in all its motions, and refuses a point with a
   const eye = gapTo({ id: 'eye', sensor: true, shapes: line.shapes })
   assert.ok(near(eye([20, 0]), -2, 1e-6))
   // @ts-expect-error: three numbers.
-  assert.throws(() => eye([20, 0, 0]), { code: 'bad-input', message: /give 2/ })
+  assert.throws(() => eye([20, 0, 0]), { code: 'bad-input', message: /of 2 numbers/ })
+  for (const wrong of [[20], [], null, 0, { x: 1, y: 2 }, new Float32Array(2)]) assert.throws(() => eye(wrong as never), { code: 'bad-input' }) // prettier-ignore
   const wall = gapTo({ ...post('it', [0, 0]), layer: undefined as never, shapes: [{ is: 'wall', path: [[0, 0]], thick: 10, top: 40 }] } as never) // prettier-ignore
-  assert.throws(() => wall([20, 0] as never), { code: 'bad-input', message: /give 3/ })
+  assert.throws(() => wall([20, 0] as never), { code: 'bad-input', message: /of 3 numbers/ })
 })
 
 test('`insideStep` does the step of the world, and its places have two numbers', () => {

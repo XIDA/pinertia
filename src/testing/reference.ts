@@ -120,8 +120,8 @@ export function gapTo(solid: AnySolid | AnySolid2D): (point: XY | XYZ, q?: numbe
   const all = shapes.map(reference)
   const count = isOf2D(solid) ? 2 : 3
   return (point, q = 0, middle) => {
-    if (point.length !== count)
-      no('bad-input', 'gapTo', `the point has ${point.length} numbers`, `give ${count}, as this solid has them`)
+    if (!Array.isArray(point) || point.length !== count)
+      no('bad-input', 'gapTo', `the point is ${point}`, `give a list of ${count} numbers, as this solid has them`)
     const own = seenFrom(motion, [point[0], point[1], point[2] ?? 0], q, middle)
     return Math.min(...all.map((distance) => distance(own)))
   }
