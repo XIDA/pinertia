@@ -249,7 +249,7 @@ The [guide](docs/guide.md) goes through everything with short pieces of code, an
 
 ## Before PinHall
 
-**[XIDA Pinball Classic](https://pinball.xida.de/)** is our older 2D pinball for the browser, with a table full of snowflakes, candy canes, and glowing lights. Its development has ended: PinHall is its successor, and runs on Pinertia.
+**[XIDA Pinball Classic](https://pinball.xida.de/)**: Our older 2D pinball games for the browser. Winter Pinball is online today, with a table full of snowflakes, candy canes, and glowing lights. Their development has ended: PinHall is their successor, and runs on Pinertia.
 
 ## When to use it
 
@@ -259,6 +259,8 @@ The [guide](docs/guide.md) goes through everything with short pieces of code, an
 | The game has flippers, bumpers, spinners, ramps, loops, or gates | Bodies pile up in towers |
 | Each shot must be the same again | More than about 100 balls move at once |
 | A few balls are in play | Shapes come from a mesh or a height map |
+
+A flat table seen from above needs no 2D engine: its balls keep their height to the last bit. [Here is why, and what we tried](https://github.com/XIDA/pinertia/blob/main/docs/2d.md).
 
 Balls are the only bodies that turn and fly freely. A solid can also be pushed around by balls, but then it only slides on its level and never turns.
 
