@@ -2,7 +2,7 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
-## Not released yet
+## 0.12.0
 
 `behavior` is 4: saves and recordings of older versions do not fit any more.
 
@@ -16,13 +16,23 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - A strong flipper that pinned a ball to a wall let it hum: the game heard a hit in every step or in every few. Now it hears the first touch, and then nothing.
 - A solid far away could change in which order a ball met two near ones that it touched at the same moment, and so its way.
 - A flipper whose button was let go just before its stop turned back only in the next tick of its motor.
+- A ball in a bend got energy from nothing when a wall, a hinge, or another ball was in its way.
+- A flipper far lighter than the ball gave it energy from nothing while its coil was off.
+- Many small pushes toward a wall did not bounce like one large push.
+- A ball that hit a level floor exactly beside a seam lost speed.
+- A ball and a new `pushed` solid stayed in each other after a `load` with `solidsMayDiffer`.
+- `Watch` missed a fast solid that went through a `pushed` one between two steps.
+
+**Faster:** `put` of a long road takes time that grows with its length, not with its square.
 
 **`Watch`** allows a ball that has just left a flipper another turn, for as long as before: near the axis a smaller one, and near the tip a larger one, up to 202 mm/s in place of 125 with a `tipSpeed` of 9.
 
 ### Known limits
 
 - A press that comes 0.1 ms later should move the shot of a flipper by about 0.4 mm, and still moves it by -1.5 to +2.2 mm.
-- The other limits of 0.10.0 stay.
+- The speed of a ball that is shot flat along an arc is off by 0.17% after 0.4 s, in 0.11.0 by 0.14%.
+- New in the list, but not in the engine: many balls that come to rest in a pile cost much time.
+- All others stand in the guide.
 
 ## 0.11.0
 
