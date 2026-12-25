@@ -151,12 +151,18 @@ export class Balls {
   }
 
   /**
-   * Another size and mass, at this place. It turns faster by as much as it gets smaller, so what rolls goes on rolling. It still passes what it
-   * passed. It goes to its place in mm also if it stays there: that rounds the last bit, which is part of `behavior`.
+   * Another size and mass, at this place. With the same size it does not move, so it goes on along what it touches: a bend would hear a hit of
+   * a ball that forgot it. With another size, it turns faster by as much as it gets smaller, so what
+   * rolls goes on rolling. It still passes what it passed. It goes to its place in mm also if it stays there: that rounds the last bit, which is
+   * part of `behavior`.
    */
   resize(id: number, radius: Mm, mass: number, at: XYZ): void {
     const place = this.placeOf(id)
     const ball = this.inSolver(place)
+    if (radius === ball.radius / M) {
+      Object.assign(ball, sizeOf(ball.radius, mass * BALL_KG))
+      return this.look()
+    }
     const size = sizeInSolver(radius, mass)
     const faster = ball.radius / size.radius
     this.forgetContacts(place)

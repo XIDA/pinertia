@@ -1,7 +1,7 @@
 // A ball gets another size: it comes out of what it touches, and never through a wall. The judge (watch.ts) has its own geometry. LONG=1 tries more.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Ball, BallSize, Solid, World, XYZ } from '../src/index.ts'
+import type { Ball, BallSize, OwnValues, Solid, World, XYZ } from '../src/index.ts'
 import { gapTo } from '../src/testing/reference.ts'
 import { Watch, watchFor } from '../src/testing/watch.ts'
 import { changeWatched } from './change-watched.ts'
@@ -284,4 +284,25 @@ test('a save after a change goes on with the same bits', () => {
   for (const one of [physics, other]) run(one, Math.round(1 / STEP))
   assert.deepEqual(other.balls, physics.balls)
   assert.equal(byId(physics, id).radius, 17)
+})
+
+test('another mass or material does not lift a ball off the bend that it rolls along', () => {
+  const bend = solid('bend', { is: 'arc', at: [0, 0], radius: 120, start: 0, sweep: 360, thick: 10, bottom: -50, top: 50 }, { kick: 2 }) // prettier-ignore
+  const speedAfter = (speed: number, to: BallSize & OwnValues, steps = 100): number => {
+    const physics = open([bend])
+    const id = physics.add(state([0, R + 5 - 120, 0], [speed, 0, 0], [0, 0, (-speed / R) * 1000 * (180 / Math.PI)]))
+    for (let step = 0; step < steps; step++) {
+      physics.step()
+      assert.deepEqual(physics.hits, [], `${speed} m/s, step ${step} with ${JSON.stringify(to)}`)
+      if (step === 40) assert.ok(physics.change(id, to))
+    }
+    const { vx, vy } = ballOf(physics)
+    return Math.hypot(vx, vy)
+  }
+  for (const speed of [1.5, 3, 5]) {
+    const normal = speedAfter(speed, {})
+    for (const same of [{ mass: 1 }, { radius: R }]) assert.equal(speedAfter(speed, same), normal)
+    for (const to of [{ mass: 0.2 }, { mass: 5 }, { bounce: 0.3, grip: 0.9 }, { gravity: [1, 0, 0] as XYZ }])
+      assert.ok(near(speedAfter(speed, to, 60), speed, 0.2), JSON.stringify(to))
+  }
 })
