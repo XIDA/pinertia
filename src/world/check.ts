@@ -129,7 +129,7 @@ export const keepsItsKind = (): never =>
     `${FOR_2D}, and one with heights with \`createWorld()\``,
   )
 
-const namesOf = (names: string): string[] => names.replaceAll('?', '').split(' ')
+const namesOf = (names: string): string[] => names.split(' ').map((name) => name.replace('?', ''))
 
 /** How to repair a field that this kind does not have. */
 function ifUnknown(kind: string, name: string, known: readonly string[], is2D: boolean): string {
