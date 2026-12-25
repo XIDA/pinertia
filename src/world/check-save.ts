@@ -64,14 +64,14 @@ function hasSize({ radius, mass, inverseMass, inverseInertia }: Ball): boolean {
   return radius > 0 && mass > 0 && inverseMass === right.inverseMass && inverseInertia === right.inverseInertia
 }
 
-/** After `checkSaved`, for a 2D world: each ball is on a layer, and nothing moves or turns it out of its plane. */
-export function checkLayers({ balls, engine }: Saved): void {
+/** After `checkSaved`, for a 2D world: each ball and each pushed solid is on a layer, and nothing moves or turns it out of its plane. */
+export function checkLayers({ engine }: Saved): void {
   const isOnLayer = (z: number): boolean => {
     const layer = layerAt(z / M)
     return Math.abs(layer) <= MOST_LAYERS && heightOf(layer) * M === z
   }
   const isGood = ({ z, radius }: Ball): boolean => isOnLayer(z) && radius / M <= FARTHEST
-  if (!isLevel(engine) || !balls.names.every((name, place) => !name || isGood(ballIn(engine.balls[place]!))))
+  if (!isLevel(engine) || !engine.balls.every((row) => isGood(ballIn(row))))
     noSave('one of its balls is on no layer, or leaves its own one')
 }
 
