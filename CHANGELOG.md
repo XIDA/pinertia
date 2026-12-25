@@ -4,11 +4,16 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## 0.14.0
 
-`behavior` is 6: saves and recordings of older versions do not fit any more. Only games with `pushed` solids play in another way.
+`behavior` is 6: saves and recordings of older versions do not fit any more. Games with `pushed` solids play in another way, and those in which a ball rolls over a corner of a wall.
 
 - Two `pushed` solids that were pressed together do not creep apart any more some seconds later. Before, one of two rows of crates did so after a press. And none stays deeper than 0.008 mm in another one or in a wall: they come apart without a speed, however strong their brakes are.
 - Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
 - How high a moving solid is costs nothing any more. A few very high hinges between many balls took up to 15 times as long.
+
+**Repaired**
+
+- A slow ball got speed from nothing where a wall has a corner on a straight side: 0.05 m/s became 0.13 in 40 seconds with a corner in every mm. A ball laid down beside such a corner rolled off, and a small fast one could be kicked there by a wall with a `kick`. Now it only feels the side. At the end of a wall, nothing has changed. Over an outer corner, a ball goes another way by less than 0.003 mm.
+- In a bowl made of many straight sides, a ball climbed by up to 1.9 mm in a minute. The side that it had just left still carried a part of its weight.
 
 ## 0.13.0
 

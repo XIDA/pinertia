@@ -46,7 +46,7 @@ export function timeToCount(part: Part, x: number, y: number, z: number): number
   from.x = x
   from.y = y
   from.z = z
-  from.first = part.kind === 'line' ? Infinity : timeToFace(part, x, y, z) + from.hair
+  from.first = part.kind === 'triangle' ? timeToFace(part, x, y, z) + from.hair : Infinity
   lookBesideFace(part)
   return from.first
 }
@@ -59,7 +59,7 @@ function lookBesideFace(part: Part): void {
   const alongB = alongY(part, px, py, pz)
   const speedA = alongX(part, vx, vy, vz)
   const speedB = alongY(part, vx, vy, vz)
-  const isLine = part.kind === 'line'
+  const isLine = part.kind !== 'triangle'
   lookAtEnds(part, alongA, speedA, isLine ? part.length : part.sideXX)
   if (!isLine) {
     lookAtEnds(part, alongB, speedB, part.sideYY)
