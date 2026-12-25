@@ -42,6 +42,7 @@ One canvas lies above the whole page, and the page is the floor of the table. Th
 | --- | --- |
 | `src/components/Home.astro` | The page in one language. `src/pages/` makes one address for each of them |
 | `src/languages.ts` | The languages: their names, their addresses, and all of their texts. Only for the build and the tests |
+| `src/choice.ts` | The name under which the browser keeps the language that somebody chose. The menu writes it, and the first visit reads it |
 | `src/words.ts`, `src/rich.ts` | A text with its values, as the language writes numbers, and the same with a link in it |
 | `src/table/words.ts` | The texts that the tables need, in the language of the page. The build puts them into the page |
 | `src/table/menu.ts`, `src/components/Languages.astro` | The menu of languages |

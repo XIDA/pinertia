@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { matchLocale } from 'whisper-i18n'
 import { faultsOf, fileOf, piecesOf } from '../build/homepages.ts'
 import { withNewTabs } from '../build/outside.ts'
-import { ALTERNATES, LANGUAGES, partOf, wordsIn, type Tag } from '../src/languages.ts'
+import { ALTERNATES, FIRST_VISIT, LANGUAGES, partOf, wordsIn, type Tag } from '../src/languages.ts'
 import { exact } from '../src/words.ts'
 
 const SRC = join(import.meta.dirname, '../src')
@@ -98,6 +98,8 @@ test('a link that opens a new tab says so in the language of the page', () => {
   assert.ok(withNewTabs(`<html lang="en" dir="ltr">${link}</html>`).includes('(opens in a new tab)'))
 })
 
+/** The small script of the first visit. */
+const [, script] = /<script is:inline [^>]*>([^]*?)<\/script>/.exec(read('components/FirstVisit.astro'))!
 /** A tiny homepage in this language, with this in it. */
 const tiny = (tag: Tag, inside: string): string =>
   `<html lang="${tag}"><head><link rel="canonical" href="${ALTERNATES.find(({ lang }) => lang === tag)!.url}">${ALTERNATES.map(({ lang, url }) => `<link rel="alternate" hreflang="${lang}" href="${url}">`).join('')}</head>${inside}</html>`
@@ -122,10 +124,8 @@ test('the check of the finished site finds a page that is not complete', () => {
 
 /* The first visit. The small script of the page runs here with a browser that is not there. */
 const HOME = '/pinertia/'
-const parts = Object.fromEntries(LANGUAGES.map(({ tag }) => [tag.split('-')[0]!, partOf(tag)]))
-const [, script] = /<script is:inline [^>]*>([^]*?)<\/script>/.exec(read('components/FirstVisit.astro'))!
 /** Where it leads somebody with these languages. Nowhere is undefined. */
-function visit({ languages = ['en-US'], from = '', stored, rest = '' }: { languages?: readonly string[]; from?: string; stored?: string | null; rest?: string }): string | undefined {
+function visit({ languages = ['en-US'], from = '', stored, rest = '', type = 'navigate' }: { languages?: readonly string[]; from?: string; stored?: string | null; rest?: string; type?: string }): string | undefined {
   let to: string | undefined
   const page = { documentElement: { style: {} }, referrer: from }
   const [, search, hash] = /^(\?[^#]*)?(#.*)?$/.exec(rest)!
@@ -133,10 +133,10 @@ function visit({ languages = ['en-US'], from = '', stored, rest = '' }: { langua
   const storage = {
     getItem: (name: string) => {
       if (stored === null) throw new Error('This browser stores nothing.')
-      return name === 'pinertia-language' ? (stored ?? null) : null
+      return name === FIRST_VISIT.kept ? (stored ?? null) : null
     },
   }
-  new Function('parts', 'home', 'document', 'location', 'navigator', 'localStorage', 'setTimeout', script!)(parts, HOME, page, location, { languages }, storage, () => {})
+  new Function(...Object.keys(FIRST_VISIT), 'document', 'location', 'navigator', 'localStorage', 'performance', 'setTimeout', script!)(...Object.values(FIRST_VISIT), page, location, { languages }, storage, { getEntriesByType: (what: string) => (what === 'navigation' ? [{ type }] : []) }, () => {})
   return to
 }
 
@@ -151,9 +151,16 @@ test('a first visit leads to the language of the browser, as the library would c
   assert.equal(visit({ languages: ['de'], rest: '?a=1#balls' }), `${HOME}de/?a=1#balls`, 'nothing of the address is lost')
 })
 
+test('the way back to the English page ends at the English page', () => {
+  // The menu has kept the other language, and a browser that has dropped the page loads it once more.
+  assert.equal(visit({ stored: 'de', type: 'back_forward' }), undefined)
+  assert.equal(visit({ languages: ['de'], type: 'back_forward' }), undefined)
+  assert.equal(visit({ stored: 'de', type: 'reload' }), `${HOME}de/`)
+})
+
 test('a choice comes before the language of the browser, English too', () => {
-  assert.equal(visit({ languages: ['de'], stored: 'en/' }), undefined)
-  assert.equal(visit({ languages: ['de'], stored: 'fr/' }), `${HOME}fr/`)
+  assert.equal(visit({ languages: ['de'], stored: 'en' }), undefined)
+  assert.equal(visit({ languages: ['de'], stored: 'fr' }), `${HOME}fr/`)
   assert.equal(visit({ languages: ['de'], stored: 'nonsense' }), `${HOME}de/`)
   // Whoever comes from another language of the page has asked for English, also if the browser stores nothing.
   assert.equal(visit({ languages: ['de'], stored: null }), `${HOME}de/`)
@@ -161,4 +168,18 @@ test('a choice comes before the language of the browser, English too', () => {
   assert.equal(visit({ languages: ['de'], stored: null, from: 'https://xida.github.io/' }), undefined, 'some browsers say only the server')
   assert.equal(visit({ languages: ['de'], from: 'https://xida.github.io/pinertia/start/' }), `${HOME}de/`)
   assert.equal(visit({ languages: ['de'], from: 'https://example.com/pinertia/de/' }), `${HOME}de/`)
+})
+
+test('what the menu keeps is what the next visit reads, in each language', async () => {
+  let kept: string | undefined
+  const hears: (readonly [tag: Tag, type: string, hear: () => void])[] = []
+  const links = LANGUAGES.map(({ tag }) => ({ hreflang: tag, addEventListener: (type: string, hear: () => void) => hears.push([tag, type, hear]) }))
+  Object.assign(globalThis, { addEventListener() {}, document: { querySelector: () => ({}), querySelectorAll: (what: string) => (what.includes('.languages a') ? links : []) } })
+  Object.defineProperty(globalThis, 'localStorage', { value: { setItem: (name: string, value: string) => name === FIRST_VISIT.kept && (kept = value) } })
+  await import('../src/table/menu.ts')
+  for (const { tag } of LANGUAGES) {
+    kept = undefined
+    for (const [own, type, hear] of hears) if (own === tag && type === 'click') hear()
+    assert.equal(visit({ languages: [tag === 'de' ? 'fr' : 'de'], stored: kept }), tag === 'en' ? undefined : `${HOME}${partOf(tag)}`, tag)
+  }
 })
