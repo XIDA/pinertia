@@ -320,10 +320,11 @@ text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; 
 .command[data-copy='failed'] .icon { inset: 0 0 auto auto; width: 3.2rem; height: auto; }
 .command[data-copy='failed'] .status { position: static; display: block; margin-top: 0.4em; font: inherit; font-size: 0.95rem; pointer-events: auto; }
 .command.primary { margin: 0; }
-.command.primary .code { padding: 0.75em 2.5em 0.75em 0.9em; border: 0; border-radius: 0.3em; background: var(--press); color: var(--on-press); font: 700 0.9em/1.2 var(--values); }
-/* It lies over the text above the command, so the card does not grow into the rail, and it hides nothing that one can press. */
+.command.primary .code { padding: 0.75em 2.9em 0.75em 0.9em; border: 0; border-radius: 0.3em; background: var(--press); color: var(--on-press); font: 700 0.9em/1.2 var(--values); }
+/* It takes the place of the text above the command, so the card does not grow into the rail, and it hides nothing that one can press. */
+.card:has(.command[data-copy='failed'] .status:not(:empty)) .why { visibility: hidden; }
 .command.primary[data-copy='failed'] .icon { width: 2.5em; height: 100%; }
-.command.primary[data-copy='failed'] .status:not(:empty) { position: absolute; top: auto; bottom: 100%; left: 0; z-index: 1; width: max-content; max-width: min(22rem, 80vw); padding: 0.3em 0; background: var(--paper); }
+.command.primary[data-copy='failed'] .status:not(:empty) { position: absolute; top: auto; bottom: 100%; left: 0; z-index: 1; width: max-content; max-width: min(22rem, 80vw); padding: 0.3em 0; }
 .command.primary[data-copy='failed'] .code::selection, .command.primary[data-copy='failed'] code::selection { color: var(--press); background: var(--on-press); }
 .command.primary .icon { place-items: center end; padding: 0 0.5em; color: var(--on-press); }
 .command.primary:hover .code { filter: brightness(1.1); }
