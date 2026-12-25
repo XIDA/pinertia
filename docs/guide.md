@@ -15,6 +15,7 @@ All pieces of code of this page, one after the other, are one program that runs 
 - [Balls](#balls)
 - [Ask the world](#ask-the-world)
 - [A whole table](#a-whole-table)
+- [A flat table seen from above](#a-flat-table-seen-from-above)
 - [What says no, and how](#what-says-no-and-how)
 - [Save, load, and record](#save-load-and-record)
 - [Errors](#errors)
@@ -155,13 +156,13 @@ world.put({
 
 | Shape | What it is |
 | --- | --- |
-| `wall` | Upright along a line, with round ends, from height `bottom`, normally 0, to `top`. `thick` is its whole thickness, half of it on each side of the line. A line of one point is a post, and `thick` is its diameter. With `thickEnd`, its last point is thinner or thicker, as for a flipper |
+| `wall` | Upright along a line, with round ends, from height `bottom`, normally 0, to `top`. `thick` is its whole thickness, half of it on each side of the line. A line of one point is a post, and `thick` is its diameter. With `thickEnd`, its last piece gets thinner or thicker, as for a flipper |
 | `arc` | Upright and exactly round. It starts at the angle `start` and goes on to the left for `sweep` degrees. 360 is a ring |
 | `road` | A ramp or bridge. It is level across and has side walls that are `side` high. It goes along a `path` of points with heights, or in `pieces` that also bend up and down, exactly round: loops, half pipes, hills, see [below](#loops-half-pipes-and-round-hills) |
 | `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors. Without `z`, each corner is `[x, y, z]`, and the floor leans. Several around a hole are a funnel |
 | `block` | Filled, with rounded corners. Only for a solid that balls push around, see [Moving solids](#moving-solids) |
 
-**`side` is measured square to the floor along the center line.** In a bend that climbs, the inner edge has the same height on a shorter way. So its wall is a little lower than `side`: 3% on a road that is 45 mm wide and climbs with 20 degrees around a radius of 120 mm. In a bend that is as tight as the road is wide and climbs with 45 degrees, it is 37%. Take a wider bend or a higher `side` there. And this holds only up to a slope of 60 degrees. On a steeper `path`, the walls get lower: at 75 degrees, they have half of their height. A road in `pieces` has no such end.
+**`side` is measured square to the floor along the center line.** In a bend that climbs, the wall on the inside is a little lower: 3% on a road that is 45 mm wide and climbs with 20 degrees around a radius of 120 mm, and 37% in a bend that is as tight as the road is wide and climbs with 45 degrees. Take a wider bend or a higher `side` there. On a `path` steeper than 60 degrees, both walls get lower: at 75 degrees, they have half of their height. A road in `pieces` has no such end.
 
 **A bend to a side** in a `path` is made of straight pieces, and a ball loses speed at each corner. So give it a point at least every 15 degrees. For a wall, `arc` is exactly round and even better. A steel ball rolled with 1.5 m/s through a road that turns by 90 degrees with a radius of 120 mm, `bounce` 0.3, and `grip` 0.2:
 
@@ -171,6 +172,8 @@ world.put({
 | 15 | 0.60 |
 | 1 | 0.64 |
 
+**The start of a road** must look at the tip of a flipper, or hardly a shot gets up.
+
 In TypeScript, give a helper such as `at` its type, `(points: XY[]): Shape`, and one that makes a whole solid `: Solid`. Otherwise `is` is only a `string`, and `put` does not take it.
 
 **A road that bends** needs three things, or a ball stops on it:
@@ -179,7 +182,7 @@ In TypeScript, give a helper such as `at` its type, `(points: XY[]): Shape`, and
 - **A bend that is not too tight.** `put` refuses a road that folds over itself: the middle line needs a radius of more than half the width. A turn of 90 degrees with a radius of 1 ball leaves about half of the speed, with 3 balls about two thirds.
 - **A slope everywhere.** With a `spinBrake` of 0.002, a ball that leans on the side wall lies still where the corner of floor and wall falls by less than 0.2 degrees. In a bend, that corner can be more level than the middle of the road. So give each piece at least 1 degree, also at its highest place, and seen on the tilted table.
 
-**The space under a road** is a trap where it is lower than a ball, 27 mm for a steel ball: one that rolls down the table from behind gets wedged there. So close it with a wall that stands a little higher up the table, where the road is higher, and has its tip there. A ball rolls off from it to both sides, as in `ramp` above.
+**The space under a road** is a trap where it is lower than a ball, 27 mm for a steel ball: one that rolls down the table from behind gets wedged there. So close it with a wall that stands a little higher up the table, where the road is higher, and has its tip there. A ball rolls off from it to both sides, as in `ramp` above. If you close the long sides of a road instead, for example in a bend, close it across its upper end, too, where it is about as high as two balls. Otherwise, a ball comes in there and stays.
 
 Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back. A glass over the table is a `floor` above everything, such as one at `z: 110`: a floor stops balls from both sides. Make a floor only as large as the table. One of 1 x 1 m costs a world 0.24 MB, and one of 10 x 10 m costs it 8 MB, and about 5 ms more at its first step.
 
@@ -272,7 +275,7 @@ The last point is where the next road starts: `const { at, angle, slope, width }
 | `carried` | Your game, with `carry`: anywhere, also while it turns | Things that hunt or patrol |
 | `pushed` | Balls, and solids that move level | A puck, a crate |
 
-**A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. It starts at 0 and gets evenly faster, so if you know how long the swing takes, `tipSpeed = 2 * reach * angle / seconds`. The `reach` goes from the axis to the outer edge of the far end, in meters, and the `angle` is in radians: 76 mm and 50 degrees in 19 ms are 7 m/s. Normally, it goes back half as fast (`tipSpeed.down`), and a ball at its far end feels the mass of a fifth of a ball (`tipMass` 0.2). Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
+**A flipper** is a `hinge`. Its shapes stand where they are for the angle 0, and `stops` are its rest and its end as angles from there. The left one goes from -25 to 25, and the right one, whose shape points left, from 25 to -25. `tipSpeed` is the speed of its far end when it arrives without a ball. It starts at 0 and gets evenly faster, so if you know how long the swing takes, `tipSpeed = 2 * reach * angle / seconds`. The `reach` goes from the axis to the outer edge of the far end, in meters, and the `angle` is in radians: 76 mm and 50 degrees in 19 ms are 7 m/s. Normally, it goes back half as fast (`tipSpeed.down`), and a ball at its far end feels the mass of a fifth of a ball (`tipMass` 0.2). So a light ball slows it down less, and flies off faster than a steel ball. Without `tipSpeed`, it has no coil and swings freely, for example as a gate.
 
 The best shot of a ball that rolls along a flipper leaves it with about 0.4 times `tipSpeed`, and half of all shots stay below 0.3 times. Its length and its swing hardly count. So far does the best shot go up a table that leans by 6.5 degrees:
 
@@ -346,7 +349,7 @@ world.step()
 
 If it presses a ball against something, both wait for a quarter of a second, and then it lets the ball pass. `world.freed` names these balls.
 
-**`pushed`** is a filled block that balls push over the table. It keeps its height, never turns, and stays inside of the area `within`:
+**`pushed`** is a filled block that balls push over the table. It keeps its height, never turns, and gravity does not pull it down the table:
 
 ```js
 world.put({
@@ -364,7 +367,17 @@ world.put({
 })
 ```
 
-`world.push(id, by)` gives it a speed at once, and `world.pull(id, by)` an acceleration for the next step.
+It bounces from other solids, also from roads, and from the edge of the area `within`, which gives no touch. Its whole block stays inside. `world.push(id, by)` gives it a speed at once, and `world.pull(id, by)` an acceleration for the next step.
+
+A ball comes to rest on the side of a crate that looks up the table if this side is level, and between two crates. So give it a point there, and `push` a ball that rests for some seconds.
+
+This puts a crate back to its start, where it stands still. Without the `jump`, it goes on with its old speed:
+
+```js
+world.switch('crate', false)
+world.jump('crate', { at: [60, 420], angle: 0 })
+const isBack = world.switch('crate', true) // false while something is there: then try again after the next step
+```
 
 ## Materials
 
@@ -388,7 +401,7 @@ A rolling ball hops at a wall, because its spin climbs it: 17 mm high at 2 m/s, 
 
 On a flipper, `bounce` counts only while the ball hits it. A ball that lies there is carried by it, so its shot changes with `tipSpeed`, and hardly with `bounce`.
 
-Two balls that hit each other keep the share `world.ballBounce` of their speed, and grip each other with `world.ballGrip`. The normal values, 0.92 and 0.15, were measured with steel balls. Set your own if your balls should feel duller:
+Two balls leave each other with the share `world.ballBounce` of the speed with which they met, times the own `bounce` of both, and grip each other with `world.ballGrip`. The normal values, 0.92 and 0.15, were measured with steel balls. Set your own if your balls should feel duller:
 
 ```js
 world.ballBounce = 0.5
@@ -422,7 +435,7 @@ console.log(points)
 
 `speed` is the speed toward the solid just before the hit, so it fits the loudness of a sound. A hit slower than `limits.restSpeed`, 0.05 m/s, is silent, so a ball that lies or rolls makes no hits. A ball that `kick` or `decide` sends away faster than that is always reported: one that lay there and was kicked has a `speed` of nearly 0. `after` is the time since the start of the step, and `place` is where it was. The floor is a solid like all others, and a ball that hops hits it, too. So leave it out for lights and sounds.
 
-A solid with `sensor: true` stops nothing. It only reports in `world.crossings` when the middle of a ball goes in and out, for lanes, holes, and drains. So the middle must pass between its `bottom` and `top`: that of a steel ball is 13.5 mm above its floor. It has no `bounce` and no `grip`. In TypeScript, it has the type `Sensor`, and a list of a whole table is an `AnySolid[]`:
+A solid with `sensor: true` stops nothing. It only reports in `world.crossings` when the middle of a ball goes in and out, for lanes, holes, and drains. So the middle must pass between its `bottom` and `top`: that of a steel ball is 13.5 mm above its floor. It sees only balls: for a crate, compare `world.where(id).at` after each step. It has no `bounce` and no `grip`. In TypeScript, it has the type `Sensor`, and a list of a whole table is an `AnySolid[]`:
 
 ```js
 world.put({
@@ -507,17 +520,43 @@ world.change(ball, { ignores: [] }) // and now no more, as soon as they are apar
 world.remove(other)
 ```
 
-A held ball stays where it is, whatever hits it. Other balls bounce off it, a `pushed` solid stops at it, and all other solids go through it. A `push` still adds to its speed, and it flies off with that speed when you let it go. So give it the speed that you want with `place` before. `hold(ball, false)` returns `false`, and the ball stays held, while something is in its place.
-
-`force` is asked for each ball that is not held in each step, and its answer in m/s² comes on top of gravity. This is a magnet:
+A held ball stays where it is, whatever hits it. Other balls bounce off it, a `pushed` solid stops at it, and all other solids go through it. A `push` still adds to its speed, and it flies off with that speed when you let it go. So give it the speed that you want with `place` before. `hold(ball, false)` returns `false`, and the ball stays held, while something is in its place. This is a hole that holds a ball for a second:
 
 ```js
-const magnet = { x: 0, y: 500, reach: 100, pull: 5 }
-world.force = ({ x, y }) => {
+const inHole = [-200, 650, 13.5]
+world.put({ id: 'hole', shapes: [{ is: 'wall', path: [[-200, 650]], thick: 20, top: 20 }], sensor: true })
+const held = new Map() // each ball in the hole, and for how many steps
+function holeStep() {
+  world.step()
+  const falls = new Set()
+  for (const { what, solid, ball } of world.crossings) {
+    if (solid !== 'hole') continue
+    if (what === 'enter') falls.add(ball)
+    else falls.delete(ball) // it only passed the edge
+  }
+  for (const ball of falls) {
+    if (!world.isFree(inHole, 13.5, ball)) continue
+    world.place(ball, { at: inHole, velocity: [0.3, -1, 0] }) // with the speed for later
+    world.hold(ball, true)
+    held.set(ball, STEPS_PER_SECOND)
+  }
+  for (const [ball, steps] of held) {
+    if (steps > 0) held.set(ball, steps - 1)
+    else if (world.hold(ball, false)) held.delete(ball) // it is still inside, and that is no new 'enter'
+  }
+}
+```
+
+`force` is asked for each ball that is not held in each step, and its answer in m/s² comes on top of gravity. This is a magnet that catches a ball. Without its `brake`, the ball swings around it for a long time:
+
+```js
+const magnet = { x: 0, y: 500, reach: 100, pull: 5, brake: 4 }
+world.force = ({ x, y, vx, vy }) => {
   const way = [magnet.x - x, magnet.y - y]
   const far = Math.sqrt(way[0] * way[0] + way[1] * way[1])
-  if (far < 1 || far > magnet.reach) return null
-  return [(way[0] / far) * magnet.pull, (way[1] / far) * magnet.pull, 0]
+  if (far > magnet.reach) return null
+  const pull = far < 1 ? 0 : magnet.pull / far
+  return [way[0] * pull - vx * magnet.brake, way[1] * pull - vy * magnet.brake, 0]
 }
 world.step()
 world.force = null
@@ -650,7 +689,50 @@ Its sizes fit a steel ball, which is 27 mm wide:
 | Between the two flippers | 51 mm while both are down. A wider gap is harder |
 | Slingshot | 85 mm long, and kicks with 2 m/s |
 | Bumper | 50 mm wide, and at least 70 mm from the next one |
-| Ramp | 50 mm wide, and 60 mm high, so a ball fits under its upper end. Its start points about at the tip of the flipper on the other side, because a ball comes from there |
+| Ramp | 50 mm wide, and 60 mm high, so a ball fits under its upper end. Its start looks about at the tip of the left flipper |
+
+## A flat table seen from above
+
+It needs no mode of its own: gravity lies in the plane, or is 0, and there is no floor. Each ball keeps exactly its height, to the last bit, if two rules hold:
+
+- **Nothing pushes along the height.** Gravity, `force`, and the speed of a new ball have a plain 0 there, and a new ball has no spin around x or y.
+- **Each wall reaches at least 1 mm past the middle of the ball, up and down**, and stays farther than one radius from balls of other heights.
+
+y may point down, as on a screen: then angles turn clockwise. And 1 px can be 1 mm: then a speed in m/s is one in px per ms.
+
+```js
+const flat = createWorld()
+flat.gravity = [0, 1.5, 0] // y points down
+flat.force = ({ vx, vy }) => [-0.3 * vx, -0.3 * vy, 0] // air that slows the balls down
+
+const LAYERS = [0, 100]
+const inLayers = (shape, heights = LAYERS) => heights.map((height) => ({ ...shape, bottom: height - 20, top: height + 20 }))
+
+const outline = [[0, 0], [400, 0], [400, 600], [0, 600], [0, 0]]
+flat.put({ id: 'outline', shapes: inLayers({ is: 'wall', path: outline, thick: 10 }), bounce: 0.5, grip: 0.2 })
+flat.put({
+  id: 'bat',
+  shapes: inLayers({ is: 'wall', path: [[130, 500], [200, 500]], thick: 18, thickEnd: 12 }, [0]),
+  motion: { is: 'hinge', at: [130, 500, 0], stops: [25, -25], tipSpeed: { up: 3 } }, // it rests lower, and swings up
+  bounce: 0.5,
+  grip: 0.4,
+})
+const one = flat.add({ at: [180, 60, 0] })
+
+for (let step = 0; step < 2 * STEPS_PER_SECOND; step++) {
+  flat.power('bat', flat.ball(one).y > 440)
+  flat.step()
+}
+
+// To the same place in the other layer, with its speed and spin. There, it meets only the outline.
+const { x, y, vx, vy, vz, sx, sy, sz, radius } = flat.ball(one)
+if (flat.isFree([x, y, 100], radius)) flat.place(one, { at: [x, y, 100], velocity: [vx, vy, vz], spin: [sx, sy, sz] })
+```
+
+- **Layers are heights.** Balls of different layers never meet, and a solid stops those for which it has a shape. Take whole mm for the heights: a few other numbers come back from `flat.ball` with another last digit.
+- **A `pushed` crate** needs no floor. But its `brake` counts only the gravity of the world along the height, so here it slides on. If it shall brake, set `flat.gravity = [0, 1.5, -9.81]`, and give each ball its own `gravity: [0, 1.5, 0]`.
+- **A closed thin outline is hollow.** `isFree` says true inside of it, `add` and `place` work there, and the ball never comes out. Fill an island with a thick wall or a post.
+- **A sensor asks for the middle of a ball**, not for its edge. Make it larger by one radius if the edge shall count.
 
 ## What says no, and how
 
@@ -671,9 +753,9 @@ world.step()
 world.load(JSON.parse(saved)) // back to the moment of the save
 ```
 
-A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids. The order of their fields does not count, but `brake: 0` is not the same as no `brake`. Everything goes on exactly as it would have without the save, to the last bit. Only the drawing can differ: how a ball is turned for `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps `turned` itself.
+A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids. The order of their fields does not count, but `brake: 0` is not the same as no `brake`. Everything goes on exactly as it would have without the save, to the last bit. Only `turned` of `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps it.
 
-Buttons are in the save, too. A flipper that was held is still up after `load`, also if nobody presses its key any more. So call `power(id, false)` for each of them. A press that still waits for its `after` is in the save as well, and it comes later than that. If your game plans presses so far ahead, let them go only after it.
+Buttons are in the save, too. A flipper that was held is still up after `load`, also if nobody presses its key any more. So call `power(id, false)` for each of them. A press that still waits for its `after` is in the save as well, and it comes later than that.
 
 If one solid is not as it was, `load` throws `wrong-save`: the game could not go on exactly, and a ball could be inside of a wall. But while you try out a table, you want just that: change a number, and the ball flies on. So build a second world with the changed solids, and let it take over the game:
 
@@ -686,7 +768,7 @@ next.gravity = slope(7) // the save brings its own, so a new one comes after `lo
 
 A changed solid with the same id and the same kind of motion goes on as it was: where it stands, how fast, its coil, and the presses that wait. Its shapes, pivot, stops, and bounce are the new ones. All other new solids start as after `put`. A ball that is now a little inside of a solid comes out of it in the next steps. If the middle of a ball is inside, nobody knows on which side it belongs: `load` throws `place-taken`, and `next` stays as it was. The same goes for a `pushed` solid that is inside of another solid now, or outside of its new `within`. Then go on with the old world.
 
-`load` does not know the way from the old to the new place. A wall that jumps over a ball leaves it on the other side, and a floor that rises above the middle of a ball lets it fall. So this is for tools that change a table while it runs, not a way to bring the save of a player into a new version of your game. Gravity, `ballBounce`, and `ballGrip` always come from the save.
+`load` does not know the way from the old to the new place. A wall that jumps over a ball leaves it on the other side, and a floor that rises above the middle of a ball lets it fall. So this is for tools, not a way to bring the save of a player into a new version of your game. Gravity, `ballBounce`, and `ballGrip` always come from the save.
 
 **A recording** needs even less: the start, and what the player did in which step. Play the same calls again, and you get the same game. Three things must be the same:
 
@@ -755,7 +837,7 @@ for (let step = 0; step < 100; step++) {
 }
 ```
 
-- **`Watch`** follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball, or if a moving solid goes through a `pushed` one. It is slow, so let it judge some games.
+- **`Watch`** follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball, or if a moving solid goes through a `pushed` one. It takes 5 to 10 times as long as the steps alone, so let it judge some games, and give each of them a last step.
 - **`Stuck`** returns a text if a ball stayed at one place for 10 s, for example under a ramp. It is fast, so let it look at hundreds of games. If a ball may wait somewhere, say so: `new Stuck(world, { mayRest: ({ x, y }) => x > 250 && y < 100 })`.
 
 Both take the world itself, and see what your game puts, removes, and switches. If it has its own object around the world, let that object take the step from outside, as in `game.step(() => watch.step())`. `insideStep` does a step and gives you the places on the way, and `gapTo` tells how far a point is from a solid.

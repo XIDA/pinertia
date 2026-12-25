@@ -1,30 +1,19 @@
 // The solids of the guide are no traps, and its whole table can be played: a simple player plays it, and no ball gets into a wall or stays somewhere.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import test from 'node:test'
 import { type Solid, type World } from '../src/index.ts'
 import { slope } from '../src/base/slope.ts'
 import { Play } from '../src/play.ts'
 import { Stuck } from '../src/testing/stuck.ts'
 import { Watch } from '../src/testing/watch.ts'
-import { ROOT } from './files.ts'
+import { guide, partOf, read } from './guide.ts'
 import { dice, floor, near, open, R, run, solid, state, STILL } from './support.ts'
 
 const LONG = process.env['LONG'] ? 20 : 1
 const SLOPE = slope(6.5)
 
-const guide = readFileSync(join(ROOT, 'docs/guide.md'), 'utf8')
-const codeOf = (text: string): string => [...text.matchAll(/^```js\n([^]*?)^```/gm)].map(([, code]) => code).join('\n')
-/** Runs code of the guide against the source, and gives what it names. */
-async function read<T>(code: string, ...names: string[]): Promise<T> {
-  const engine = new URL('../src/index.ts', import.meta.url).href
-  const head = `import { createWorld, slope, STEPS_PER_SECOND } from '${engine}'\nconst console = { log() {} }\n`
-  const text = head + code.replace(/^import .*\n/gm, '') + `\nexport { ${names.join(', ')} }`
-  return (await import(`data:text/javascript,${encodeURIComponent(text)}`)) as T
-}
 /** The table and its rules, without the four seconds that the guide plays at the end. */
-const WHOLE = codeOf(/^## A whole table\n([^]*?)^## /m.exec(guide)![1]!).replace(/\nfor \(let step = 0; [^]*$/, '\n')
+const WHOLE = partOf('A whole table').replace(/\nfor \(let step = 0; [^]*$/, '\n')
 /** Opens the table. It is a module of its own for each `name`, because the code of the guide opens one world. */
 const openWhole = (name: string): Promise<Arcade> => read<Arcade>(`${WHOLE}\n// ${name}`, 'table', 'arcade', 'game', 'stepTable')
 
@@ -166,9 +155,8 @@ function stuckAt(solids: readonly Solid[], [x0, y0, x1, y1]: readonly [number, n
 }
 
 test('no ball stays at the ramp and the loop of the guide, and both can be shot', async () => {
-  const code = codeOf(guide)
-  const ramp = /world\.put\((\{\n  id: 'ramp',[^]*?^\})\)/m.exec(code)![1]!
-  const loop = /world\.put\((\{\n  id: 'loop',[^]*?^\})\)/m.exec(code)![1]!
+  const ramp = /world\.put\((\{\n  id: 'ramp',[^]*?^\})\)/m.exec(guide)![1]!
+  const loop = /world\.put\((\{\n  id: 'loop',[^]*?^\})\)/m.exec(guide)![1]!
   const all = await read<{ ramp: Solid; loop: Solid }>(`const ramp = ${ramp}\nconst loop = ${loop}`, 'ramp', 'loop')
   // Balls that start in the closed space under the ramp stay there, and no other one gets in.
   assert.deepEqual(stuckAt([all.ramp], [-260, 320, -100, 820]).filter((text) => !/^-1\d\d, 4[0-6]\d:/.test(text)), [])
