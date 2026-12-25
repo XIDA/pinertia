@@ -101,8 +101,8 @@ test('a link that opens a new tab says so in the language of the page', () => {
 /** The small script of the first visit. */
 const [, script] = /<script is:inline [^>]*>([^]*?)<\/script>/.exec(read('components/FirstVisit.astro'))!
 /** A tiny homepage in this language, with this in it. */
-const tiny = (tag: Tag, inside: string): string =>
-  `<html lang="${tag}"><head><link rel="canonical" href="${ALTERNATES.find(({ lang }) => lang === tag)!.url}">${ALTERNATES.map(({ lang, url }) => `<link rel="alternate" hreflang="${lang}" href="${url}">`).join('')}</head>${inside}</html>`
+const tiny = (tag: Tag, inside: string, { table } = LANGUAGES.find((one) => one.tag === tag)!.texts): string =>
+  `<html lang="${tag}"><head>${tag === 'en' ? `<script>${script}</script>` : ''}<script type="application/json" id="words">${JSON.stringify({ table })}</script><link rel="canonical" href="${ALTERNATES.find(({ lang }) => lang === tag)!.url}">${ALTERNATES.map(({ lang, url }) => `<link rel="alternate" hreflang="${lang}" href="${url}">`).join('')}</head>${inside}</html>`
 
 test('the check of the finished site finds a page that is not complete', () => {
   const good = new Map(LANGUAGES.map(({ tag }) => [fileOf(tag), tiny(tag, `<p>${wordsIn(tag).t('hero.slogan')}</p><a href="#" lang="de">Deutsch</a><kbd>Space</kbd> API 0.1 mm`)]))
@@ -119,6 +119,12 @@ test('the check of the finished site finds a page that is not complete', () => {
   assert.match(change('fr', tiny('fr', `<button aria-label="${slogan}">x</button>`)), /still in English/)
   assert.match(change('fr', tiny('en', '')), /does not say that it is in fr/)
   assert.match(change('zh-Hans', good.get('zh-hans/index.html')!.replace(/<link rel="alternate" hreflang="ko"[^>]*>/, '')), /the link to the page in ko is not there/)
+  // The words of the tables stand in a script, where no other check looks.
+  assert.equal(change('de', tiny('de', '', LANGUAGES[0].texts)), 'de/index.html: the tables do not have the words of this language')
+  assert.equal(change('de', good.get('de/index.html')!.replace(/<script[^>]*id="words">.*?<\/script>/, '')), 'de/index.html: the tables do not have the words of this language')
+  // Only the root address leads somebody away.
+  assert.equal(change('de', good.get('de/index.html')!.replace('<head>', `<head><script>${script}</script>`)), 'de/index.html: the script of the first visit belongs on the English page, and only there')
+  assert.equal(change('en', good.get('index.html')!.replace(`<script>${script}</script>`, '')), 'index.html: the script of the first visit belongs on the English page, and only there')
   assert.deepEqual([...piecesOf('<p title="One">Two&nbsp;<b>three</b></p><pre>code</pre>')].sort(), ['One', 'Two', 'three'])
 })
 

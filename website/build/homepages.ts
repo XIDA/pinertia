@@ -1,4 +1,5 @@
 // Looks at the finished homepage in all of its languages: each page is there, says where the others are, and has no English text left.
+import { isDeepStrictEqual } from 'node:util'
 import { ALTERNATES, LANGUAGES, partOf, type Tag } from '../src/languages.ts'
 
 /** The file of a homepage in out/. */
@@ -24,6 +25,8 @@ const textsOf = (texts: unknown): string[] => (typeof texts === 'string' ? [text
 export function faultsOf(pages: ReadonlyMap<string, string>): string[] {
   const faults: string[] = []
   const english = piecesOf(pages.get(fileOf('en')) ?? '')
+  // On any other page, it would lead a visitor away from what they have opened.
+  for (const [name, page] of pages) if (/location\.replace\(home\b/.test(page) !== (name === fileOf('en'))) faults.push(`${name}: the script of the first visit belongs on the English page, and only there`)
   for (const { tag, texts } of LANGUAGES) {
     const name = fileOf(tag)
     const page = pages.get(name)
@@ -35,6 +38,8 @@ export function faultsOf(pages: ReadonlyMap<string, string>): string[] {
     const own = ALTERNATES.find(({ lang }) => lang === tag)!.url
     if (!page.includes(`<link rel="canonical" href="${own}">`)) faults.push(`${name}: its canonical address is not ${own}`)
     for (const { lang, url } of ALTERNATES) if (!page.includes(`<link rel="alternate" hreflang="${lang}" href="${url}">`)) faults.push(`${name}: the link to the page in ${lang} is not there`)
+    const [, spoken = '{}'] = /<script[^>]*\sid="words"[^>]*>([^]*?)<\/script>/.exec(page) ?? []
+    if (!isDeepStrictEqual(JSON.parse(spoken), { table: texts.table })) faults.push(`${name}: the tables do not have the words of this language`)
     if (tag === 'en') continue
     // Some words are the same in two languages. Then they stand in the texts of both, and test/languages.test.ts knows each of them.
     const same = new Set(textsOf(texts))
