@@ -22,7 +22,7 @@ test('a number shows its unit', () => {
 })
 
 test('what a sensor does not have is told in the type of both', () => {
-  assert.match(show('AnySolid'), /Solid \| Sensor & \{ \[Name in Exclude<keyof Solid, keyof Sensor>\]\?: never \}/)
+  assert.match(show('AnySolid'), /Solid \| Sensor & \{ \[Name in Exclude<keyof Solid, keyof Sensor>\]\?: Missing<Solid\[Name\]> \}/)
 })
 
 test('an object that the engine gives shows its fields, and the judge how it is made', () => {
