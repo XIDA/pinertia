@@ -117,7 +117,7 @@ function lies(world: World, who: string): boolean {
  * Both play each step from the same state. But two hits a few microseconds apart may change their order, and then the balls behind them go other
  * ways: some meet a step later, or never. If the exact way takes 24 rounds and not 20, it also loses 1% of its own first touches.
  */
-const MOST_LOST = 0.05
+const MOST_LOST = 0.03
 /** A touch that came about must be told, if it was faster than this. The game hears nothing below 0.05 m/s, and the speeds differ a little. */
 const FAST = 0.1
 for (const [name, seed, sizes] of [
