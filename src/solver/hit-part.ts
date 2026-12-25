@@ -126,7 +126,7 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
  * its speed toward the part now, seen from it. Without this, a ball between two parts that close on each other would get faster at each
  * bounce, without end.
  */
-export function mostOut(ball: Ball, vn: number, most: number): number {
+function mostOut(ball: Ball, vn: number, most: number): number {
   if (most === FAR) return FAR
   const { nx, ny, nz } = surface
   const own = dot(ball.vx, ball.vy, ball.vz, nx, ny, nz)

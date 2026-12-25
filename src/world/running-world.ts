@@ -51,7 +51,7 @@ import { isNormal } from '../base/math.ts'
 import { behavior } from '../base/version.ts'
 import { no } from '../base/errors.ts'
 import type { Movement } from './movement.ts'
-import { Pushed } from './pushed.ts'
+import { Pushed, SAME_SIDE } from './pushed.ts'
 import { carryOver, type Press, type Saved } from './saved.ts'
 import { NEAR, PlacedSolid, Solids } from './solids.ts'
 import { NORMAL_BOUNCE, PASS } from '../solver/ask-game.ts'
@@ -67,8 +67,6 @@ import { dot, lengthOf, plus, times } from '../base/vectors.ts'
 const M = 0.001
 /** Closer than this, a ball touches a solid. */
 const TOUCHING: Mm = 0.5
-/** Two hits of one solid from directions that are closer than 45 degrees come from the same side: this is the cosine. */
-const SAME_SIDE = 0.7
 
 /** The form of `SavedWorld`. */
 const FORMAT = 2

@@ -16,7 +16,7 @@ export function easeOf(ball: Ball, nz: number): number {
 }
 
 /** The harder one decides, so that both hear the same and the order does not matter. */
-export function harderOf({ outline: a }: Ball, { outline: b }: Ball): Outline {
+function harderOf({ outline: a }: Ball, { outline: b }: Ball): Outline {
   if (!a || !b) return (a ?? b)!
   if (a.bounce === b.bounce) return a.loss <= b.loss ? a : b
   return a.bounce > b.bounce ? a : b

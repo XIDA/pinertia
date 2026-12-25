@@ -19,8 +19,8 @@ import { Ball, type Part, type SolverWorld } from '../solver/world.ts'
 import { dot, times } from '../base/vectors.ts'
 
 const M = 0.001
-/** Two touches of the same two from directions that are closer than 45 degrees are one: this is the cosine. */
-const SAME_SIDE = 0.7
+/** Two hits or touches of the same two from directions that are closer than 45 degrees come from one side: this is the cosine. */
+export const SAME_SIDE = 0.7
 
 /** Its id, its place in the list of the solver, and what a game asked for before the save, for the step after it. */
 export type SavedPushed = { readonly id: string; readonly place: number; readonly pulls: readonly XY[] }[]

@@ -8,9 +8,9 @@ import { lengthOf as solverLength } from '../solver/math.ts'
 import { WAY_ROW } from '../solver/ways.ts'
 import type { SolverWorld } from '../solver/world.ts'
 import { lengthOf, minus } from '../base/vectors.ts'
+import { RADIANS } from '../base/math.ts'
 
 const M = 0.001
-import { RADIANS } from '../base/math.ts'
 
 /** The way of one ball in one piece of a step, in mm. */
 class Way {

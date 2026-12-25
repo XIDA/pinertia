@@ -9,9 +9,9 @@ import { clearLastPush, findOverlapsWithBalls, forgetContactsOf } from '../solve
 import { emptyPlace, takePlace } from '../solver/places.ts'
 import type { Ball as SolverBall, SolverWorld } from '../solver/world.ts'
 import { lengthOf, minus, times } from '../base/vectors.ts'
+import { RADIANS } from '../base/math.ts'
 
 const M = 0.001
-import { RADIANS } from '../base/math.ts'
 export const STEEL_RADIUS = 13.5
 
 interface Names {
