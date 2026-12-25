@@ -79,6 +79,40 @@ test('a pile in the far corner changes no bit for a ball that plays', () => {
   assert.deepEqual(play(true), play(false))
 })
 
+test('a pile in the far corner changes no bit for balls that come back to a corner', () => {
+  function play(seed: number, hasPile: boolean): number[] {
+    const world = now.createWorld()
+    world.gravity = SLOPE
+    const d = dice(seed)
+    const room = [[-200, -200], [200, -200], [200, 500], [-200, 500], [-200, -200]] as const // prettier-ignore
+    for (const one of [
+      floor(-500, -500, 1000, 1000),
+      solid('room', wall(room, 5, 0, 60), { bounce: 0.7 }),
+      solid('vee', wall([[-150, 60], [0, -90], [150, 60]]), { bounce: d.pick([0, 0.3, 0.8]) }), // prettier-ignore
+      solid('corner', wall([[700, 900], [700, 0], [900, 0], [900, 900]], 5, 0, 60)), // prettier-ignore
+    ])
+      world.put(one)
+    const ids: number[] = []
+    while (ids.length < 1 + (seed % 4)) {
+      const at = [d.between(-150, 150), d.between(90, 450), R] as const
+      if (world.isFree(at, R)) ids.push(world.add(state(at, [d.between(-2, 2), d.between(-2, 2), 0])))
+    }
+    if (hasPile) for (let i = 0; i < 12; i++) world.add(state([725 + (i % 5) * 36 + (i % 2), 60 + Math.floor(i / 5) * 40, R]))
+    const all: number[] = []
+    for (let step = 0; step < 720; step++) {
+      world.step()
+      for (const { id, x, y, z, vx, vy, vz, sx, sy, sz } of world.balls)
+        if (ids.includes(id)) all.push(x, y, z, vx, vy, vz, sx, sy, sz)
+    }
+    return all
+  }
+  const differ = Array.from({ length: 24 }, (_, seed) => seed).filter((seed) => {
+    const [own, other] = [play(seed, true), play(seed, false)]
+    return own.some((value, i) => value !== other[i])
+  })
+  assert.deepEqual(differ, [], 'these games differ')
+})
+
 /** How far two balls are in each other, in mm. */
 function deepest({ balls }: World): number {
   let deep = 0
@@ -117,7 +151,7 @@ function lies(world: World, who: string): boolean {
  * Both play each step from the same state. But two hits a few microseconds apart may change their order, and then the balls behind them go other
  * ways: some meet a step later, or never. If the exact way takes 24 rounds and not 20, it also loses 1% of its own first touches.
  */
-const MOST_LOST = 0.05
+const MOST_LOST = 0.03
 /** A touch that came about must be told, if it was faster than this. The game hears nothing below 0.05 m/s, and the speeds differ a little. */
 const FAST = 0.1
 for (const [name, seed, sizes] of [

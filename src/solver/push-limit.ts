@@ -4,6 +4,7 @@
 
 import { blockMover } from './hold.ts'
 import { gravityOn, pushLength } from './forces.ts'
+import { moverOf } from './groups.ts'
 import { speedAtTouch, touchSpeed } from './joint-push.ts'
 import { dot, lengthOf } from './math.ts'
 import { gapNow } from './moving.ts'
@@ -51,13 +52,13 @@ export function takeBack(world: SolverWorld): void {
     const { vx, vy, vz, wx, wy, wz, brakedX, brakedY } = ball.start
     Object.assign(ball, { vx, vy, vz, wx, wy, wz, brakedX, brakedY })
   }
-  for (const mover of world.movers) {
-    if (mover.drivenByCode) continue
-    mover.speed = mover.speedBefore
-    mover.holdImpulse = mover.holdBefore
-    mover.solveTurn = 0
-  }
   for (const contact of world.group) {
+    const mover = contact.live && moverOf(world, contact)
+    if (mover && !mover.drivenByCode) {
+      mover.speed = mover.speedBefore
+      mover.holdImpulse = mover.holdBefore
+      mover.solveTurn = 0
+    }
     contact.push = contact.rubX = contact.rubY = contact.rubZ = 0
     contact.turnX = contact.turnY = contact.turnZ = 0
   }

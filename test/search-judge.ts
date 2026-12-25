@@ -33,6 +33,7 @@ export function judgeSearch(world: World): string[] {
   let before = 0
   let time = NaN
   let events = 0
+  const looks: Looks = new WeakMap()
   solver.onMoved = () => {
     if (solver.time !== time || solver.now < before) before = 0
     time = solver.time
@@ -43,6 +44,7 @@ export function judgeSearch(world: World): string[] {
     if (faults.length < 10) {
       goTo(solver, before, () => judge(solver, say))
       judgeLists(solver, say)
+      judgeMarks(solver, looks, say)
     }
     before = solver.now
   }
@@ -87,7 +89,9 @@ function judge(world: SolverWorld, say: (fault: string) => void): void {
   for (const id of world.there) {
     const ball = world.balls[id]!
     if (ball.search) continue
-    if (ball.passing.length > 0 && !ball.searchCarried) judgePassing(world, ball, id, say)
+    // What it passes may have turned, and that shows only when its turn comes.
+    const isReached = isWhole || (next.kind !== 'stop' && id < next.first)
+    if (ball.passing.length > 0 && !ball.searchCarried && isReached) judgePassing(world, ball, id, say)
     if (!ball.active) continue
     const gapTo = (part: number): number => {
       const it = world.parts[part]!
@@ -140,6 +144,67 @@ function judgeLists(world: SolverWorld, say: (fault: string) => void): void {
     })
     if (real.join() !== ball.nearMovers.join())
       say(`ball ${id} lists the movers ${ball.nearMovers.join()}, and not ${real.join()}`)
+  }
+}
+
+type Inputs = Readonly<Record<string, number | string>>
+/** What a ball saw when it looked last, or null if it still waits for its look. */
+interface Look {
+  /** Grows with each look. */
+  count: number
+  seen: { readonly count: number; readonly from: Inputs } | null
+}
+type Looks = WeakMap<Ball, { readonly fixed: Look; readonly carried: Look }>
+
+/** Each look begins with a new time in this field. */
+function countLooks(ball: Ball, field: 'partTime' | 'moverTime'): Look {
+  const look: Look = { count: 0, seen: null }
+  let time = ball[field]
+  Object.defineProperty(ball, field, {
+    enumerable: true,
+    get: () => time,
+    set: (value: number) => {
+      time = value
+      look.count++
+    },
+  })
+  return look
+}
+
+/**
+ * Has something changed on which an answer depends, and the ball did not look again? A small change of a speed moves a hit by less than the judge
+ * can see, but it is a forgotten mark, too. Whatever the search of a ball reads and a hit can change belongs in here.
+ */
+function judgeMarks(world: SolverWorld, looks: Looks, say: (fault: string) => void): void {
+  const { movers, there, balls, now } = world
+  for (const id of there) {
+    const ball = balls[id]!
+    const { held, vx, vy, vz, radius, pressLimit, passing } = ball
+    const own: Inputs = { held: Number(held), ...(!held && { vx, vy, vz }), radius, pressLimit, passing: passing.join() }
+    const near = held ? [...movers.keys()] : ball.nearMovers
+    const forCarried: Record<string, number | string> = {}
+    // Far from all movers, it need not look again at each tick.
+    if (near.length > 0) Object.assign(forCarried, own, { tick: world.nextMotorTick })
+    for (const one of near) {
+      const { speed, middleVx, middleVy, waiting } = movers[one]!
+      forCarried[`mover ${one}`] = waiting ? 'waits' : `${speed} ${middleVx} ${middleVy}`
+    }
+    // The others still wait. And one that hits a fixed part right now looks for the carried ones after that.
+    const hasLooked = ball.active && !ball.search
+    const hasSeenCarried = hasLooked && !ball.searchCarried && ball.partTime > now
+    if (!looks.has(ball)) looks.set(ball, { fixed: countLooks(ball, 'partTime'), carried: countLooks(ball, 'moverTime') })
+    const { fixed, carried } = looks.get(ball)!
+    const compareLooks = (what: string, look: Look, from: Inputs): void => {
+      const { count, seen } = look
+      look.seen = { count, from }
+      if (seen?.count !== count) return
+      const changed = Object.keys({ ...seen.from, ...from }).filter((name) => from[name] !== seen.from[name])
+      if (changed.length > 0) say(`ball ${id} did not look for the ${what} parts again, after a change of: ${changed.join(', ')}`)
+    }
+    if (hasLooked) compareLooks('fixed', fixed, own)
+    else fixed.seen = null
+    if (hasSeenCarried) compareLooks('carried', carried, forCarried)
+    else carried.seen = null
   }
 }
 

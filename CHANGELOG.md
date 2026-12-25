@@ -4,22 +4,29 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## Not released yet
 
+- Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
+- How high a moving solid is costs nothing any more. A few very high hinges between many balls took up to 15 times as long.
+- A sensor may be a `block`: one shape covers a whole area. Before, it took walls side by side.
+
+## 0.13.0
+
 `behavior` is 5: saves and recordings of older versions do not fit any more. A game with up to six balls that touch each other plays the same as before, except for the last digits of its numbers.
 
 - Many balls that come to rest in a pile cost much less. Counted in three games in which 40 balls fall into a box, a frame needs about a third of the work, and the slowest 1 of 100 frames a quarter to a half. On a PC, 100 balls that fall into one pile take half as long.
 - More than six balls that touch each other are a pile. Each pile is solved alone, and only as exactly as its speed needs.
-- Balls that do not touch each other do not change each other any more, not even in the last digit: a pile or a jam in one corner changes nothing for a ball in another one. Before, a jam could move a pile far away by up to 0.2 mm.
+- A pile or a jam far away changes nothing any more for a ball, not even the last digit. Before, a jam could move a pile far away by up to 0.2 mm. A flipper or another solid that moves far away still changes last digits, because all motors work in the same ticks.
+- Two balls that lie on one flipper always feel each other through it. Before, a ball on another flipper could hide that.
+- One to six balls cost as much as before: in 22 timed cases, a step took from 4% less to 2% more time.
 - A pile of balls of very different sizes could tremble without end. Now such piles came to rest in all games that were tried.
 - How high a flipper or another solid that turns is changes nothing any more for a ball that rolls against its side. Before, two tables that differed only in such a height played two games after a while.
 - In a pile, two hits a few microseconds apart can change their order, and then the balls behind them go another way than before.
-- Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
-- How high a moving solid is costs nothing any more. A few very high hinges between many balls took up to 15 times as long.
-- A sensor may be a `block`: one shape covers a whole area. Before, it took walls side by side.
+- A ball that stays inside of a wide sensor made of walls costs almost nothing. On a PC, a step with one ball in an area of 40 walls takes about 43% less time, and with 100 balls about 49% less. Without any sensor, a step with 100 balls that are spread out takes about 23% less.
 - Calls with the `id` of a ball, such as `place` and `push`, take the same time with 10 and with 1000 balls.
 
 **Repaired**
 
 - More than 200 flippers that reached their stops in one step took the rest of this step away from all balls. In a world without a ball, that was a `TypeError`.
+- The height of a ball above the axis point of a sensor that turns made the search for the moment of an event much slower, and could change that moment.
 
 ## 0.12.0
 
