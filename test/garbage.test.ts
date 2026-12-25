@@ -8,10 +8,18 @@ import { play, small } from './small-game.ts'
 import { R } from './support.ts'
 import { createWorld, STEPS_PER_SECOND } from '../src/index.ts'
 
-/** For 4 balls, with some moments in which a flipper presses on them. */
-const MOST_BYTES = 4_700
-/** The same for the whole engine, with the sensors and the game's answers. */
-const MOST_IN_ALL = 7_700
+/** An older V8 leaves more garbage for the same code, and on Node 24 how much more is chance: from 4,780 to 5,420 bytes in the solver. */
+const IS_OLD_V8 = Number(process.versions.node.split('.')[0]) < 25
+/** For 4 balls, with some moments in which a flipper presses on them. Measured: up to 4,780 on Node 22, 5,420 on Node 24, and 4,350 on Node 26. */
+const MOST_BYTES = IS_OLD_V8 ? 5_800 : 4_700
+/** The same for the whole engine, with the sensors and the game's answers. Measured: up to 7,320, 8,180, and 7,140. */
+const MOST_IN_ALL = IS_OLD_V8 ? 8_600 : 7_700
+/**
+ * For a look at three lists, after other games have run. Measured: 0 on Node 26. Node 22 and 24 build the function that makes the list of the balls
+ * into the loop of the game, and then one iterator of 48 bytes is left. The new list itself leaves much more, so a game does not notice it. With
+ * frozen lists, it is 48 on Node 26 and 88 on the others.
+ */
+const MOST_FOR_A_LOOK = IS_OLD_V8 ? 60 : 20
 /**
  * V8 sometimes builds the game's answer (`decide` in running-world.ts) into this function, and then counts the garbage of both here. That depends
  * on how busy the computer is.
@@ -87,5 +95,8 @@ test('a game that goes through the lists of the world leaves almost no garbage',
   session.disconnect()
   assert.ok(sum > 0)
   const bytes = bytesOf(profile.head, ({ functionName }) => functionName === lookAround.name) / looks
-  assert.ok(bytes < 20, `${bytes.toFixed(0)} bytes for each look.\nFix: do not freeze a list that a game goes through.`)
+  assert.ok(
+    bytes < MOST_FOR_A_LOOK,
+    `${bytes.toFixed(0)} bytes for each look.\nFix: do not freeze a list that a game goes through.`,
+  )
 })
