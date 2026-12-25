@@ -1,15 +1,19 @@
 ---
-// The lines behind a table, to open and close. They are cut from the file that the page itself runs, so they are never old. It works without a script.
+// The lines behind a table, to open and close. They are cut from the file that the page itself runs, so they are never old. Or it has its own content.
+// It works without a script. A button at another place can open it, too: one with its `id` in `aria-controls`.
 import { COMMIT, REPOSITORY } from '../../site.ts'
 interface Props {
   /** The file in src/table. */
-  file: string
+  file?: string
   /** All of its text. The lines between the marks are shown. */
-  text: string
+  text?: string
+  id?: string
+  /** One sees the code from the start. */
+  open?: boolean
 }
-const { file, text } = Astro.props
+const { file, text = '', id, open = false } = Astro.props
 const pieces = [...text.matchAll(/^ *\/\/ On the page: from here\n([^]*?)\n *\/\/ On the page: to here$/gm)].map(([, piece]) => piece!)
-if (pieces.length === 0) throw new Error(`Nothing in ${file} is marked for the page.\nFix: put "// On the page: from here" and "// On the page: to here" around the lines.`)
+if (file && pieces.length === 0) throw new Error(`Nothing in ${file} is marked for the page.\nFix: put "// On the page: from here" and "// On the page: to here" around the lines.`)
 /** Without the spaces that all of its lines begin with. */
 const flat = (piece: string): string => {
   const lines = piece.split('\n')
@@ -18,13 +22,37 @@ const flat = (piece: string): string => {
 }
 ---
 
-<details class="source">
+<details class="source" id={id} open={open}>
   <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7L3 12L8 17M16 7L21 12L16 17" /></svg><span class="closed">Show the code</span><span class="open">Hide the code</span></summary>
-  <pre class="code" tabindex="0"><code>{pieces.map(flat).join('\n\n')}</code></pre>
-  <p class="hint">These lines run the table above. The rest is in <a href={`${REPOSITORY}/blob/${COMMIT}/website/src/table/${file}`}>{file}</a>.</p>
+  {file && <Fragment>
+    <pre class="code" tabindex="0"><code>{pieces.map(flat).join('\n\n')}</code></pre>
+    <p class="hint">These lines run the table above. The rest is in <a href={`${REPOSITORY}/blob/${COMMIT}/website/src/table/${file}`}>{file}</a>.</p>
+  </Fragment>}
+  <slot />
 </details>
 
 <script>
-  // The code opens below what one has pressed, so it comes into the window.
-  for (const one of document.querySelectorAll<HTMLDetailsElement>('.source')) one.addEventListener('toggle', () => one.open && one.scrollIntoView({ block: 'nearest' }))
+  for (const one of document.querySelectorAll<HTMLDetailsElement>('.source')) {
+    /** Somebody has asked for it, so it comes into the window. One that is open from the start does not. */
+    let isAsked = false
+    const summary = one.querySelector('summary')!
+    const by = one.id ? document.querySelector<HTMLElement>(`[aria-controls="${one.id}"]`) : null
+    summary.addEventListener('click', () => {
+      isAsked = true
+      // The code goes away together with this line. So the one who closes it is back where they opened it.
+      if (one.open) by?.focus()
+    })
+    if (by) {
+      one.classList.add('led')
+      by.hidden = false
+      by.addEventListener('click', () => {
+        isAsked = true
+        one.open = !one.open
+      })
+    }
+    one.addEventListener('toggle', () => {
+      if (by) by.ariaExpanded = String(one.open)
+      if (one.open && isAsked) one.scrollIntoView({ block: 'nearest' })
+    })
+  }
 </script>

@@ -65,7 +65,7 @@ const NARROW = 442
 /** In a wider window, the side walls stand inside of it, in mm. So a ball is soon back at the flippers. Chosen. */
 const WIDEST = 1800
 /** Half of the size of the words below the lights, in mm. Measured. And the paper above them. Chosen. */
-export const GOAL = { half: 43, high: 7, free: 7 } as const
+export const GOAL = { half: 43, high: 7, free: 9 } as const
 /** The share of the slope that a rolling ball feels. The rest turns it. */
 const ROLLING = 5 / 7
 
@@ -133,6 +133,15 @@ export function heroLayout(screen: HeroScreen): HeroLayout {
   }
 }
 
+/** Paper between a text and the rails beside it, in mm. Chosen. */
+const MARGIN = 6
+/** So far to each side of the middle, a text has free floor: between the side walls, or lower down between the guides to the flippers. `low` is the lower edge of the text. */
+export function freeAt({ side, guide, end, pivot }: HeroLayout, low: number): number {
+  const steep = (guide - pivot[1] - 12) / (side - end)
+  const away = RAIL.thick / 2 + MARGIN
+  return Math.min(side - away, end + (low - pivot[1] - 12) / steep - away * Math.sqrt(1 + 1 / steep ** 2))
+}
+
 /** The lights in a bow between these two heights, or in a flatter one if there is little room. */
 function lightsOf(high: number, low: number, size: number): XY[] {
   const room = high - low - 2 * size
@@ -160,6 +169,7 @@ export function heroSolids(layout: HeroLayout): Solid[] {
   const gap = 2 * radius + 2
   const wall = (path: XY[], thick: number = RAIL.thick, top: number = RAIL.high, bottom = 0) => ({ is: 'wall', path, thick, top, bottom }) as const
   const both = (make: (x: 1 | -1) => ReturnType<typeof wall>) => [make(-1), make(1)]
+  // On the page: from here
   const flipper = (id: Side, x: 1 | -1): Solid => ({
     id,
     shapes: [{ is: 'wall', path: [[x * pivot[0], pivot[1]], [x * (pivot[0] + flipperLength), pivot[1]]], thick: 20, thickEnd: TIP, bottom: 2, top: 28 }],
@@ -172,6 +182,7 @@ export function heroSolids(layout: HeroLayout): Solid[] {
     bounce: { slow: 0.6, fast: 0.4 },
     grip: 0.4,
   })
+  // On the page: to here
   // A bumper stands on each side, but only where a ball has room all around it. In a gap of its own size, it would lie for ever.
   const size = isWide ? 24 : 20
   const room = 2.8 * radius
@@ -217,6 +228,7 @@ export function heroSolids(layout: HeroLayout): Solid[] {
       bounce: 0.45,
       grip: 0.2,
     },
+    // On the page: from here
     ...LETTERS.map(
       (letter): Solid => ({
         id: letter,
@@ -236,6 +248,7 @@ export function heroSolids(layout: HeroLayout): Solid[] {
         kick: { speed: 1.6, above: 0.15 },
       }),
     ),
+    // On the page: to here
     flipper('left', 1),
     flipper('right', -1),
   ]
@@ -250,6 +263,8 @@ const HOP = 1.3
 export interface HeroEvents {
   /** A letter went down, or all of them came up again. */
   onLetters?: () => void
+  /** A ball has hit a letter with this speed in m/s. */
+  onHit?: (letter: Letter, speed: number) => void
   /** Something gave a ball a kick. */
   onKick?: (id: string) => void
 }
@@ -422,7 +437,7 @@ export class Hero {
 
   /** A letter that was hit goes down, and lies flat in the page. */
   private hear(): void {
-    for (const { solid } of this.world.hits) {
+    for (const { solid, speed } of this.world.hits) {
       const letter = LETTERS.find((one) => one === solid)
       if (solid.startsWith('bumper')) {
         this.events.onKick?.(solid)
@@ -432,6 +447,7 @@ export class Hero {
       }
       if (solid === 'left' || solid === 'right' || letter) this.bumped.times = 0
       if (!letter || this.down.has(letter)) continue
+      this.events.onHit?.(letter, speed)
       this.world.switch(letter, false)
       this.down.add(letter)
       if (this.down.size === LETTERS.length) {

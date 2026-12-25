@@ -1,8 +1,8 @@
 // The way of a new ball, and the sleep of the table.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { STEPS_PER_SECOND } from 'pinertia'
-import { GOAL, Hero } from '../src/table/hero.ts'
+import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+import { freeAt, GOAL, Hero, heroSolids } from '../src/table/hero.ts'
 import { DISTANCE, LEAN } from '../src/table/lens.ts'
 import { LAST_DOT, LETTERS, onTable } from '../src/table/logo.ts'
 import { chanceOf, layoutAt, TALL, WIDE } from './play-hero.ts'
@@ -136,6 +136,22 @@ test('one sees all of the walls: their tops lean out of the table, but not out o
     const where = `${width} x ${height}: ${highest.toFixed(1)} of ${most.toFixed(1)} mm high, ${widest.toFixed(1)} of ${(width / pixels / 2).toFixed(1)} mm wide`
     assert.ok(highest < most - 1 && highest > least, where)
     assert.ok(widest < width / pixels / 2 - 1, where)
+  }
+})
+
+test('a text has free floor as far as the page thinks, and hardly more', () => {
+  for (const [width, height] of [...WIDE, ...TALL]) {
+    const layout = layoutAt(width, height)
+    const rails = heroSolids(layout).find(({ id }) => id === 'rails')!
+    const world = createWorld()
+    world.put(rails)
+    for (const low of [layout.line - 9, layout.slogan - 7, layout.pivot[1] + 40]) {
+      const free = freeAt(layout, low)
+      for (const x of [free, -free]) {
+        assert.ok(world.isFree([x, low, 3], 3), `${width} x ${height}: ${x} at ${low}`)
+        assert.ok(!world.isFree([x + Math.sign(x) * 6, low - 6, 3], 3), `${width} x ${height}: there is more room at ${low}`)
+      }
+    }
   }
 })
 

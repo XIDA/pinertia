@@ -76,7 +76,7 @@ It prints:
 | --- | --- |
 | Balls are fast, and walls are thin | Objects other than balls must tumble, or you need joints, ropes, or cloth |
 | The game has flippers, bumpers, spinners, ramps, loops, or gates | Bodies pile up in towers |
-| Each shot must be the same again | More than about 100 balls move at once |
+| Each shot must be the same again | Hundreds of balls move at once |
 | A few balls are in play | Shapes come from a mesh or a height map |
 
 Balls are the only bodies that turn and fly freely. A solid can also be pushed around by balls, but then it only slides on its level and never turns.

@@ -3,6 +3,7 @@ import { Group, Mesh, PlaneGeometry, type Material } from 'three'
 import type { Sensor, Solid } from 'pinertia'
 import { Play } from 'pinertia/play'
 import { Hero, type HeroLayout } from './hero.ts'
+import { sayHit } from './live.ts'
 import { LETTERS, type Letter } from './logo.ts'
 import { ballMesh, meshOf } from './mesh.ts'
 import type { Stage } from './stage.ts'
@@ -28,6 +29,7 @@ export class HeroView {
         if (this.hero.down.size === LETTERS.length) for (const id of this.parts.keys()) this.kicks.set(id, 2)
         onLetters()
       },
+      onHit: sayHit,
       onKick: (id) => this.kicks.set(id, 1),
     })
     if (old) this.hero.follow(old.hero)

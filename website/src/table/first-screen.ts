@@ -1,7 +1,7 @@
 // The first screen: its size, the lights that count the letters, and every press on it.
 import { Group } from 'three'
 import { drawn } from './lines.ts'
-import { extraOf, heroLayout, pixelsOf, type HeroLayout, type HeroScreen, type Side } from './hero.ts'
+import { extraOf, freeAt, heroLayout, pixelsOf, type HeroLayout, type HeroScreen, type Side } from './hero.ts'
 import { HeroView } from './hero-view.ts'
 import { Holds } from './holds.ts'
 import { LETTERS } from './logo.ts'
@@ -14,6 +14,8 @@ const CARD = 104
 export function firstScreen(page: Page): Station {
   const { stage, clock } = page
   const [hero, cards, goal, menu] = ['hero', 'cards', 'goal', 'bar'].map((id) => find(id)) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement]
+  /** The line under the logo, and the slogan. */
+  const texts = ['line', 'slogan'].map((name) => hero.querySelector<HTMLElement>(`.${name}`)!)
   const lights = document.querySelector<SVGSVGElement>('#lights')!
   const keys = hero.querySelector<HTMLElement>('.keys')!
   const narrow = matchMedia('(max-aspect-ratio: 115/100)')
@@ -42,6 +44,17 @@ export function firstScreen(page: Page): Station {
     })
   }
 
+  /** A text that is longer than its place between the rails gets smaller. The rest of its size stands in the style. */
+  const fitText = (one: HTMLElement): void => {
+    one.style.fontSize = ''
+    const range = document.createRange()
+    range.selectNodeContents(one)
+    const { width, bottom } = range.getBoundingClientRect()
+    const low = layout.height - (bottom - hero.getBoundingClientRect().top) / layout.pixels
+    const room = 2 * freeAt(layout, low) * layout.pixels
+    if (width > room) one.style.fontSize = `${(parseFloat(getComputedStyle(one).fontSize) * room) / width}px`
+  }
+
   /** Builds the table again, but only if the window has really changed. The bar of a phone that comes and goes changes nothing here. */
   const resize = (): void => {
     // How high the window is, and at least what the table needs, stands in the style.
@@ -66,6 +79,7 @@ export function firstScreen(page: Page): Station {
     if (isBelow) layout = { ...layoutOf(cards.offsetHeight + goal.offsetHeight), goal: undefined }
     const { pixels, logo, height } = layout
     hero.style.setProperty('--logo', `${304 * logo.scale * pixels}px`)
+    texts.forEach(fitText)
     goal.style.top = `${(height - (layout.goal ?? 0)) * pixels}px`
     lights.style.top = `${height * pixels}px`
     for (const name of ['width', 'height']) lights.setAttribute(name, `${pixels}`)

@@ -50,9 +50,9 @@ A decision may change when there is a better reason than the one beside it. Then
 
 **Type.** Atkinson Hyperlegible Next for words, and its Mono for code, values, and keys. It was made so that similar letters cannot be mixed up, it has a character of its own, and its license is open. Bold is for headings, results, and values. Sizes grow with the window, and on a very large screen the whole page grows.
 
-**Space.** Much paper, few boxes. No feature cards, no pictures of people, no glass, no glow, no gradients. The only icons are those of five buttons that everybody knows: to the top, pause, light or dark, the code, and copy. Edges are thin lines, and corners are hardly round. The only shadows are those of the tables, because there they say how high something stands.
+**Space.** Much paper, few boxes. No feature cards, no pictures of people, no glass, no glow, no gradients. The only icons are the mark of the site, that of GitHub, and those of four buttons that everybody knows: pause, light or dark, the code, and copy. Edges are thin lines, and corners are hardly round. The only shadows are those of the tables, because there they say how high something stands.
 
-**The bar** is the same line at the top for the whole page. On the left, the parts of the page, and a coral line slides to the one that one sees. On the right, the other pages, pause, and light or dark. On a phone, there is room for only one of the two, so it shows the other pages on the first screen, and the parts further down. A ball that rolls to the part would be a ball that only looks like physics, and dots at the side would have no names.
+**The bar** is the same line at the top for the whole page. At its left end stands the mark of the site, which leads back to the top. Then come the parts of the page, and a coral line slides to the one that one sees. On the right, the other pages, pause, and light or dark. On a phone, there is room for only one of the two, so it shows the other pages on the first screen, and the parts further down. If the names need more room than there is, the row can be moved, and its edge is soft where it goes on. A ball that rolls to the part would be a ball that only looks like physics, and dots at the side would have no names.
 
 **Stations.** Words and controls on one side, the table on the other, and one of them is turned so that the page has a rhythm. Two stations are wide, because a flight and a loop are long. In a window of 1440 x 900, a click in the bar shows a whole station with its controls. On a phone, the order is words, table, controls, so the table is directly above the thumb.
 
@@ -68,16 +68,27 @@ A decision may change when there is a better reason than the one beside it. Then
 
 ## The first screen
 
-One sees a table that one can play at once, and reads what it is: name, one line, slogan, two buttons, and a list of the controls.
+One sees a table that one can play at once, and reads what it is: name, one line, slogan, how to get it, and a list of the controls.
 
 - **Letters sink when they are hit.** The ball is the dot of the i, so the logo gives its size, and no gap between the letters lets it through. In a trial with 400 balls, 264 got stuck on letters that stay up, 79 on letters that only kick, and none on letters that sink. It also gives the game a goal: hit all eight. The lights over the flippers count them, one for each letter, so no sentence has to.
 - **The new ball** leaves the first dot, grows along the swoosh, and lands as the last dot. The engine rolls it there, so it has to start with its spin. Then it hops off, so one sees at once that the table is 3D.
 - **A lost ball rolls under a plate.** The opening below the flippers is one ball high, and there is no hole to look into. The plate has the color of the page and hides the ball, which still rolls there in the engine. When the last bit of it is gone, the next one comes.
 - **Text lies beside the flippers**, like the cards on a real table. If there is less room, it gets shorter in steps, and then moves below the table. The controls stay beside the flippers for as long as they fit.
+- **The main button is the command itself.** One press copies `npm install pinertia`. A button that first opens a box with this command would be one more press for nothing. The same component stands in the part "Get it".
+- **Its code opens below it,** and not inside of it: the first screen is a table that fills the window, so whatever grows in it would build another table around a ball that rolls.
+- **One sees all of its walls.** A wall leans away from the middle of the picture, so its top is farther out than its foot. `heroLayout` leaves room for that at the bar and at both sides, and the front of the plate is as high as the walls beside it, so that the lower corners meet.
 - **The window is the table.** `heroLayout` in `src/table/hero.ts` makes a table in mm for each size. Two fixed tables would be easier to test, so the tests play it in 23 windows. A bumper stands only where a ball has room on every side. In a gap of its own size, a ball would lie for ever.
 - **No points, no sound.** It is a front door and not a game. What the ball hits before somebody plays does not count, and winning is told by the lights, which blink, and two words.
 - **It goes to sleep** after three balls that nobody plays, and the tables below after a minute without any sign of a visitor. No laptop gets warm for an empty room.
 - **It gets more exciting only through what the ball does.** No effect that shows no value of the engine, no solid on words, and no level edge where a ball can lie for ever.
+
+## The overview
+
+Before the stations stands a list of what the engine does, under the heading "Made for balls, and only for balls". It has ten lines, because somebody who looks for one thing reads a list, and does not play five tables to find it. Each line has a few words, a value, and a link to the station or to the page of the guide that shows it.
+
+- **A value is a result, not a promise.** The build calculates it from the same tables, or the browser finds it: what ten balls cost on this device, and the last hit on the first screen. Before that, and without a script, a word stands in its place that is true everywhere.
+- No icons, no boxes, and no adjectives. A line that has nothing to show does not belong here.
+- Below the stations stands an honest list: when to use this engine, and when another one.
 
 ## The stations
 
@@ -87,11 +98,12 @@ One sees a table that one can play at once, and reads what it is: name, one line
 | A wall of 0.1 mm stops a ball at 300 m/s | Continuous collision detection | Drags the speed, shoots 1,000 balls | In each window, it starts with a speed at which a look at the end of each step would miss the wall |
 | Go back, and the same game plays again | The same calls give the same bits | Drags the time back, presses a flipper there | Each step that plays again is compared in every bit, and counted |
 | Start too low, and the ball falls out of the loop | Roads that bend up, and nothing holds the ball | Drags the height of the start | The way is drawn before the ball starts. The page names the height without any loss, too |
+| Most of each frame is left for your game | The steps are cheap, also with many balls | Adds balls until the engine takes half of a frame, or lets them pile up | The time is measured on the device of the visitor, and the page names no other one. The slowest frame stands beside the mean. The try ends by the time and not by a number of balls, and says so |
 | A flipper is plain data | The API is numbers in an object | Drags three numbers in the code | The code on the page is the one of the first station, and the line shows the whole way of the ball until it leaves the table or lies still |
 
-The most surprising claim comes first, and the code comes last, because it leads to the documentation. After the stations stand six more things that the engine does, each with a link to its page in the guide, and an honest list: when to use this engine, and when another kind.
+The most surprising claim comes first, and the code comes last, because it leads to the documentation.
 
-Each station is built in the same way: a claim as heading, one short paragraph, one main button and a slider, a result in bold, a legend, the table, and its code, which opens below it. Only the last one shows code in place of a result. Build a new one in plain gray first. If its result does not surprise somebody who sees it for the first time, or if another station proves it already, leave it out. It also needs these:
+Each station is built in the same way: a claim as heading, one short paragraph, one main button and a slider, a result in bold, a legend, the table, and its code, which opens below it. Only the last one shows its code from the start, because the code is what it is about. Build a new one in plain gray first. If its result does not surprise somebody who sees it for the first time, or if another station proves it already, leave it out. It also needs these:
 
 - **Its place:** a section in `src/pages/index.astro` with the same `id` as its entry in `builders` of `src/table/home.ts`, before the station with the code, and a row in the table above.
 - **Three files:** the rules without a picture (`src/table/loop.ts`), the picture (`src/table/loop-view.ts`), and the controls (`src/table/loop-station.ts`). So a test in Node can play the rules.
@@ -102,6 +114,7 @@ Each station is built in the same way: a claim as heading, one short paragraph, 
 - **Its code is the file that runs:** `src/components/Source.astro` cuts it between two marks, so it cannot grow old.
 - **It is built when the visitor comes near**, long work in small pieces, and rests when it is out of sight.
 - **Its first result and its lines are made at the build**, so it says something true without a script.
+- **A table that can take much time** says so (`isHeavy` in `src/table/clock.ts`), so that nobody makes the pictures of all tables simpler for it. It has a limit for each frame, and ends by itself.
 - **It says only what the ball did.** Its test plays a second time, measures on its own, and compares that with the sentence, over the whole slider.
 
 ## Touch, keys, and readers
@@ -136,7 +149,7 @@ The aim was an API reference that comes from the code, without making the code t
 
 - Simple American English and short sentences, as [AGENTS.md](../AGENTS.md) says. A heading is a full claim that one can check.
 - Two texts are fixed, word for word: the slogan "A ball in motion stays in play." and the description in the `package.json` of the engine. The slogan is Newton's law of inertia as pinball, and the name is made of pinball and inertia.
-- Limits stand in the open: "that is slow today" about more than 100 balls. The measured times stand in the [README of the engine](../README.md).
+- Limits stand in the open: "that is slow today" about hundreds of balls. The measured times stand in the [README of the engine](../README.md).
 - No "never", no "guaranteed", no "fastest", and no numbers against other engines that others cannot repeat. Say what was counted.
 
 ## What was left out
@@ -152,12 +165,13 @@ The aim was an API reference that comes from the code, without making the code t
 | A dark table with metal and enamel | It looks like the pinball pages that are there already, and it hides what is exact | Another idea for the whole page |
 | A camera that the visitor turns | Nothing to find on the other side, and it takes the finger away from scrolling | A demo that one cannot understand from above |
 | An editor for code on the page | Large, and three sliders say the same | A playground as its own page |
-| Crowds of balls | The engine is slow there today. The 1,000 balls at the wall fly one after the other, and the page says it | A faster engine |
+| Thousands of balls at once | The engine is slow there today. The station with the balls shows on each device where it ends, and the 1,000 balls at the wall fly one after the other | A faster engine |
+| A number of balls that every device can do | It depends on the device, and on how the balls lie. The page would promise what it has not measured | Nothing known |
 | A ball that rolls at the wall | It reaches the wall after a few thousandths of a second. In that time, no floor could make it roll. So it slides, and the page says why | Nothing known |
 | The bounce of the flipper as a slider | The ball lies on it already when it goes up, so the bounce hardly changes the shot: 121 to 126 mm on the back wall from 0 to 0.6. Its length does: 212 to 50 mm | A shot where the ball comes flying |
 | Examples in the documentation that start by themselves | They take every touch, so a page full of them could not be scrolled with a finger | A mode without touch in the examples |
-| A sixth station | Each more makes the others weaker, and the page heavier | A proof that no other station gives |
-| A button that floats over the page and leads back to the top | The bar is there all the time, and its first place does it | Nothing known |
+| A seventh station | Each more makes the others weaker, and the page heavier | A proof that no other station gives |
+| A button that floats over the page and leads back to the top | The bar is there all the time, and the mark in it does it | Nothing known |
 | A switch for light and dark in the bar of a phone, below the first screen | There, the names of the parts need the room. The switch is on the first screen and in the documentation | A shorter list of parts |
 | 300 m/s as the first speed at the wall | A slower ball shows more of its steps | Nothing known |
 | Another flipper for the station with the code | It is the one from the first station on purpose, so the visitor knows it | Nothing known |
@@ -216,5 +230,4 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 
 - If the picture ever slides against the words on a real phone, give each table a canvas of its own, and keep everything else.
 - Nobody has tried it on a real phone or with a spoken reader for the screen, only with the browser's simulation. Firefox and WebKit were tried only now and then.
-- Wish: what one step costs on the visitor's device, as a measured number.
 - The search window of Starlight can lose a letter that somebody types in its first moment. That is a fault of Starlight.

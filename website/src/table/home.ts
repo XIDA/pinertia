@@ -1,8 +1,10 @@
 // Brings the homepage to life: one canvas, one clock, and the tables that stand on the page. A table is built when the visitor comes near it.
 import { Clock } from './clock.ts'
 import { codeStation } from './code-station.ts'
+import { crowdStation } from './crowd-station.ts'
 import { firstScreen } from './first-screen.ts'
 import { onKeys } from './keys.ts'
+import { sayCost } from './live.ts'
 import { loopStation } from './loop-station.ts'
 import { LoopTable } from './loop.ts'
 import { Lead } from './lead.ts'
@@ -144,6 +146,7 @@ function start(): void {
         return true
       })
     },
+    balls: (ready) => ready(crowdStation(page)),
     code: (ready) => ready(codeStation(page)),
   }
   const near = new IntersectionObserver(
@@ -162,6 +165,7 @@ function start(): void {
   )
   for (const id of Object.keys(builders)) near.observe(find(id))
 
+  sayCost(clock)
   onKeys(lead, stations[0]!, () => clock.isOff)
 
   /* The page has another size, or its text needs other room. */
