@@ -13,7 +13,8 @@ export const EARTH: Acceleration = 9.81
 export function slope(degrees: Degrees): readonly [Acceleration, Acceleration, Acceleration] {
   if (typeof degrees === 'string')
     no('bad-input', 'slope', `it got the text "${degrees}"`, 'give a number without quotes, such as 6.5')
-  if (!Number.isFinite(degrees)) no('bad-input', 'slope', `it is ${degrees} degrees`, 'use a normal number, such as 6.5')
+  // A larger one has too few digits left for a direction.
+  if (!(Math.abs(degrees) <= 1e9)) no('bad-input', 'slope', `it is ${degrees} degrees`, 'use a normal number, such as 6.5')
   // Not -EARTH * ..., because -0 is no nice answer for a level floor.
   return [0, 0 - EARTH * sin(degrees), 0 - EARTH * cos(degrees)]
 }

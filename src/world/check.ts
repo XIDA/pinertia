@@ -239,12 +239,20 @@ function checkBounce(who: string, bounce: Bounce): void {
     )
 }
 
+/** With more turns, an angle has too few digits left for the place of a wall: here, the end of a wall of 1 m is still right to 0.0001 mm. */
+const isTurn = (angle: number): boolean => isNormal(angle) && Math.abs(angle * RADIANS) <= FAR
+
 export function checkPlace(who: string, to: Pose): void {
   checkObject(who, 'its new place', to)
   const { at, angle } = to
   checkLength(who, 'at', at, 2)
-  if (![...at, angle].every(isNormal) || Math.abs(angle * RADIANS) > FAR)
-    no('bad-input', who, `its new place is ${at.join(', ')}, turned by ${angle}`, 'use normal numbers')
+  if (!at.every(isNormal) || !isTurn(angle))
+    no(
+      'bad-input',
+      who,
+      `its new place is ${at.join(', ')}, turned by ${angle}`,
+      'use normal numbers, and an angle of less than 150 million turns',
+    )
   checkFields(who, 'pose', to)
 }
 
@@ -299,6 +307,7 @@ function checkUpright(who: string, shape: Wall | Arc | Block): void {
     )
   if (shape.sweep <= 0 || shape.sweep > 360)
     no('bad-input', who, `sweep of the arc is ${shape.sweep}`, 'use more than 0, up to 360')
+  if (!isTurn(shape.start)) no('bad-input', who, `start of the arc is ${shape.start}`, 'use 0 to 360')
 }
 
 function checkLength(who: string, name: string, point: readonly number[], length: number): void {
