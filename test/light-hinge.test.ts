@@ -3,22 +3,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Motion, Shape, Solid, World, XY, XYZ } from '../src/index.ts'
 import { createWorld } from '../src/index.ts'
-import type { RunningWorld } from '../src/world/running-world.ts'
-import { dice, solid, STEP, wall } from './support.ts'
+import { dice, energyOfAll, solid, STEP, wall } from './support.ts'
 
 const GAMES = process.env['LONG'] ? 30_000 : 1500
 /** This share of the energy at the start may come back: two balls that press on one gate overlap by some rounding, and are pushed apart. */
 const ROOM = 1e-5
-
-/** Of all balls and hinges, in J, from the numbers of the solver, because the hinges turn too. There is no gravity. */
-function energyOfAll(world: World): number {
-  const { balls, movers } = (world as RunningWorld)['solver']
-  let sum = 0
-  for (const { active, vx, vy, vz, wx, wy, wz, inverseMass, inverseInertia } of balls)
-    if (active) sum += (vx ** 2 + vy ** 2 + vz ** 2) / inverseMass / 2 + (wx ** 2 + wy ** 2 + wz ** 2) / inverseInertia / 2
-  for (const { speed, inverseInertia } of movers) if (inverseInertia > 0) sum += speed ** 2 / inverseInertia / 2
-  return sum
-}
 
 function sceneOf(d: ReturnType<typeof dice>): World {
   const world = createWorld({ maxBalls: 2 })

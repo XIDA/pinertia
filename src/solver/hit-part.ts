@@ -74,6 +74,7 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
     out = bouncedSpeed(restSpeed, incoming, correction, part.bounce, part.loss, ball.bounce, looseness)
     if (mover) out = Math.min(out, mostOut(ball, vn, world.mostThrow))
   }
+  const bounced = out
   const curveSpeed = Math.max(0, bendSpeed - out)
   out += curveSpeed
   if (vn > out) return
@@ -124,7 +125,10 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number): voi
   ball.vz += push * ball.inverseMass * nz
   const wallStandsFirm = !mover || part.curved
   if (wallStandsFirm && (oldCurveSpeed > 0 || curveSpeed > 0)) {
-    keepSpeedOnCurve(ball, part, mover, Math.min(oldCurveSpeed, -vn), curveSpeed)
+    const ended = Math.min(oldCurveSpeed, -vn)
+    // A hop comes on top of a bounce, and ends on top of an impact. So these are squares of sums, but without the pull of gravity in this step.
+    const hitting = impact.bounced ? Math.max(0, -(incoming + correction)) : 0
+    keepSpeedOnCurve(ball, part, mover, ended * (ended + 2 * hitting) - curveSpeed * (curveSpeed + 2 * bounced))
   }
   ball.rolls = rub(ball, grip * push, radius)
   if (radius === 0) return
@@ -216,7 +220,7 @@ function pushMover(
     if ((restsHigh(mover) && turn > 0 && speed > 0) || (restsLow(mover) && turn < 0 && speed < 0)) return false
     mover.speed = speed
   }
-  if (hops && mover.pushOn === 0) payForHop(ball, mover, energyBefore, radius)
+  if (hops && (mover.pushOn === 0 || energyBefore === 0)) payForHop(ball, mover, energyBefore, radius)
   ball.rolls = push.a * push.a + push.b * push.b < 0.999 * grip * push.n * grip * push.n
   ball.vx += (push.n * nx + push.a * ax + push.b * bx) * ball.inverseMass
   ball.vy += (push.n * ny + push.a * ay + push.b * by) * ball.inverseMass
@@ -228,7 +232,7 @@ function pushMover(
 /**
  * A hop off a turning part is only a way to follow it, see curve.ts, and must not bring energy from nothing. The push of a hop off the round
  * end of a gate goes through its axis, so it does not slow the gate, and a real one gets slower only when it has turned on a little. So
- * here the gate pays at once with its own speed. If that is not enough, the ball gets all of it. A coil pays for the hops off a flipper.
+ * here the gate pays at once with its own speed. If that is not enough, the ball gets all of it. A coil pays for the hops off a flipper that it turns.
  * had: twice the energy that the part had before the push.
  */
 function payForHop(ball: Ball, mover: Mover, had: number, radius: number): void {
@@ -276,11 +280,11 @@ export function yieldNow(mover: Mover, push: number, leverNormal: number): numbe
 }
 
 /** Following a curve costs no speed, seen from the middle of the curve. */
-function keepSpeedOnCurve(ball: Ball, part: Part, mover: Mover | null, before: number, after: number): void {
+export function keepSpeedOnCurve(ball: Ball, part: Part | null, mover: Mover | null, rest: number): void {
   let cx = along.x
   let cy = along.y
   let cz = along.z
-  if (mover && mover.kind === 'turn' && !mover.waiting && mover.speed !== 0) {
+  if (part && mover && mover.kind === 'turn' && !mover.waiting && mover.speed !== 0) {
     // The middle of the curve moves too. `along` is seen from the touched point, so add the difference of both speeds.
     const { x: pointX, y: pointY, z: pointZ } = lever
     sinCos(mover.position)
@@ -304,7 +308,7 @@ function keepSpeedOnCurve(ball: Ball, part: Part, mover: Mover | null, before: n
     cy += ey - en * ny
     cz += ez - en * nz
   }
-  const k = keepEnergy(cx * cx + cy * cy + cz * cz, before, after)
+  const k = keepEnergy(cx * cx + cy * cy + cz * cz, rest)
   ball.vx += k * cx
   ball.vy += k * cy
   ball.vz += k * cz

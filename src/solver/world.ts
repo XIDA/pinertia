@@ -207,6 +207,8 @@ export class Ball {
   mostBraked = 0
   /** The visit of a joint solve that changed its speed last, see improve() in joint-solve.ts. */
   changedAt = 0
+  /** It follows a curve in this joint solve. */
+  hops = false
   /** The mover that may not push it harder, until this one has its full speed again. -1: none. */
   squeezedBy = -1
   radius = 0
@@ -344,6 +346,12 @@ export class Contact {
   /** The speed that the ball should leave with, and the outgoing speed that a curve gave before. */
   wantedSpeed = 0
   oldCurveSpeed = 0
+  /** The part of wantedSpeed that only follows a curve, and the speed of the ball along that. */
+  hop = 0
+  speedOnCurve = 0
+  /** One of its balls follows a curve. Then speedBefore is how fast the contact opened before the solve. Below 0 it closed. */
+  paysHops = false
+  speedBefore = 0
   impulseForSpeed = 0
   push = 0
   rubX = 0

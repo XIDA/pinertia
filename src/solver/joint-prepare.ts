@@ -5,7 +5,7 @@ import { askGame, askMeeting, NORMAL_BOUNCE, PASS, stops } from './ask-game.ts'
 import { brakeUnder } from './brake.ts'
 import { REMEMBER, TOUCH } from './constants.ts'
 import { isThere } from './contacts.ts'
-import { goesOnFrom, letHopEnd, outgoingSpeed } from './curve.ts'
+import { goesOnFrom, letHopEnd, onCurve, outgoingSpeed } from './curve.ts'
 import { pressedTogether, pullBetween, tellBallHit } from './hit-balls.ts'
 import { easeOf, letThrough } from './hit-shape.ts'
 import { correctionNow, loosenessAt, pulledAt, restSpeedAt, restSpeedOf, speedToReport } from './impact.ts'
@@ -84,22 +84,24 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
     if (answer === PASS) return false
     answer = Math.max(0, answer - correction)
   }
-  const followsCurve = part.mover < 0 && goesOnFrom(world, ball.curvePart, contact.part) && ball.curveCorner === contact.corner
-  contact.oldCurveSpeed = followsCurve ? Math.max(0, Math.min(ball.curveSpeed, -vn)) : 0
+  contact.oldCurveSpeed = Math.max(0, Math.min(curveSpeedFrom(world, ball, contact), -vn))
+  onCurve.speed = 0
   let hop = contact.nest > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, rx, ry, rz)
   // Off a hinge without a coil, a ball leaves no faster than it came, because nobody pays for more. See payForHop() in hit-part.ts.
   if (inverseInertia > 0 && world.movers[part.mover]!.pushOn === 0) hop = Math.min(hop, Math.max(0, -vn))
   contact.wantedSpeed = Math.max(hop, answer)
-  let curveSpeed = contact.wantedSpeed
-  if (part.halfAngle > 0 && vn > 0) {
-    // The step began while the ball hops off a bend. It has that speed already, pays for it only once, and comes down with all of it.
-    contact.oldCurveSpeed = Math.min(vn, curveSpeed)
-    curveSpeed = Math.max(curveSpeed, Math.min(vn, ball.curveSpeed))
-  }
+  // What the game throws away does not follow the curve, and comes back with an impact.
+  let curveSpeed = hop > answer ? hop : 0
+  // Off a flat part, or one that takes the ball along, it hops only because the part turns.
+  contact.speedOnCurve = onCurve.speed
+  contact.hop = onCurve.speed > 0 ? curveSpeed : 0
+  if (contact.hop > 0) ball.hops = true
+  // The step began while the ball hops off a bend. It comes down with all of that speed.
+  if (part.halfAngle > 0 && vn > 0) curveSpeed = Math.max(curveSpeed, Math.min(vn, ball.curveSpeed))
   if (part.mover >= 0) {
     ball.carrierPart = contact.part
     ball.carrierCorner = contact.corner
-    ball.carrierSpeed = contact.wantedSpeed
+    ball.carrierSpeed = curveSpeed
     ball.touchTime = world.time + world.now
     ball.leftCarrier = false
     ball.rolls = false
@@ -131,6 +133,12 @@ function startsWithHit(world: SolverWorld, { part: id, leverNormal }: Contact, b
   const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
   const speed = -(vn + correctionNow(world, pull, 0)) - (ball.carrierPart === id ? ball.carrierSpeed : 0)
   return speed > restSpeedAt(world, ball, pull) + loosenessAt(mover, leverNormal)
+}
+
+/** The hop that brings the ball to this contact. */
+function curveSpeedFrom(world: SolverWorld, ball: Ball, { part, corner }: Contact): number {
+  if (world.parts[part]!.mover >= 0) return ball.carrierPart === part && ball.carrierCorner === corner ? ball.carrierSpeed : 0
+  return goesOnFrom(world, ball.curvePart, part) && ball.curveCorner === corner ? ball.curveSpeed : 0
 }
 
 function prepareBalls(world: SolverWorld, contact: Contact, ball: Ball, reach: number): boolean {

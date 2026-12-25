@@ -18,11 +18,15 @@ const FINE_PROBE = 1e-6
 /** A turning flat part may never push the ball off faster than this. */
 const MOST_TURN_PUSH = 0.5
 
+/** The speed of the ball along the curve in the last outgoingSpeed(), 0 if only the turn of the part bends its way. */
+export const onCurve = { speed: 0 }
+
 /**
  * Outgoing speed for the next piece, 0 where nothing bends.
  * (rx, ry, rz) is the speed of the ball seen from the touched point. `surface` holds the normal at the contact and keeps it.
  */
 export function outgoingSpeed(world: SolverWorld, part: Part, ball: Ball, rx: number, ry: number, rz: number): number {
+  onCurve.speed = 0
   let bendingOfTurn = 0
   let longest = Math.min(world.stepLength, LONGEST_BEND_TIME)
   if (part.mover >= 0) {
@@ -52,6 +56,7 @@ export function outgoingSpeed(world: SolverWorld, part: Part, ball: Ball, rx: nu
   const speedSquared = tx * tx + ty * ty + tz * tz
   if (speedSquared < 1e-12) return bendingOfTurn > 0 ? bendingOfTurn * longest * 0.5 : 0
   const speed = Math.sqrt(speedSquared)
+  onCurve.speed = speed
 
   // How fast does the normal turn on the way? That is the bend of the surface.
   const probeTime = (bendingOfTurn !== 0 ? FINE_PROBE : PROBE) / speed
@@ -124,10 +129,10 @@ function bendingFromTurn(mover: Mover, ball: Ball): number {
 }
 
 /**
- * Following a curve costs no speed: changes the speed along the surface so that the ball keeps its energy, although its
- * speed along the normal changed from `before` to `after`. Returns the factor minus 1.
+ * Following a curve costs no speed: changes the speed along the surface so that the ball keeps its energy, although its speed along the normal
+ * changed. `rest`: what the square of that speed lost more than by the bounce alone. Returns the factor minus 1.
  */
-export function keepEnergy(speedAlongSquared: number, before: number, after: number): number {
+export function keepEnergy(speedAlongSquared: number, rest: number): number {
   if (!(speedAlongSquared > 0)) return 0
-  return Math.sqrt(Math.max(0, 1 + (before * before - after * after) / speedAlongSquared)) - 1
+  return Math.sqrt(Math.max(0, 1 + rest / speedAlongSquared)) - 1
 }

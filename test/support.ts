@@ -102,6 +102,16 @@ export function flipper(
   return solid(id, bat, { motion: { ...motion, ...more } })
 }
 
+/** Energy of all balls and hinges, in J, from the numbers of the solver, because the hinges turn too. Without gravity. */
+export function energyOfAll(world: World): number {
+  const { balls, movers } = (world as RunningWorld)['solver']
+  let sum = 0
+  for (const { active, vx, vy, vz, wx, wy, wz, inverseMass, inverseInertia } of balls)
+    if (active) sum += (vx ** 2 + vy ** 2 + vz ** 2) / inverseMass / 2 + (wx ** 2 + wy ** 2 + wz ** 2) / inverseInertia / 2
+  for (const { speed, inverseInertia } of movers) if (inverseInertia > 0) sum += speed ** 2 / inverseInertia / 2
+  return sum
+}
+
 /** Random numbers that are the same in each run. */
 export function dice(seed: number) {
   const random = seeded(seed)
