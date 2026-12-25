@@ -29,8 +29,11 @@ import {
 } from './geometry.ts'
 import { limits } from '../base/limits.ts'
 import { no, type ErrorCode } from '../base/errors.ts'
-import { RADIANS } from '../base/math.ts'
+import { canUse, isNormal, RADIANS } from '../base/math.ts'
 import { LEAST_FAST } from '../base/rubber.ts'
+import { FAR } from '../solver/constants.ts'
+import type { Mover } from '../solver/world.ts'
+import { sizeInSolver } from './balls.ts'
 import { cornersAt, FINE, leftOf, stopsOf, wayAt } from './pieces.ts'
 import { cross, dot, lengthOf, minus, plus, unit } from '../base/vectors.ts'
 
@@ -81,6 +84,8 @@ const kindOf = (value: unknown): string =>
     : ({ string: 'a text', boolean: 'true or false', function: 'a function', number: 'a number' }[typeof value as string] ??
       'an object')
 
+const FINITE = 'use finite numbers, up to 1e77'
+
 export function checkFields(who: string, kind: string, given: object): void {
   const names = FIELDS[kind]!.split(' ')
   const known = names.map((name) => name.replace('?', ''))
@@ -90,8 +95,7 @@ export function checkFields(who: string, kind: string, given: object): void {
     if (!known.includes(name)) no('bad-input', who, `"${kind}" has no field "${name}"`, `use only ${known.join(', ')}`)
     if (typeof value === 'string' && holds !== 'a text')
       no('bad-input', who, `"${name}" of "${kind}" is the text "${value}"`, `give ${holds || 'a number'} without quotes`)
-    if (!isFinite(value))
-      no('bad-input', who, `"${name}" of "${kind}" holds something that is not a normal number`, 'use finite numbers')
+    if (!isFinite(value)) no('bad-input', who, `"${name}" of "${kind}" holds something that is not a normal number`, FINITE)
     if (holds && kindOf(value) !== holds) no('bad-input', who, `"${name}" of "${kind}" is ${kindOf(value)}`, `give ${holds}`)
   }
   for (const name of names) {
@@ -101,7 +105,7 @@ export function checkFields(who: string, kind: string, given: object): void {
 }
 
 function isFinite(value: unknown): boolean {
-  if (typeof value === 'number') return Number.isFinite(value)
+  if (typeof value === 'number') return isNormal(value)
   if (Array.isArray(value))
     return (
       value.length > 0 &&
@@ -111,8 +115,8 @@ function isFinite(value: unknown): boolean {
 }
 
 export function checkVector(who: string, what: string, v: XYZ, code: ErrorCode = 'bad-input'): void {
-  const isVector = Array.isArray(v) && v.length === 3 && Array.from(v).every((x) => Number.isFinite(x))
-  if (!isVector) no(code, who, `${what} is not three normal numbers`, 'give x, y, z')
+  const isVector = Array.isArray(v) && v.length === 3 && Array.from(v).every(isNormal)
+  if (!isVector) no(code, who, `${what} is not three normal numbers`, 'give x, y, z, each up to 1e77')
 }
 
 /** A text that looks like a number is wrong only because it is a text. */
@@ -211,7 +215,7 @@ function checkBounce(who: string, bounce: Bounce): void {
 
 export function checkPlace(who: string, { at, angle }: Pose): void {
   checkLength(who, 'at', at, 2)
-  if (![...at, angle].every((value) => Number.isFinite(value)))
+  if (![...at, angle].every(isNormal) || Math.abs(angle * RADIANS) > FAR)
     no('bad-input', who, `its new place is ${at.join(', ')}, turned by ${angle}`, 'use normal numbers')
 }
 
@@ -295,7 +299,12 @@ function checkPath(who: string, road: PathRoad): void {
   if (width <= 0) no('bad-input', who, `width of the road is ${width}`, 'use more than 0')
   if (side !== 0 && !(side >= LEAST)) no('bad-input', who, `side of the road is ${side}`, `use 0, or at least ${LEAST}`)
   if (path.length < 2) no('bad-input', who, 'a road needs at least two points', 'add a point')
-  path.forEach((point) => checkLength(who, 'path', point, 3))
+  // Farther away, the plane of a triangle has too few digits for a ball.
+  for (const value of [width, side]) checkNumber(who, 'a size of the road', value, 0, FARTHEST)
+  path.forEach((point) => {
+    checkLength(who, 'path', point, 3)
+    for (const value of point) checkNumber(who, 'a number of path', value, -FARTHEST, FARTHEST)
+  })
   const ways = path.slice(1).map((point, i): XYZ => [point[0] - path[i]![0], point[1] - path[i]![1], 0])
   ways.forEach((way, i) => {
     if (lengthOf(way) < 0.1)
@@ -507,6 +516,25 @@ const areaOf = (corners: readonly XY[]): Block => ({ is: 'block', corners, round
 /** Chosen. An axis that leans less than this, as a sine, is meant to be straight up. */
 const LEAST_LEAN = 0.01
 
+/** In balls. The solver divides by it, and by the inertia, which is the smallest for the smallest ball. */
+function checkWeight(who: string, name: string, weight: number): void {
+  if (!(weight > 0) || !Object.values(sizeInSolver(LEAST_RADIUS, weight)).every(canUse))
+    no(
+      'bad-input',
+      who,
+      weight > 0 ? `its ${name} ${weight} is too far from 1 to calculate with` : `its ${name} is ${weight}`,
+      'use more than 0: 1 is a normal steel ball',
+    )
+}
+
+/** After `checkSolid`. Sizes and weights that are normal one by one can still be too small or too large together. */
+export function checkMover(who: string, mover: Mover): void {
+  if (!Object.values(mover).every((value) => typeof value !== 'number' || canUse(value)))
+    no('bad-input', who, 'it is too small, too large, too light, or too heavy to calculate its motion', 'lengths are in mm, and weights count in steel balls') // prettier-ignore
+  if (Math.max(Math.abs(mover.low), Math.abs(mover.high)) > FAR)
+    no('bad-input', who, 'one of its stops is more than 150 million turns away', 'leave out `stops`, so that it turns freely')
+}
+
 /** Of a solid that balls push or turn. */
 function checkBrake(who: string, brake: number): void {
   if (!(brake >= 0 && brake <= 1))
@@ -521,7 +549,7 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
   if (motion.is === 'pushed') {
     const { at, weight, brake, within } = motion
     checkVector(who, 'its middle', at)
-    if (weight <= 0) no('bad-input', who, `it weighs as much as ${weight} balls`, 'use more than 0')
+    checkWeight(who, 'weight', weight)
     checkBrake(who, brake)
     return checkOutline(who, 'within', 'the area `within`', within, 'take a smaller area without one')
   }
@@ -536,13 +564,15 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
   checkVector(who, 'the place of its axis', motion.at)
   if (motion.is !== 'hinge') return
   const { stops, tipSpeed, tipWeight = 1, brake, hang = 0 } = motion
+  if (stops?.some((stop) => typeof stop !== 'number'))
+    no('bad-input', who, 'one of its two stops is no number', 'give a rest and an end in degrees')
   if (stops ? stops.length !== 2 || stops[0] === stops[1] : tipSpeed)
     no('bad-input', who, 'its two stops are the same or missing', 'give a rest and an end in degrees')
   if (brake !== undefined) checkBrake(who, brake)
   checkShare(who, 'hang', hang)
   if (hang && lengthOf(cross(motion.axis ?? [0, 0, 1], [0, 0, 1])) < LEAST_LEAN)
     no('bad-input', who, 'it has `hang`, but its axis is straight up, so no side is below it', 'give it a level `axis`, such as [1, 0, 0], or leave out `hang`') // prettier-ignore
-  if (tipWeight <= 0) no('bad-input', who, `tipWeight is ${tipWeight}`, 'use more than 0, or leave it out: 0.2 is normal')
+  checkWeight(who, 'tipWeight', tipWeight)
   if (!tipSpeed) return
   const other = brake ? 'brake' : hang ? 'hang' : null
   if (other)
@@ -600,6 +630,7 @@ function checkOwn(
 const LEAST_RADIUS = 0.5
 
 function checkSize(who: string, { radius, mass }: BallSize): void {
+  if (mass !== undefined) checkWeight(who, 'mass', mass)
   if (radius !== undefined && radius < LEAST_RADIUS)
     no(
       'bad-input',
@@ -607,7 +638,6 @@ function checkSize(who: string, { radius, mass }: BallSize): void {
       `its radius is ${radius} mm`,
       `use at least ${LEAST_RADIUS}: lengths are in mm, and a steel ball has 13.5`,
     )
-  if (mass !== undefined && mass <= 0) no('bad-input', who, `its mass is ${mass}`, 'use more than 0: 1 is a normal steel ball')
 }
 
 /** Two grounds on each other would give one place two numbers. `others` are the solids that stay. */

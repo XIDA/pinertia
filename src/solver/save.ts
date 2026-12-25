@@ -4,6 +4,7 @@
 
 import { no } from '../base/errors.ts'
 import { STEP } from '../base/limits.ts'
+import { canUse } from '../base/math.ts'
 import { FAR, SHORTEST_PIECE } from './constants.ts'
 import { buildGrid } from './grid.ts'
 import { Meetings } from './meetings.ts'
@@ -143,9 +144,6 @@ export function noSave(what: string): never {
     'use another save. If the game wrote this one, look for the step that broke it',
   )
 }
-
-/** The solver multiplies speeds and ways with each other. */
-export const canUse = (value: number): boolean => Number.isFinite(value * value)
 
 const FRESH = new SolverWorld()
 const isFresh = (value: number, field: string): boolean => value === FRESH[field as keyof SolverWorld]

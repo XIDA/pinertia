@@ -1,8 +1,9 @@
 // Refuses a save that is broken, before a world takes anything of it: each value has its type, and each number that names a place names a real one.
+import { canUse } from '../base/math.ts'
 import { sizeOf } from './balls.ts'
 import type { Saved } from './saved.ts'
 import type { Ball } from '../solver/world.ts'
-import { ballIn, canUse, checkGame, noSave } from '../solver/save.ts'
+import { ballIn, checkGame, noSave } from '../solver/save.ts'
 
 /** One value of the type that is meant. A list with one of them is a list of any length, and one with more has exactly these. */
 type Form = string | number | boolean | readonly Form[] | { readonly [name: string]: Form }

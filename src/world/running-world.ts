@@ -30,6 +30,7 @@ import {
   checkChange,
   checkFields,
   checkGrounds,
+  checkMover,
   checkPlace,
   checkQuestion,
   checkRadius,
@@ -45,6 +46,7 @@ import { placeToGrow } from './growing.ts'
 import { Sensors } from './sensors.ts'
 import { LettingGo } from './letting-go.ts'
 import { limits, REST_SPEED, STEP, STEPS_PER_SECOND } from '../base/limits.ts'
+import { isNormal } from '../base/math.ts'
 import { behavior } from '../base/version.ts'
 import { no } from '../base/errors.ts'
 import type { Movement } from './movement.ts'
@@ -224,6 +226,7 @@ export class RunningWorld implements World {
     checkGrounds(solid, others)
     checkBends(solid, others)
     const placed = new PlacedSolid(solid)
+    if (placed.movement) checkMover(solid.id, placed.movement.mover)
     const inside = solid.sensor ? undefined : this.ballIn(placed)
     if (inside)
       no(
@@ -360,7 +363,7 @@ export class RunningWorld implements World {
     this.mayChange('power')
     this.coilOf(id)
     checkSwitch(id, 'its coil', on)
-    if (!(Number.isFinite(after) && after >= 0)) no('bad-input', id, `the press comes after ${after} s`, 'use 0 or more')
+    if (!(isNormal(after) && after >= 0)) no('bad-input', id, `the press comes after ${after} s`, 'use 0 or more')
     this.presses.push({ id, on, after })
   }
 
@@ -819,7 +822,7 @@ export class RunningWorld implements World {
     const answer = decide ? this.ask(solid.id, 'decide', () => solid.decide!(hit, ball)) : kicked(kick, speed)
     const out = answer === 'pass' ? PASS : answer === 'bounce' ? NORMAL_BOUNCE : answer
     // Plain JavaScript may answer `true` or '3', which would count as a number.
-    if (answer !== 'pass' && answer !== 'bounce' && !(typeof answer === 'number' && answer >= 0 && answer < Infinity))
+    if (answer !== 'pass' && answer !== 'bounce' && !(isNormal(answer) && answer >= 0))
       no('bad-answer', solid.id, `decide answered ${answer}`, "answer 'bounce', 'pass', or a speed from 0 on in m/s")
     // A ball that lies there can be kicked away. An answer that leaves it at rest comes in each step, and is as silent as the touch.
     if (answer === 'pass') this.newCrossings.push({ what: 'pass', ...hit })

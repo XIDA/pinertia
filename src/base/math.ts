@@ -2,6 +2,12 @@
 // The language only fixes + - * / and Math.sqrt, floor, abs, min, and max to the last bit. Math.sin and Math.cos may differ.
 import type { Degrees, XY } from './units.ts'
 
+/** The solver multiplies speeds and ways with each other, so the square must be a number, too. */
+export const canUse = (value: number): boolean => Number.isFinite(value * value)
+
+/** What a game may give. An area is a square, and the solver needs the square of areas: beyond this number, that is Infinity. No game comes near it. */
+export const isNormal = (value: unknown): boolean => typeof value === 'number' && Math.abs(value) <= 1e77
+
 /** One degree in radians. */
 export const RADIANS: number = Math.PI / 180
 

@@ -15,6 +15,7 @@ import {
   createWorld,
 } from '../src/index.ts'
 import type { SolverWorld } from '../src/solver/world.ts'
+import { box, pushed } from './pushed-shapes.ts'
 import { ballOf, flipper, open, post, R, run, solid, state, STILL, wall } from './support.ts'
 
 const it = solid('it', post(50, 50))
@@ -85,6 +86,12 @@ const WRONG: Record<string, Solid | Sensor> = {
   'arc over a full circle': arc({ sweep: 400 }),
   'arc without a sweep': arc({ sweep: 0 }),
   'both stops the same': bat({ stops: [5, 5] }),
+  'stops of which one is no number': bat({ stops: [{}, 90] as never }),
+  'stops that are too far to calculate with': bat({ stops: [0, 1e12] }),
+  'flipper that weighs too little to divide by it': bat({ tipWeight: Number.MIN_VALUE }),
+  'pushed solid that weighs too little to divide by it': pushed('it', [50, 50], box(-10, -10, 10, 10), { weight: Number.MIN_VALUE }), // prettier-ignore
+  'wall too far away to calculate with': shape(wall([[1e200, 0]])),
+  'road too far away to calculate with': road([[0, 0, 0], [100, 0, 1e12]]), // prettier-ignore
   'flipper without stops': bat({ stops: undefined as never }),
   'flipper with a brake': bat({ brake: 0.1 }),
   'spinner with too strong a brake': bat({ tipSpeed: undefined as never, brake: 1.5 }),
@@ -145,6 +152,8 @@ test('a wrong call stops with a repair', () => {
     'place that is not a number': () => physics.place(id, state([0, NaN, 0])),
     'place inside of a solid': () => physics.place(id, state([50, 50, 20])),
     'speed that is not a number': () => physics.place(id, state(STILL, [NaN, 0, 0])),
+    'place too far away to calculate with': () => physics.place(id, state([1e200, 0, 0])),
+    'mass too small to divide by it': () => physics.change(id, { mass: Number.MIN_VALUE }),
     'push without an end': () => physics.push(id, [Infinity, 0, 0]),
     'unknown field of a ball': () => physics.place(id, { ...state(STILL), sound: 1 } as never),
     'another size for a ball that only moves': () => physics.place(id, { ...state(STILL), radius: 5 } as never),
@@ -217,7 +226,7 @@ test('what plain JavaScript would swallow without a word is an error', () => {
 
 test('an answer of decide that is no speed stops with the name of the solid', () => {
   // The last ones can only come from plain JavaScript.
-  for (const answer of [Infinity, -1, NaN, true, false, '3', '', [], [2]] as number[]) {
+  for (const answer of [Infinity, 1e200, -1, NaN, true, false, '3', '', [], [2]] as number[]) {
     const physics = open([solid('it', post(0, 0), { decide: () => answer })])
     physics.add(state([30, 0, 20], [-5, 0, 0]))
     assert.throws(() => run(physics, 5), /^PinertiaError: it: decide answered[^\n]+\nFix: .+$/)
