@@ -11,6 +11,7 @@ import { boxFromAbove, movementOf, seenBy, type Movement } from './movement.ts'
 import { partsOf, WORLD_AXES } from './shapes.ts'
 import { minus, plus } from '../base/vectors.ts'
 import { FAR } from '../solver/constants.ts'
+import { boxMover, wakeMover } from '../solver/near-movers.ts'
 import { Mover, NO_GROUNDS, Part, type Ball, type Ground, type SolverWorld } from '../solver/world.ts'
 
 /** The solver is exact. Only what is deeper than this counts as inside. */
@@ -250,7 +251,10 @@ export class Solids {
     this.byNumber[placed.number] = placed
     this.byId.set(solid.id, placed)
     this.sort()
-    if (movement) placed.moverId = take(this.world.movers, this.freeMovers, movement.mover)
+    if (movement) {
+      placed.moverId = take(this.world.movers, this.freeMovers, movement.mover)
+      wakeMover(this.world, placed.moverId)
+    }
     if (!solid.sensor) this.addParts(placed, parts ?? partsFor(placed))
     this.limitThrows()
     this.layGrounds()
@@ -270,7 +274,9 @@ export class Solids {
     placed.partIds = parts.map((part) =>
       take(this.world.parts, this.freeParts, Object.assign(part, { mover: moverId, owner: number })),
     )
-    if (movement) Object.assign(movement.mover, { parts: [...placed.partIds], ...boxFromAbove(movement.mover, parts) })
+    if (!movement) return
+    Object.assign(movement.mover, { parts: [...placed.partIds], ...boxFromAbove(movement.mover, parts) })
+    boxMover(this.world, movement.mover, 0)
   }
 
   remove(id: string): void {

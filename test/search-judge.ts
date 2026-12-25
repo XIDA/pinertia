@@ -112,9 +112,25 @@ function judge(world: SolverWorld, say: (fault: string) => void): void {
   })
 }
 
+/** A step looks only at the movers that are awake. Names each other one that has a motor or a bearing, or something left of a way, a push, or a jam. */
+export function forgottenMovers({ movers, awake }: SolverWorld): string[] {
+  const faults = awake.some((id, i) => id <= awake[i - 1]!) ? [`the movers that are awake are not in order: ${awake.join()}`] : []
+  movers.forEach((mover, id) => {
+    if (awake.includes(id)) return
+    const { drivenByCode, isFree, on, atStop, waiting, slowed } = mover
+    const { speed, middleVx, middleVy, acceleration, speedToCome, holdImpulse, timesBlocked, work, workBefore, fastest } = mover
+    const left = { speed, middleVx, middleVy, acceleration, speedToCome, holdImpulse, timesBlocked, work, workBefore, fastest }
+    const names = Object.entries({ ...left, isFree, on, atStop, waiting, hasMotor: !drivenByCode, isSlowed: slowed !== 1 })
+    const wrong = names.flatMap(([name, value]) => (value ? [`${name} ${value}`] : []))
+    if (wrong.length > 0) faults.push(`no step looks at mover ${id}, but it has: ${wrong.join(', ')}`)
+  })
+  return faults
+}
+
 /** Is each carried part in the box of its mover, and does each ball list all boxes that it can reach, and no other one? After the way to the event. */
 function judgeLists(world: SolverWorld, say: (fault: string) => void): void {
   const { movers, parts, there, balls } = world
+  forgottenMovers(world).forEach(say)
   movers.forEach((mover, id) => {
     const [c, s] = [Math.cos(mover.position), Math.sin(mover.position)]
     for (const part of mover.parts.map((one) => parts[one]!))
