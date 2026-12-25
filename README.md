@@ -9,7 +9,7 @@
 
 [**Play with it**](https://xida.github.io/pinertia/) · [Quick start](#quick-start) · [Guide](docs/guide.md) · [API](https://xida.github.io/pinertia/api/) · [Examples](https://github.com/XIDA/pinertia/tree/main/examples) · [For AI agents](#for-ai-agents) · [Changelog](CHANGELOG.md)
 
-> **Early version.** Before 1.0, the API may still change: the [changelog](CHANGELOG.md) names each change. There is no npm package yet: [install it from GitHub](#install).
+> **Early version.** Before 1.0, the API may still change: the [changelog](CHANGELOG.md) names each change.
 
 A floor, a wall, a flipper, and a ball. The button goes down after 0.3 seconds:
 
@@ -87,13 +87,19 @@ A game with 60 pictures in a second has 16.7 ms for each. On a desktop PC, 100 b
 
 ### Install
 
-Until there is an npm package, install it from GitHub, in the folder of your project:
+In the folder of your project:
+
+```sh
+npm install pinertia
+```
+
+This README and the website describe the newest state, which can be a little ahead of npm. It comes from GitHub:
 
 ```sh
 npm install git+https://github.com/XIDA/pinertia.git#main
 ```
 
-npm builds it on your computer, which needs Git and Node 22.18 or newer. npm 12 takes a package from Git only if the line `allow-git=root` is in the `.npmrc` of your project.
+Then npm builds it on your computer, which needs Git and Node 22.18 or newer. npm 12 takes a package from Git only if the line `allow-git=root` is in the `.npmrc` of your project.
 
 ### Run it in Node
 
