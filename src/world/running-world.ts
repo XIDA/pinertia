@@ -718,7 +718,7 @@ export class RunningWorld implements World {
   }
 
   private driveSolids(): void {
-    for (const { solid, movement } of this.solidList.moving) {
+    for (const { solid, movement, moverId } of this.solidList.moving) {
       if (!movement || solid.motion?.is === 'hinge') continue
       if (solid.motion?.is === 'carried') {
         this.driveCarried(movement, this.places.get(solid.id))
@@ -726,7 +726,7 @@ export class RunningWorld implements World {
         const goal = this.goals.get(solid.id)
         movement.mover.speed = goal === undefined ? 0 : (goal * movement.scale - movement.mover.position) / STEP
       }
-      easeIn(movement.mover)
+      easeIn(this.solver, moverId)
     }
     // To clear an empty one leaves garbage, too.
     if (this.goals.size > 0) this.goals.clear()
