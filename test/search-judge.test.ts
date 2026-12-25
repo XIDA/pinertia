@@ -148,6 +148,19 @@ test('a mover that only turns keeps its box, but not after a jump or a load', ()
   near(world.balls[0]!.vy, 20)
 })
 
+test('a solid that jumps in each step gets no new box for a small way', () => {
+  const lift = plain('lift', [[-30, 0], [30, 0]], { motion: { is: 'carried', at: [0, 0, 0] } }) // prettier-ignore
+  const world = table([lift], [[0, 60, -5]]) // prettier-ignore
+  const { solver } = world as RunningWorld as unknown as { solver: SolverWorld }
+  for (let i = 0; i < 20; i++) {
+    world.switch('lift', false)
+    world.jump('lift', { at: [i % 2 ? 20 : 0, 0], angle: 0 })
+    world.switch('lift', true)
+    step(world)
+  }
+  assert.equal(solver.boxesOfMovers, 1)
+})
+
 test('the height of a hinge does not make its box larger, and a lean one is as wide as its parts can reach', () => {
   const boxOf = (top: number, axis: XYZ): readonly number[] => {
     const world = open()

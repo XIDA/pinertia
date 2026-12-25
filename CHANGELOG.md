@@ -4,10 +4,11 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## 0.14.0
 
-`behavior` is 6: saves and recordings of older versions do not fit any more. Only games with `pushed` solids play in another way.
+`behavior` is 6: saves and recordings of older versions do not fit any more. Only games with `pushed` solids, and piles of more than six balls that jam, play in another way.
 
 - Two `pushed` solids that were pressed together do not creep apart any more some seconds later. Before, one of two rows of crates did so after a press. And none stays deeper than 0.008 mm in another one or in a wall: they come apart without a speed, however strong their brakes are.
 - Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
+- A pile of very different balls that lies still is cheap. Before, a heavy ball that was wedged could cost 24 solves in each step without end. Counted in 120 random piles of 28 balls after 6 s, the most expensive one needed 86 events and 43 solves in each step, and now 6 and 4.
 - How high a moving solid is costs nothing any more. A few very high hinges between many balls took up to 15 times as long.
 
 ## 0.13.0
