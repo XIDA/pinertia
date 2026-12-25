@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Sensor, Solid, World } from '../src/index.ts'
-import { flipper, open, post, R, run, sensor, solid, state, STILL, wall } from './support.ts'
+import { flipper, open, post, R, run, sensor, solid, state, STEP, STILL, wall } from './support.ts'
 
 const solids = (): (Solid | Sensor)[] => [
   flipper('bat', 0, 0, 1),
@@ -41,9 +41,8 @@ test('`isOn` and `isPowered` say what is now, also after `load`', () => {
   world.switch('target', false)
   world.switch('eye', false)
   world.power('bat', true, 0.005)
-  assert.equal(world.isPowered('bat'), true, 'also before the press comes, in the second step')
   world.step()
-  assert.equal(world.isPowered('bat'), true)
+  assert.equal(world.isPowered('bat'), false, 'the press comes in the second step')
   const early = world.save()
   world.step()
   assert.equal(world.isPowered('bat'), true)
@@ -55,7 +54,7 @@ test('`isOn` and `isPowered` say what is now, also after `load`', () => {
   world.step()
   assert.deepEqual([areOn(world), world.isPowered('bat')], [['bat', 'target', 'door'], false])
   world.load(early)
-  assert.deepEqual([areOn(world), world.isPowered('bat')], [['bat', 'door'], true], 'the press of the save still waits')
+  assert.deepEqual([areOn(world), world.isPowered('bat')], [['bat', 'door'], false], 'the press of the save still waits')
   const q = world.moved('bat')
   world.step()
   assert.ok(world.isPowered('bat') && world.moved('bat') !== q)
@@ -63,48 +62,39 @@ test('`isOn` and `isPowered` say what is now, also after `load`', () => {
   assert.throws(() => world.isPowered('door'), /^PinertiaError: door: it has no coil[^]*Fix:/)
 })
 
-test('`isPowered` says the same before and after the presses of a step, and in the end it is true', () => {
-  const times = [0, 0.001, 0.003, 0.1]
-  for (const first of times)
-    for (const second of times) {
-      const world = open(solids())
-      world.power('bat', true, first)
-      world.power('bat', false, second)
-      const says: boolean[] = []
-      for (let i = 0; i < 40; i++) {
-        says.push(world.isPowered('bat'))
-        world.step()
-      }
-      const isUp = world.moved('bat') > 24
-      assert.equal(isUp, first > second)
-      assert.deepEqual([...new Set(says)], [isUp], `true after ${first} s, false after ${second} s`)
-    }
-})
-
-test('a toggle with `isPowered` works while a press waits', () => {
-  for (const after of [0, 0.001, 0.05]) {
-    const world = open(solids())
-    const toggle = (): boolean => {
-      world.power('bat', !world.isPowered('bat'), after)
-      return world.isPowered('bat')
-    }
-    assert.deepEqual([toggle(), toggle(), toggle()], [true, false, true])
+test('`isPowered` is the coil at that moment: before the press, in the middle of its step, after it, and after `load`', () => {
+  const heard: boolean[] = []
+  // The ball meets the bell after about 2 ms of the step.
+  const bell = solid('bell', post(0, 200), { decide: () => (heard.push(world.isPowered('bat')), 'bounce') })
+  const world = open([...solids(), bell])
+  const id = world.add(state([0, 200 - 5 - R - 4, R], [0, 2, 0]))
+  for (const [on, after, inside] of [
+    [true, 0.004, false],
+    [false, 0.004, true],
+    [true, 0.0005, true],
+    [false, 0.0005, false],
+    [true, 0, true],
+  ] as const) {
+    world.place(id, state([0, 200 - 5 - R - 4, R], [0, 2, 0]))
+    world.power('bat', on, after)
+    assert.equal(world.isPowered('bat'), !on, 'before the step')
     const saved = world.save()
-    run(world, 20)
-    assert.equal(world.isPowered('bat'), true)
-    assert.equal(toggle(), false)
+    world.step()
+    assert.equal(world.isPowered('bat'), on, 'after the step')
     world.load(saved)
-    assert.equal(world.isPowered('bat'), true, 'directly after `load`')
+    assert.equal(world.isPowered('bat'), !on, 'the press of the save still waits')
+    world.step()
+    assert.equal(world.isPowered('bat'), on, 'after `load` and the step')
+    assert.deepEqual(heard.splice(0), [inside, inside], `${on} after ${after} s`)
   }
 })
 
-test('`isPowered` says so in the step of the press, too, before the coil is on', () => {
-  const heard: boolean[] = []
-  const world = open([...solids(), solid('bell', post(0, 200), { decide: () => (heard.push(world.isPowered('bat')), 'bounce') })])
-  world.add(state([0, 200 - 5 - R - 1, R], [0, 2, 0]))
-  world.power('bat', true, 0.004)
-  world.step()
-  assert.deepEqual(heard, [true])
+test('of two presses, `isPowered` follows the one whose time has come', () => {
+  const world = open(solids())
+  world.power('bat', true, 2.5 * STEP)
+  world.power('bat', false, 4.5 * STEP)
+  const says = Array.from({ length: 6 }, () => (world.step(), world.isPowered('bat')))
+  assert.deepEqual(says, [false, false, true, true, false, false])
 })
 
 test('`ball` gives one ball as it is in `balls`, and null when it is gone', () => {

@@ -250,6 +250,8 @@ export class Hero {
   readonly layout: HeroLayout
   readonly world: World = createWorld()
   readonly down = new Set<Letter>()
+  /** The buttons that somebody holds. */
+  private readonly held = new Set<Side>()
   phase: Phase = 'gone'
   /** Seconds in this phase. */
   since = 0
@@ -290,7 +292,7 @@ export class Hero {
     this.isPlayed = old.isPlayed
     this.isOneByOne = old.isOneByOne
     this.wins = old.wins
-    for (const side of ['left', 'right'] as const) if (old.world.isPowered(side)) this.press(side, true)
+    for (const side of old.held) this.press(side, true)
     if (old.isAsleep) this.rest()
     this.unplayed = old.unplayed
   }
@@ -298,6 +300,8 @@ export class Hero {
   /** The button of a flipper goes down or up, `after` this many seconds. */
   press(side: Side, on: boolean, after = 0): void {
     this.world.power(side, on, after)
+    if (on) this.held.add(side)
+    else this.held.delete(side)
     // Between two balls, a press is for the next one.
     if (on) this.unplayed = this.isOneByOne && this.phase !== 'dot' ? 1 : 0
   }
@@ -347,8 +351,7 @@ export class Hero {
       if (ball.y < layout.edge - 1.6 * layout.radius || !Number.isFinite(ball.y)) return this.lose()
       this.still = Math.abs(ball.vx) + Math.abs(ball.vy) < 0.02 ? this.still + 1 : 0
       // A ball that lies on a raised flipper may lie there. Everything else gets a small push, as a player pushes a table.
-      const isHeld = world.isPowered('left') || world.isPowered('right')
-      if (this.still > 1.5 * STEPS_PER_SECOND && !isHeld) {
+      if (this.still > 1.5 * STEPS_PER_SECOND && this.held.size === 0) {
         this.still = 0
         world.push(ball.id, [this.chance() - 0.5, 0.4, 0])
       }

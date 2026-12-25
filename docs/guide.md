@@ -71,8 +71,8 @@ world.put(flipper('right', 100, -1))
 
 world.power('left', true, 0.002) // the button goes down 2 ms after now
 world.power('left', false, 0.1) // and up again after 100 ms
-world.isPowered('left') // false: what it will be after all these presses, not what it is now
 world.step()
+world.isPowered('left') // true: the coil is on now, and `power` counts from the next step on
 ```
 
 ## Draw between two steps

@@ -576,8 +576,8 @@ export interface World {
    */
   power(id: string, on: boolean, after?: Seconds): void
   /**
-   * Is the coil of this hinge on after all calls of `power` so far, also those that still wait for the next step or their `after`? So `power(id, !isPowered(id))`
-   * is a toggle, if it does not come before a press that waits.
+   * Is the coil of this hinge on now? A call of `power` counts from the next step on, or later with its `after`. So `power(id, !isPowered(id))` is no toggle
+   * for a button that can be pressed twice between two steps: keep in your game what you ordered.
    */
   isPowered(id: string): boolean
   /** Where a moving solid is now: in degrees, or in mm for 'slide'. Always 0 for 'pushed'. */
