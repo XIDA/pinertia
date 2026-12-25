@@ -22,7 +22,7 @@ Each of these is a table on the website, and you can try to break it:
 - [**Go back, and the same game plays again.**](https://xida.github.io/pinertia/#tape) From the same start, the same calls give the same game, to the last bit. So you can [save, load, and record](docs/guide.md#save-load-and-record) it.
 - [**Start too low, and the ball falls out of the loop.**](https://xida.github.io/pinertia/#loop) Ramps, hills, half pipes, and loops bend exactly round, and nothing holds the ball in them.
 
-About 67 kB after gzip in a bundle, with all shapes. No dependencies. For browsers and Node.
+About 68 kB after gzip in a bundle, with all shapes. No dependencies. For browsers and Node.
 
 ## Quick start
 
