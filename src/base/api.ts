@@ -302,10 +302,13 @@ export interface Sensor {
   readonly tag?: string
 }
 
+/** What a sensor cannot have. Were it only `undefined`, TypeScript would take `{ ...plastic, decide }` for a sensor, because it does not look for `bounce` in what is spread. Then `decide` had no type. */
+type Missing<T> = T & { readonly isMissing: never }
+
 /**
  * A solid or a sensor, as in `world.solids`. What only a `Solid` has, such as `decide` and `bounce`, can be read from it, and is undefined for a sensor.
  */
-export type AnySolid = Solid | (Sensor & { readonly [Name in Exclude<keyof Solid, keyof Sensor>]?: never })
+export type AnySolid = Solid | (Sensor & { readonly [Name in Exclude<keyof Solid, keyof Sensor>]?: Missing<Solid[Name]> })
 
 /** A ball, read only. `place`, `push`, `change`, and `hold` act on it. */
 export interface Ball {

@@ -119,11 +119,17 @@ for (const module of [
       writeFileSync(join(folder, 'tsconfig.json'), JSON.stringify({ compilerOptions }))
       writeFileSync(
         join(folder, 'game.ts'),
-        "import { createWorld, limits, type Solid, type World } from 'pinertia'\nimport { Play } from 'pinertia/play'\nimport { gapTo, Watch } from 'pinertia/testing'\n" +
+        "import { type AnySolid, createWorld, limits, type Solid, type World } from 'pinertia'\nimport { Play } from 'pinertia/play'\nimport { gapTo, Watch } from 'pinertia/testing'\n" +
           "const post: Solid = { id: 'post', shapes: [{ is: 'wall', path: [[0, 0]], thick: 10, bottom: 0, top: 40 }], bounce: 0.5, grip: 0.2 }\n" +
           'export const world: World = createWorld({ maxBalls: 4 })\nworld.put(post)\nexport const watch = new Watch(world)\n' +
           'export const gap: number = gapTo(post)([0, 0, 0])\nexport const speed: 12 = limits.solidSpeed\n' +
           'export const at: number | undefined = new Play(world).ball(1)?.at[0]\n' +
+          "const plastic = { bounce: 0.5, grip: 0.2 }\nexport const table: AnySolid[] = [\n" +
+          "  { ...plastic, id: 'gate', shapes: post.shapes, decide: ({ away }) => (away[0] > 0 ? 'pass' : 'bounce') },\n" +
+          "  { id: 'back', shapes: post.shapes, ...plastic, decide: ({ speed }, { tag }) => (tag ? speed : 'bounce') },\n" +
+          "  { id: 'eye', shapes: post.shapes, sensor: true },\n" +
+          "  // @ts-expect-error: a sensor has no bounce.\n  { id: 'eye', shapes: post.shapes, sensor: true, ...plastic },\n" +
+          "  // @ts-expect-error: a sensor decides nothing.\n  { id: 'eye', shapes: post.shapes, sensor: true, decide: () => 'pass' },\n]\nfor (const one of table) world.put(one)\n" +
           'const [any] = world.solids\nif (any) world.put(any)\nexport const { decide, kick, bounce, grip } = any!\n' +
           '// @ts-expect-error: for a sensor, this has a `bounce` that is undefined, and `put` refuses it.\nworld.put({ id: any!.id, shapes: any!.shapes, sensor: any!.sensor, bounce })\n' +
           '// @ts-expect-error: an own object is not the world.\nnew Watch({ ...world, load: (saved: string) => world.load(JSON.parse(saved)) })\n' +
