@@ -4,7 +4,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## 0.14.0
 
-`behavior` is 6: saves and recordings of older versions do not fit any more. Most games play the same as in 0.13.0, to the last digit. These play in another way: games with `pushed` solids, piles of more than six balls that jam, and all others from the moment at which a repair below counts, such as a solid that goes back after a squeeze, a refused `put`, or another mass of a ball that touches something. Beside an `arc` that slides or turns, the last digits can differ, too: in 3 of 1400 games with a fast one.
+`behavior` is 6: saves and recordings of older versions do not fit any more. Most games play the same as in 0.13.0, to the last digit. Four kinds play in another way: with `pushed` solids, with piles of more than six balls that jam, with a ball that rolls over a corner of a wall, and those in which one of the repairs below counts, from that moment on, such as a solid that goes back after a squeeze, a refused `put`, or another mass of a ball that touches something. Beside an `arc` that slides or turns, the last digits can differ, too: in 3 of 1400 games with a fast one.
 
 - Two `pushed` solids that were pressed together do not creep apart any more some seconds later. Before, one of two rows of crates did so after a press. And none stays deeper than 0.008 mm in another one or in a wall: they come apart without a speed, however strong their brakes are.
 - Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
@@ -13,6 +13,8 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 **Repaired**
 
+- A slow ball got speed from nothing where a wall has a corner on a straight side: 0.05 m/s became 0.13 in 40 seconds with a corner in every mm. A ball laid down beside such a corner rolled off, and a small fast one could be kicked there by a wall with a `kick`. Now it only feels the side. At the end of a wall, nothing has changed. Over an outer corner, a ball goes another way by less than 0.003 mm.
+- In a bowl made of many straight sides, a ball climbed by up to 1.9 mm in a minute. The side that it had just left still carried a part of its weight.
 - A `put` that is refused with `place-taken` leaves nothing behind. Before, the parts of later solids got other numbers, and a ball that met two solids at the same moment could hear the other one.
 - `change` with another mass, or with the same size, does not make a ball forget what it touches. Before, a ball that rolled along an `arc` was heard as a new hit after it, and an `arc` with a `kick` shot it away.
 - A ball waits (`strained`) only after 200 contacts of its own in one step. Before, all balls of a table shared these 200, so two balls in two narrow channels stopped each other. In jams of 40 balls under a press, 6 steps are `strained` in place of 199, and they take as long as before; only the very fullest step has up to three times as many contacts.

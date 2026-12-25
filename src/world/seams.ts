@@ -1,14 +1,14 @@
-// Where triangles and bends of one solid meet, a ball must feel one surface, not the edge of each piece. Here every one learns its neighbors.
+// Where triangles, bends, and bars of one solid meet, a ball must feel one surface, not the edge of each piece. Here every one learns its neighbors.
 import type { XYZ } from '../base/units.ts'
 import type { Part } from '../solver/world.ts'
 import { SURELY } from '../solver/shapes.ts'
 import { heightOf, type Triangle } from './geometry.ts'
-import { dot, lengthOf, minus, plus, unit } from '../base/vectors.ts'
+import { dot, lengthOf, minus, plus, times, unit } from '../base/vectors.ts'
 
 /** Corners closer than this (m) are one corner, so rounded points of a floor still meet. */
 const SAME_PLACE = 1e-7
 
-/** What meets others with its corners and edges: a triangle, or the straight end of a bend of a road. */
+/** What meets others with its corners and edges: a triangle, the straight end of a bend of a road, or a bar of a wall, whose corners are its ends. */
 interface Piece {
   readonly part: Part
   readonly corners: readonly XYZ[]
@@ -23,17 +23,26 @@ interface Piece {
   readonly longest: number
 }
 
-/** Fills `beside` of all triangles and of the ends of bends, see world.ts. The parts must be measured. */
+/** Fills `beside` of all triangles, of the ends of bends, and of bars, see world.ts. The parts must be measured. */
 export function joinSeams(parts: readonly Part[]): void {
   const pieces = parts.flatMap((part) =>
-    part.kind === 'triangle' ? [triangle(part)] : part.kind === 'line' && part.beside.length > 0 ? [endOfBend(part)] : [],
+    part.kind === 'triangle'
+      ? [triangle(part)]
+      : part.kind === 'line' && part.beside.length > 0
+        ? [endOfBend(part)]
+        : part.kind === 'flipper' && part.radius === part.tipRadius
+          ? [bar(part)]
+          : [],
   )
   const near = nearPieces(pieces)
   for (const [me, { part, corners, edges, longest }] of pieces.entries()) {
     // For each edge and then for each corner. The end of a bend knows its own ways already, see pieces.ts.
-    const beside: number[][] = part.kind === 'line' ? part.beside.map((ways) => [...ways]) : [[], [], [], [], [], []]
+    const beside: number[][] =
+      part.beside.length > 0 ? part.beside.map((ways) => [...ways]) : [...edges, ...corners].map(() => [])
     for (const k of near[me]!) {
       const other = pieces[k]!
+      // The round end of a bar only goes on in one that is as thick and as high. A triangle has neither.
+      if (other.part.radius !== part.radius || other.part.halfZ !== part.halfZ) continue
       // Rounding grows with the length. So in triangles over 1 m, the ways are shorter, and a neighbor must be nearer to be surely nearer.
       const size = Math.min(other.trust, 1 / Math.max(1, longest, other.longest))
       const meets = corners.map((corner) => cornerAt(other.corners, corner))
@@ -72,9 +81,17 @@ function triangle(part: Part): Piece {
 }
 
 /** Its ways are there already, see pieces.ts. */
-function endOfBend(part: Part): Piece {
+const endOfBend = (part: Part): Piece => between(part, part.beside.map(threes))
+
+/** Two bars in one place hold the same, so none of them has a way to the other. */
+function bar(part: Part): Piece {
+  const x: XYZ = [part.xx, part.xy, part.xz]
+  return between(part, [[[0, 0, 0]], [x], [times(x, -1)]])
+}
+
+/** A straight piece with two ends. own: the ways into it from its line, from its start, and from its end. */
+function between(part: Part, own: readonly XYZ[][]): Piece {
   const at: XYZ = [part.ox, part.oy, part.oz]
-  const own = part.beside.map(threes)
   const corners = [at, plus(at, [part.xx, part.xy, part.xz], part.length)]
   return {
     part,
