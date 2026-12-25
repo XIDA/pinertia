@@ -75,3 +75,8 @@ export function lengthOf(x: number, y: number, z: number): number {
 export function clamp(value: number, low: number, high: number): number {
   return value < low ? low : value > high ? high : value
 }
+
+/** Not `length = 0`: that throws the room of the list away, and the next step would need new room. */
+export function empty(list: unknown[]): void {
+  while (list.length > 0) list.pop()
+}

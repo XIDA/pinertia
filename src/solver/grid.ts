@@ -2,6 +2,7 @@
 // Carried parts are not in it: there are few of them, and they move.
 
 import { FAR } from './constants.ts'
+import { empty } from './math.ts'
 import type { Ball, SolverWorld } from './world.ts'
 
 const SMALLEST_CELL = 0.03
@@ -85,7 +86,7 @@ export function listAgain(world: SolverWorld): void {
 }
 
 function listNearParts(world: SolverWorld, ball: Ball): void {
-  ball.near.length = 0
+  empty(ball.near)
   world.searchNumber++
   const x0 = Math.max(0, cellOf(ball.nearMinX, world.gridX, world.cellSize))
   const x1 = Math.min(world.gridWidth - 1, cellOf(ball.nearMaxX, world.gridX, world.cellSize))
