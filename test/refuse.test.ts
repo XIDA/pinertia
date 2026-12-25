@@ -5,7 +5,6 @@ import {
   type BallSize,
   type BallState,
   type LoadOptions,
-  type Motion,
   type NewBall,
   type OwnValues,
   type Sensor,
@@ -13,13 +12,14 @@ import {
   type Solid,
   type World,
   type WorldOptions,
+  type XY,
+  type XYZ,
   createWorld,
 } from '../src/index.ts'
 import type { SolverWorld } from '../src/solver/world.ts'
 import { box, pushed } from './pushed-shapes.ts'
 import { ballOf, flipper, open, post, R, run, solid, state, STILL, wall } from './support.ts'
 
-type Pushed = Extract<Motion, { is: 'pushed' }>
 const it = solid('it', post(50, 50))
 const shape = (fields: object): Solid => solid('it', fields as Shape)
 const road = (path: readonly unknown[], fields: object = {}): Solid => shape({ is: 'road', path, width: 50, side: 10, ...fields })
@@ -359,18 +359,12 @@ test('an error about a wrong name lists all names that the types have', () => {
   for (const [call, fields] of cases) assert.deepEqual(named(call), fields)
 })
 
-test('a field with its old name stops with the new one', () => {
-  const physics = open()
+test('a brake where a hinge has none stops with the fields that it has', () => {
   const gate = bat({ tipSpeed: undefined as never })
   assert.throws(
-    () => physics.put({ ...gate, motion: { ...gate.motion, brake: 0.1 } as never }),
-    /no field "brake"[^]*Fix: it is called `tipBrake`/,
+    () => open().put({ ...gate, motion: { ...gate.motion, brake: 0.1 } as never }),
+    /no field "brake"[^]*Fix: use only is, at, [^]*tipBrake/,
   )
-  const heavy = { ...gate, motion: { ...gate.motion, tipWeight: 0.1 } }
-  assert.throws(() => physics.put(heavy as never), /no field "tipWeight"[^]*Fix: it is called `tipMass`/)
-  const { mass: weight, ...others } = pushed('crate', [0, 0], box(-10, -10, 10, 10), { mass: 2 }).motion as Pushed
-  const crate = { ...pushed('crate', [0, 0], box(-10, -10, 10, 10)), motion: { ...others, weight } }
-  assert.throws(() => physics.put(crate as never), /no field "weight"[^]*Fix: it is called `mass`/)
 })
 
 test('a ball that the world gave, a save as text, and a text as a list say how to give them', () => {
@@ -385,7 +379,6 @@ test('a ball that the world gave, a save as text, and a text as a list say how t
     assert.throws(call, /Fix: give { at: \[x, y, z\], velocity/)
   assert.throws(() => world.load(JSON.stringify(world.save()) as never), /it is a text[^]*Fix: load\(JSON.parse\(text\)\)/)
   assert.throws(() => world.fit([0, 0, 0], 5, 5, 'gate' as never), /`except` is not a list[^]*Fix: give a list/)
-  assert.throws(() => (world as unknown as { touches: unknown }).touches, /Fix: it is called `pushedHits`/)
 })
 
 test('an error of a wrong call names the right one', () => {
@@ -464,6 +457,57 @@ test('`where` gives what `carry` and `jump` take', () => {
   physics.switch('lift', false)
   physics.jump('lift', physics.where('lift'))
   assert.deepEqual(physics.where('lift').at, [0, 0])
+})
+
+test('a solid that finds no room leaves nothing behind that a later hit could show', () => {
+  const half = (id: string, from: XY, to: XY, bounce: number): Solid => solid(id, wall([from, to], 3), { bounce, grip: 0 })
+  const crate = pushed('crate', [0, 0], box(-5, -5, 5, 5))
+  const crank = solid('crank', post(0, 0), { motion: { is: 'turn', at: STILL } })
+  const cases: [Solid[], Solid][] = [
+    [[solid('fixed', post(0, 0))], crate],
+    [[crate], solid('new', post(0, 0))],
+    [[crate], crank],
+    [[crate], pushed('other', [0, 0], box(-5, -5, 5, 5))],
+    [[crate, solid('new', post(300, 0))], solid('new', post(0, 0))],
+  ]
+  for (const [there, late] of cases) {
+    const games = [false, true].map((isTried) => {
+      const physics = open(there, STILL, 3)
+      physics.remove(physics.add(state([-100, 0, 20])))
+      if (isTried) assert.throws(() => physics.put(late), { code: 'place-taken' })
+      const start = physics.save()
+      // The ball meets both halves at their joint, at the same moment. The number of a part decides which one it hears.
+      for (const one of [half('a', [100, -20], [100, 0], 0.5), half('b', [100, 0], [100, 20], 1)]) physics.put(one)
+      physics.add(state([150, 0, 20], [-2, 0, 0]))
+      run(physics, 60)
+      return { start, end: physics.save() }
+    })
+    assert.deepEqual(games[1], games[0], `${late.id} beside ${there.map(({ id }) => id).join(', ')}`)
+  }
+})
+
+test('a field that comes from a class is refused, because a copy would lose it without a word', () => {
+  const physics = open([it])
+  const id = physics.add({ at: [0, 0, 20] })
+  /** An object of a class that gives these by `get`, with all others as own fields. */
+  const byClass = <T extends object>(own: T, more: object): T =>
+    Object.assign(Object.create(Object.defineProperties({}, Object.fromEntries(Object.entries(more).map(([name, value]) => [name, { get: () => value }])))), own) // prettier-ignore
+  const wrong: Record<string, () => unknown> = {
+    'the speed of a new ball': () => physics.add(byClass({ at: [0, 90, 20] as XYZ }, { velocity: [1, 0, 0] })),
+    'the size of a new ball': () => physics.add(byClass({ at: [0, 90, 20] as XYZ }, { radius: 10 })),
+    'the gravity of a ball': () => physics.change(id, byClass({ mass: 2 }, { gravity: [0, 0, 0] })),
+    'the mass of a ball': () => physics.change(id, byClass({ radius: 10 }, { mass: 2 })),
+    'the spin of a ball': () => physics.place(id, byClass({ at: [0, 90, 20] as XYZ }, { spin: [1, 0, 0] })),
+    'the kick of a solid': () => physics.put(byClass({ ...it, id: 'new' }, { kick: 2 })),
+    'the bottom of a wall': () => physics.put({ ...it, id: 'new', shapes: [byClass(post(0, 300), { thickEnd: 3 })] }),
+    'the stops of a hinge': () =>
+      physics.put({ ...it, id: 'new', motion: byClass({ is: 'hinge', at: STILL }, { stops: [0, 9] }) }),
+  }
+  const before = physics.save()
+  for (const [name, call] of Object.entries(wrong)) assert.throws(call, /comes from its class[^]*Fix: give a plain object/, name)
+  assert.deepEqual(physics.save(), before)
+  // But a class may have a method of its own, and what this engine does not know.
+  physics.put(byClass({ ...it, id: 'new' }, { decide: () => 'stop', color: 'red' }))
 })
 
 test('an answer that is missing stops the step, and is no bounce', () => {

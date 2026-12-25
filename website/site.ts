@@ -8,3 +8,11 @@ export const PACKAGE = 'https://www.npmjs.com/package/pinertia'
 export const COMMIT = process.env['GITHUB_SHA'] ?? 'main'
 /** The size of public/share.png in pixels, as GitHub asks for it. Everything important lies inside of the middle 90%, because some networks cut the edges. */
 export const SHARE = { width: 1280, height: 640 } as const
+/** The attributes of the tags that name this picture. `says` is for whoever does not see it. */
+export const shareTags = (says: string): Record<string, string>[] => [
+  { property: 'og:image', content: `${SITE}${BASE}/share.png` },
+  { property: 'og:image:width', content: String(SHARE.width) },
+  { property: 'og:image:height', content: String(SHARE.height) },
+  { property: 'og:image:alt', content: says },
+  { name: 'twitter:image:alt', content: says },
+]

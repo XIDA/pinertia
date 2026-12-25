@@ -69,7 +69,7 @@ export function distanceTo(part: Part, x: number, y: number, z: number): number 
   point.z = alongZ(part, px, py, pz)
   switch (part.kind) {
     case 'flipper':
-      return toFlipper(part)
+      return toFlipper(part, px, py, pz)
     case 'cylinder':
       return toCylinder(part)
     case 'ring':
@@ -102,14 +102,18 @@ function awayFrom(part: Part, dx: number, dy: number, dz: number): number {
   return d
 }
 
-/** `beside` has the ways for the line, for its start, and for its end. The other side of a seam has them, too, and the surface that ends here. */
+/** See lookBeside(). `beside` has the ways for the line, for its start, and for its end. The other side of a seam has them, too, and the surface that ends here. */
 function toLine(part: Part, px: number, py: number, pz: number): number {
   const at = clamp(point.x, 0, part.length)
-  if (part.beside.length > 0) {
-    const ways = part.beside[at <= 0 ? 1 : at >= part.length ? 2 : 0]!
-    surface.onPart = howFarBeside(ways, px - at * part.xx, py - at * part.xy, pz - at * part.xz) <= SURELY
-  }
+  lookBeside(part, at, px, py, pz)
   return toLocal(part, at, 0, 0)
+}
+
+/** Does this place of a line, or of the middle line of a bar, count, or does a neighbor go on from there? */
+function lookBeside(part: Part, at: number, px: number, py: number, pz: number): void {
+  if (part.beside.length === 0) return
+  const ways = part.beside[at <= 0 ? 1 : at >= part.length ? 2 : 0]!
+  surface.onPart = howFarBeside(ways, px - at * part.xx, py - at * part.xy, pz - at * part.xz) <= SURELY
 }
 
 /** The same from a place in the frame of the part to `point`. */
@@ -211,7 +215,7 @@ function howFarBeside(ways: readonly number[], dx: number, dy: number, dz: numbe
   return most
 }
 
-function toFlipper(part: Part): number {
+function toFlipper(part: Part, px: number, py: number, pz: number): number {
   const { x: lx, y: ly, z: lz } = point
   // First the outline, seen from above. The straight side is tilted, because the tip is thinner than the axle.
   const length = part.length
@@ -224,6 +228,7 @@ function toFlipper(part: Part): number {
   let gy = 0
   let outline = 0
   if (along <= 0) {
+    lookBeside(part, 0, px, py, pz)
     const d = Math.sqrt(lx * lx + ay * ay)
     if (d > TINY) {
       gx = lx / d
@@ -231,6 +236,7 @@ function toFlipper(part: Part): number {
     } else gy = 1
     outline = d - part.radius
   } else if (along >= length * straight) {
+    lookBeside(part, length, px, py, pz)
     const ex = lx - length
     const d = Math.sqrt(ex * ex + ay * ay)
     if (d > TINY) {

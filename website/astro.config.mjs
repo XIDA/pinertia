@@ -6,7 +6,7 @@ import { rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import engine from '../package.json' with { type: 'json' }
 import { openOutsideInNewTabs } from './build/outside.ts'
-import { BASE, SHARE, SITE } from './site.ts'
+import { BASE, shareTags, SITE } from './site.ts'
 import { ALTERNATES, wordsIn } from './src/languages.ts'
 
 export default defineConfig({
@@ -29,15 +29,13 @@ export default defineConfig({
         { label: 'More', items: [{ slug: '2d', label: '2D' }, 'brand'] },
       ],
       components: { Footer: './src/components/Footer.astro', SocialIcons: './src/components/Sites.astro', ThemeProvider: './src/components/ThemeStart.astro', ThemeSelect: './src/components/Theme.astro' },
+      routeMiddleware: './src/shared.ts',
       credits: false,
       // A long line of code is easier to read with a break than behind the edge.
       expressiveCode: { defaultProps: { wrap: true } },
       head: [
-        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${BASE}/brand/apple-touch-icon.png` } },
-        { tag: 'meta', attrs: { property: 'og:image', content: `${SITE}${BASE}/share.png` } },
-        { tag: 'meta', attrs: { property: 'og:image:width', content: String(SHARE.width) } },
-        { tag: 'meta', attrs: { property: 'og:image:height', content: String(SHARE.height) } },
-        { tag: 'meta', attrs: { property: 'og:image:alt', content: wordsIn('en').t('page.picture') } },
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${BASE}/brand/icon-180.png` } },
+        ...shareTags(wordsIn('en').t('page.picture')).map((attrs) => ({ tag: 'meta', attrs })),
       ],
     }),
     { name: 'outside-in-new-tabs', hooks: { 'astro:build:done': ({ dir }) => openOutsideInNewTabs(fileURLToPath(dir)) } },

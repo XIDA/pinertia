@@ -34,7 +34,7 @@ In the folder of your project:
 npm install pinertia
 ```
 
-**Or, in its place, the newest state from GitHub.** All documents describe it, and it can be a little ahead of npm. Here npm builds the package on your computer, so you need Git, and Node 22.18 or newer. With npm 12, first write the line `allow-git=root` into the `.npmrc` of your project.
+**Or, in its place, the newest state from GitHub.** All documents describe this state, and before 1.0 it is well ahead: npm still has 0.9.0, which does not know all that the guide shows. Here npm builds the package on your computer, so you need Git, and Node 22.18 or newer. With npm 12, first write the line `allow-git=root` into the `.npmrc` of your project.
 
 ```sh
 npm install git+https://github.com/XIDA/pinertia.git#main

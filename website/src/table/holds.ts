@@ -19,6 +19,11 @@ export class Holds {
     return own.size > 0 !== wasHeld
   }
 
+  /** `who` holds this side, and with `isAlone`, nobody else does. */
+  has(side: Side, who: unknown, isAlone = false): boolean {
+    return this.by[side].has(who) && !(isAlone && this.by[side].size > 1)
+  }
+
   clear(): void {
     for (const own of Object.values(this.by)) own.clear()
   }

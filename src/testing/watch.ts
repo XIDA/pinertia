@@ -52,7 +52,7 @@ interface Watched {
   readonly reach: number
   readonly outside: (point: XYZ) => number
   /** Of a flipper with a coil, see `portionOf`. */
-  readonly portion: (point: XYZ) => number
+  readonly portion: (point: XYZ, speed: number, turning: number) => number
 }
 
 function watchedOf(given: AnySolid | AnySolid2D): Watched {
@@ -303,11 +303,13 @@ export class Watch<W extends World | World2D = World> {
     const moments = [...this.before.map((moment) => ({ ...moment, after: moment.after - STEP })), ...trail].filter(
       ({ after, balls }) => after <= now && now - after < MADE_RIGHT && balls.has(id),
     )
+    const speed = Math.max(...moments.map(({ velocities }) => Math.hypot(...velocities.get(id)!)))
     return near.some(({ solid, gap, portion }) => {
+      const turning = fastestTurn(moments, solid.id)
       return moments.some(({ balls, q }) => {
         const at = balls.get(id)!
         const far = (point: XYZ): number => gap(point, q.get(solid.id) ?? 0)
-        if (size > portion(at) + most || far(at) - radius >= TOUCHES) return false
+        if (size > portion(at, speed, turning) + most || far(at) - radius >= TOUCHES) return false
         const away = at.map((_, axis) => {
           const [one, other] = [-APART, APART].map((by) => far(at.map((x, i) => (i === axis ? x + by : x)) as unknown as XYZ))
           return (other! - one!) / (2 * APART)
@@ -347,6 +349,14 @@ const pairOf = (one: Ball, two: Ball): string => `${one.id} ${two.id}`
 
 /** Has it a middle that goes anywhere? */
 const roams = ({ solid: { motion } }: Watched): boolean => motion?.is === 'carried' || motion?.is === 'pushed'
+
+/** Of this solid from one of these moments to the next, in radians per second. */
+const fastestTurn = (moments: readonly MomentInStep[], solid: string): number =>
+  moments.slice(1).reduce((most, { after, q }, i) => {
+    const time = after - moments[i]!.after
+    const way = ((q.get(solid) ?? 0) - (moments[i]!.q.get(solid) ?? 0)) * (Math.PI / 180)
+    return time > ROUNDED ? Math.max(most, Math.abs(way / time)) : most
+  }, 0)
 
 /** Does a flipper reach one of its stops between these two places? */
 const arrives = ({ motion }: Solid, before: number | undefined, now = 0): boolean =>

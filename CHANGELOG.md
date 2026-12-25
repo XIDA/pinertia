@@ -19,11 +19,29 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## 0.14.0
 
-`behavior` is 6: saves and recordings of older versions do not fit any more. Only games with `pushed` solids play in another way.
+`behavior` is 6: saves and recordings of older versions do not fit any more. Most games play the same as in 0.13.0, to the last digit. Four kinds play in another way: with `pushed` solids, with piles of more than six balls that jam, with a ball that rolls over a corner of a wall less than 25 degrees out of line (with the full 9.81 m/s², its speed there changes by less than 0.005 m/s), and those in which one of the repairs below counts, from that moment on, such as a solid that goes back after a squeeze, a refused `put`, or another mass of a ball that touches something. Beside an `arc` that slides or turns, the last digits can differ, too: in 3 of 1400 games with a fast one.
 
 - Two `pushed` solids that were pressed together do not creep apart any more some seconds later. Before, one of two rows of crates did so after a press. And none stays deeper than 0.008 mm in another one or in a wall: they come apart without a speed, however strong their brakes are.
 - Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
+- A pile of very different balls that lies still is cheap. Before, a heavy ball that was wedged could cost 24 solves in each step without end. Counted in 120 random piles of 28 balls after 6 s, the most expensive one needed 86 events and 43 solves in each step, and now 6 and 4.
 - How high a moving solid is costs nothing any more. A few very high hinges between many balls took up to 15 times as long.
+
+**Gone:** the errors that knew the names from before 0.11.0. `world.touches` is `undefined` now: use `pushedHits`. `brake` and `tipWeight` of a `hinge` and `weight` of a `pushed` solid stop like every other wrong field, with a list of the right ones: `tipBrake`, `tipMass`, and `mass`.
+
+**Repaired**
+
+- A slow ball got speed from nothing where a wall has a corner on a straight side: 0.05 m/s became 0.13 in 40 seconds with a corner in every mm. A ball laid down beside such a corner rolled off, and a small fast one could be kicked there by a wall with a `kick`. Now it only feels the side. At the end of a wall, nothing has changed. Over an outer corner, a ball goes another way by less than 0.003 mm.
+- In a bowl made of many straight sides, a ball climbed by up to 1.9 mm in a minute. The side that it had just left still carried a part of its weight.
+- In a bowl made of straight sides, a small swing over the lowest corner grew: with 90 sides for a half circle of 300 mm, from 0.3 to more than 2 mm to a side in a minute. A ball that rolled over a corner inside of a step kept a part of the speed of the old slope, too much or too little by up to half a step of the difference. Now it has the same speed at whatever moment it passes the corner.
+- A `put` that is refused with `place-taken` leaves nothing behind. Before, the parts of later solids got other numbers, and a ball that met two solids at the same moment could hear the other one.
+- `change` with another mass, or with the same size, does not make a ball forget what it touches. Before, a ball that rolled along an `arc` was heard as a new hit after it, and an `arc` with a `kick` shot it away.
+- A ball waits (`strained`) only after 200 contacts of its own in one step. Before, all balls of a table shared these 200, so two balls in two narrow channels stopped each other. In jams of 40 balls under a press, 6 steps are `strained` in place of 199, and they take as long as before; only the very fullest step has up to three times as many contacts.
+- After a squeeze, a `turn`, `slide`, or `carried` solid that the game leads away from the ball goes at its full speed at once. Before, it stuck for five steps, and `blocked` was false.
+- A `Play.go` whose function fails takes no time. Before, the next call made up for the steps that did not come.
+- A field that comes from the class of a ball or solid, such as `get velocity()`, is refused with a clear error. Before, it was lost without a word, and the ball started with the speed 0.
+- `change` refuses a radius of more than 1,000 km, as `add` does.
+
+**`Watch`** says no longer that a ball turned where nothing is, when it ran fast along a flipper that swings and then left it. The turning of the flipper pushes such a ball, too, and the judge did not count that part of its last push.
 
 ## 0.13.0
 
@@ -31,14 +49,14 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 - Many balls that come to rest in a pile cost much less. Counted in three games in which 40 balls fall into a box, a frame needs about a third of the work, and the slowest 1 of 100 frames a quarter to a half. On a PC, 100 balls that fall into one pile take half as long.
 - More than six balls that touch each other are a pile. Each pile is solved alone, and only as exactly as its speed needs.
-- A pile or a jam far away changes nothing any more for a ball, not even the last digit. Before, a jam could move a pile far away by up to 0.2 mm. A flipper or another solid that moves far away still changes last digits, because all motors work in the same ticks.
+- A pile or a jam far away changes nothing any more for a ball, not even the last digit. Before, a jam could move a pile far away by up to 0.2 mm. A flipper or another solid that moves far away still changes last digits, because all motors work in the same ticks. Such digits can grow with the hits that follow: in 200 shots, the largest difference after 0.75 seconds was 0.7 mm.
 - Two balls that lie on one flipper always feel each other through it. Before, a ball on another flipper could hide that.
 - One to six balls cost as much as before: in 22 timed cases, a step took from 4% less to 2% more time.
-- A pile of balls of very different sizes could tremble without end. Now such piles came to rest in all games that were tried.
+- A pile of balls of very different sizes could tremble without end. Now nearly all of them come to rest. A few still tremble by about a millimeter, such as many small balls under a large one.
 - How high a flipper or another solid that turns is changes nothing any more for a ball that rolls against its side. Before, two tables that differed only in such a height played two games after a while.
 - In a pile, two hits a few microseconds apart can change their order, and then the balls behind them go another way than before.
 - A ball that stays inside of a wide sensor made of walls costs almost nothing. On a PC, a step with one ball in an area of 40 walls takes about 43% less time, and with 100 balls about 49% less. Without any sensor, a step with 100 balls that are spread out takes about 23% less.
-- Calls with the `id` of a ball, such as `place` and `push`, take the same time with 10 and with 1000 balls.
+- Calls with the `id` of a ball find it at once. With 1000 balls, `push` takes as long as with 10, and `place`, which also looks for other balls in its way, about 30 microseconds in place of 3 milliseconds.
 
 **Repaired**
 

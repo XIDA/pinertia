@@ -66,6 +66,7 @@ export class Play<W extends World | World2D = World> {
    * Goes on by this time: as many steps as are due, and what is left counts for the next call. `each` is called once for each step and calls
    * `step` once. Read `hits` and all other events in it, because they hold only the last step. There is no limit: 60 are a minute, so give at most
    * 0.1 for a frame that comes late. A negative time counts as 0, because the clock of the first frame may be a little behind yours.
+   * If your function throws an error, this call takes no time, and no more steps come.
    * @example
    * ```js
    * play.go(1 / 60, (step) => {
@@ -76,6 +77,7 @@ export class Play<W extends World | World2D = World> {
    */
   go(seconds: Seconds, each: (step: () => void) => void = (step) => step()): void {
     if (!Number.isFinite(seconds)) no('bad-input', 'go', `the time is ${seconds}`, 'give the seconds since the last call')
+    let left = this.due
     this.due += Math.max(0, seconds) * STEPS_PER_SECOND
     let isDone = false
     const step = (): void => {
@@ -84,11 +86,17 @@ export class Play<W extends World | World2D = World> {
       isDone = true
       this.step()
     }
-    while (this.due >= 1) {
-      this.due--
-      isDone = false
-      each(step)
-      if (!isDone) no('bad-input', 'go', 'your function did not call `step`', 'call it exactly once')
+    try {
+      while (this.due >= 1) {
+        this.due--
+        isDone = false
+        each(step)
+        if (!isDone) no('bad-input', 'go', 'your function did not call `step`', 'call it exactly once')
+      }
+      left = this.due
+    } finally {
+      // As before after an error, or the next call would make up for the steps that did not come.
+      this.due = left
     }
   }
 

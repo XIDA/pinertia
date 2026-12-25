@@ -44,24 +44,18 @@ export function blockMover(world: SolverWorld, mover: Mover): void {
 }
 
 /**
- * After too many contacts in a step, the ball with the most of them waits for the rest of it, and the time goes on for all others.
- * SolverWorld.strained says so. Returns false if all balls wait already.
+ * A ball with too many contacts in this step waits for the rest of it, and the time goes on for all others. SolverWorld.strained says so. Each ball
+ * counts alone, so that none waits because of another one far away.
  */
-export function holdBusiest(world: SolverWorld): boolean {
-  let busiest = -1
-  for (let id = 0; id < world.balls.length; id++) {
-    const ball = world.balls[id]!
-    if (!ball.active || ball.held || ball.stepContacts === 0) continue
-    if (busiest < 0 || ball.stepContacts > world.balls[busiest]!.stepContacts) busiest = id
-  }
-  if (busiest < 0) return false
-  holdBall(world, busiest)
-  reportStrain(world, busiest)
-  return true
+export function holdIfBusy(world: SolverWorld, ballId: number): void {
+  const ball = world.balls[ballId]!
+  if (ball.held || ball.stepContacts < world.maxEvents) return
+  holdBall(world, ballId)
+  reportStrain(world, ballId)
 }
 
 /**
- * The last way out, when a step has too many contacts although its balls wait. Balls and movers stand still for the rest of it.
+ * The last way out, when a step has too many events although its busiest balls wait. Balls and movers stand still for the rest of it.
  * No ball can get through anything by that: only the time slows down. SolverWorld.strained says so too.
  */
 export function giveUp(world: SolverWorld): void {

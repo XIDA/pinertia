@@ -59,6 +59,8 @@ export class Clock {
   /** The table runs while something of this `area` is on the screen, so also when one sees only its buttons. */
   add(part: Part, area: Element = part.element): void {
     this.parts.set(part, area)
+    // The next picture may come before the browser says what is on the screen. A flipper would lie flat in it.
+    part.show(0)
     this.watcher.observe(area)
   }
 
@@ -85,14 +87,10 @@ export class Clock {
     requestAnimationFrame(this.frame)
   }
 
-  /** Draws everything once more as it is, for a page that has just changed its size. */
+  /** Draws everything once more as it is, for a page that has just changed its size. A table that is built again for that may not be on the screen yet. */
   redraw(): void {
-    for (const part of this.up) part.show(0)
+    for (const part of this.parts.keys()) part.show(0)
     this.stage.draw()
-  }
-
-  private get up(): Part[] {
-    return [...this.parts].flatMap(([part, area]) => (this.visible.has(area) ? [part] : []))
   }
 
   private readonly frame = (now: number): void => {
@@ -102,7 +100,8 @@ export class Clock {
     const seconds = Math.min(passed, BREAK)
     this.last = Math.max(now, from)
     this.onFrame?.()
-    const { jobs, up, isAsked } = this
+    const { jobs, isAsked } = this
+    const up = [...this.parts].flatMap(([part, area]) => (this.visible.has(area) ? [part] : []))
     this.isAsked = false
     const moving = up.filter((part) => part.isAwake && this.runs(part))
     for (const part of moving) part.go(seconds)

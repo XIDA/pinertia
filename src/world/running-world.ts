@@ -61,6 +61,7 @@ import { Pushed, SAME_SIDE } from './pushed.ts'
 import { carryOver, type Press, type Saved } from './saved.ts'
 import { NEAR, PlacedSolid, Solids } from './solids.ts'
 import { NORMAL_BOUNCE, PASS } from '../solver/ask-game.ts'
+import { Meetings } from '../solver/meetings.ts'
 import { easeIn } from '../solver/push-limit.ts'
 import { listAgain } from '../solver/grid.ts'
 import { SHORTEST_PIECE } from '../solver/constants.ts'
@@ -291,12 +292,16 @@ export class RunningWorld implements World {
   /** Puts it there for a moment under another name, because only the solver knows how far two solids are apart. Returns its parts, which take time to build. */
   private checkInWay(solid: Solid | Sensor): Part[] {
     const trial = new PlacedSolid({ ...solid, id: '' })
+    const [before, balls] = [this.solidList.save(), [...this.solver.balls]]
     this.enter(trial)
     const inWay = this.pushed.inWay(trial, solid.id)
     const parts = trial.partIds.map((id) => this.solver.parts[id]!)
     this.remove('')
-    if (inWay) no('place-taken', solid.id, `it starts inside of ${inWay.solid.id}`, 'move one of the two, or switch one off')
-    return parts
+    if (!inWay) return parts
+    // Nothing may be left of it: the number of a part decides which of two hits comes first, and what was free gets the next ones.
+    this.solidList.arrange(before)
+    Object.assign(this.solver, { balls, meetings: new Meetings(balls.length) })
+    return no('place-taken', solid.id, `it starts inside of ${inWay.solid.id}`, 'move one of the two, or switch one off')
   }
 
   private enter(placed: PlacedSolid, parts?: Part[]): void {
@@ -406,7 +411,7 @@ export class RunningWorld implements World {
       return this.pushed.jump(placed, to.at)
     }
     const { mover, scale } = placed.movement!
-    Object.assign(mover, { ox: to.at[0] * M, oy: to.at[1] * M, position: to.angle * scale })
+    Object.assign(mover, { ox: to.at[0] * M, oy: to.at[1] * M, position: to.angle * scale, roams: true })
     this.places.delete(id)
   }
 
@@ -444,11 +449,6 @@ export class RunningWorld implements World {
   ball(id: number): Ball | null {
     if (typeof id !== 'number') no('bad-input', `Ball ${id}`, 'its id is no number', 'use the number that `add` returned')
     return (this.ballList.shown.find((ball) => ball.id === id) as Ball | undefined) ?? null
-  }
-
-  /** The old name of `pushedHits`. Without it, a game would read undefined. */
-  get touches(): never {
-    return no('bad-input', 'world', 'it has no `touches`', 'it is called `pushedHits` now')
   }
 
   add(ball: NewBall): number {
@@ -786,7 +786,7 @@ export class RunningWorld implements World {
   }
 
   private driveSolids(): void {
-    for (const { solid, movement } of this.solidList.moving) {
+    for (const { solid, movement, moverId } of this.solidList.moving) {
       if (!movement || solid.motion?.is === 'hinge') continue
       if (solid.motion?.is === 'carried') {
         this.driveCarried(movement, this.places.get(solid.id))
@@ -794,7 +794,7 @@ export class RunningWorld implements World {
         const goal = this.goals.get(solid.id)
         movement.mover.speed = goal === undefined ? 0 : (goal * movement.scale - movement.mover.position) / STEP
       }
-      easeIn(movement.mover)
+      easeIn(this.solver, moverId)
     }
     // To clear an empty one leaves garbage, too.
     if (this.goals.size > 0) this.goals.clear()

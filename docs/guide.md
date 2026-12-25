@@ -1146,8 +1146,11 @@ What this version cannot do exactly. The first ones can be met in a normal game:
 
 And these need a scene that is made for them:
 
+- A slow ball that rolls from one wall to the next one in the same line gets a little speed there if they are two solids, or not equally thick or high: 0.05 m/s become 0.0501. Inside of one solid, walls that are equal in both feel like one.
+- A ball in a bowl made of straight sides can swing over its lowest corner without end, by up to 2 mm to a side. In 4 minutes, none came more than 0.013 mm higher than it began. An `arc` is exact.
 - A pile of more than six equal balls in a narrow upright tray, with the full 9.81 m/s², can tremble without end: 6 of 310 such piles did. One ball goes to and fro by 0.06 mm with 0.011 m/s, which nobody sees. On the slope of a table, none did. A game that waits until all balls rest should count a ball below 0.02 m/s as at rest, or wait only for so many seconds.
-- A ball with more than 200 contacts in one step waits for the rest of the step, and `world.strained` names it. Of six balls that lie around a gate with a `tipMass` below 0.1, one does so in up to 3 of 1000 steps.
+- A pile in which one ball has more than 1000 times the mass of those below it can tremble without end, with up to 0.2 m/s, and then costs 2 to 8 ms in each step on a PC. Seen with a ball of 50 mm on sixty of 3 mm.
+- A ball with more than 200 contacts in one step waits for the rest of the step, and `world.strained` names it. If it waits in two steps in a row, it loses its whole speed, also the part along a narrow channel. Seen only between walls that leave the ball a hair of room, and in jams of many balls under a press.
 - Eight balls that a `force` of 60 m/s² or more presses to one post tremble and do not come to rest.
 - A ball without any friction that swings up and down between two high walls with an arc under them loses a third of its height in a minute.
 - A loose solid that was pressed together with a ball can creep on for some seconds, by less than 0.001 mm. 2 of 90 such scenes did.

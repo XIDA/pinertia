@@ -1,6 +1,6 @@
 # Brand
 
-Your game runs on Pinertia? Show the badge in it, or on its page. It is free, also in a game that costs money, and you do not have to ask. Nobody has to show it, but it helps others to find the engine. You can also use these files when you write or talk about Pinertia.
+Pinertia and all files on this page are under the [MIT license](../LICENSE). Use them in any game, also in one that costs money. You need no permission, and you do not have to show or name Pinertia anywhere. This page is for you only if you want to: with a badge in your game, or with the logo where you write or talk about it.
 
 ## Badge
 
@@ -45,11 +45,11 @@ The P of the logo with the ball in its open bow, with thicker lines, so that it 
 | <img src="https://xida.github.io/pinertia/brand/icon.svg" width="72" alt="The icon of Pinertia on its own background"> | Profile pictures, launchers, and square links | [SVG](https://xida.github.io/pinertia/brand/icon.svg) · [PNG 1024 px](https://xida.github.io/pinertia/brand/icon-1024.png) · [512 px](https://xida.github.io/pinertia/brand/icon-512.png) · [192 px](https://xida.github.io/pinertia/brand/icon-192.png) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://xida.github.io/pinertia/brand/icon-dark.svg"><img src="https://xida.github.io/pinertia/brand/icon-light.svg" width="56" alt="The icon of Pinertia"></picture> | On your own background | On light [SVG](https://xida.github.io/pinertia/brand/icon-light.svg) · [PNG](https://xida.github.io/pinertia/brand/icon-light.png)<br>On dark [SVG](https://xida.github.io/pinertia/brand/icon-dark.svg) · [PNG](https://xida.github.io/pinertia/brand/icon-dark.png) |
 | <img src="https://xida.github.io/pinertia/brand/favicon.svg" width="32" alt="The icon of Pinertia for a tab"> | Tabs and bookmarks. The SVG follows light and dark itself, and the others have their own background | [SVG](https://xida.github.io/pinertia/brand/favicon.svg) · [ICO 16, 32, and 48 px](https://xida.github.io/pinertia/brand/favicon.ico) · [PNG 16 px](https://xida.github.io/pinertia/brand/favicon-16.png) · [32 px](https://xida.github.io/pinertia/brand/favicon-32.png) · [48 px](https://xida.github.io/pinertia/brand/favicon-48.png) |
-| <img src="https://xida.github.io/pinertia/brand/apple-touch-icon.png" width="56" alt="The icon of Pinertia for a home screen"> | The home screen of a phone | [PNG 180 px](https://xida.github.io/pinertia/brand/apple-touch-icon.png) |
+| <img src="https://xida.github.io/pinertia/brand/icon.svg" width="56" alt="The icon of Pinertia on a home screen"> | The home screen of a phone. The file has square corners, because the phone rounds them itself | [PNG 180 px](https://xida.github.io/pinertia/brand/icon-180.png) |
 
-## Picture for shared links
+## Social preview
 
-The website and the repository show this picture, 1280 x 640, when somebody shares a link to them. [Download PNG](https://xida.github.io/pinertia/share.png).
+The picture that apps show with a link to the website or to the repository on GitHub: 1280 x 640 px. [Download PNG](https://xida.github.io/pinertia/share.png).
 
 <img src="https://xida.github.io/pinertia/share.png" width="640" alt="The logo of Pinertia as solids on a pinball table, with a coral ball in its P">
 
@@ -62,12 +62,12 @@ The website and the repository show this picture, 1280 x 640, when somebody shar
 | Coral | `#e2492f` | The ball and the swoosh on light backgrounds |
 | Bright coral | `#ff6b4a` | The ball and the swoosh on dark backgrounds |
 
-## How to use it
+## So that it looks good
+
+No rules, only tips:
 
 - Write **Pinertia** with a capital P. The package on npm and its imports are `pinertia`.
-- The badge is for games and tools that really run Pinertia.
 - Leave at least the size of the ball free around the logo and the icon.
-- Keep the form, the proportions, and the colors. Do not turn it, stretch it, or add effects.
-- Do not use it as the mark of your own game or company. And do not make it look as if XIDA GmbH has made or checked your game.
+- In its own form and colors, people know it again.
 
-These rules are for the name, the logo, the icon, and the badge. The code of Pinertia is under the [MIT license](../LICENSE). For questions about the brand, [open an issue](https://github.com/XIDA/pinertia/issues/new).
+Do you need another size or format? [Open an issue](https://github.com/XIDA/pinertia/issues/new).

@@ -2,14 +2,15 @@
 // fly away many times faster than the part. So it may give them only so much work. If a solve needs more, the part stands still for the
 // rest of the step. To go only as slow as needed would lift more balls over each other.
 
+import { STEP } from '../base/limits.ts'
 import { blockMover } from './hold.ts'
 import { gravityOn, pushLength } from './forces.ts'
 import { moverOf } from './groups.ts'
 import { speedAtTouch, touchSpeed } from './joint-push.ts'
 import { dot, lengthOf } from './math.ts'
-import { gapNow } from './moving.ts'
+import { gapNow, moveOn } from './moving.ts'
 import { roomBetween } from './shape-overlap.ts'
-import type { Ball, Contact, Mover, SolverWorld } from './world.ts'
+import type { Ball, Contact, Part, SolverWorld } from './world.ts'
 
 /** How often the work is allowed that takes all balls along with the part. 1 is needed for one ball that comes straight. */
 const ENOUGH = 2
@@ -19,6 +20,8 @@ const MOST_GAIN = 1.2
 const MOST_SPEED = 3
 /** A squeezed ball jumps off its part by less than this, in meters. */
 const STILL_THERE = 0.0005
+/** So far may a ball that was squeezed jump off, and the part still comes back to it slowly. */
+const JUMPS = 0.01
 
 /** Does the contact press on a part that the game moves now? */
 export function isPushedByGame(world: SolverWorld, contact: Contact): boolean {
@@ -187,21 +190,40 @@ function stop(world: SolverWorld, id: number): void {
   }
 }
 
-/** After the game set its speed for a step: a part that had to stop comes back to its full speed in a few steps, not at once. */
-export function easeIn(mover: Mover): void {
+/**
+ * After the game set its speed for a step: a part that had to stop comes back to its full speed in a few steps, not at once. But if it goes away from
+ * all that is near, there is nothing that it could shoot.
+ */
+export function easeIn(world: SolverWorld, id: number): void {
+  const mover = world.movers[id]!
   if (mover.slowed === 1) return
-  mover.slowed = Math.min(1, 0.05 + 1.5 * mover.slowed)
+  mover.slowed = goesAway(world, id) ? 1 : Math.min(1, 0.05 + 1.5 * mover.slowed)
   mover.speed *= mover.slowed
   mover.middleVx *= mover.slowed
   mover.middleVy *= mover.slowed
 }
 
+/** Does the part leave each ball that is near it? */
+function goesAway(world: SolverWorld, id: number): boolean {
+  const mover = world.movers[id]!
+  const parts = world.parts.filter((part) => part.mover === id)
+  const rooms = (): number[] =>
+    world.balls.map((ball) => (ball.active ? Math.min(...parts.map((part) => roomTo(world, ball, part))) : Infinity))
+  const { position, ox, oy, line } = mover
+  const before = rooms()
+  // A thousandth of a step shows the direction, and turns nothing past a ball.
+  line.speed = NaN
+  moveOn(mover, 0, STEP / 1000, true)
+  const after = rooms()
+  Object.assign(mover, { position, ox, oy })
+  return before.every((room, i) => room > JUMPS || after[i]! > room)
+}
+
+const roomTo = (world: SolverWorld, ball: Ball, part: Part): number =>
+  ball.outline ? roomBetween(world, ball, part) : gapNow(world, part, ball.x, ball.y, ball.z, ball.radius)
+
 /** Until the part has its full speed again, or the ball is somewhere else. */
 export function isSqueezed(world: SolverWorld, ball: Ball): boolean {
   if (world.movers[ball.squeezedBy]!.slowed === 1) return false
-  return world.parts.some(
-    (part) =>
-      part.mover === ball.squeezedBy &&
-      (ball.outline ? roomBetween(world, ball, part) : gapNow(world, part, ball.x, ball.y, ball.z, ball.radius)) < STILL_THERE,
-  )
+  return world.parts.some((part) => part.mover === ball.squeezedBy && roomTo(world, ball, part) < STILL_THERE)
 }

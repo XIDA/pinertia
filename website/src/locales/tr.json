@@ -69,8 +69,8 @@
     "testsValue": "Node içinde, ekransız",
     "errors": "Çözümü söyleyen hatalar",
     "errorsValue": "“{repair}”",
-    "agents": "Yapay zekâ ajanları ve LLM’ler için hazır",
-    "agentsValue": "{size} kB düz metin olarak API",
+    "agents": "Yapay zekâ ajanları ve LLM’ler için",
+    "agentsValue": "API, {size} kB metinde",
     "flat": "2B top oyunları",
     "flatValue": "üstten ya da yandan görünüm"
   },
@@ -140,6 +140,7 @@
     "lengthOfFlipper": "Flipper uzunluğu",
     "go": "Vur",
     "goLabel": "Bu flipper ile vur",
+    "later": "Arka duvardan sonra top hâlâ eskisi gibi döner. Zemin, yolunu büker.",
     "hint": "Ondan önce eğim, zemin ve şerit gelir. Hepsi <a>yukarıdaki atışların</a> kodunda.",
     "table": "Koddaki flipper ve atışının izlediği yol."
   },

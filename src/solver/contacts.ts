@@ -45,10 +45,14 @@ export function clearLastPush(contact: Contact): void {
   contact.lastTurnX = contact.lastTurnY = contact.lastTurnZ = 0
 }
 
-/** The pushes of a jam are no answer: 20 rounds only add to them, in each step again. As a first guess they would shoot balls when it ends. */
+/**
+ * The pushes of a jam are no answer: 20 rounds only add to them, in each step again. As a first guess they would shoot balls when it ends. But a pile
+ * needs the rounds of many steps, so without them it would never come to an answer: it would be held in each step, after all the work of a jam.
+ */
 export function forgetPushesOfHeldBalls(world: SolverWorld): void {
   for (const contact of world.contacts) {
-    if (world.balls[contact.ball]!.held || (contact.other >= 0 && world.balls[contact.other]!.held)) clearLastPush(contact)
+    const ball = world.balls[contact.ball]!
+    if (!ball.inPile && (ball.held || (contact.other >= 0 && world.balls[contact.other]!.held))) clearLastPush(contact)
   }
 }
 
@@ -204,7 +208,8 @@ function roomToMovingParts(world: SolverWorld, ball: Ball, nx: number, ny: numbe
   return room
 }
 
-function gapOfPart(world: SolverWorld, ball: Ball, contact: Contact): number {
+/** Also sets `surface`. FAR if the ball is not on it. */
+export function gapOfPart(world: SolverWorld, ball: Ball, contact: Contact): number {
   const part = world.parts[contact.part]!
   if (!stops(ball, part)) return FAR
   const gap = gapToPart(world, part, ball, contact.corner)

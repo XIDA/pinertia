@@ -62,7 +62,7 @@
     "parts": "Flippers, bumpers, lançadores",
     "partsValue": "um flipper em {lines} linhas",
     "hits": "Impactos para pontos e som",
-    "hitsValue": "com a velocidade de cada impacto",
+    "hitsValue": "com sua velocidade",
     "materials": "Areia, gelo e borracha",
     "materialsValue": "quique, aderência, freio",
     "tests": "Mesas que se testam sozinhas",
@@ -70,7 +70,7 @@
     "errors": "Erros que dizem como corrigir",
     "errorsValue": "“{repair}”",
     "agents": "Pronto para agentes de IA e LLMs",
-    "agentsValue": "a API em {size} kB de texto puro",
+    "agentsValue": "a API em {size} kB de texto",
     "flat": "Jogos com bolas em 2D",
     "flatValue": "vistos de cima ou de lado"
   },
@@ -140,6 +140,7 @@
     "lengthOfFlipper": "Comprimento do flipper",
     "go": "Rebater",
     "goLabel": "Rebater com este flipper",
+    "later": "Depois da parede do fundo, a bola ainda gira como antes. O piso curva sua trajetória.",
     "hint": "Antes dele vêm a inclinação, o piso e a canaleta. Eles estão no código das <a>jogadas acima</a>.",
     "table": "O flipper do código, com o caminho da jogada."
   },

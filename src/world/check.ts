@@ -71,20 +71,31 @@ const FIELDS: Readonly<Record<string, string>> = {
 }
 /** What only a world with heights has. A sensor of a 2D world has no brake, because nothing rolls on it. */
 const HEIGHTS = /^(top|bottom|axis|hang|spinBrake)\b/
-const fieldsIn2D = (kind: string): string[] => [
-  ...namesOf(kind).filter((name) => !HEIGHTS.test(name) && `${kind} ${name}` !== 'sensor brake?'),
-  ...(['solid', 'sensor', 'ball', 'place', 'change'].includes(kind) ? ['layer?'] : []),
-]
-const namesOf = (kind: string): string[] => FIELDS[kind]!.split(' ')
+const namesOf = (kind: string, is2D: boolean): string[] => {
+  const names = FIELDS[kind]!.split(' ')
+  if (!is2D) return names
+  const inBoth = names.filter((name) => !HEIGHTS.test(name) && `${kind} ${name}` !== 'sensor brake?')
+  return ['solid', 'sensor', 'ball', 'place', 'change'].includes(kind) ? [...inBoth, 'layer?'] : inBoth
+}
+/** Made once, because a game may call `carry` for many solids in each step. */
+const listsOf = (
+  is2D: boolean,
+): Readonly<Record<string, { readonly names: readonly string[]; readonly known: readonly string[] }>> =>
+  Object.fromEntries(
+    Object.keys(FIELDS).map((kind) => {
+      const names = namesOf(kind, is2D)
+      return [kind, { names, known: names.map((name) => name.replace('?', '')) }]
+    }),
+  )
+const [IN_3D, IN_2D] = [listsOf(false), listsOf(true)]
+const fieldsOf = (kind: string, is2D: boolean): { readonly names: readonly string[]; readonly known: readonly string[] } =>
+  (is2D ? IN_2D : IN_3D)[kind]!
 const FOR_2D = 'open a 2D world with `createWorld({ is2D: true })`'
 
 const A_BALL = 'give { at: [x, y, z], velocity: [vx, vy, vz], spin: [sx, sy, sz] } of the ball'
 const A_BALL_2D = 'give { at: [x, y], velocity: [vx, vy], spin, layer } of the ball'
-/** Fields that had another name before, and those of a `Ball`, which says its state in another way. */
+/** A `Ball` says its state in another way than `place` and `add` take it. */
 const RENAMED: Readonly<Record<string, string>> = {
-  'hinge brake': 'it is called `tipBrake` now, with the same number',
-  'hinge tipWeight': 'it is called `tipMass` now, with the same number',
-  'pushed weight': 'it is called `mass` now, as that of a ball, with the same number',
   ...{ 'place id': A_BALL, 'place x': A_BALL, 'ball id': A_BALL, 'ball x': A_BALL },
 }
 
@@ -134,10 +145,17 @@ function ifUnknown(kind: string, name: string, known: readonly string[], is2D: b
   return is2D && other === A_BALL ? A_BALL_2D : other
 }
 
+/** Everything here is copied, and a copy has only the own fields. So what comes from a class would be missing without a word. Only `decide` may be a method. */
+export function checkOwned(who: string, kind: string, given: object, is2D = false): void {
+  for (const name of fieldsOf(kind, is2D).known)
+    if (name !== 'decide' && name in given && !Object.keys(given).includes(name))
+      no('bad-input', who, `"${name}" of "${kind}" comes from its class`, 'give a plain object')
+}
+
 export function checkFields(who: string, kind: string, given: object, is2D = false): void {
   checkObject(who, `"${kind}"`, given)
-  const names = is2D ? fieldsIn2D(kind) : namesOf(kind)
-  const known = names.map((name) => name.replace('?', ''))
+  checkOwned(who, kind, given, is2D)
+  const { names, known } = fieldsOf(kind, is2D)
   for (const [name, value] of Object.entries(given)) {
     if (value === undefined) continue
     const holds = is2D && name === 'spin' ? 'a number' : (HOLDS[name] ?? 'a number')
@@ -722,6 +740,7 @@ export function checkState(who: string, kind: 'ball' | 'place', ball: BallState)
 
 export function checkBall(who: string, ball: NewBall): void {
   checkObject(who, 'it', ball)
+  checkOwned(who, 'ball', ball)
   const { gravity, bounce, grip, ignores, ...rest } = ball
   checkOwn(who, { gravity, bounce, grip, ignores })
   checkState(who, 'ball', rest as NewBall)
@@ -730,6 +749,7 @@ export function checkBall(who: string, ball: NewBall): void {
 
 export function checkChange(who: string, to: BallSize & OwnValues): void {
   checkObject(who, 'its change', to)
+  checkOwned(who, 'change', to)
   const { gravity, bounce, grip, ignores, ...size } = to
   checkOwn(who, { gravity, bounce, grip, ignores })
   checkFields(who, 'change', size)

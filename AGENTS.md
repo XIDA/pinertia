@@ -9,6 +9,7 @@
 - Simple first: strong defaults, few settings, plain words. No option, dependency, or abstraction without a present need.
 - Fix the cause, not the symptom.
 - No maximum in the engine that a game could want to pass. A limit belongs to the game.
+- No backward compatibility: breaking changes are fine. Change or remove the old way, and leave no alias, fallback, or conversion of old data. The changelog names each break.
 
 ## Where things are
 

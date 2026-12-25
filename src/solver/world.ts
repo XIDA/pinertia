@@ -106,8 +106,9 @@ export class Part extends Frame {
   shareYy = 0
   shareYz = 0
   /**
-   * Triangle: the ways along its neighbors, for its three edges (into the face of each neighbor, square to the edge) and its three
-   * corners (along the edges of each neighbor). Three numbers each. See howFarBeside() in shapes.ts, and seams.ts for the building.
+   * Where neighbors go on. Triangle: the ways along them, for its three edges (into the face of each neighbor, square to the edge) and its three corners
+   * (along the edges of each neighbor). Line and bar: the same for the line itself, its start, and its end. Three numbers each. See howFarBeside() in
+   * shapes.ts, and seams.ts for the building.
    */
   beside: readonly (readonly number[])[] = NO_NEIGHBORS
 
@@ -144,6 +145,8 @@ export class Mover extends Frame {
   midY = 0
   halfX = 0
   halfY = 0
+  /** The game puts it somewhere else, without a way to there. */
+  roams = false
   /** The box that it does not leave, see near-movers.ts. The empty one touches nothing. */
   minX = FAR
   minY = FAR
@@ -479,9 +482,9 @@ export class SolverWorld {
   ballFriction = BALL_FRICTION
   /** The bounce of something that moves makes no ball faster than this. */
   mostThrow = FAR
-  /** In a step with more contacts than this, the busiest ball waits, see holdBusiest(). Normal play needs up to about 60. It grows with more than 32 balls or movers. */
+  /** A ball with more contacts than this in a step waits, see holdIfBusy(). Normal play needs up to about 60 for all balls together. */
   maxEvents = 200
-  /** Null, or the busiest ball and its place, if the last step had too many contacts. The game can show it or act on it. */
+  /** Null, or a ball that had too many contacts in the last step, and its place. The game can show it or act on it. */
   strained: { ball: number; x: number; y: number; z: number } | null = null
 
   time = 0

@@ -1,7 +1,8 @@
 // A ball that a moving solid presses against a wall gives one hit of each, not one for each time that the solver bounces it.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Hit, World } from '../src/index.ts'
+import type { Hit, Solid, World } from '../src/index.ts'
+import { box, pushed } from './pushed-shapes.ts'
 import { floor, open, post, R, run, solid, state, STEP, wall } from './support.ts'
 
 const upright = (x: number) => wall([[x, -60], [x, 60]], 5) // prettier-ignore
@@ -68,4 +69,49 @@ test('a ball that meets two posts in one step gives both hits, also if they are 
   assert.deepEqual(apart.map(({ solid }) => solid).sort(), ['left', 'right'])
   const together = firstHits(open([floor(), solid('posts', [left, right])]))
   assert.deepEqual(together.map(({ solid }) => solid), ['posts', 'posts']) // prettier-ignore
+})
+
+/** What the game leads against the wall at the right side, and how it leads it by one step to the right, or back. Returns how far it came, in mm. */
+const LED: Record<string, readonly [Partial<Solid>, (world: World, way: 1 | -1) => number]> = {
+  'carried, waits': [{ motion: { is: 'carried', at: [0, 0, 0], letsGo: false } }, carryBy],
+  carried: [{ motion: { is: 'carried', at: [0, 0, 0] } }, carryBy],
+  slide: [{ motion: { is: 'slide', along: [1, 0, 0] } }, aimBy(1)],
+  // With its middle far below, so that one step takes 1 mm.
+  turn: [{ motion: { is: 'turn', at: [0, -100, 0] } }, aimBy(-(180 / Math.PI) * 0.01)],
+}
+function carryBy(world: World, way: 1 | -1): number {
+  const [x] = world.where('it').at
+  world.carry('it', { at: [x + way, 0], angle: 0 })
+  world.step()
+  return (world.where('it').at[0] - x) * way
+}
+function aimBy(size: number) {
+  return (world: World, way: 1 | -1): number => {
+    const from = world.moved('it')
+    world.aim('it', from + way * size)
+    world.step()
+    return ((world.moved('it') - from) * way) / size
+  }
+}
+
+test('after a squeeze, a solid that the game leads away from the ball goes at its full speed at once', () => {
+  const stop = solid('stop', wall([[60, -200], [60, 200]])) // prettier-ignore
+  const crate = pushed('crate', [30, 0], box(-8, -8, 8, 8))
+  for (const [name, [motion, lead]] of Object.entries(LED))
+    for (const isCrate of [false, true])
+      for (const steps of [1, 3, 30]) {
+        const about = `${name}, ${isCrate ? 'a crate' : 'a ball'}, ${steps} steps`
+        const physics = open([stop, solid('it', wall([[0, -30], [0, 30]]), motion), ...(isCrate ? [crate] : [])]) // prettier-ignore
+        if (!isCrate) physics.add(state([30, 0, 20]))
+        for (let i = 0; !physics.blocked('it'); i++) {
+          assert.ok(i < 60, `${about}: no squeeze`)
+          lead(physics, 1)
+        }
+        for (let i = 1; i < steps; i++) lead(physics, 1)
+        for (let i = 0; i < 6; i++) {
+          const way = lead(physics, -1)
+          assert.ok(way > 0.999, `${about}: ${way} of 1 mm in step ${i}`)
+          assert.equal(physics.blocked('it'), false, about)
+        }
+      }
 })

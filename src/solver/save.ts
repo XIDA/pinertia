@@ -210,7 +210,8 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
   arrange()
   write(world, WORLD_FIELDS, saved.world)
   if (!world.gridReady) buildGrid(world)
-  saved.movers.forEach((row, i) => write(world.movers[i]!, MOVER_FIELDS, row))
+  // An empty box, so that boxMovers() makes it again.
+  saved.movers.forEach((row, i) => (write(world.movers[i]!, MOVER_FIELDS, row).maxX = -FAR))
   world.balls = saved.balls.map((row, i) => {
     const ball = ballIn(row)
     ball.passing = [...saved.passing[i]!]
@@ -220,8 +221,7 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
   world.strained = null
   world.meetings = new Meetings(world.balls.length)
   world.contacts = saved.contacts.map((row, i) => {
-    const contact = new Contact()
-    write(contact, CONTACT_FIELDS, row)
+    const contact = write(new Contact(), CONTACT_FIELDS, row)
     if (saved.turns) write(contact, TURN_FIELDS, saved.turns[i]!)
     return contact
   })
@@ -241,23 +241,16 @@ export function isLevel({ world, balls, contacts, turns = [] }: SavedGame): bool
 
 export const rowOfBall = (ball: Ball): Row => read(ball, BALL_FIELDS)
 export const rowOfMover = (mover: Mover): Row => read(mover, MOVER_FIELDS)
-export function ballIn(row: Row): Ball {
-  const ball = new Ball()
-  write(ball, BALL_FIELDS, row)
-  return ball
-}
-export function moverIn(row: Row): Mover {
-  const mover = new Mover()
-  write(mover, MOVER_FIELDS, row)
-  return mover
-}
+export const ballIn = (row: Row): Ball => write(new Ball(), BALL_FIELDS, row)
+export const moverIn = (row: Row): Mover => write(new Mover(), MOVER_FIELDS, row)
 
 function read<T>(from: T, fields: readonly (keyof T)[]): Row {
   return fields.map((field) => (Object.is(from[field], -0) ? MINUS_ZERO : (from[field] as number | boolean | string)))
 }
 
-function write<T>(to: T, fields: readonly (keyof T)[], row: Row): void {
+function write<T>(to: T, fields: readonly (keyof T)[], row: Row): T {
   fields.forEach((field, i) => {
     to[field] = (row[i] === MINUS_ZERO ? -0 : row[i]!) as T[keyof T]
   })
+  return to
 }

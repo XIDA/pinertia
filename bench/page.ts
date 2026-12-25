@@ -1,6 +1,5 @@
 // Runs in the page that browser.ts opens: measures one scene with one version of the engine.
 import type { Result } from './report.ts'
-import { withItsNames } from './old-names.ts'
 import { at, Bits, COLD_STEPS, pictures, play, sumOf, timeOf } from './play.ts'
 import { scenes, type Create } from './scenes.ts'
 
@@ -10,7 +9,6 @@ export async function measure(folder: string, name: string, lasts: number): Prom
   const start = performance.now()
   createWorld = ((await import(`/${folder}/src/index.ts`)) as { createWorld: Create }).createWorld
   const loading = performance.now() - start
-  withItsNames(createWorld)
   const scene = scenes[name]!
   const build = timeOf(() => void scene.build(createWorld))
   let cold = 0

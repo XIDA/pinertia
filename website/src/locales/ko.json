@@ -70,7 +70,7 @@
     "errors": "고치는 방법을 알려 주는 오류",
     "errorsValue": "“{repair}”",
     "agents": "AI 에이전트와 LLM에 맞게",
-    "agentsValue": "API를 {size} kB 텍스트 하나에",
+    "agentsValue": "API를 {size} kB 텍스트로",
     "flat": "2D 공 게임",
     "flatValue": "위에서 보거나, 옆에서 보거나"
   },
@@ -140,6 +140,7 @@
     "lengthOfFlipper": "플리퍼의 길이",
     "go": "치기",
     "goLabel": "이 플리퍼로 치기",
+    "later": "뒷벽에 맞은 뒤에도 공은 전과 같은 방향으로 회전합니다. 바닥 때문에 경로가 휩니다.",
     "hint": "기울기, 바닥, 레인은 이 앞에 나옵니다. <a>위의 샷</a> 코드에 있습니다.",
     "table": "코드의 플리퍼와 그 샷이 지나는 길."
   },
