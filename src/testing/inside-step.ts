@@ -39,12 +39,14 @@ export function insideStep(world: World2D): readonly MomentInStep2D[]
 /** Does one step of a 3D world, and says the same. */
 export function insideStep(world: World): readonly MomentInStep[]
 export function insideStep(world: World | World2D): readonly (MomentInStep | MomentInStep2D)[] {
-  if (world instanceof RunningWorld2D)
-    return insideStep(world['world']).map((moment) => ({
-      ...moment,
-      balls: cut(moment.balls),
-      velocities: cut(moment.velocities),
-    }))
+  const moments = wayInStep(world)
+  return world.is2D ? moments.map((one) => ({ ...one, balls: cut(one.balls), velocities: cut(one.velocities) })) : moments
+}
+
+/** Does one step of a world of either kind. The balls of a 2D world are at the height 0, on each layer. */
+export function wayInStep(given: World | World2D): readonly MomentInStep[] {
+  const is2D = given instanceof RunningWorld2D
+  const world = is2D ? given['world'] : given
   if (!(world instanceof RunningWorld))
     no(
       'bad-input',
@@ -63,7 +65,7 @@ export function insideStep(world: World | World2D): readonly (MomentInStep | Mom
     for (const { id } of world.balls) {
       const { x, y, z, vx, vy, vz } = balls.get(id)
       const { held } = solver.balls[balls.placeOf(id)]!
-      places.set(id, [x, y, z])
+      places.set(id, [x, y, is2D ? 0 : z])
       velocities.set(id, held ? [0, 0, 0] : [vx * 1000, vy * 1000, vz * 1000])
     }
     const q = new Map(moving.map((placed) => [placed.solid.id, placed.q]))

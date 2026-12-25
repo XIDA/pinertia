@@ -5,7 +5,7 @@ import type { AnySolid2D, Layers, World2D } from '../base/api-2d.ts'
 import type { AnySolid, Ball, Solid, World } from '../base/api.ts'
 import type { XY, XYZ } from '../base/units.ts'
 import { lieAbout, ROUNDED } from './honest.ts'
-import { insideStep, type MomentInStep, type MomentInStep2D } from './inside-step.ts'
+import { type MomentInStep, type MomentInStep2D, wayInStep } from './inside-step.ts'
 import { no } from '../base/errors.ts'
 import { checkWorld } from '../base/world.ts'
 import { checkOptions } from './options.ts'
@@ -119,12 +119,12 @@ export class Watch<W extends World | World2D = World> {
     if (Array.isArray(options))
       no('bad-input', 'Watch', 'it got a list', 'leave the solids out, because it reads `world.solids`: `new Watch(world)`')
     checkOptions('Watch', options, ['solids', 'deep', 'inside'])
-    const { solids, deep = DEEP, inside = insideStep as unknown as NonNullable<WatchOptions<W>['inside']> } = options
+    const { solids, deep = DEEP, inside } = options
     this.world = world as World
     this.deep = deep
     this.inside = () => {
-      const moments = inside(world) as readonly MomentInStep[]
-      if (!world.is2D) return moments
+      const moments = (inside ?? wayInStep)(world) as readonly MomentInStep[]
+      if (!inside || !world.is2D) return moments
       return moments.map((one) => ({ ...one, balls: withHeight(one.balls), velocities: withHeight(one.velocities) }))
     }
     // As the world does it: the game may use its lists again.
