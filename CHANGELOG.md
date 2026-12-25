@@ -9,6 +9,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - A step in which a ball lies on a moving flipper costs much less. Counted in two whole games, the heaviest steps need 45 to 50% less work.
 - Shots are more exact: compared with ticks of the motor that are much shorter, their direction is off by 0.033° in the mean, before by 0.046°, and their speed by 0.06%, before by 0.10%.
 - Balls that lie on one flipper feel each other through it at once. A shot of three balls lost about 5% of its energy.
+- A step with a `force`, and one after which the game reads `balls`, costs less: what comes on top of a step in flight takes about half as long.
 
 **Repaired**
 

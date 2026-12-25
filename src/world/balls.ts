@@ -163,8 +163,11 @@ export class Balls {
   }
 
   /** The force on a ball in the next step, as an acceleration in m/s². */
-  pull(id: number, [pullX, pullY, pullZ]: XYZ): void {
-    Object.assign(this.world.balls[this.placeOf(id)]!, { pullX, pullY, pullZ })
+  pull(id: number, [x, y, z]: XYZ): void {
+    const ball = this.world.balls[this.placeOf(id)]!
+    ball.pullX = x
+    ball.pullY = y
+    ball.pullZ = z
   }
 
   push(id: number, [x, y, z]: XYZ): void {
@@ -305,8 +308,11 @@ export class Balls {
     return undefined
   }
 
+  /** A game with a `force`, or one that draws each step, needs a new list each time. With `flatMap`, that took almost twice as long. */
   private makeList(): void {
-    this.list = this.names.flatMap((names, place) => (names ? [Object.freeze(this.at(place))] : []))
+    const list: Ball[] = []
+    for (let place = 0; place < this.names.length; place++) if (this.names[place]) list.push(Object.freeze(this.at(place)))
+    this.list = list
     this.isOld = false
   }
 
