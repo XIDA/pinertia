@@ -136,10 +136,11 @@ export class Balls {
     this.forgetContacts(place)
     const active = !this.names[place]!.held
     const ball = this.inSolver(place)
-    meetAnew(this.world, place, vx - ball.vx, vy - ball.vy, vz - ball.vz)
+    const change = [vx - ball.vx, vy - ball.vy, vz - ball.vz] as const
     // A game may only give it another speed, at its own place. In each step, this must not take away the half of gravity that is still to come.
     const stays = at[0] === ball.x / M && at[1] === ball.y / M && at[2] === ball.z / M
     Object.assign(ball, { active, owed: stays ? ball.owed : 0, x, y, z, vx, vy, vz, wx, wy, wz, justPlaced: true, passing })
+    meetAnew(this.world, place, ...change)
     this.look()
   }
 
@@ -169,10 +170,10 @@ export class Balls {
   push(id: number, [x, y, z]: XYZ): void {
     const place = this.placeOf(id)
     const ball = this.world.balls[place]!
-    meetAnew(this.world, place, x, y, z)
     ball.vx += x
     ball.vy += y
     ball.vz += z
+    meetAnew(this.world, place, x, y, z)
   }
 
   /** For other balls, a held ball is a fixed thing. It keeps the list of solids that let it pass, so that it can go on inside of a gate. */

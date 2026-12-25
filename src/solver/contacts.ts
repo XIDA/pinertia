@@ -5,8 +5,8 @@ import { FAR, REMEMBER } from './constants.ts'
 import { NO_CONTACT, timeToMeet, timeToPart } from './contact-time.ts'
 import { flight, lookAlong } from './flight.ts'
 import { findNearParts } from './grid.ts'
-import { lengthOf } from './math.ts'
-import { gapNow } from './moving.ts'
+import { dot, lengthOf } from './math.ts'
+import { gapNow, lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { passes, roomForShape } from './shape-room.ts'
 import { timeOfPair } from './shape-time.ts'
 import { gapToPart, meet, meeting } from './shape-touch.ts'
@@ -62,11 +62,47 @@ export function forgetContactsOf(world: SolverWorld, ballId: number): void {
 }
 
 /**
- * The game changes the speed by this much. If that is fast enough to bounce, what it lies on is met anew: contacts that last are solved
- * without bounce, and would swallow it.
+ * The game has changed the speed by this much. If that is fast enough to bounce, alone or together with what it gave before, what the ball lies on is
+ * met anew: contacts that last are solved without bounce, and would swallow it.
  */
 export function meetAnew(world: SolverWorld, ballId: number, x: number, y: number, z: number): void {
-  if (lengthOf(x, y, z) > world.noBounceSpeed) forgetContactsOf(world, ballId)
+  if (lengthOf(x, y, z) > world.noBounceSpeed || goesIntoIt(world, ballId)) forgetContactsOf(world, ballId)
+}
+
+/** Nothing goes into what it lies on when a step ends. So if it does now, the game gave it that speed. */
+function goesIntoIt(world: SolverWorld, ballId: number): boolean {
+  return world.contacts.some((contact) => {
+    if (contact.ball !== ballId && contact.other !== ballId) return false
+    const ball = world.balls[contact.ball]!
+    let { vx, vy, vz } = ball
+    let hop = 0
+    if (contact.other >= 0) {
+      const other = world.balls[contact.other]!
+      if (gapToBall(ball, other) > REMEMBER) return false
+      if (!other.held && !other.parked) {
+        vx -= other.vx
+        vy -= other.vy
+        vz -= other.vz
+      }
+    } else {
+      const gap = gapOfPart(world, ball, contact)
+      if (gap > REMEMBER) return false
+      const { mover: id } = world.parts[contact.part]!
+      if (id >= 0) {
+        const mover = world.movers[id]!
+        // Its coil or gravity gives it a new speed all the time.
+        if (!mover.drivenByCode && mover.speed !== 0) return false
+        const d = gap + ball.radius
+        leverAt(mover, ball.x - surface.nx * d, ball.y - surface.ny * d, ball.z - surface.nz * d)
+        seenFromPoint(mover, lever.x, lever.y, lever.z, vx, vy, vz)
+        vx = seenSpeed.x
+        vy = seenSpeed.y
+        vz = seenSpeed.z
+        if (ball.carrierPart === contact.part) hop = ball.carrierSpeed
+      } else if (ball.curvePart === contact.part) hop = ball.curveSpeed
+    }
+    return -dot(vx, vy, vz, surface.nx, surface.ny, surface.nz) > world.noBounceSpeed + hop
+  })
 }
 
 /** For two balls that go through each other from now on. */

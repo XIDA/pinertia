@@ -124,3 +124,43 @@ test('a soft push does not wake what lies still', () => {
   for (let i = 0; i < 24; i++) world.step()
   assert.ok(Math.hypot(world.balls[0]!.vx, world.balls[0]!.vy) < 1e-6)
 })
+
+test('many small pushes are as good as one', () => {
+  const d = dice(6)
+  for (let game = 0; game < GAMES; game++) {
+    const bounce = d.pick(BOUNCES)
+    const [x, y] = [d.between(0.1, 3), d.between(0.1, 3)]
+    // None of them alone is a hit.
+    const pieces = Math.ceil(Math.hypot(x, y) / d.between(0.001, 0.049))
+    const kind = d.pick(['ball', 'ball at its own place', 'crate'])
+    let world: World
+    if (kind === 'crate') {
+      world = open([low(bounce, 0), left(bounce, 0), pushed('crate', [25, 25], box(-20, -20, 20, 20), { more: { bounce, grip: 0 } })], LEVEL) // prettier-ignore
+      for (let i = 0; i < 60; i++) {
+        world.pull('crate', [-3, -3, 0])
+        world.step()
+      }
+    } else world = atRest([low(bounce, 0), left(bounce, 0)], LEAN, [R, R, R])
+    world.gravity = LEVEL
+    for (let i = 1; i <= pieces; i++) {
+      if (kind === 'crate') world.push('crate', [-x / pieces, -y / pieces, 0])
+      else if (kind === 'ball') world.push(world.balls[0]!.id, [-x / pieces, -y / pieces, 0])
+      else {
+        const [{ id, ...ball }] = world.balls as [World['balls'][number]]
+        world.place(id, state([ball.x, ball.y, ball.z], [(-x * i) / pieces, (-y * i) / pieces, 0]))
+      }
+    }
+    world.step()
+    const [vx, vy] = kind === 'crate' ? world.where('crate').velocity : [world.balls[0]!.vx, world.balls[0]!.vy]
+    assert.ok(Math.abs(vx - back(bounce, x)) < 1e-9 && Math.abs(vy - back(bounce, y)) < 1e-9, `game ${game}, ${pieces} times a ${kind}: ${vx} ${vy}`) // prettier-ignore
+  }
+})
+
+test('small pushes against a wall in each step make nothing jump', () => {
+  const world = atRest([low(0.8, 0.2), left(0.8, 0.2)], LEAN, [R, R, R])
+  for (let i = 0; i < 240; i++) {
+    world.push(world.balls[0]!.id, [-0.03, -0.03, 0])
+    world.step()
+    assert.ok(Math.hypot(world.balls[0]!.vx, world.balls[0]!.vy) < 1e-3, `step ${i}`)
+  }
+})

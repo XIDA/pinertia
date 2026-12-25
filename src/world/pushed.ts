@@ -160,9 +160,9 @@ export class Pushed {
 
   push(placed: PlacedSolid, [x, y]: XYZ): void {
     const body = placed.body!
-    meetAnew(this.world, this.placeOf(placed), x, y, 0)
     body.vx += x
     body.vy += y
+    meetAnew(this.world, this.placeOf(placed), x, y, 0)
   }
 
   /** In the next step, together with all other pulls. */
