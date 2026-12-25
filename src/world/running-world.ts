@@ -118,6 +118,8 @@ export class RunningWorld implements World {
   /** Those of the step that runs now, for `isPowered` inside of `decide`. */
   private due: readonly Press[] = []
   private readonly waited = new Set<string>()
+  /** `timesBlocked` of each mover when the step began. */
+  private readonly waits: number[] = []
   private newHits: Hit[] = []
   private newCrossings: Crossing[] = []
   /** Balls still have the `force` of the last step. */
@@ -537,26 +539,30 @@ export class RunningWorld implements World {
     this.newHits = []
     this.newCrossings = []
     this.newStrained = null
-    const waits = this.solver.movers.map((mover) => mover.timesBlocked)
+    // Most steps have nothing to do in most of the next lines. What does not run is not read from slow memory either: after the pause between two
+    // frames, the code of the engine is in no cache. So what can be empty is looked at first.
+    const { movers } = this.solver
+    for (let i = 0; i < movers.length; i++) this.waits[i] = movers[i]!.timesBlocked
     this.pushed.start()
     this.metBalls.start()
     const wereJammed = this.ballList.jammed()
-    const jammed = wereJammed.map((id) => ({ ball: this.ballList.get(id), at: this.touching(id) }))
-    const jammedPairs = this.metBalls.jammedPairs(wereJammed)
+    const isJammed = wereJammed.length > 0
+    const jammed = isJammed ? wereJammed.map((id) => ({ ball: this.ballList.get(id), at: this.touching(id) })) : []
+    const jammedPairs = isJammed ? this.metBalls.jammedPairs(wereJammed) : []
     this.driveSolids()
     this.applyForce()
     this.runWithPresses()
     if (this.waited.size > 0) this.waited.clear()
     for (const { solid, moverId } of this.solidList.moving)
-      if (this.solver.movers[moverId]!.timesBlocked !== waits[moverId]) this.waited.add(solid.id)
-    for (const { solid } of this.pushed.squeezed()) this.waited.add(solid.id)
+      if (movers[moverId]!.timesBlocked !== this.waits[moverId]) this.waited.add(solid.id)
+    if (this.pushed.hasAny) for (const { solid } of this.pushed.squeezed()) this.waited.add(solid.id)
     this.newHits = oncePerSide(this.newHits)
     if (jammed.length > 0) this.silence(jammed)
     this.freed = this.lettingGo.look(this.waited)
     this.strained = this.newStrained
     this.hits = this.newHits.sort(byTime)
     this.crossings = this.newCrossings.sort(byTime)
-    this.ballHits = this.metBalls.finish(jammedPairs, this.ballList.jammed())
+    this.ballHits = this.metBalls.finish(jammedPairs)
     this.touches = this.pushed
       .touches()
       .sort((a, b) => a.after - b.after || compare(a.solid, b.solid) || compare(a.other, b.other))
