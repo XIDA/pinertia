@@ -310,7 +310,7 @@ type Missing<T> = T & { readonly isMissing: never }
  */
 export type AnySolid = Solid | (Sensor & { readonly [Name in Exclude<keyof Solid, keyof Sensor>]?: Missing<Solid[Name]> })
 
-/** A ball, read only. `place`, `push`, `change`, and `hold` act on it. */
+/** A ball at one moment, read only: after a step, it still says where the ball was before, so read it again. `place`, `push`, `change`, and `hold` act on it. */
 export interface Ball {
   /** The number that `add` returned. */
   readonly id: number
@@ -545,7 +545,7 @@ export interface World {
   carry(id: string, to: Pose): void
   /** Where a 'carried' or 'pushed' solid is now, and how fast. */
   where(id: string): PoseNow
-  /** For 'pushed': this acceleration in the next step. All calls before the step add up. Only x and y count. */
+  /** For 'pushed': this acceleration, in m/s², in the next step. All calls before the step add up. Only x and y count. */
   pull(id: string, by: XYZ): void
   /** Puts a 'carried' or 'pushed' solid somewhere else at once. Only while it is switched off. */
   jump(id: string, to: Pose): void
@@ -566,7 +566,7 @@ export interface World {
   add(ball: NewBall): number
   /** Puts a ball somewhere else, where it lies still or gets a new speed and spin. An error if its place is taken, see `isFree`. A solid that lets it pass now goes on to do so if the ball is still in it. */
   place(ball: number, to: BallState): void
-  /** Adds to the speed of a ball, or of a 'pushed' solid, where only x and y count. */
+  /** Adds so many m/s to the speed of a ball, or of a 'pushed' solid, where only x and y count. */
   push(what: number | string, by: XYZ): void
   /**
    * Gives a ball another size, weight, tag, or other own values. It keeps its speed and goes on rolling. Shrinking works everywhere and does not move it. One that grows comes

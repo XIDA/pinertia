@@ -351,6 +351,13 @@ test('an error about a wrong name lists all names that the types have', () => {
   for (const [call, fields] of cases) assert.deepEqual(named(call), fields)
 })
 
+test('an error of a wrong call names the right one', () => {
+  const physics = open([change({ id: 'disc', motion: { is: 'turn', at: STILL } }), flipper('bat', 300, 0, 1)])
+  assert.throws(() => physics.where('disc'), /Fix: ask `moved`/)
+  assert.throws(() => physics.aim('bat', 5), /Fix: [^]*`power` for 'hinge'/)
+  assert.throws(() => physics.place('disc' as never, { at: STILL }), /Ball disc: [^]*Fix: [^]*`jump`/)
+})
+
 test('undefined is the same as a field that is left out', () => {
   const none = { velocity: undefined, spin: undefined, radius: undefined, mass: undefined, tag: undefined, gravity: undefined, bounce: undefined, grip: undefined, ignores: undefined } // prettier-ignore
   const saves = [{}, none].map((more) => {

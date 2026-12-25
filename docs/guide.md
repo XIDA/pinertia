@@ -478,7 +478,7 @@ Without `decide`, a solid is plain data, also with a `kick`: JSON and `structure
 
 ## Balls
 
-`add` returns the number of the new ball. Without a `velocity` and a `spin`, it lies still. All balls are in `world.balls`, and `world.ball(id)` is one of them, or null if it is not in the world any more:
+`add` returns the number of the new ball. Without a `velocity` and a `spin`, it lies still. All balls are in `world.balls`, and `world.ball(id)` is one of them, or null if it is not in the world any more. Read it again after each step, because it only says how the ball was at that moment:
 
 ```js
 world.place(ball, { at: [100, 500, 13.5], velocity: [0, 1, 0] }) // somewhere else, at once, and with only `at` it lies still there

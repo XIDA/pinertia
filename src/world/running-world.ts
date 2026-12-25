@@ -286,7 +286,12 @@ export class RunningWorld implements World {
     this.mayChange('aim')
     const { solid, movement } = this.solidList.get(id)
     if (!movement || solid.motion?.is === 'hinge' || solid.motion?.is === 'carried')
-      return no('wrong-motion', id, 'it cannot be aimed', "give it the motion 'turn' or 'slide', or use `carry` for 'carried'")
+      return no(
+        'wrong-motion',
+        id,
+        'it cannot be aimed',
+        "give it the motion 'turn' or 'slide', or use `power` for 'hinge' and `carry` for 'carried'",
+      )
     if (!Number.isFinite(q)) no('bad-input', id, `it was aimed at ${q}`, 'use a normal number')
     const speed = (Math.abs(q * movement.scale - movement.mover.position) / STEP) * movement.lever
     const { solidSpeed } = limits
@@ -864,7 +869,15 @@ export class RunningWorld implements World {
 
   /** It has a middle that goes anywhere. */
   private roamingSolid(id: string): PlacedSolid {
-    return this.solidList.get(id).body ? this.solidList.get(id) : this.carriedSolid(id)
+    const placed = this.solidList.get(id)
+    if (!placed.body && placed.solid.motion?.is !== 'carried')
+      no(
+        'wrong-motion',
+        id,
+        'it has no middle that goes anywhere',
+        "ask `moved` how far it is, or give it the motion 'carried' or 'pushed'",
+      )
+    return placed
   }
 
   /** A ball that the game holds is only in the way of a pushed solid. All others leave it alone, and it is let go when there is room. */

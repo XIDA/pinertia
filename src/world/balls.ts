@@ -266,7 +266,14 @@ export class Balls {
   placeOf(id: number): number {
     const place = this.names.findIndex((names) => names?.id === id)
     if (place < 0)
-      no('unknown-id', `Ball ${id}`, 'it is not in this world', 'use an id from `balls`, and forget it after `remove`')
+      no(
+        'unknown-id',
+        `Ball ${id}`,
+        'it is not in this world',
+        typeof id === 'number'
+          ? 'use an id from `balls`, and forget it after `remove`'
+          : 'use the number that `add` returned. A solid goes somewhere else with `jump`',
+      )
     return place
   }
 
