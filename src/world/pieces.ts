@@ -23,8 +23,11 @@ export const leftOf = ({ angle }: Heading): XYZ => [-sin(angle), cos(angle), 0]
 export const wayAt = (road: Heading, slope: Degrees): XYZ => plus(times(ahead(road), cos(slope)), UP, sin(slope))
 export const awayAt = (road: Heading, slope: Degrees): XYZ => plus(times(ahead(road), -sin(slope)), UP, cos(slope))
 
+/** Chosen, in mm: much less than what a player can see. */
+export const FINE: Mm = 0.1
+
 /** After this share of a piece that starts at `from`. */
-export function goOn(road: PieceRoad, from: Stop, piece: RoadPiece, share = 1): Stop {
+function goOn(road: PieceRoad, from: Stop, piece: RoadPiece, share = 1): Stop {
   const width = from.width + ((piece.width ?? from.width) - from.width) * share
   if ('go' in piece) return { at: plus(from.at, wayAt(road, from.slope), piece.go * share), slope: from.slope, width }
   const slope = from.slope + piece.up * share
@@ -35,26 +38,34 @@ export function goOn(road: PieceRoad, from: Stop, piece: RoadPiece, share = 1): 
 }
 
 /** The start, and the end of each piece. */
-export function jointsOf(road: PieceRoad): Stop[] {
+function jointsOf(road: PieceRoad): Stop[] {
   const joints: Stop[] = [{ at: road.at, slope: road.slope ?? 0, width: road.width }]
   for (const piece of road.pieces) joints.push(goOn(road, joints.at(-1)!, piece))
   return joints
 }
 
+/** The start, and then so many places that no straight line between two of them is farther than `off` from the floor or the walls. */
+export function stopsOf(road: PieceRoad, off: Mm): Stop[] {
+  const joints = jointsOf(road)
+  const stops = road.pieces.flatMap((piece, i) => {
+    if ('go' in piece) return [joints[i + 1]!]
+    // The middle of a line between two points of a circle is radius * (1 - cos(angle / 2)) from it, and that is less than radius * angle² / 8.
+    const farthest = piece.radius + (piece.up < 0 ? road.side : 0)
+    const steps = Math.max(1, Math.ceil((Math.abs(piece.up) * RADIANS) / Math.sqrt((8 * off) / farthest)))
+    return Array.from({ length: steps }, (_, k) => goOn(road, joints[i]!, piece, (k + 1) / steps))
+  })
+  return [joints[0]!, ...stops]
+}
+
 /** The corners of the floor and the walls at one place: left, right, and the upper ends of both walls. */
-function cornersAt(road: PieceRoad, { at, slope, width }: Stop): XYZ[] {
+export function cornersAt(road: PieceRoad, { at, slope, width }: Stop): XYZ[] {
   const [left, away] = [leftOf(road), awayAt(road, slope)]
   const floor = [plus(at, left, width / 2), plus(at, left, -width / 2)]
   return [...floor, ...floor.map((point) => plus(point, away, road.side))]
 }
 
-/** Points along all of its edges, 65 for each piece. */
-export function pointsOf(road: PieceRoad): XYZ[] {
-  const joints = jointsOf(road)
-  return road.pieces.flatMap((piece, i) =>
-    Array.from({ length: 65 }, (_, k) => cornersAt(road, goOn(road, joints[i]!, piece, k / 64))).flat(),
-  )
-}
+/** Points along all of its edges. The road is nowhere farther than `FINE` from the straight lines between them. */
+export const pointsOf = (road: PieceRoad): XYZ[] => stopsOf(road, FINE).flatMap((stop) => cornersAt(road, stop))
 
 export type Sizes = Partial<Omit<Part, 'kind' | 'mover'>>
 /** What a part of the solver is made of: its place in mm, its axes, and its sizes in meters. */
