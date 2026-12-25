@@ -5,7 +5,7 @@ import { endWhoIsApart, ignoreEachOther, updateWhoGoesThrough, type Leaving, typ
 import { BALL_KG } from './movement.ts'
 import { no } from '../base/errors.ts'
 import { letPass } from '../solver/ask-game.ts'
-import { clearLastPush, findOverlapsWithBalls, forgetContactsOf } from '../solver/contacts.ts'
+import { clearLastPush, findOverlapsWithBalls, forgetContactsOf, meetAnew } from '../solver/contacts.ts'
 import { emptyPlace, takePlace } from '../solver/places.ts'
 import type { Ball as SolverBall, SolverWorld } from '../solver/world.ts'
 import { lengthOf, minus, times } from '../base/vectors.ts'
@@ -136,6 +136,7 @@ export class Balls {
     this.forgetContacts(place)
     const active = !this.names[place]!.held
     const ball = this.inSolver(place)
+    meetAnew(this.world, place, vx - ball.vx, vy - ball.vy, vz - ball.vz)
     // A game may only give it another speed, at its own place. In each step, this must not take away the half of gravity that is still to come.
     const stays = at[0] === ball.x / M && at[1] === ball.y / M && at[2] === ball.z / M
     Object.assign(ball, { active, owed: stays ? ball.owed : 0, x, y, z, vx, vy, vz, wx, wy, wz, justPlaced: true, passing })
@@ -165,11 +166,13 @@ export class Balls {
     Object.assign(this.world.balls[this.placeOf(id)]!, { pullX, pullY, pullZ })
   }
 
-  push(id: number, by: XYZ): void {
-    const ball = this.world.balls[this.placeOf(id)]!
-    ball.vx += by[0]
-    ball.vy += by[1]
-    ball.vz += by[2]
+  push(id: number, [x, y, z]: XYZ): void {
+    const place = this.placeOf(id)
+    const ball = this.world.balls[place]!
+    meetAnew(this.world, place, x, y, z)
+    ball.vx += x
+    ball.vy += y
+    ball.vz += z
   }
 
   /** For other balls, a held ball is a fixed thing. It keeps the list of solids that let it pass, so that it can go on inside of a gate. */

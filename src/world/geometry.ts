@@ -54,19 +54,25 @@ export function endsOf({ at, radius, start, sweep }: Arc): XY[] {
   return [start, start + sweep].map((angle): XY => [at[0] + radius * cos(angle), at[1] + radius * sin(angle)])
 }
 
-/** Chosen, in mm: more than rounding, and nobody sees it. A narrower triangle is only a line, and has no upper side that a ball could meet. */
-const LEAST_HEIGHT = 1e-6
+/** Chosen, in mm: nobody sees it. A floor that is nowhere wider is only a line, and has no upper side that a ball could meet. */
+const LEAST_WIDTH = 1e-6
+/** Chosen, in mm: about what rounding makes of corners on one line. A piece of a floor may be as narrow as that, because the pieces beside it end at its sides. */
+const LEAST_HEIGHT = 1e-9
 
 export function trianglesOf(shape: PathRoad | Floor): Triangle[] {
   if (shape.is === 'road') return roadTriangles(shape)
   const [first, ...rest] = cornersOf(shape)
-  // Corners on a line with the first one give such lines. Another triangle has the same side, so the floor misses nothing without them.
-  return rest.slice(1).flatMap((c, i): Triangle[] => {
-    const [a, b] = [first!, rest[i]!]
-    const [ab, ac, bc] = [minus(b, a), minus(c, a), minus(c, b)]
-    const longest = Math.max(lengthOf(ab), lengthOf(ac), lengthOf(bc))
-    return lengthOf(cross(ab, ac)) > LEAST_HEIGHT * longest ? [[a, b, c]] : []
-  })
+  const all = rest.slice(1).map((c, i): Triangle => [first!, rest[i]!, c])
+  const heights = all.map(heightOf)
+  if (Math.max(...heights) <= LEAST_WIDTH) return []
+  // Corners on a line with the first one give lines. Another triangle has the same side, so the floor misses nothing without them.
+  return all.filter((_, i) => heights[i]! > LEAST_HEIGHT)
+}
+
+/** Over its longest side. */
+export function heightOf([a, b, c]: Triangle): number {
+  const [ab, ac, bc] = [minus(b, a), minus(c, a), minus(c, b)]
+  return lengthOf(cross(ab, ac)) / Math.max(lengthOf(ab), lengthOf(ac), lengthOf(bc))
 }
 
 /** Two flat triangles between two points of the path, and two more for each side wall. */

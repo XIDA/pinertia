@@ -24,12 +24,12 @@ const STEPS = 14
 /**
  * The start, seen from the resting flipper: m from the pivot, m above it, m/s toward the tip, m/s down to it. Then the ms until the press.
  * All are chosen with the second solver alone. Each flying ball has one clean hit: where one hit more or less decides, a small difference grows, and
- * the scene proves nothing. A gap of 0.001 mm is a touch. A hit on the round end is not here either: there, the engine depends on the
- * moment of the hit in a 16th of a step, by up to 0.54% of the speed. [0.022, 0.059, 2, 1, 5.8] shows it.
+ * the scene proves nothing. A gap of 0.001 mm is a touch.
  */
 type Scene = readonly [along: number, gap: number, forward: number, down: number, press: number]
 const SCENES: readonly (readonly [name: string, scenes: readonly Scene[]])[] = [
   ['flies onto it', [[0.03, 0.04, 0, 1, 6.7], [0.05, 0.066, -2, 4, 3.1], [0.063, 0.026, -4, 2, 4.9]]], // prettier-ignore
+  ['hits its round end while it swings', [[0.022, 0.059, 2, 1, 5.8], [0.03, 0.055, 1.5, 1.5, 4.8]]], // prettier-ignore
   ['lies on it', [[0.025, 1e-6, 0, 0, 0.3], [0.04, 1e-6, 0, 0, 1.7], [0.055, 1e-6, 0, 0, 2.9], [0.065, 1e-6, 0, 0, 3.8]]], // prettier-ignore
   ['rolls along it', [[0.015, 1e-6, 0.6, 0, 0.5], [0.03, 1e-6, 1, 0, 4.3], [0.03, 1e-6, 0.4, 0, 9.8], [0.06, 1e-6, -0.8, 0, 6.1]]], // prettier-ignore
 ]
@@ -125,6 +125,17 @@ for (const [name, scenes] of SCENES)
       assert.ok(apart(own, right) < TOLERANCE, `${scene}: ${words(own)}, not ${words(right)}`)
     }
   })
+
+test('the moment of a hit inside of a motor tick does not count', () => {
+  // The motor of the engine works 16 times in each step, and the true speed of a flipper lies between two of its speeds.
+  const tick = 1000 / STEPS_PER_SECOND / 16
+  for (const [along, gap, forward, down, press] of SCENES[1]![1])
+    for (let k = 0; k < 8; k++) {
+      const scene: Scene = [along, gap, forward, down, press + (k * tick) / 8]
+      const [own, right] = [played(scene), reckoned(scene)]
+      assert.ok(apart(own, right) < TOLERANCE / 5, `${scene}: ${words(own)}, not ${words(right)}`)
+    }
+})
 
 test('a flipper that is a little wrong is found', () => {
   const all = SCENES.flatMap(([, scenes]) => scenes)

@@ -16,22 +16,16 @@ export function measurePart(part: Part): void {
 }
 
 function measureBox(part: Part): void {
-  emptyBox(part)
+  part.minX = part.minY = part.minZ = FAR
+  part.maxX = part.maxY = part.maxZ = -FAR
   switch (part.kind) {
     case 'triangle':
       measureTriangle(part)
       return
-    case 'flipper': {
-      const pad = Math.max(part.radius, part.tipRadius) + part.halfZ
-      include(part, 0, 0, 0, pad)
-      include(part, part.length, 0, 0, pad)
-      const { minX, minY, maxX, maxY } = part
-      part.wide = { minX, minY, maxX, maxY }
-      emptyBox(part)
+    case 'flipper':
       includeDisc(part, 0, part.radius)
       includeDisc(part, part.length, part.tipRadius)
       return
-    }
     case 'line':
       include(part, 0, 0, 0, 0)
       include(part, part.length, 0, 0, 0)
@@ -39,11 +33,6 @@ function measureBox(part: Part): void {
     default:
       measureRoundPart(part)
   }
-}
-
-function emptyBox(part: Part): void {
-  part.minX = part.minY = part.minZ = FAR
-  part.maxX = part.maxY = part.maxZ = -FAR
 }
 
 /** One end of a bar: a round disc, as thick as the bar. A wall stands upright, so its height must not make the box wider. */
@@ -93,7 +82,6 @@ function include(part: Part, x: number, y: number, z: number, roomX: number, roo
 function measureTriangle(part: Part): void {
   part.sideXX = part.xx * part.xx + part.xy * part.xy + part.xz * part.xz
   part.sideYY = part.yx * part.yx + part.yy * part.yy + part.yz * part.yz
-  part.sideXY = part.xx * part.yx + part.xy * part.yy + part.xz * part.yz
   include(part, 0, 0, 0, 0)
   include(part, 1, 0, 0, 0)
   include(part, 0, 1, 0, 0)
@@ -104,6 +92,13 @@ function measureTriangle(part: Part): void {
   part.zx = cx / length
   part.zy = cy / length
   part.zz = cz / length
+  // The cross products with the normal keep their digits however narrow the triangle is. The products of the sides would lose them.
+  part.shareXx = (part.yy * part.zz - part.yz * part.zy) / length
+  part.shareXy = (part.yz * part.zx - part.yx * part.zz) / length
+  part.shareXz = (part.yx * part.zy - part.yy * part.zx) / length
+  part.shareYx = (part.zy * part.xz - part.zz * part.xy) / length
+  part.shareYy = (part.zz * part.xx - part.zx * part.xz) / length
+  part.shareYz = (part.zx * part.xy - part.zy * part.xx) / length
 }
 
 /** Walks along the arc. The pad covers what the arc sticks out between two points. */

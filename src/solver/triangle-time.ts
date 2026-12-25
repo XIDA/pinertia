@@ -18,17 +18,13 @@ export function staysOnOneSide(part: Part): boolean {
 /** Time until the ball of `flight` is over the face of a triangle, from this place beside it. Infinity if it does not go there. */
 function timeToFace(part: Part, x: number, y: number, z: number): number {
   const { vx, vy, vz } = flight
-  const alongA = alongX(part, x - part.ox, y - part.oy, z - part.oz)
-  const alongB = alongY(part, x - part.ox, y - part.oy, z - part.oz)
-  const speedA = alongX(part, vx, vy, vz)
-  const speedB = alongY(part, vx, vy, vz)
-  const { sideXX: aa, sideYY: bb, sideXY: ab } = part
-  const area = aa * bb - ab * ab
+  const [px, py, pz] = [x - part.ox, y - part.oy, z - part.oz]
+  const { shareXx, shareXy, shareXz, shareYx, shareYy, shareYz } = part
   // As in toTriangle(): over the face, all three are 0 or more.
-  const u = (bb * alongA - ab * alongB) / area
-  const v = (aa * alongB - ab * alongA) / area
-  const speedU = (bb * speedA - ab * speedB) / area
-  const speedV = (aa * speedB - ab * speedA) / area
+  const u = px * shareXx + py * shareXy + pz * shareXz
+  const v = px * shareYx + py * shareYy + pz * shareYz
+  const speedU = vx * shareXx + vy * shareXy + vz * shareXz
+  const speedV = vx * shareYx + vy * shareYy + vz * shareYz
   return Math.max(timeToZero(u, speedU), timeToZero(v, speedV), timeToZero(1 - u - v, -speedU - speedV))
 }
 
@@ -58,17 +54,19 @@ export function timeToCount(part: Part, x: number, y: number, z: number): number
 /** What is nearest changes only where the ball passes the end of an edge, and who holds it only where it leaves the ways of a neighbor. */
 function lookBesideFace(part: Part): void {
   const { vx, vy, vz } = flight
-  const { sideXX: aa, sideYY: bb, sideXY: ab } = part
   const [px, py, pz] = [from.x - part.ox, from.y - part.oy, from.z - part.oz]
   const alongA = alongX(part, px, py, pz)
   const alongB = alongY(part, px, py, pz)
   const speedA = alongX(part, vx, vy, vz)
   const speedB = alongY(part, vx, vy, vz)
   const isLine = part.kind === 'line'
-  lookAtEnds(part, alongA, speedA, isLine ? part.length : aa)
+  lookAtEnds(part, alongA, speedA, isLine ? part.length : part.sideXX)
   if (!isLine) {
-    lookAtEnds(part, alongB, speedB, bb)
-    lookAtEnds(part, alongB - alongA + aa - ab, speedB - speedA, aa + bb - 2 * ab)
+    lookAtEnds(part, alongB, speedB, part.sideYY)
+    // The third edge, as in toTriangle().
+    const [wayX, wayY, wayZ] = [part.yx - part.xx, part.yy - part.xy, part.yz - part.xz]
+    const alongC = (px - part.xx) * wayX + (py - part.xy) * wayY + (pz - part.xz) * wayZ
+    lookAtEnds(part, alongC, vx * wayX + vy * wayY + vz * wayZ, wayX * wayX + wayY * wayY + wayZ * wayZ)
   }
   // The side of a triangle is as long as itself, and that of a line is 1 long.
   const long = isLine ? part.length : 1

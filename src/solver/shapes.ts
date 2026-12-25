@@ -119,47 +119,60 @@ function toScrew(part: Part): number {
 
 function toTriangle(part: Part): number {
   const { x: px, y: py, z: pz } = point
-  const alongA = alongX(part, px, py, pz)
-  const alongB = alongY(part, px, py, pz)
-  const aa = part.sideXX
-  const bb = part.sideYY
-  const ab = part.sideXY
-  const area = aa * bb - ab * ab
-  // The nearest point is corner + u * side A + v * side B.
-  let u = (bb * alongA - ab * alongB) / area
-  let v = (aa * alongB - ab * alongA) / area
-  let place = ON_FACE
-  if (u < 0 || v < 0 || u + v > 1) {
-    // Not above the face: take the nearest of the three edges.
-    const onA = clamp(alongA / aa, 0, 1)
-    const onB = clamp(alongB / bb, 0, 1)
-    const onC = clamp((alongB - alongA + aa - ab) / (aa + bb - 2 * ab), 0, 1)
-    const rest = 1 - onC
-    const farA = onA * onA * aa - 2 * onA * alongA
-    const farB = onB * onB * bb - 2 * onB * alongB
-    const farC = rest * rest * aa + onC * onC * bb + 2 * rest * onC * ab - 2 * rest * alongA - 2 * onC * alongB
-    if (farA <= farB && farA <= farC) {
-      u = onA
-      v = 0
-      place = onA <= 0 ? 3 : onA >= 1 ? 4 : 0
-    } else if (farB <= farC) {
-      u = 0
-      v = onB
-      place = onB <= 0 ? 3 : onB >= 1 ? 5 : 1
-    } else {
-      u = rest
-      v = onC
-      place = onC <= 0 ? 4 : onC >= 1 ? 5 : 2
-    }
+  // Seen along the normal, the point lies at corner + u * side A + v * side B.
+  const u = px * part.shareXx + py * part.shareXy + pz * part.shareXz
+  const v = px * part.shareYx + py * part.shareYy + pz * part.shareYz
+  if (u >= 0 && v >= 0 && u + v <= 1) {
+    const height = alongZ(part, px, py, pz)
+    if (height < 0) setNormal(-part.zx, -part.zy, -part.zz)
+    else setNormal(part.zx, part.zy, part.zz)
+    return Math.abs(height)
   }
-  const dx = px - u * part.xx - v * part.yx
-  const dy = py - u * part.xy - v * part.yy
-  const dz = pz - u * part.xz - v * part.yz
-  if (place !== ON_FACE && part.beside.length > 0) surface.onPart = !isBeside(part.beside[place]!, dx, dy, dz)
+  return toEdges(part)
+}
+
+/** Not above the face of a triangle: the nearest of its three edges counts. */
+function toEdges(part: Part): number {
+  const { x: px, y: py, z: pz } = point
+  const onA = clamp(alongX(part, px, py, pz) / part.sideXX, 0, 1)
+  let dx = px - onA * part.xx
+  let dy = py - onA * part.xy
+  let dz = pz - onA * part.xz
+  let nearest = dx * dx + dy * dy + dz * dz
+  let place = onA <= 0 ? 3 : onA >= 1 ? 4 : 0
+  const onB = clamp(alongY(part, px, py, pz) / part.sideYY, 0, 1)
+  const bx = px - onB * part.yx
+  const by = py - onB * part.yy
+  const bz = pz - onB * part.yz
+  const farB = bx * bx + by * by + bz * bz
+  if (farB < nearest) {
+    dx = bx
+    dy = by
+    dz = bz
+    nearest = farB
+    place = onB <= 0 ? 3 : onB >= 1 ? 5 : 1
+  }
+  // The third edge goes from the end of side A to the end of side B.
+  const wayX = part.yx - part.xx
+  const wayY = part.yy - part.xy
+  const wayZ = part.yz - part.xz
+  let cx = px - part.xx
+  let cy = py - part.xy
+  let cz = pz - part.xz
+  const onC = clamp((cx * wayX + cy * wayY + cz * wayZ) / (wayX * wayX + wayY * wayY + wayZ * wayZ), 0, 1)
+  cx -= onC * wayX
+  cy -= onC * wayY
+  cz -= onC * wayZ
+  if (cx * cx + cy * cy + cz * cz < nearest) {
+    dx = cx
+    dy = cy
+    dz = cz
+    place = onC <= 0 ? 4 : onC >= 1 ? 5 : 2
+  }
+  if (part.beside.length > 0) surface.onPart = !isBeside(part.beside[place]!, dx, dy, dz)
   return awayFrom(part, dx, dy, dz)
 }
 
-const ON_FACE = -1
 /** Meters, for triangles up to 1 m, and in larger ones as many times more, see seams.ts. Closer to a seam than this, both sides count. So rounding can never make each side leave the ball to the other. */
 export const SURELY = 1e-7
 

@@ -48,11 +48,11 @@ function turnBySolve(mover: Mover): void {
     mover.speed = (pushed - mover.holdImpulse) * mover.inverseInertia
   } else if ((mover.position >= mover.high && mover.speed > 0) || (mover.position <= mover.low && mover.speed < 0)) {
     mover.speed = 0
-  } else if (mover.atStop && mover.holdImpulse > 0) {
-    // The motor presses the part against its stop. The ball must first overcome that.
+  } else if (mover.atStop && mover.holdImpulse > 0 && mover.on === mover.speed < 0) {
+    // The motor presses the part against its stop. The ball must first overcome that, also if another one just knocked it away from there.
     const resisting = Math.min(Math.abs(mover.speed) / mover.inverseInertia, mover.holdImpulse)
     mover.holdImpulse -= resisting
-    mover.speed += (mover.position >= mover.high ? resisting : -resisting) * mover.inverseInertia
+    mover.speed += (mover.on ? resisting : -resisting) * mover.inverseInertia
   }
 }
 

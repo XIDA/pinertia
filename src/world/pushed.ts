@@ -6,7 +6,7 @@ import { checkWithin } from './check.ts'
 import { heightsOf, type Block } from './geometry.ts'
 import { BALL_KG } from './movement.ts'
 import { NEAR, type PlacedSolid, type SavedSolids, type Solids } from './solids.ts'
-import { forgetContactsOf } from '../solver/contacts.ts'
+import { forgetContactsOf, meetAnew } from '../solver/contacts.ts'
 import { largestShare, lossOf } from '../base/rubber.ts'
 import { cornersOf, growsLike, type Outline } from '../solver/outline.ts'
 import { passes } from '../solver/shape-room.ts'
@@ -158,9 +158,11 @@ export class Pushed {
     Object.assign(placed.body!, { x: x * M, y: y * M, vx: 0, vy: 0, held: false, squeezedBy: -1 })
   }
 
-  push({ body }: PlacedSolid, [x, y]: XYZ): void {
-    body!.vx += x
-    body!.vy += y
+  push(placed: PlacedSolid, [x, y]: XYZ): void {
+    const body = placed.body!
+    meetAnew(this.world, this.placeOf(placed), x, y, 0)
+    body.vx += x
+    body.vy += y
   }
 
   /** In the next step, together with all other pulls. */
