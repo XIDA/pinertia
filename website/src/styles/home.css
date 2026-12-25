@@ -92,10 +92,10 @@ code, .value { font-family: var(--values); }
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-.hero h1 { position: absolute; top: calc(var(--menu) + 12 * var(--mm) + var(--logo) * 14 / 304); left: calc(50% - var(--logo) / 2); width: var(--logo); line-height: 0; }
+.hero h1 { position: absolute; top: calc(var(--menu) + 23 * var(--mm) + var(--logo) * 14 / 304); left: calc(50% - var(--logo) / 2); width: var(--logo); line-height: 0; }
 .hero h1 svg { width: 100%; height: auto; overflow: visible; }
-.hero .line { position: absolute; top: calc(var(--menu) + 38 * var(--mm) + var(--logo) * 110 / 304); left: 0; right: 0; transform: translateY(-50%); text-align: center; font-weight: 700; font-size: min(20 * var(--mm), 2.65vw); letter-spacing: -0.015em; line-height: 1.15; }
-.hero .slogan { position: absolute; top: calc(var(--menu) + 59 * var(--mm) + var(--logo) * 110 / 304); left: 0; right: 0; transform: translateY(-50%); text-align: center; color: var(--soft); font-size: min(13.5 * var(--mm), 2.4vw); line-height: 1.15; }
+.hero .line { position: absolute; top: calc(var(--menu) + 49 * var(--mm) + var(--logo) * 110 / 304); left: 0; right: 0; transform: translateY(-50%); text-align: center; font-weight: 700; font-size: min(20 * var(--mm), 2.65vw); letter-spacing: -0.015em; line-height: 1.15; }
+.hero .slogan { position: absolute; top: calc(var(--menu) + 70 * var(--mm) + var(--logo) * 110 / 304); left: 0; right: 0; transform: translateY(-50%); text-align: center; color: var(--soft); font-size: min(13.5 * var(--mm), 2.4vw); line-height: 1.15; }
 .goal { position: absolute; left: 0; right: 0; transform: translateY(-50%); text-align: center; color: var(--soft); font-size: calc(9.5 * var(--mm)); line-height: 1.15; }
 /* Lights in the page, as on a real table: one for each letter. */
 .lights { position: absolute; left: 50%; overflow: visible; }
@@ -133,9 +133,9 @@ code, .value { font-family: var(--values); }
 .hero[data-text='line'] .keys { position: absolute; right: clamp(1rem, 3vw, 2.5rem); bottom: calc(100% - var(--screen) - var(--extra) + 40 * var(--mm)); width: min(50% - 170 * var(--mm), 230 * var(--mm)); text-wrap: balance; }
 @media (max-aspect-ratio: 115/100) {
   .hero { --screen: max(100svh, 30rem); --mm: min(100vw / 400, var(--screen) / 620); --logo: min(456 * var(--mm), 100vw - 64 * var(--mm)); }
-  .hero .line { top: calc(var(--menu) + 46 * var(--mm) + var(--logo) * 110 / 304); font-size: calc(19 * var(--mm)); }
+  .hero .line { top: calc(var(--menu) + 57 * var(--mm) + var(--logo) * 110 / 304); font-size: calc(19 * var(--mm)); }
   .hero .line span { display: block; }
-  .hero .slogan { top: calc(var(--menu) + 78 * var(--mm) + var(--logo) * 110 / 304); font-size: calc(15 * var(--mm)); }
+  .hero .slogan { top: calc(var(--menu) + 89 * var(--mm) + var(--logo) * 110 / 304); font-size: calc(15 * var(--mm)); }
   .goal { font-size: calc(10 * var(--mm)); }
   .goal.below { position: static; order: 1; transform: none; padding: 0 1.25rem 0.5rem; text-align: start; color: var(--ink); font-size: 1rem; font-weight: 700; }
   .field { flex: none; height: calc(442 * var(--mm) + var(--extra)); }

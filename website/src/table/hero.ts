@@ -1,6 +1,7 @@
 // The first screen is a pinball table of the size of the window: the letters of the logo are its targets, and the text lies beside the flippers,
 // like the cards on a real table. Only the table and its rules. The picture is made elsewhere, so a test can play this in Node.
 import { createWorld, slope, STEPS_PER_SECOND, type Solid, type World, type XY } from 'pinertia'
+import { DISTANCE, LEAN } from './lens.ts'
 import { FIRST_DOT, LAST_DOT, LETTERS, letterShapes, onTable, type Letter, type LogoPlace } from './logo.ts'
 
 export type Side = 'left' | 'right'
@@ -12,8 +13,10 @@ export interface HeroLayout {
   readonly width: number
   readonly height: number
   readonly isWide: boolean
-  /** The upper wall. Above it is the menu. */
+  /** The middle of the upper wall. Above it is the menu. */
   readonly ceiling: number
+  /** The middle of each side wall. */
+  readonly side: number
   readonly logo: LogoPlace
   readonly radius: number
   readonly pivot: XY
@@ -61,10 +64,15 @@ const TIP = 13
 const NARROW = 442
 /** In a wider window, the side walls stand inside of it, in mm. So a ball is soon back at the flippers. Chosen. */
 const WIDEST = 1800
-/** Half of the size of the words below the lights, in mm. Measured. */
-export const GOAL = { half: 43, high: 7 } as const
+/** Half of the size of the words below the lights, in mm. Measured. And the paper above them. Chosen. */
+export const GOAL = { half: 43, high: 7, free: 7 } as const
 /** The share of the slope that a rolling ball feels. The rest turns it. */
 const ROLLING = 5 / 7
+
+/** The rails: how thick and how high they are, and how much paper one sees between them and the edge of the window, all in mm. Chosen. */
+const RAIL = { thick: 6, high: 15, free: 4 } as const
+/** The top of the upper wall is drawn at most so much higher in the window than its foot, in mm. */
+const LEANS = (RAIL.high * (0.5 + LEAN)) / DISTANCE
 
 /** How many pixels a mm of the first table has. */
 export const pixelsOf = ({ width, height, isWide }: Pick<HeroScreen, 'width' | 'height' | 'isWide'>): number => (isWide ? height / 520 : Math.min(width / 400, height / 620))
@@ -82,7 +90,9 @@ export function heroLayout(screen: HeroScreen): HeroLayout {
   // A narrow table shrinks with the window, but its text does not. If there is not enough room, the page gets longer.
   const low = isWide ? 6 : Math.max(178, screen.text / pixels)
   const height = Math.max(screen.height / pixels, isWide ? 0 : NARROW + low) + extraOf(screen.menu) / pixels
-  const ceiling = height - screen.menu / pixels - 4
+  // One sees all of the wall, also its top, which leans out of the table. The style has the same number: 15 mm.
+  const ceiling = height - screen.menu / pixels - RAIL.free - LEANS - RAIL.thick / 2
+  const side = (width / 2 - RAIL.free) * (1 - (RAIL.high * pixels) / (DISTANCE * screen.height)) - RAIL.thick / 2
   const scale = Math.min(1.5, (width - (isWide ? 130 : 64)) / 304)
   const radius = LAST_DOT.r * scale
   const logo = { scale, left: -152 * scale, top: ceiling - 8 - 14 * scale }
@@ -96,14 +106,15 @@ export function heroLayout(screen: HeroScreen): HeroLayout {
   const slogan = line - (isWide ? 21 : 32)
   const light = isWide ? 11 : 8
   const lights = lightsOf(slogan - (isWide ? 12 : 11), pivot[1] + (isWide ? 40 : 34), light)
-  // The words lie below every light that is above them, and over the flippers.
-  const goal = Math.min(...lights.filter(([x]) => Math.abs(x) < GOAL.half + light).map(([, y]) => y)) - light - GOAL.high
+  // The words lie below every light that is above them, with some paper between them, and over the flippers.
+  const goal = Math.min(...lights.filter(([x]) => Math.abs(x) < GOAL.half + light).map(([, y]) => y)) - light - GOAL.free - GOAL.high
   return {
     pixels,
     width,
     height,
     isWide,
     ceiling,
+    side,
     logo,
     radius,
     pivot,
@@ -142,13 +153,12 @@ function lightsOf(high: number, low: number, size: number): XY[] {
 export const LETTER_HEIGHT = 26
 
 export function heroSolids(layout: HeroLayout): Solid[] {
-  const { width, ceiling, corner, logo, radius, pivot, flipperLength, edge, end, guide, isWide, slogan } = layout
-  const side = width / 2 - 3
+  const { width, ceiling, side, corner, logo, radius, pivot, flipperLength, edge, end, guide, isWide, slogan } = layout
   /** Under the plate, out of sight. */
   const under = edge - 3 * radius
   /** Between the floor and the plate, a ball has a little more than its own size. */
   const gap = 2 * radius + 2
-  const wall = (path: XY[], thick = 6, top = 15, bottom = 0) => ({ is: 'wall', path, thick, top, bottom }) as const
+  const wall = (path: XY[], thick: number = RAIL.thick, top: number = RAIL.high, bottom = 0) => ({ is: 'wall', path, thick, top, bottom }) as const
   const both = (make: (x: 1 | -1) => ReturnType<typeof wall>) => [make(-1), make(1)]
   const flipper = (id: Side, x: 1 | -1): Solid => ({
     id,
@@ -184,9 +194,10 @@ export function heroSolids(layout: HeroLayout): Solid[] {
     {
       id: 'rails',
       shapes: [
-        ...both((x) => wall([[x * side, ceiling - corner], [x * side, guide], [x * end, pivot[1] + 12], [x * end, edge]])),
-        // The front of the plate.
-        wall([[-end, edge], [end, edge]], 6, gap + 4, gap),
+        ...both((x) => wall([[x * side, ceiling - corner], [x * side, guide], [x * end, pivot[1] + 12]])),
+        // The front of the plate, and the walls beside it. They are as high as it is, or their corners would not meet in the picture.
+        ...both((x) => wall([[x * end, pivot[1] + 12], [x * end, edge]], RAIL.thick, gap + 4)),
+        wall([[-end, edge], [end, edge]], RAIL.thick, gap + 4, gap),
         wall([[-side + corner, ceiling], [side - corner, ceiling]]),
         { is: 'arc', at: [side - corner, ceiling - corner], radius: corner, start: 0, sweep: 90, thick: 6, top: 15 },
         { is: 'arc', at: [corner - side, ceiling - corner], radius: corner, start: 90, sweep: 90, thick: 6, top: 15 },
