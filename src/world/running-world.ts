@@ -56,6 +56,7 @@ import { Pushed, SAME_SIDE } from './pushed.ts'
 import { carryOver, type Press, type Saved } from './saved.ts'
 import { NEAR, PlacedSolid, Solids } from './solids.ts'
 import { NORMAL_BOUNCE, PASS } from '../solver/ask-game.ts'
+import { Meetings } from '../solver/meetings.ts'
 import { easeIn } from '../solver/push-limit.ts'
 import { listAgain } from '../solver/grid.ts'
 import { FAR, SHORTEST_PIECE } from '../solver/constants.ts'
@@ -247,12 +248,16 @@ export class RunningWorld implements World {
   /** Puts it there for a moment under another name, because only the solver knows how far two solids are apart. Returns its parts, which take time to build. */
   private checkInWay(solid: Solid | Sensor): Part[] {
     const trial = new PlacedSolid({ ...solid, id: '' })
+    const [before, balls] = [this.solidList.save(), [...this.solver.balls]]
     this.enter(trial)
     const inWay = this.pushed.inWay(trial, solid.id)
     const parts = trial.partIds.map((id) => this.solver.parts[id]!)
     this.remove('')
-    if (inWay) no('place-taken', solid.id, `it starts inside of ${inWay.solid.id}`, 'move one of the two, or switch one off')
-    return parts
+    if (!inWay) return parts
+    // Nothing may be left of it: the number of a part decides which of two hits comes first, and what was free gets the next ones.
+    this.solidList.arrange(before)
+    Object.assign(this.solver, { balls, meetings: new Meetings(balls.length) })
+    return no('place-taken', solid.id, `it starts inside of ${inWay.solid.id}`, 'move one of the two, or switch one off')
   }
 
   private enter(placed: PlacedSolid, parts?: Part[]): void {

@@ -10,6 +10,10 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
 - How high a moving solid is costs nothing any more. A few very high hinges between many balls took up to 15 times as long.
 
+**Repaired**
+
+- A `put` that is refused with `place-taken` leaves nothing behind. Before, the parts of later solids got other numbers, and a ball that met two solids at the same moment could hear the other one.
+
 ## 0.13.0
 
 `behavior` is 5: saves and recordings of older versions do not fit any more. A game with up to six balls that touch each other plays the same as before, except for the last digits of its numbers.

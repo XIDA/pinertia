@@ -13,6 +13,7 @@ import {
   type Solid,
   type World,
   type WorldOptions,
+  type XY,
   createWorld,
 } from '../src/index.ts'
 import type { SolverWorld } from '../src/solver/world.ts'
@@ -410,6 +411,33 @@ test('`where` gives what `carry` and `jump` take', () => {
   physics.switch('lift', false)
   physics.jump('lift', physics.where('lift'))
   assert.deepEqual(physics.where('lift').at, [0, 0])
+})
+
+test('a solid that finds no room leaves nothing behind that a later hit could show', () => {
+  const half = (id: string, from: XY, to: XY, bounce: number): Solid => solid(id, wall([from, to], 3), { bounce, grip: 0 })
+  const crate = pushed('crate', [0, 0], box(-5, -5, 5, 5))
+  const crank = solid('crank', post(0, 0), { motion: { is: 'turn', at: STILL } })
+  const cases: [Solid[], Solid][] = [
+    [[solid('fixed', post(0, 0))], crate],
+    [[crate], solid('new', post(0, 0))],
+    [[crate], crank],
+    [[crate], pushed('other', [0, 0], box(-5, -5, 5, 5))],
+    [[crate, solid('new', post(300, 0))], solid('new', post(0, 0))],
+  ]
+  for (const [there, late] of cases) {
+    const games = [false, true].map((isTried) => {
+      const physics = open(there, STILL, 3)
+      physics.remove(physics.add(state([-100, 0, 20])))
+      if (isTried) assert.throws(() => physics.put(late), { code: 'place-taken' })
+      const start = physics.save()
+      // The ball meets both halves at their joint, at the same moment. The number of a part decides which one it hears.
+      for (const one of [half('a', [100, -20], [100, 0], 0.5), half('b', [100, 0], [100, 20], 1)]) physics.put(one)
+      physics.add(state([150, 0, 20], [-2, 0, 0]))
+      run(physics, 60)
+      return { start, end: physics.save() }
+    })
+    assert.deepEqual(games[1], games[0], `${late.id} beside ${there.map(({ id }) => id).join(', ')}`)
+  }
 })
 
 test('an answer that is missing stops the step, and is no bounce', () => {
