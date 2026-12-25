@@ -34,9 +34,12 @@ Since 0.1.0-dev.4:
   - `world.remove` takes balls, too, in place of `world.take`.
   - The types `Pose` and `PoseNow` in place of `Place` and `PlaceNow`.
   - `world.hits` has only bounces. `enter` and `leave` of a sensor are in the new list `world.crossings`, and a ball that `decide` lets through is there as `pass`. A `Hit` has no `what` and no `passed` any more.
+    **Warning:** a game in JavaScript that only reads `hits` hears nothing of its drains and lanes now, and gets no error. This gives one list by time again: `[...world.hits, ...world.crossings].sort((a, b) => a.after - b.after)`.
 - `pinertia/play` is a third entry, for a game that draws. `Play` does the steps that are due, and says where each ball and solid is between the last two of them, and how a ball is turned.
 - A ball at rest that `decide` kicks away is in `hits`. It was silent.
 - `world.solids`, `world.isOn(id)`, `world.isPowered(id)`, and `world.ball(id)` are new.
+- The type `AnySolid` is a solid or a sensor, as in `world.solids`, and `const { decide, bounce } = solid` works with it.
+- `Watch` and `insideStep` take a `World`, and `PlayingWorld` is gone. An own object around a world passed the types, and failed only when it ran.
 - `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees, with the same bits in every browser.
 - Three mistakes that nobody heard of are errors now: `world.step(1 / 60)`, `world.gravity[1] = -5`, and a wrong name such as `world.ballbounce = 0.9`. So nothing can be added to a world, also no other function in place of a method.
 - `switch`, `power`, and `hold` take only true or false, `isFree`, `room`, and `fit` refuse a place or a radius that is not a number, and `load` refuses a save with another format or a missing part. All of them were silent.
@@ -47,6 +50,14 @@ Since 0.1.0-dev.4:
 - `world.room` at a place inside of several solids gives the depth in the deepest one, in whatever order they came.
 - `world.put` throws `place-taken` while a ball is in the way, as `add` does. It returned false, and a table could miss a wall without a word.
 - In the examples, no flipper stays up when the window loses the focus, and the page in 3D says it in words if there is no WebGL or Three.js does not load.
+- A save fits every world with the same solids, also if others were removed before, or if they were put in another order. It was refused. Numbers that differ
+  only by their last digit are the same: `Math.sin` may give another one in each browser.
+- `world.load` throws `wrong-save` if a solid is not the one of the save. It took every solid with the same name, also one that now stood on a ball, and
+  a flipper that was moved turned around its old pivot. A save from before does not fit any more.
+- `world.load(saved, { solidsMayDiffer: true })` lets a game go on in a table that you have changed: the ball flies on, and a held flipper stays up.
+- A save keeps the sign of a 0 through JSON.
+- `world.isPowered` is the state after all presses, also those that wait. It changed by itself when a press with an earlier `after` was given last.
+- `dist/pinertia.min.js` has the main entry and `pinertia/play` in one short file, for pages without a bundler: 1 file of 55 kB in place of 71 with 94 kB, after gzip. In a page with a simulated line of 1.6 Mbit/s and a delay of 150 ms, it is there after 0.6 s in place of 2.6 s.
 - `world.free` is gone. It released nothing that JavaScript does not release by itself, and a step after it crashed.
 
 Known limits:

@@ -78,5 +78,8 @@ test('looking inside changes nothing', () => {
 })
 
 test('a strange world is refused, not answered with half of the truth', () => {
-  assert.throws(() => insideStep({ step: () => undefined } as unknown as World), /no world of this engine[^]*Fix:/)
+  assert.throws(
+    () => insideStep({ step: () => undefined } as unknown as World),
+    /no world of this engine, but perhaps an object around one[^]*Fix: give what `createWorld` returned/,
+  )
 })

@@ -1,11 +1,11 @@
 // Save and load a running game. The solids themselves are not saved: put the same ones first, then load.
-// The saved state is plain data. It can go through JSON and back: all numbers are finite, and numbers survive JSON exactly.
+// The saved state is plain data. It can go through JSON and back: all numbers are finite, and numbers survive JSON exactly, except -0.
 // After loading, the game goes on with the same bits as if it had never been saved.
 
 import { no } from '../base/errors.ts'
 import { buildGrid } from './grid.ts'
 import { Meetings } from './meetings.ts'
-import { Ball, Contact, type SolverWorld } from './world.ts'
+import { Ball, Contact, Mover, type SolverWorld } from './world.ts'
 
 const WORLD_FIELDS = [
   'gravityX',
@@ -26,7 +26,6 @@ const WORLD_FIELDS = [
   'lastPushLength',
   'lastLength',
 ] as const
-const PART_FIELDS = ['role', 'asksGame'] as const
 const MOVER_FIELDS = [
   'on',
   'position',
@@ -101,11 +100,13 @@ const BALL_FIELDS = [
 const CONTACT_FIELDS = ['ball', 'part', 'other', 'corner', 'lastPush', 'lastRubX', 'lastRubY', 'lastRubZ'] as const
 const TURN_FIELDS = ['lastTurnX', 'lastTurnY', 'lastTurnZ'] as const
 
+/** Stands for -0, of which JSON makes 0. The balls would move the same way without it, but a spin of -0 would come back as 0. */
+const MINUS_ZERO = '-0'
+
 type Row = (number | boolean | string)[]
 
 export interface SavedGame {
   world: Row
-  parts: Row[]
   movers: Row[]
   balls: Row[]
   /** For each ball, the owners that let it through. */
@@ -121,9 +122,8 @@ export function saveGame(world: SolverWorld): SavedGame {
   if (!world.gridReady) buildGrid(world)
   return {
     world: read(world, WORLD_FIELDS),
-    parts: world.parts.map((part) => read(part, PART_FIELDS)),
-    movers: world.movers.map((mover) => read(mover, MOVER_FIELDS)),
-    balls: world.balls.map((ball) => read(ball, BALL_FIELDS)),
+    movers: world.movers.map(rowOfMover),
+    balls: world.balls.map(rowOfBall),
     passing: world.balls.map((ball) => [...ball.passing]),
     ...(world.balls.some(({ through }) => through.length) && { through: world.balls.map(({ through }) => [...through]) }),
     contacts: world.contacts.map((contact) => read(contact, CONTACT_FIELDS)),
@@ -144,24 +144,22 @@ function refuseHoles(kind: string, rows: readonly Row[], fields: readonly string
   })
 }
 
-/** Either all of it or, with an error, nothing. Like the parts, outlines of balls belong to the solids, so the caller sets them, and then calls listAgain(). */
-export function loadGame(world: SolverWorld, saved: SavedGame): void {
-  if (saved.parts.length !== world.parts.length || saved.movers.length !== world.movers.length) {
-    no('wrong-save', 'This saved game', 'it is from a world with other solids', 'put the same solids in the same order first')
-  }
+/**
+ * Either all of it or, with an error, nothing. `arrange` gives the parts and movers their places of the save. The parts and the outlines of balls
+ * belong to the solids, so the caller sets what is switched off and the outlines, and then calls listAgain().
+ */
+export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => void): void {
   refuseHoles('world', [saved.world], WORLD_FIELDS)
-  refuseHoles('part', saved.parts, PART_FIELDS)
   refuseHoles('mover', saved.movers, MOVER_FIELDS)
   refuseHoles('ball', saved.balls, BALL_FIELDS)
   refuseHoles('contact', saved.contacts, CONTACT_FIELDS)
   refuseHoles('contact', saved.turns ?? [], TURN_FIELDS)
+  arrange()
   write(world, WORLD_FIELDS, saved.world)
-  saved.parts.forEach((row, i) => write(world.parts[i]!, PART_FIELDS, row))
   if (!world.gridReady) buildGrid(world)
   saved.movers.forEach((row, i) => write(world.movers[i]!, MOVER_FIELDS, row))
   world.balls = saved.balls.map((row, i) => {
-    const ball = new Ball()
-    write(ball, BALL_FIELDS, row)
+    const ball = ballIn(row)
     ball.passing = [...saved.passing[i]!]
     ball.through = [...(saved.through?.[i] ?? [])]
     return ball
@@ -176,8 +174,21 @@ export function loadGame(world: SolverWorld, saved: SavedGame): void {
   })
 }
 
+export const rowOfBall = (ball: Ball): Row => read(ball, BALL_FIELDS)
+export const rowOfMover = (mover: Mover): Row => read(mover, MOVER_FIELDS)
+export function ballIn(row: Row): Ball {
+  const ball = new Ball()
+  write(ball, BALL_FIELDS, row)
+  return ball
+}
+export function moverIn(row: Row): Mover {
+  const mover = new Mover()
+  write(mover, MOVER_FIELDS, row)
+  return mover
+}
+
 function read<T>(from: T, fields: readonly (keyof T)[]): Row {
-  return fields.map((field) => from[field] as number | boolean | string)
+  return fields.map((field) => (Object.is(from[field], -0) ? MINUS_ZERO : (from[field] as number | boolean | string)))
 }
 
 function write<T>(to: T, fields: readonly (keyof T)[], row: Row): void {
@@ -189,6 +200,6 @@ function write<T>(to: T, fields: readonly (keyof T)[], row: Row): void {
       'load it with the version that saved it',
     )
   fields.forEach((field, i) => {
-    to[field] = row[i]! as T[keyof T]
+    to[field] = (row[i] === MINUS_ZERO ? -0 : row[i]!) as T[keyof T]
   })
 }

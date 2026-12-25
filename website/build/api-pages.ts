@@ -27,7 +27,7 @@ export const API_PAGES: readonly ApiPage[] = [
     title: 'Solids',
     description: 'Solids with their shapes, motions, and materials.',
     words: 'Everything that is not a ball. You give a [`Solid`](#solid) to [`put`](%BASE%/api/world/#put).',
-    names: ['Solid', 'Sensor', 'Shape', 'Motion', 'Bounce', 'Kick', 'Answer', 'Pose', 'PoseNow'],
+    names: ['Solid', 'Sensor', 'AnySolid', 'Shape', 'Motion', 'Bounce', 'Kick', 'Answer', 'Pose', 'PoseNow'],
   },
   {
     path: 'api/balls',
@@ -41,7 +41,7 @@ export const API_PAGES: readonly ApiPage[] = [
     title: 'Events and answers',
     description: 'What a step reports, and what the questions of a world return.',
     words: 'What [`hits`](%BASE%/api/world/#hits), [`crossings`](%BASE%/api/world/#crossings), [`ballHits`](%BASE%/api/world/#ballhits), [`touches`](%BASE%/api/world/#touches), [`ahead`](%BASE%/api/world/#ahead), and [`save`](%BASE%/api/world/#save) give you.',
-    names: ['Hit', 'Crossing', 'BallHit', 'Touch', 'Ahead', 'SavedWorld'],
+    names: ['Hit', 'Crossing', 'BallHit', 'Touch', 'Ahead', 'SavedWorld', 'LoadOptions'],
   },
   {
     path: 'api/units',
@@ -62,7 +62,7 @@ export const API_PAGES: readonly ApiPage[] = [
     title: 'pinertia/testing',
     description: 'A judge with its own geometry that finds a ball inside of a solid, for tests of games.',
     words: 'An entry of its own, for tests. It is slow, and a game never loads it.',
-    names: ['Watch', 'insideStep', 'MomentInStep', 'gapTo', 'PlayingWorld'],
+    names: ['Watch', 'insideStep', 'MomentInStep', 'gapTo'],
   },
 ]
 

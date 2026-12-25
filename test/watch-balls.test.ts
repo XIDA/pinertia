@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { World } from '../src/index.ts'
-import type { PlayingWorld } from '../src/testing.ts'
 import { flipper, floor, open, R, SLOPE, state, STEP } from './support.ts'
 import { Watch, watchFor } from '../src/testing/watch.ts'
 
@@ -51,8 +50,8 @@ test('balls that ignore each other no longer, but are still in each other, may g
 })
 
 /** A broken world: its two balls go through each other, and it does not say so. */
-const lies = (physics: World, isSilent: () => boolean): PlayingWorld =>
-  new Proxy(physics as PlayingWorld, {
+const lies = (physics: World, isSilent: () => boolean): World =>
+  new Proxy(physics as World, {
     get(world, name) {
       if (name === 'balls' && isSilent()) return world.balls.map((ball) => ({ ...ball, ignores: [] }))
       const value: unknown = Reflect.get(world, name, world)

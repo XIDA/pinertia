@@ -214,6 +214,11 @@ export interface Sensor {
   readonly tag?: string
 }
 
+/**
+ * A solid or a sensor, as in `world.solids`. What only a `Solid` has, such as `decide` and `bounce`, can be read from it, and is undefined for a sensor.
+ */
+export type AnySolid = Solid | (Sensor & { readonly [Name in Exclude<keyof Solid, keyof Sensor>]?: never })
+
 /** A ball, read only. `place`, `push`, `tag`, `change`, and `hold` act on it. */
 export interface Ball {
   /** The number that `add` returned. */
@@ -377,9 +382,20 @@ export interface SavedWorld {
   /** That of the engine that made it. */
   readonly behavior: number
   /** How `data` is built. */
-  readonly format: 1
+  readonly format: 2
   /** Only for `load`. JSON can hold it. */
   readonly data: unknown
+}
+
+/** For `load`. */
+export interface LoadOptions {
+  /**
+   * True: go on although the solids have changed. It is for tools that change a table while it runs, not a way to bring the save of a player into a new
+   * version of a game. A changed solid with the same id and motion goes on as it was, in its new form, and all others start as after `put`. If the middle
+   * of a ball is inside of a changed solid, it is an error, and nothing changes. `load` does not know the way from the old to the new place: a wall that
+   * jumps over a ball leaves it on the other side, and a floor that rises above the middle of a ball lets it fall. Normally false.
+   */
+  readonly solidsMayDiffer?: boolean
 }
 
 /** For `createWorld`. */
@@ -393,7 +409,7 @@ export interface World {
   /** All balls as they are now. */
   readonly balls: readonly Ball[]
   /** All solids and sensors as they were put, in this order, also those that are switched off. For a picture of the table, or for a `Watch`. A frozen list, and the same one until `put` or `remove`. */
-  readonly solids: readonly (Solid | Sensor)[]
+  readonly solids: readonly AnySolid[]
   /** What balls bounced from in the last step, by time, then solid, then ball. A touch slower than `limits.restSpeed` is silent, unless `kick` or `decide` sends the ball away faster. */
   readonly hits: readonly Hit[]
   /** Balls that went into or out of a sensor, or through a solid that let them pass, in the last step, in the same order. */
@@ -444,7 +460,10 @@ export interface World {
   jump(id: string, to: Pose): void
   /** Switches the coil of a hinge, `after` this time since the start of the next step: 0 or more, and normally 0. */
   power(id: string, on: boolean, after?: Seconds): void
-  /** What `power` said last for this hinge, also while that press still waits for its step or its `after`. So `power(id, !isPowered(id))` is a toggle at any moment. */
+  /**
+   * Is the coil of this hinge on after all calls of `power` so far, also those that still wait for the next step or their `after`? So `power(id, !isPowered(id))`
+   * is a toggle, if it does not come before a press that waits.
+   */
   isPowered(id: string): boolean
   /** Where a moving solid is now: in degrees, or in mm for 'slide'. Always 0 for 'pushed'. */
   moved(id: string): number
@@ -486,6 +505,9 @@ export interface World {
   step(): void
   /** Never changes the world. */
   save(): SavedWorld
-  /** Goes back to a save, in a world that got its solids by the same calls. It does not see that a solid with the same name stands elsewhere now. The events of the last step are gone afterwards. */
-  load(saved: SavedWorld): void
+  /**
+   * Goes back to a save, in a world with the same solids, in any order. If one of them differs, it is an error, and nothing changes. Gravity, `ballBounce`,
+   * and `ballGrip` come from the save, too. The events of the last step are gone afterwards.
+   */
+  load(saved: SavedWorld, options?: LoadOptions): void
 }
