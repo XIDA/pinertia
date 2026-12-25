@@ -18,11 +18,11 @@ const blocksOf = (text: string, language: string): string[] =>
 const run = (code: string): string =>
   execFileSync(process.execPath, ['--input-type=module', '-'], { cwd: PROJECT, input: code, encoding: 'utf8' })
 
-/** Just enough of a page to play 200 pictures of 1/60 s, with keys that go down and up, and stay down when the window loses the focus. It prints how many things were drawn, if a line ever went to where only a raised flipper is, and if it still does at the end. */
-const PAGE = `{
+/** Just enough of a page to play 200 pictures of 1/60 s, with the `keys` that go down and up, and stay down when the window loses the focus. It prints how many things were drawn, if a line ever went to where only a raised flipper is, and if it still does at the end. */
+const pageWith = (keys: readonly string[]): string => `{
 let drawn = 0, isUp = false, wasUp = false, now = 0
 // The keys that would scroll the page around the game.
-const scrolls = new Set([' ', 'ArrowLeft', 'ArrowRight'])
+const scrolls = new Set(${JSON.stringify(keys)})
 const listeners = {}
 const tell = (name, event) => { for (const listener of listeners[name] ?? []) listener(event) }
 const draw = () => { drawn++ }
@@ -43,8 +43,8 @@ const frames = []
 globalThis.requestAnimationFrame = (frame) => { frames.push(frame) }
 setTimeout(() => {
   for (let i = 0; i < 200; i++) {
-    for (const key of [' ', 'ArrowLeft', 'ArrowRight']) {
-      const code = key === ' ' ? 'Space' : key
+    for (const key of ${JSON.stringify(keys)}) {
+      const code = key === ' ' ? 'Space' : key.length > 1 ? key : 'Key' + key.toUpperCase()
       let isPrevented = false
       if (i % 40 === 0) tell('keydown', { key, code, timeStamp: now + 3, preventDefault: () => { isPrevented = true } })
       if (isPrevented) scrolls.delete(key)
@@ -64,16 +64,16 @@ const scriptOf = (page: string, three: string): string =>
     .exec(page)![1]!
     .replace("await import('three')", three)
     .replace("import { controls } from './controls.js'", () => read('examples/controls.js').replace('export ', ''))
-function play(page: string, hasFlipper: boolean): void {
+function play(page: string, hasFlipper: boolean, keys: readonly string[] = [' ', 'ArrowLeft', 'ArrowRight']): void {
   const whole = scriptOf(page, 'anything')
-  const [drawn, wasUp, isUp, scrolls] = run(PAGE + whole)
+  const [drawn, wasUp, isUp, scrolls] = run(pageWith(keys) + whole)
     .trim()
     .split(' ')
   if (hasFlipper) assert.equal(wasUp, 'true', 'the flipper went up')
   assert.equal(isUp, 'false', 'no flipper stays up when the window has lost the focus')
   assert.ok(Number(drawn) >= 200, `it drew ${drawn} times`)
-  const used = ["' '", 'ArrowLeft', 'ArrowRight'].filter((key) => whole.includes(key)).length
-  assert.equal(3 - Number(scrolls), used, 'each key that it uses is kept from scrolling the page')
+  const used = keys.filter((key) => whole.includes(key === ' ' ? "' '" : key.length > 1 ? key : `Key${key.toUpperCase()}`)).length
+  assert.equal(keys.length - Number(scrolls), used, 'each key that it uses is kept from scrolling the page')
 }
 
 test('the example at the start of the README runs and prints what stands there', () => {
@@ -103,7 +103,11 @@ test('the table of llms.txt runs', () => {
 
 for (const name of readdirSync(join(ROOT, 'examples')).filter((one) => one !== 'controls.js'))
   test(`the example ${name} runs`, () => {
-    if (name.endsWith('.html')) play(read(`examples/${name}`), name === 'flipper.html')
+    if (name.endsWith('.html')) {
+      play(read(`examples/${name}`), name === 'flipper.html')
+      // The letters do the same as the arrows.
+      if (name === 'flipper.html') play(read(`examples/${name}`), true, ['a', 'd'])
+    }
     else assert.match(run(read(`examples/${name}`)), /\S/)
   })
 
@@ -129,6 +133,13 @@ test('the keys and fingers of the examples hold a flipper until the last one let
   }
   assert.equal(after('keydown', { key: 'a', code: 'KeyA' }), 'left up')
   assert.equal(after('keydown', { key: 'a', code: 'KeyA', repeat: true }), '')
+  assert.equal(after('keyup', { key: 'a', code: 'KeyA' }), 'left down')
+  for (const [key, code] of [['a', 'KeyQ'], ['A', 'KeyA'], ['ф', 'KeyA']]) {
+    assert.equal(after('keydown', { key, code }), 'left up', 'the letter on the key counts, or its place')
+    assert.equal(after('keyup', { key, code }), 'left down')
+  }
+  for (const with_ of ['ctrlKey', 'metaKey', 'altKey']) assert.equal(after('keydown', { key: 'a', code: 'KeyA', [with_]: true }), '', 'that belongs to the browser')
+  assert.equal(after('keydown', { key: 'a', code: 'KeyA' }), 'left up')
   assert.equal(after('pointerdown', { pointerId: 1, offsetX: 10 }), 'left up')
   assert.equal(after('keyup', { key: 'A', code: 'KeyA' }), '', 'the finger still holds it')
   assert.equal(after('pointerdown', { pointerId: 2, offsetX: 90 }), 'right up')

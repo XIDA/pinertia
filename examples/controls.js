@@ -17,9 +17,11 @@ export function controls(canvas, keys, press) {
     if (id && ![...held.values()].includes(id)) press(id, false, event)
   }
   addEventListener('keydown', (event) => {
-    if (!keys[event.code]) return
+    // The letter on the key, or its place if the letter is of another alphabet.
+    const id = keys[`Key${event.key.toUpperCase()}`] ?? keys[event.code]
+    if (!id || event.ctrlKey || event.metaKey || event.altKey) return
     event.preventDefault() // or the page scrolls
-    if (!event.repeat) hold(event.code, keys[event.code], event)
+    if (!event.repeat) hold(event.code, id, event)
   })
   addEventListener('keyup', (event) => letGo(event.code, event))
   // Only the table takes a finger, so a page around it can still scroll.
