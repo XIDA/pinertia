@@ -133,9 +133,10 @@ function wayToLeave(world: SolverWorld, owner: number, ball: Ball, time: number)
   const y = ball.y + ball.vy * flown
   const z = ball.z + ball.vz * flown
   let way = 0
+  let asked: Area | null = null
   for (const part of world.partsOf[owner] ?? NO_PARTS) {
     if (part.role !== 'solid') continue
-    const { side } = part
+    const { side, filled } = part
     // A round wall is made of two parts, its inner and its outer side. Each one only sees balls on its own side.
     // As 'solid', it sees both: above 0 is farther from the axis than this side.
     if (part.kind === 'cylinder') part.side = 'solid'
@@ -144,7 +145,9 @@ function wayToLeave(world: SolverWorld, owner: number, ball: Ball, time: number)
     if (!surface.onPart) continue
     // The outer side alone knows the whole wall. An owner may have several round walls, and the space between two of them is free.
     if (side === 'outside' && d < 0 && d > part.innerRadius - part.radius) way = Math.max(way, ball.radius)
-    if (part.filled !== null && isInFilled(world, part, part.filled, x, y, z, time)) way = Math.max(way, ball.radius)
+    // Its sides follow each other, and all of them have the same area. To ask for each side would cost the square of the corners.
+    if (filled !== null && filled !== asked && isInFilled(world, part, filled, x, y, z, time)) way = Math.max(way, ball.radius)
+    asked = filled
     const away = part.kind === 'cylinder' && side !== 'solid' ? Math.abs(d) : d
     way = Math.max(way, ball.radius + HAS_LEFT - away)
   }

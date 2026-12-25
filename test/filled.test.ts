@@ -317,6 +317,31 @@ test('`ahead` finds what comes after the way out of a block, however long its wa
     }
 })
 
+test('a ball inside of a block that lets it pass asks once for the whole area, and not once for each side', () => {
+  const asked = (count: number): number => {
+    const corners = star(count / 2, 1000, 960)
+    const world = filled([solid('it', block(corners), { decide: () => 'pass' })])
+    for (let i = 0; i < 5; i++) world.add({ at: at(1100, i * 30), velocity: [-2, 0, 0] })
+    for (let i = 0; i < 60; i++) world.step()
+    assert.ok(world.balls.every(({ x }) => x < 900), 'all are inside') // prettier-ignore
+    let asked = 0
+    const { parts } = (world as unknown as { solver: { parts: { filled: { corners: XY[] } | null }[] } }).solver
+    for (const area of new Set(parts.map(({ filled: area }) => area!))) {
+      const own = [...area.corners]
+      own[Symbol.iterator] = function (this: XY[]) {
+        asked++
+        return Array.prototype[Symbol.iterator].call(this) as ArrayIterator<XY>
+      }
+      area.corners = own
+    }
+    for (let i = 0; i < 10; i++) world.step()
+    return asked
+  }
+  const few = asked(12)
+  assert.ok(few >= 50, `each ball asks in each step: ${few}`)
+  assert.equal(asked(200), few)
+})
+
 test('a sensor may be a block without a dent, and knows its whole area', () => {
   for (const make of [filled, open]) {
     const world = make([sensor('it', block(box(-100, -100, 100, 100)))])
