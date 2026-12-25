@@ -1,5 +1,6 @@
 // The hardest scenes for the engine: many balls, piles, and much that moves. How long does a step take, how much work is in it, and how does it grow?
-// npm run bench:hard [-- scene,scene | group] [json] : a group is the first word of a name, such as `upright`. All of them take about a minute.
+// npm run bench:hard [-- scene,scene | group] [json] : a group is the first word of a name, such as `upright`. All of them take one to
+// one and a half minutes. Scenes with many balls have few steps, and there `1 of 100` is the second slowest one.
 // Trust the counted work more than the times: it is the same in each run, also on a busy computer. Each scene runs in a process of its own. Of all
 // plays of a step only the shortest time counts. Three scenes run at once, or one with ALONE=1, for a quiet computer.
 // `noise` says how far the middle step of the odd plays is from that of the even ones.
@@ -492,12 +493,13 @@ async function measure(name: string): Promise<Record<string, number | string>> {
   const [odd, even] = both as [number[], number[]]
   const times = odd.map((time, step) => Math.min(time, even[step]!))
   const frames = pictures(times)
+  const balls = world.balls.length
   const garbage = garbageOf(scene, world, saved)
   const counted = own ? null : await count(scene, saved)
   if (counted && counted.bits !== bits.value) throw new Error(`${name}: the counted game is another one.`)
   return {
     name,
-    balls: world.balls.length,
+    balls,
     ...counted?.work,
     middle: at(times, 0.5),
     slow: at(times, 0.99),
