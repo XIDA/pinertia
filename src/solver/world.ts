@@ -473,9 +473,9 @@ export class SolverWorld {
   ballFriction = BALL_FRICTION
   /** The bounce of something that moves makes no ball faster than this. */
   mostThrow = FAR
-  /** In a step with more contacts than this, the busiest ball waits, see holdBusiest(). Normal play needs up to about 60. It grows with more than 32 balls or movers. */
+  /** A ball with more contacts than this in a step waits, see holdIfBusy(). Normal play needs up to about 60 for all balls together. */
   maxEvents = 200
-  /** Null, or the busiest ball and its place, if the last step had too many contacts. The game can show it or act on it. */
+  /** Null, or a ball that had too many contacts in the last step, and its place. The game can show it or act on it. */
   strained: { ball: number; x: number; y: number; z: number } | null = null
 
   time = 0

@@ -6,7 +6,7 @@ import { Play } from '../src/play.ts'
 import type { Solid, World, XYZ } from '../src/index.ts'
 import { PinertiaError, STEPS_PER_SECOND } from '../src/index.ts'
 import { box, pushed } from './pushed-shapes.ts'
-import { dice, floor, near, open, R, solid, state, wall } from './support.ts'
+import { dice, floor, near, open, R, solid, state, STEP, STILL, wall } from './support.ts'
 
 const GAMES = process.env['LONG'] ? 400 : 40
 const PICTURES = 120
@@ -286,6 +286,33 @@ test('what goes wrong is said', () => {
   assert.equal(play.ball(5), null)
   assert.throws(() => play.moved('nobody'), { code: 'unknown-id' })
   assert.throws(() => play.pose('hinge'), { code: 'wrong-motion' })
+})
+
+test('a call that fails takes no time, so the next one does not make up for it', () => {
+  const fails: Record<string, (step: () => void) => void> = {
+    'no step': () => {},
+    'no function': null as never,
+    'an error of the game': () => {
+      throw new Error('of the game')
+    },
+    'an error after its step': (step) => {
+      step()
+      throw new Error('of the game')
+    },
+  }
+  for (const [name, each] of Object.entries(fails)) {
+    const world = open([], STILL)
+    const id = world.add(state(STILL, [1, 0, 0]))
+    const play = new Play(world)
+    play.go(0.5 * STEP)
+    assert.throws(() => play.go(4 * STEP, each), name)
+    const { x } = world.ball(id)!
+    assert.ok(near(play.after(0), 0.5 * STEP, 1e-12), name)
+    play.go(0.4 * STEP)
+    assert.equal(world.ball(id)!.x, x, name)
+    play.go(0.2 * STEP)
+    assert.ok(near(world.ball(id)!.x - x, 1000 * STEP, 1e-9), name)
+  }
 })
 
 test('a game with many balls that come and go does not grow', () => {

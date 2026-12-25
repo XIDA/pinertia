@@ -40,7 +40,7 @@ export function boxMover(world: SolverWorld, mover: Mover, room: number): void {
   world.boxesOfMovers++
 }
 
-/** The steps look at this mover from now on. Nothing else writes `awake`, only driveSolids() takes out what stands still again. */
+/** The steps look at this mover from now on. Only this puts one into `awake`. driveSolids() takes out what stands still again, and Solids.remove() what is gone. */
 export function wakeMover({ awake }: SolverWorld, id: number): void {
   let place = awake.length
   while (place > 0 && awake[place - 1]! > id) place--

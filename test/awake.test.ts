@@ -168,6 +168,20 @@ test('a solid that was stopped comes back to its full speed also while it stands
   assert.equal(asleep[30], 2)
 })
 
+test('a solid that is refused leaves nothing awake behind', () => {
+  const crate = pushed('crate', [0, 0], [[-8, -8], [8, -8], [8, 8], [-8, 8]]) // prettier-ignore
+  for (const others of [[], [bar('other', 200, 0)]]) {
+    const world = open([floor(), crate, ...others], LEVEL, 8)
+    const before = [...solverOf(world).awake]
+    for (const one of [bar('bar', 0, 0), flipper('bat', -30, 0, 1)]) {
+      assert.throws(() => world.put(one), /it starts inside of crate/)
+      assert.deepEqual(forgottenMovers(solverOf(world)), [])
+      assert.deepEqual(solverOf(world).awake, before)
+    }
+    world.step()
+  }
+})
+
 test('a load into a world that had more solids a moment ago', () => {
   const solids = [floor(), bar('bar', 0, 0)]
   const saved = open(solids, LEVEL, 8).save()

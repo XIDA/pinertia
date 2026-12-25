@@ -8,10 +8,10 @@ import { loadedBy } from './files.ts'
  * Bytes after gzip, of all files together, as they are published. A bundler that shortens the names makes it about a quarter smaller. The last 1,500 are
  * for piles of balls that cost nothing in a game with one to six, whose own short ways are worth about 500 bytes, and for wide sensors. Another 900 are
  * for near-movers.ts: with it, 100 balls between 30 flippers need a third of the time. Another 200 keep pressed
- * solids from creeping apart, and 300 a ball from getting speed at the corners of a wall. The last 300 are for solids that stand still: a step no longer
- * looks at them, so one ball among 440 moving solids costs a third.
+ * solids from creeping apart, 500 a ball from getting speed at the corners of a wall or of a bowl, and 300 are for faults of a squeeze, of a refused `put`, and of
+ * fields that got lost. The last 300 are for solids that stand still: a step does not look at them, so one ball among 440 moving solids costs a third.
  */
-const MOST_BYTES = 97_800
+const MOST_BYTES = 98_200
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
@@ -25,8 +25,8 @@ test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   )
 })
 
-/** Of `pinertia/play` alone, beside the main entry. */
-const MOST_OF_PLAY = 1_700
+/** Of `pinertia/play` alone, beside the main entry. The last 50 take back the time of a call that failed. */
+const MOST_OF_PLAY = 1_750
 
 test(`the entry for a game that draws adds less than ${MOST_OF_PLAY} bytes`, () => {
   const main = loadedBy('dist/index.js')

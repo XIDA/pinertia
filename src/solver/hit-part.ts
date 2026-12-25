@@ -1,7 +1,8 @@
 // One ball hits one part: bounce, push on the mover, following a curve, friction, and spin.
 
 import { brakeRolling, brakeSpin, brakeUnder } from './brake.ts'
-import { FAR } from './constants.ts'
+import { FAR, IN_LINE, TOUCH } from './constants.ts'
+import { gapOfPart } from './contacts.ts'
 import { goesOnFrom, keepEnergy, letHopEnd, outgoingSpeed, slip, slipFromTurn } from './curve.ts'
 import { askGame, NORMAL_BOUNCE, PASS } from './ask-game.ts'
 import { bouncedSpeed, correctionNow, impact, loosenessAt, pressedAt, pulledAt, restSpeedAt, speedToReport } from './impact.ts'
@@ -16,11 +17,36 @@ import type { Ball, Mover, Part, SolverWorld } from './world.ts'
 /** Speed of the ball along the surface, seen from the part. Shared by the functions of this file. */
 export const along = { x: 0, y: 0, z: 0 }
 
+/**
+ * Does the ball roll from another side on this one, nearly in line? At the start of the step, the side before took what gravity pressed on it in the
+ * whole step. But it carries the ball only until now, so along the new side, the ball would keep the speed of the old slope: too much or too little, by
+ * up to half a step of the difference. Beside the lowest corner of a bowl, such errors can fall into step with the swing and make it larger.
+ * This gives the ball the speed that it has in the middle of the step on the new side.
+ */
+function changeSide(world: SolverWorld, ballId: number, partId: number): void {
+  const ball = world.balls[ballId]!
+  const { nx, ny, nz } = surface
+  for (const contact of world.contacts) {
+    if (contact.ball !== ballId || contact.part === partId || world.parts[contact.part]?.mover !== -1) continue
+    if (gapOfPart(world, ball, contact) > TOUCH) continue
+    const inLine = dot(nx, ny, nz, surface.nx, surface.ny, surface.nz)
+    // If the ball goes away from it, it has left it already, and got its speed then.
+    if (inLine < IN_LINE || dot(ball.vx, ball.vy, ball.vz, surface.nx, surface.ny, surface.nz) > TOUCH) continue
+    const pressed = correctionNow(world, Math.min(0, dot(ball.ax, ball.ay, ball.az, surface.nx, surface.ny, surface.nz)), 0)
+    ball.vx += pressed * (inLine * nx - surface.nx)
+    ball.vy += pressed * (inLine * ny - surface.ny)
+    ball.vz += pressed * (inLine * nz - surface.nz)
+  }
+  gapThere(world, world.parts[partId]!, ball)
+}
+
 export function hitPart(world: SolverWorld, ballId: number, partId: number): void {
   const ball = world.balls[ballId]!
   const part = world.parts[partId]!
   const mover = part.mover >= 0 ? world.movers[part.mover]! : null
   const d = gapThere(world, part, ball) + ball.radius
+  // Nearly all hits are of the part that it lies on already. To search all contacts in each of them made a step of 100 balls 12% longer.
+  if (!mover && !ball.outline && (ball.contactCount > 1 || ball.curvePart !== partId)) changeSide(world, ballId, partId)
   const isFilled = fills(part, ball.radius)
   if (isFilled && !mover) pushAgainstWay(part, ball.vx, ball.vy, ball.vz)
   findNest(world, part, ball)

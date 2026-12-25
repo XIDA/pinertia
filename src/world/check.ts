@@ -99,15 +99,24 @@ export function checkObject(who: string, what: string, given: unknown): void {
     no('bad-input', who, `${what} is ${Array.isArray(given) ? LIST : shown(given)}`, 'give an object with fields')
 }
 
+const known = (kind: string): string[] => FIELDS[kind]!.replace(/\?/g, '').split(' ')
+
+/** Everything here is copied, and a copy has only the own fields. So what comes from a class would be missing without a word. Only `decide` may be a method. */
+function checkOwned(who: string, kind: string, given: object): void {
+  for (const name of known(kind))
+    if (name !== 'decide' && name in given && !Object.keys(given).includes(name))
+      no('bad-input', who, `"${name}" of "${kind}" comes from its class`, 'give a plain object')
+}
+
 export function checkFields(who: string, kind: string, given: object): void {
   checkObject(who, `"${kind}"`, given)
+  checkOwned(who, kind, given)
   const names = FIELDS[kind]!.split(' ')
-  const known = names.map((name) => name.replace('?', ''))
   for (const [name, value] of Object.entries(given)) {
     if (value === undefined) continue
     const holds = HOLDS[name] ?? 'a number'
-    if (!known.includes(name))
-      no('bad-input', who, `"${kind}" has no field "${name}"`, RENAMED[`${kind} ${name}`] ?? `use only ${known.join(', ')}`)
+    if (!known(kind).includes(name))
+      no('bad-input', who, `"${kind}" has no field "${name}"`, RENAMED[`${kind} ${name}`] ?? `use only ${known(kind).join(', ')}`)
     if (typeof value === 'string' && holds !== 'a text')
       no('bad-input', who, `"${name}" of "${kind}" is the text "${value}"`, `give ${holds || 'a number'} without quotes`)
     if (!isFinite(value)) {
@@ -643,6 +652,7 @@ export function checkState(who: string, kind: 'ball' | 'place', ball: BallState)
 
 export function checkBall(who: string, ball: NewBall): void {
   checkObject(who, 'it', ball)
+  checkOwned(who, 'ball', ball)
   const { gravity, bounce, grip, ignores, ...rest } = ball
   checkOwn(who, { gravity, bounce, grip, ignores })
   checkState(who, 'ball', rest as NewBall)
@@ -651,6 +661,7 @@ export function checkBall(who: string, ball: NewBall): void {
 
 export function checkChange(who: string, to: BallSize & OwnValues): void {
   checkObject(who, 'its change', to)
+  checkOwned(who, 'change', to)
   const { gravity, bounce, grip, ignores, ...size } = to
   checkOwn(who, { gravity, bounce, grip, ignores })
   checkFields(who, 'change', size)
@@ -681,6 +692,7 @@ function checkSize(who: string, { radius, mass }: BallSize): void {
       `its radius is ${radius} mm`,
       `use at least ${LEAST_RADIUS}: lengths are in mm, and a steel ball has 13.5`,
     )
+  if (radius !== undefined) checkRadius(who, radius)
 }
 
 /** Two grounds on each other would give one place two numbers. `others` are the solids that stay. */

@@ -115,6 +115,7 @@ function judge(world: SolverWorld, say: (fault: string) => void): void {
 /** A step looks only at the movers that are awake. Names each other one that has a motor or a bearing, or something left of a way, a push, or a jam. */
 export function forgottenMovers({ movers, awake }: SolverWorld): string[] {
   const faults = awake.some((id, i) => id <= awake[i - 1]!) ? [`the movers that are awake are not in order: ${awake.join()}`] : []
+  for (const id of awake) if (!movers[id]) faults.push(`the mover ${id} is awake, but there is none`)
   movers.forEach((mover, id) => {
     if (awake.includes(id)) return
     const { drivenByCode, isFree, on, atStop, waiting, slowed } = mover
