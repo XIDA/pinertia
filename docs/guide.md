@@ -153,8 +153,8 @@ world.put({
 | --- | --- |
 | `wall` | Upright along a line, with round ends, from height `bottom`, normally 0, to `top`. `thick` is its whole thickness, half of it on each side of the line. A line of one point is a post, and `thick` is its diameter. With `thickEnd`, its last point is thinner or thicker, as for a flipper |
 | `arc` | Upright and exactly round. It starts at the angle `start` and goes on to the left for `sweep` degrees. 360 is a ring |
-| `road` | A ramp or bridge along a line with heights. It is level across and has side walls that are `side` high |
-| `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors |
+| `road` | A ramp or bridge. It is level across and has side walls that are `side` high. It goes along a `path` of points with heights, or in `pieces` that also bend up and down, exactly round: loops, half pipes, hills, see [below](#loops-half-pipes-and-round-hills) |
+| `floor` | A flat floor at the height `z`. Its outline has no dent: build an L from two floors. Without `z`, each corner is `[x, y, z]`, and the floor leans. Several around a hole are a funnel |
 | `block` | Filled, with rounded corners. Only for a solid that balls push around, see [Moving solids](#moving-solids) |
 
 **A bend to a side** in a `path` is made of straight pieces, and a ball loses speed at each corner. So give it a point at least every 15 degrees. For a wall, `arc` is exactly round and even better. A steel ball rolled with 1.5 m/s through a road that turns by 90 degrees with a radius of 120 mm, `bounce` 0.3, and `grip` 0.2:
@@ -178,6 +178,76 @@ Two shapes may overlap, and it is the normal way to build a corner. A world has 
 `put` replaces a solid with the same name. If a ball is in the way, it is an error and nothing changes. `world.remove(id)` takes a solid away. `world.switch(id, false)` only switches it off, as for a drop target that sinks, and `world.switch(id, true)` brings it back, or returns `false` while something is in its place. `world.isOn(id)` says which of the two it is.
 
 `world.solids` has all solids as you put them, in the same order. A drawing can start from it, so your game needs no list of its own.
+
+### Loops, half pipes, and round hills
+
+A `road` in `pieces` starts `at` the middle of its floor and goes to one `angle`, never to a side. Each piece goes on where the last one ended: `go` is straight on, and `up` is a bend by so many degrees, or down if it is below 0. A ball feels no edge between them.
+
+```js
+world.put({
+  id: 'loop',
+  shapes: [
+    {
+      is: 'road',
+      at: [120, 100, 0],
+      angle: 90, // to larger y
+      width: 40,
+      side: 20,
+      pieces: [{ go: 60 }, { up: 360, radius: 80, shift: 60 }, { go: 100 }],
+    },
+  ],
+  bounce: 0.3,
+  grip: 0.2,
+})
+```
+
+- **A loop** needs a `shift` to one side, at least as wide as the road, or it comes down on its own start. If it is made of several bends, their `shift` counts together. A ball that rolls already gets around if it is faster than `sqrt(27 / 7 * 9.81 * r)`, with `r = (radius - 13.5) / 1000` for a steel ball: 1.6 m/s here. One that only got a `velocity` slides first and needs 1.4 times as much. Below that, it falls off as a real one does. The side walls lead it to the side, and rubbing on them costs speed, so shoot a little harder or give them a low `grip`.
+- **A ramp** without a kink is `[{ up: 20, radius: 300 }, { go: 200 }, { up: -20, radius: 300 }]`.
+- **A half pipe** starts with `slope: -90` and has `{ up: 180, radius }`, or a `go` between two bends of 90. Its `at` is its upper edge, so for the lowest place at height 0 it is `[x, y, radius]`.
+- **A hill** is a bend up, one down of twice as much, and one up. On its top, a ball that is faster than `sqrt(9.81 * r)` flies off, with `r = (radius + 13.5) / 1000`.
+- The `radius` of a bend up must be larger than that of the ball, or the ball does not fit in and stops there.
+- `width` in a piece is that at its end, so a road can get narrow. It works in bends, too.
+- To go on with a bend to a side, end the road level and start another one there, along a `path`. `lineOf` says where, see [below](#draw-a-road). In the same solid, a ball feels no edge there.
+- The lower side is as solid as the upper side. Open ends and edges have no thickness.
+- It may move with `turn`, `slide`, and `hinge`. A `pushed` solid cannot stand on a bend, so `put` says no if its `within` reaches one, or if a road with a bend moves in the same world.
+
+**A funnel** is a ring of floors that lean. Their corners may be rounded to a tenth of a mm. At each edge between two floors, a ball loses a little, so take many of them. A ball that starts here with 0.8 m/s circles for 19 s, and for 3 s with 6 floors:
+
+```js
+const FLOORS = 24
+const corner = (i, radius, z) => {
+  const angle = (i * 2 * Math.PI) / FLOORS
+  return [700 + radius * Math.cos(angle), 400 + radius * Math.sin(angle), z]
+}
+world.put({
+  id: 'funnel',
+  shapes: Array.from({ length: FLOORS }, (_, i) => ({
+    is: 'floor',
+    outline: [corner(i, 200, 80), corner(i + 1, 200, 80), corner(i + 1, 30, 0), corner(i, 30, 0)],
+  })),
+  bounce: 0.3,
+  grip: 0.2,
+})
+```
+
+### Draw a road
+
+`lineOf(road)` gives the finished line of any road, also along a `path`: points from its start to its end, so close together that straight lines between them are nowhere farther than 0.1 mm from the road on which the balls roll. For another distance, give it as the second number.
+
+```js
+import { lineOf } from 'pinertia'
+
+const side = 20
+const edges = lineOf({ is: 'road', at: [120, 100, 0], angle: 90, width: 40, side, pieces: [{ go: 60 }, { up: 30, radius: 200 }] }).map(
+  ({ at, width, left, up }) => {
+    const corner = (across, high) => at.map((x, i) => x + left[i] * across + up[i] * high)
+    const half = width / 2
+    return { left: corner(half, 0), right: corner(-half, 0), leftTop: corner(half, side), rightTop: corner(-half, side) }
+  },
+)
+```
+
+The last point is where the next road starts: `const { at, angle, slope, width } = lineOf(first).at(-1)`, and then `{ is: 'road', at, angle, slope, width, side, pieces }`.
 
 ## Moving solids
 

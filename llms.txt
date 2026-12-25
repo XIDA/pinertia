@@ -67,7 +67,7 @@ const { x, y } = world.balls[0] // draw the ball here, and a flipper with the an
 console.log({ score, x, y })
 ```
 
-Shapes: `wall`, `arc`, `road` (a ramp), `floor`, `block`. Motions: `hinge` (flipper: `power`), `turn` and `slide` (`aim`), `carried` (`carry`), `pushed` (balls push it).
+Shapes: `wall`, `arc`, `road` (a ramp along a `path`, or a loop, half pipe, or hill from `pieces` such as `{ go: 60 }` and `{ up: 360, radius: 80, shift: 60 }`; `lineOf` gives its line to draw it), `floor`, `block`. Motions: `hinge` (flipper: `power`), `turn` and `slide` (`aim`), `carried` (`carry`), `pushed` (balls push it).
 
 A game that draws lets `Play` do the steps, and draws between the last two of them:
 

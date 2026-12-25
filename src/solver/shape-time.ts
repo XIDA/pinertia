@@ -26,7 +26,7 @@ export function timeToPartFrom(world: SolverWorld, ball: Ball, part: Part, most:
   found.corner = MIDDLE
   const shape = ball.outline!
   const mover = part.mover < 0 ? null : world.movers[part.mover]!
-  if (mover && !staysLevel(mover)) return NO_CONTACT
+  if (part.halfAngle > 0 || (mover && !staysLevel(mover))) return NO_CONTACT
   if (part.kind === 'cylinder') return timeToCurve(world, ball, part, mover, most)
   if (part.kind === 'triangle') {
     if (mover) return NO_CONTACT

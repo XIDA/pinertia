@@ -4,7 +4,7 @@ import test from 'node:test'
 import type { Hit, World, SavedWorld, Solid, XYZ } from '../src/index.ts'
 import { ballOf, dice, flipper, floor, isPut, near, open, post, R, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
 import { box, LEVEL, pushed, round } from './pushed-shapes.ts'
-import { KINDS, randomShape } from './random-shapes.ts'
+import { KINDS, randomShape, WITHOUT_LOOPS } from './random-shapes.ts'
 
 const far = (a: XYZ, b: XYZ): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
@@ -41,9 +41,10 @@ test('it sees a pushed solid where it is now, and nothing where it was or while 
 test('a ball that flies there really hits the same solid at the same moment', () => {
   let hits = 0
   let crates = 0
-  for (let seed = 0; seed < 600; seed++) {
+  for (let seed = 0; seed < 900; seed++) {
     const d = dice(seed)
-    const shapes = Array.from({ length: 6 }, () => randomShape(d.pick(KINDS), d))
+    const kinds = seed < 600 ? WITHOUT_LOOPS : KINDS
+    const shapes = Array.from({ length: 6 }, () => randomShape(d.pick(kinds), d))
     const solids: Solid[] = shapes.map(({ shape }, i) => solid(`s${i}`, shape))
     // Moving ones stand still here. `ahead` takes them as they stand now.
     solids.push(flipper('bat', 40, 40, 1), solid('gate', wall([[-60, 60], [-60, 100]], 3), { motion: { is: 'slide', along: [0, 0, 1] } })) // prettier-ignore
@@ -55,9 +56,14 @@ test('a ball that flies there really hits the same solid at the same moment', ()
       STILL,
       3,
     )
-    // It may not start inside of another solid.
+    // It may not start inside of another solid, or near a bend.
     const crate = pushed('crate', [-60, -30], round(5, 25), { from: 0, to: 35, more: { decide } })
-    const hasCrate = isPut(physics, crate)
+    let hasCrate = false
+    try {
+      hasCrate = isPut(physics, crate)
+    } catch (error) {
+      if (!(error as Error).message.includes('against a bend')) throw error
+    }
     const other: XYZ = [d.between(-80, 80), d.between(-80, 80), d.between(0, 60)]
     if (physics.isFree(other, R)) physics.hold(physics.add(state(other)), seed % 2 === 0)
     const from: XYZ = [d.between(-250, 250), d.between(-250, 250), d.between(-60, 120)]

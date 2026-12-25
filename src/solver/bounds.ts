@@ -26,13 +26,18 @@ function measureBox(part: Part): void {
       include(part, part.length, 0, 0, pad)
       return
     }
+    case 'line':
+      include(part, 0, 0, 0, 0)
+      include(part, part.length, 0, 0, 0)
+      return
     default:
       measureRoundPart(part)
   }
 }
 
 function measureLayer(part: Part): void {
-  if (part.kind === 'triangle') {
+  // A bend lies on its side, and nothing of it stands upright.
+  if (part.kind === 'triangle' || part.halfAngle > 0 || part.kind === 'line') {
     part.layerLow = part.minZ
     part.layerHigh = part.maxZ
     return
@@ -95,13 +100,13 @@ function measureRoundPart(part: Part): void {
     const cos = angle.cos
     const sin = angle.sin
     if (part.kind === 'cylinder') {
-      include(part, outer * cos, outer * sin, part.low, pad)
-      include(part, outer * cos, outer * sin, part.high, pad)
+      include(part, outer * cos, outer * sin, part.low + part.lowRise * at, pad)
+      include(part, outer * cos, outer * sin, part.high + part.highRise * at, pad)
     } else if (part.kind === 'wire') {
-      include(part, outer * cos, outer * sin, 0, pad)
+      include(part, outer * cos, outer * sin, part.rise * at, pad)
     } else {
-      include(part, outer * cos, outer * sin, 0, pad)
-      include(part, part.innerRadius * cos, part.innerRadius * sin, 0, pad)
+      include(part, outer * cos, outer * sin, part.rise * at, pad)
+      include(part, part.innerRadius * cos, part.innerRadius * sin, part.rise * at, pad)
     }
   }
 }

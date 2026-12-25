@@ -36,6 +36,7 @@ function compareSaves(worlds: readonly World[], step: number): void {
 let whole = 0
 for (let i = 0; i < Number(games); i++) {
   const worlds = [createWorld(), old.createWorld()]
-  if (randomGame(Number(seeds) + i, worlds, (step) => compareSaves(worlds, step))) whole++
+  // An older version may not know roads that bend up. Then the games have none.
+  if (randomGame(Number(seeds) + i, worlds, (step) => compareSaves(worlds, step), 'lineOf' in old)) whole++
 }
 console.log(`${games} games from seed ${seeds} on are the same, and ${whole} of them went to the end.`)

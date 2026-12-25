@@ -1,9 +1,9 @@
 // A second opinion about where a shape is. It comes only from the words of the interface and shares no code of shapes with the engine:
 // wall and arc are thick lines with round ends that stand from height `bottom` to `top`; a road is always level across, keeps its width
-// in a bend, and has upright side walls; roads and floors have no thickness. Slow and simple on purpose. Never repair it to match the engine.
+// in a bend, and has upright side walls; a road in pieces is a row of lines across its way, with walls square on them; roads and floors have no thickness. Slow and simple on purpose. Never repair it to match the engine.
 import { isInside } from '../base/math.ts'
 import { no } from '../base/errors.ts'
-import type { Motion, Sensor, Shape, Solid } from '../base/api.ts'
+import type { Motion, RoadPiece, Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 
 const add = (a: XYZ, b: XYZ, k = 1): XYZ => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
@@ -52,6 +52,7 @@ export function reference(shape: Shape): (point: XYZ) => number {
       return upright((isInside(corners, x, y) ? -flat : flat) - r, z, bottom, top)
     }
   }
+  if (shape.is === 'road' && shape.pieces) return toPieces(shape)
   const faces = facesOf(shape)
   // A face in this ball around its middle cannot be nearer than the ball, so most faces need no exact distance.
   const balls = faces.map((face) => {
@@ -128,9 +129,15 @@ function thickLine(x: number, y: number, a: XY, b: XY, rA: number, rB: number): 
   return Math.min(far((low + high) / 2), far(0), far(1))
 }
 
-/** The floor of a road between two points is two flat triangles. The interface does not say how they are cut: here from the right edge to the left one, up the road. */
-export function facesOf(shape: Extract<Shape, { is: 'road' | 'floor' }>): XYZ[][] {
-  if (shape.is === 'floor') return [shape.outline.map(([x, y]): XYZ => [x, y, shape.z])]
+/**
+ * The floor of a road between two points is two flat triangles. The interface does not say how they are cut: here from the right edge to the left
+ * one, up the road. A floor that leans is cut from its first corner, because its corners may be a little beside one plane.
+ */
+export function facesOf(shape: Extract<Shape, { is: 'floor' } | { is: 'road'; path: readonly XYZ[] }>): XYZ[][] {
+  if (shape.is === 'floor') {
+    const corners = shape.outline.map(([x, y, own]): XYZ => [x, y, shape.z ?? own!])
+    return shape.z === undefined ? corners.slice(2).map((corner, i) => [corners[0]!, corners[i + 1]!, corner]) : [corners]
+  }
   const [left, right] = [edge(shape.path, shape.width / 2), edge(shape.path, -shape.width / 2)]
   const up = ([x, y, z]: XYZ): XYZ => [x, y, z + shape.side]
   return left.slice(1).flatMap((_, i): XYZ[][] => {
@@ -142,6 +149,107 @@ export function facesOf(shape: Extract<Shape, { is: 'road' | 'floor' }>): XYZ[][
     if (shape.side === 0) return floor
     return [...floor, [a, d, up(d), up(a)], [b, c, up(c), up(b)]]
   })
+}
+
+type PieceRoad = Extract<Shape, { is: 'road'; pieces: readonly RoadPiece[] }>
+/** The floor from left to right, and the upper ends of the walls. */
+export type Section = readonly [left: XYZ, right: XYZ, leftTop: XYZ, rightTop: XYZ]
+
+/** For each piece of a road, its cross section after a share of its way. */
+export function sectionsOf({ at, angle, slope = 0, width, side, pieces }: PieceRoad): ((share: number) => Section)[] {
+  const [c, s] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)]
+  // Seen from the side: how far ahead, how high, how steep. And how far to the left.
+  let [far, high, steep, aside, wide] = [0, 0, (slope * Math.PI) / 180, 0, width]
+  return pieces.map((piece) => {
+    const [far0, high0, steep0, aside0, wide0] = [far, high, steep, aside, wide]
+    const place = (share: number): readonly [far: number, high: number, steep: number, aside: number, wide: number] => {
+      const wideNow = wide0 + ((piece.width ?? wide0) - wide0) * share
+      if ('go' in piece)
+        return [far0 + Math.cos(steep0) * piece.go * share, high0 + Math.sin(steep0) * piece.go * share, steep0, aside0, wideNow]
+      const radius = piece.radius * Math.sign(piece.up)
+      const now = steep0 + ((piece.up * Math.PI) / 180) * share
+      return [
+        far0 + radius * (Math.sin(now) - Math.sin(steep0)),
+        high0 + radius * (Math.cos(steep0) - Math.cos(now)),
+        now,
+        aside0 + (piece.shift ?? 0) * share,
+        wideNow,
+      ]
+    }
+    ;[far, high, steep, aside, wide] = place(1)
+    return (share) => {
+      const [x, z, now, left, w] = place(share)
+      const point = (beside: number, up: number): XYZ => {
+        const [ahead, height] = [x - up * Math.sin(now), z + up * Math.cos(now)]
+        return [at[0] + c * ahead - s * beside, at[1] + s * ahead + c * beside, at[2] + height]
+      }
+      return [point(left + w / 2, 0), point(left - w / 2, 0), point(left + w / 2, side), point(left - w / 2, side)]
+    }
+  })
+}
+
+/** For the search of the lowest place between two others, each try leaves this share of the way. */
+const GOLDEN = (Math.sqrt(5) - 1) / 2
+
+/** The nearest place is found by trying: in a few long parts of the way, then in the short parts of those that could hold it, then exactly. */
+function toPieces(road: PieceRoad): (point: XYZ) => number {
+  const lines = road.side > 0 ? ([[0, 1], [0, 2], [1, 3]] as const) : ([[0, 1]] as const) // prettier-ignore
+  const [long, step] = [6, 8]
+  const short = long * step
+  const pieces = sectionsOf(road).map((section) => {
+    const tried = Array.from({ length: short + 1 }, (_, i) => section(i / short))
+    // So far does no point of the cross section go in a short part. A bend is a little longer than the straight way.
+    const apart =
+      Math.max(...tried.slice(1).flatMap((one, i) => one.map((corner, k) => size(add(corner, tried[i]![k]!, -1))))) * 1.01
+    return { section, tried, apart }
+  })
+  return (point) => {
+    const best: { here: number; i: number; far: (one: Section) => number; piece: (typeof pieces)[number] }[] = []
+    let nearest = Infinity
+    for (const piece of pieces)
+      for (const [from, to] of lines) {
+        const { tried, apart } = piece
+        const far = (one: Section): number => toLine(point, one[from], one[to])
+        const ends = Array.from({ length: long + 1 }, (_, i) => far(tried[i * step]!))
+        nearest = Math.min(nearest, ...ends)
+        for (let i = 0; i < long; i++) {
+          if ((ends[i]! + ends[i + 1]! - apart * step) / 2 > nearest) continue
+          const seen = Array.from({ length: step + 1 }, (_, k) =>
+            k === 0 ? ends[i]! : k === step ? ends[i + 1]! : far(tried[i * step + k]!),
+          )
+          seen.forEach((here, k) => {
+            if (here <= (seen[k - 1] ?? Infinity) && here <= (seen[k + 1] ?? Infinity))
+              best.push({ here, i: i * step + k, far, piece })
+          })
+        }
+      }
+    best.sort((one, other) => one.here - other.here)
+    for (const { here, i, far, piece } of best) {
+      if (here - piece.apart > nearest) continue
+      let [low, high] = [Math.max(0, i - 1) / short, Math.min(short, i + 1) / short]
+      let [p, q] = [high - (high - low) * GOLDEN, low + (high - low) * GOLDEN]
+      let [atP, atQ] = [far(piece.section(p)), far(piece.section(q))]
+      for (let k = 0; k < 18; k++) {
+        if (atP < atQ) {
+          ;[high, q, atQ] = [q, p, atP]
+          p = high - (high - low) * GOLDEN
+          atP = far(piece.section(p))
+        } else {
+          ;[low, p, atP] = [p, q, atQ]
+          q = low + (high - low) * GOLDEN
+          atQ = far(piece.section(q))
+        }
+      }
+      nearest = Math.min(nearest, here, atP, atQ)
+    }
+    return nearest
+  }
+}
+
+function toLine(point: XYZ, a: XYZ, b: XYZ): number {
+  const way = add(b, a, -1)
+  const from = add(point, a, -1)
+  return size(add(from, way, -Math.max(0, Math.min(1, inner(from, way) / inner(way, way)))))
 }
 
 /** A line beside the path, cut where two neighbors meet. */

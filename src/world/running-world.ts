@@ -25,6 +25,7 @@ import { Balls, STEEL_RADIUS } from './balls.ts'
 import {
   checkBall,
   checkBallHits,
+  checkBends,
   checkChange,
   checkGrounds,
   checkPlace,
@@ -221,6 +222,7 @@ export class RunningWorld implements World {
     const solid = copyOfSolid(given)
     const others = [...this.solidList.all].map((placed) => placed.solid).filter(({ id }) => id !== solid.id)
     checkGrounds(solid, others)
+    checkBends(solid, others)
     const placed = new PlacedSolid(solid)
     const inside = solid.sensor ? undefined : this.ballIn(placed)
     if (inside)

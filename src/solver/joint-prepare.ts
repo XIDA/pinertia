@@ -5,7 +5,7 @@ import { askGame, askMeeting, NORMAL_BOUNCE, PASS, stops } from './ask-game.ts'
 import { brakeUnder } from './brake.ts'
 import { REMEMBER, TOUCH } from './constants.ts'
 import { isThere } from './contacts.ts'
-import { letHopEnd, outgoingSpeed } from './curve.ts'
+import { goesOnFrom, letHopEnd, outgoingSpeed } from './curve.ts'
 import { pressedTogether, pullBetween, tellBallHit } from './hit-balls.ts'
 import { easeOf, letThrough } from './hit-shape.ts'
 import { correctionNow, loosenessAt, restSpeedAt, restSpeedOf, speedToReport } from './impact.ts'
@@ -82,9 +82,15 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
     if (answer === PASS) return false
     answer = Math.max(0, answer - correction)
   }
-  const followsCurve = part.mover < 0 && ball.curvePart === contact.part && ball.curveCorner === contact.corner
+  const followsCurve = part.mover < 0 && goesOnFrom(world, ball.curvePart, contact.part) && ball.curveCorner === contact.corner
   contact.oldCurveSpeed = followsCurve ? Math.max(0, Math.min(ball.curveSpeed, -vn)) : 0
   contact.wantedSpeed = Math.max(contact.nest > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, rx, ry, rz), answer)
+  let curveSpeed = contact.wantedSpeed
+  if (part.halfAngle > 0 && vn > 0) {
+    // The step began while the ball hops off a bend. It has that speed already, pays for it only once, and comes down with all of it.
+    contact.oldCurveSpeed = Math.min(vn, curveSpeed)
+    curveSpeed = Math.max(curveSpeed, Math.min(vn, ball.curveSpeed))
+  }
   if (part.mover >= 0) {
     ball.carrierPart = contact.part
     ball.carrierCorner = contact.corner
@@ -97,7 +103,7 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
   } else if (contact.wantedSpeed > 0) {
     ball.curvePart = contact.part
     ball.curveCorner = contact.corner
-    ball.curveSpeed = contact.wantedSpeed
+    ball.curveSpeed = curveSpeed
   }
   contact.impulseForSpeed = 1 / (ball.inverseMass + contact.leverNormal * contact.leverNormal * inverseInertia)
   contact.wantedSpeed += closingSpeed(world, contact.gap)

@@ -92,8 +92,9 @@ function arc(to: Triangles, { at, radius, start, sweep, thick, bottom: from = 0,
 /** Half of the thickness with which the side walls of a road are drawn. For the engine, they have none. */
 const EDGE = 1.3
 
-/** A road with its side walls. */
+/** A road along a path, with its side walls. */
 function road(to: Triangles, { path, width, side }: Extract<Shape, { is: 'road' }>): void {
+  if (!path) throw new Error('No table of the homepage has a road in pieces, so nothing draws it. Fix: use a path, or draw it from lineOf().')
   // At each point: the way to the left, and the middle of the road.
   const points = path.map((point, i) => {
     const [before, after] = [path[Math.max(0, i - 1)]!, path[Math.min(path.length - 1, i + 1)]!]

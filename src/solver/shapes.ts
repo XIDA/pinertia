@@ -7,8 +7,11 @@
 //   cylinder  round wall around z: radius, from low to high, cosHalfAngle, side. 'outside': innerRadius is the other side of the wall
 //   ring      flat piece of a ring: innerRadius to outerRadius, cosHalfAngle
 //   wire      round wire that is bent to a circle: radius, wireRadius (half of its thickness), cosHalfAngle
+//   line      from its place along x, as long as `length`, without thickness
+// With a `rise`, a ring or a wire is a screw, see twisted.ts. With lowRise and highRise, the edges of a cylinder are.
 
-import { clamp, lengthOf } from './math.ts'
+import { angleOf, clamp, lengthOf } from './math.ts'
+import { toTwisted, twist } from './twisted.ts'
 import type { Frame, Part } from './world.ts'
 
 /** Shorter than this, a way has no direction. */
@@ -58,9 +61,11 @@ export function distanceTo(part: Part, x: number, y: number, z: number): number 
     case 'cylinder':
       return toCylinder(part)
     case 'ring':
-      return toRing(part)
+      return part.rise === 0 ? toRing(part) : toScrew(part)
     case 'wire':
-      return toWire(part)
+      return part.rise === 0 ? toWire(part) : toScrew(part)
+    case 'line':
+      return toLine(part, px, py, pz)
   }
 }
 
@@ -83,6 +88,33 @@ function awayFrom(part: Part, dx: number, dy: number, dz: number): number {
   if (d > TINY) setNormal(dx / d, dy / d, dz / d)
   else setNormal(part.zx, part.zy, part.zz)
   return d
+}
+
+/** `beside` has the ways for the line, for its start, and for its end. The other side of a seam has them, too, and the surface that ends here. */
+function toLine(part: Part, px: number, py: number, pz: number): number {
+  const at = clamp(point.x, 0, part.length)
+  if (part.beside.length > 0) {
+    const ways = part.beside[at <= 0 ? 1 : at >= part.length ? 2 : 0]!
+    surface.onPart = !isBeside(ways, px - at * part.xx, py - at * part.xy, pz - at * part.xz)
+  }
+  return toLocal(part, at, 0, 0)
+}
+
+/** The same from a place in the frame of the part to `point`. */
+function toLocal(part: Part, x: number, y: number, z: number): number {
+  const dx = point.x - x
+  const dy = point.y - y
+  const dz = point.z - z
+  const d = lengthOf(dx, dy, dz)
+  if (d > TINY) setLocalNormal(part, dx / d, dy / d, dz / d)
+  else setNormal(part.zx, part.zy, part.zz)
+  return d
+}
+
+function toScrew(part: Part): number {
+  toTwisted(part, point.x, point.y, point.z)
+  surface.onPart = twist.onPart
+  return toLocal(part, twist.x, twist.y, twist.z)
 }
 
 function toTriangle(part: Part): number {
@@ -194,12 +226,18 @@ function inAngle(part: Part, lx: number, r: number): boolean {
   return lx >= part.cosHalfAngle * r
 }
 
+function isInBend(part: Part, lx: number, ly: number, lz: number): boolean {
+  const at = angleOf(ly, lx)
+  return lz >= part.low + part.lowRise * at && lz <= part.high + part.highRise * at
+}
+
 function toCylinder(part: Part): number {
   const { x: lx, y: ly, z: lz } = point
   const r = Math.sqrt(lx * lx + ly * ly)
   const inverse = r > TINY ? 1 / r : 0
   const wrongSide = (part.side === 'hollow' && r > part.radius) || (part.side === 'outside' && r < part.radius)
-  surface.onPart = inAngle(part, lx, r) && lz >= part.low && lz <= part.high && !wrongSide
+  const isInHeight = part.halfAngle === 0 ? lz >= part.low && lz <= part.high : isInBend(part, lx, ly, lz)
+  surface.onPart = inAngle(part, lx, r) && isInHeight && !wrongSide
   if (part.side === 'hollow') {
     setLocalNormal(part, -lx * inverse, -ly * inverse, 0)
     return part.radius - r

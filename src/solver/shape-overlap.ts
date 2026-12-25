@@ -11,7 +11,7 @@ import type { Ball, Mover, Part, SolverWorld } from './world.ts'
 export function roomBetween(world: SolverWorld, ball: Ball, part: Part): number {
   const shape = ball.outline!
   const mover = part.mover < 0 ? null : world.movers[part.mover]!
-  if (mover && !staysLevel(mover)) return FAR
+  if (part.halfAngle > 0 || (mover && !staysLevel(mover))) return FAR
   if (part.kind === 'flipper') return roomToBar(world, ball, shape, part)
   // The outer side of an arc speaks for its inner side, too.
   if (part.kind === 'cylinder') return part.side === 'outside' ? roomToArc(ball, shape, part, mover) : FAR

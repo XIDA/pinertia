@@ -35,15 +35,38 @@ export type Shape =
       /** Height of its upper edge, more than `bottom`. */
       readonly top: Mm
     }
-  /** A raised road along a center line with heights: ramps, wire ramps, bridges. Its side walls are `side` high. Across, it is always level. */
+  /** A raised road along a center line with heights: ramps, wire ramps, bridges. Across, it is always level. */
   | {
       readonly is: 'road'
-      /** Two or more points of its center line, each at least 0.1 mm from the one before it, seen from above. At none of them, it turns by more than 120 degrees, and a wide road needs a wide bend: it never folds over itself. */
+      /**
+       * Two or more points of its center line, which is straight between them, each at least 0.1 mm from the one before it, seen from above.
+       * At none of them, it turns by more than 120 degrees, and a wide road needs a wide bend: it never folds over itself.
+       */
       readonly path: readonly XYZ[]
       /** From one side to the other, more than 0. */
       readonly width: Mm
-      /** Height of its side walls, 0 or more. 0 for none. */
+      /** Height of its side walls, 0 or more. 0 for none. Along a `path` they stand upright, so where it is steep, they are lower for a ball. */
       readonly side: Mm
+      /** Only of a road without a `path`. */
+      readonly pieces?: undefined
+    }
+  /** The same road, but in pieces that also bend up and down, exactly round: loops, half pipes, hills, ramps without a kink. */
+  | {
+      readonly is: 'road'
+      /** The middle of its floor, where it starts. */
+      readonly at: XYZ
+      /** Its direction seen from above. It never bends to a side. */
+      readonly angle: Degrees
+      /** How steep it starts. Normally 0. */
+      readonly slope?: Degrees
+      /** Each one goes on where the last one ended. */
+      readonly pieces: readonly RoadPiece[]
+      /** From one side to the other, where it starts. */
+      readonly width: Mm
+      /** Height of its side walls, which stand square on its floor. 0 for none. */
+      readonly side: Mm
+      /** Only of a road without `pieces`. */
+      readonly path?: undefined
     }
   /** A flat floor at height z with open edges. Its outline has no dent. */
   | {
@@ -52,6 +75,14 @@ export type Shape =
       readonly outline: readonly XY[]
       /** Its height. */
       readonly z: Mm
+    }
+  /** One that leans. */
+  | {
+      readonly is: 'floor'
+      /** Three or more points, each with its own height, and all in one plane. */
+      readonly outline: readonly XYZ[]
+      /** Only of a level floor. */
+      readonly z?: undefined
     }
   /** Upright and filled: everything nearer than `round` to the area between the `corners`, which has no dent. Only for the motion 'pushed', which has exactly one block. */
   | {
@@ -65,6 +96,48 @@ export type Shape =
       /** Height of its upper edge, more than `bottom`. */
       readonly top: Mm
     }
+
+/** The shape `road` alone, along a `path` or in `pieces`. */
+export type Road = Extract<Shape, { is: 'road' }>
+
+/** A piece of a road. */
+export type RoadPiece =
+  /** Straight on. */
+  | {
+      /** So far, in mm. */
+      readonly go: Mm
+      /** The width at its end. Normally that at its start. */
+      readonly width?: Mm
+    }
+  /** A bend. */
+  | {
+      /** By so many degrees, below 0 downward. 360 is a loop. */
+      readonly up: Degrees
+      /** That of the floor. */
+      readonly radius: Mm
+      /** How far it goes to the left on its way, or below 0 to the right, so that a loop does not run into its own start. Normally 0. */
+      readonly shift?: Mm
+      /** The width at its end. Normally that at its start. */
+      readonly width?: Mm
+    }
+
+/** A road at one point of its line, see `lineOf`. */
+export interface RoadPoint {
+  /** The middle of its floor. */
+  readonly at: XYZ
+  /** The way on, seen from above. */
+  readonly angle: Degrees
+  /** How steep it goes on. After a loop, this is 360 more. */
+  readonly slope: Degrees
+  /** From one edge to the other. Where a `path` turns, this is more than the width of the road. */
+  readonly width: Mm
+  /** The way on in space, with length 1: `angle` and `slope` as a direction. */
+  readonly along: XYZ
+  /** The way across to its left edge, always level, with length 1. */
+  readonly left: XYZ
+  /** The way from the floor along the side walls, with length 1. */
+  readonly up: XYZ
+}
 
 /** Where a 'carried' solid is: its middle, and how far it is turned from its shapes as given. */
 export interface Pose {

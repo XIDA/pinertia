@@ -1,6 +1,16 @@
 // One random game for two worlds, which must give the same bits. A step takes everything that a game can call.
 import { isDeepStrictEqual } from 'node:util'
-import type { Motion, NewBall, Shape, Sensor, Solid, World, XY, XYZ } from '../src/index.ts'
+import {
+  lineOf,
+  type Motion,
+  type NewBall,
+  type Sensor,
+  type Shape,
+  type Solid,
+  type World,
+  type XY,
+  type XYZ,
+} from '../src/index.ts'
 import { box, pushed, randomOutline } from './pushed-shapes.ts'
 import { dice, flipper, floor, sensor, solid, wall } from './support.ts'
 
@@ -19,8 +29,22 @@ function diceOf(seed: number): Dice {
   return { ...d, between }
 }
 
-function randomSolid(d: Dice, id: string): Solid | Sensor {
+/** A road that bends up or down, or a floor that leans. */
+function randomBend(d: Dice, at: XY): Shape {
+  const up = d.pick([360, 180, 60, -60])
+  // A loop must come down beside its start.
+  const bend = { up, radius: d.pick([30, 60, 100]), shift: up === 360 ? 50 : d.pick([0, 50]) }
+  const pieces = [{ go: 40 }, bend, { go: 30, width: 60 }]
+  const [x, y] = [at[0] + 90, at[1] + 90]
+  return d.pick<Shape>([
+    { is: 'road', at: [...at, 0], angle: d.between(0, 360), width: 45, side: d.pick([0, 20]), pieces },
+    { is: 'floor', outline: [[...at, 0], [x, at[1], 0], [x, y, 30], [at[0], y, 30]] }, // prettier-ignore
+  ])
+}
+
+function randomSolid(d: Dice, id: string, hasBends: boolean): Solid | Sensor {
   const at: XY = [d.between(-HALF, HALF), d.between(-HALF, HALF)]
+  if (hasBends && d.next() < 0.3) return solid(id, randomBend(d, at), { bounce: d.pick([0, 0.5]), grip: d.pick([0, 0.2, 0.8]) })
   const near = (): XY => [at[0] + d.between(-70, 70), at[1] + d.between(-70, 70)]
   const shapes: Shape[] = [
     { is: 'wall', path: [at], thick: 2 * d.between(3, 30), bottom: 0, top: 50 },
@@ -83,9 +107,9 @@ function answerOf(ask: () => unknown): unknown {
 
 /**
  * The same game for two worlds. `both` gives each call to both of them, and compares what comes back. False if an error ended it, in both.
- * `before` each step, a test may put another world into the list.
+ * `before` each step, a test may put another world into the list. Without `hasBends`, all solids are such that also older versions know them.
  */
-export function randomGame(seed: number, worlds: World[], before: (step: number) => void = () => {}): boolean {
+export function randomGame(seed: number, worlds: World[], before: (step: number) => void = () => {}, hasBends = true): boolean {
   const d = diceOf(seed)
   let step = -1
   const both = <T>(what: string, ask: (world: World) => T): T => {
@@ -103,13 +127,21 @@ export function randomGame(seed: number, worlds: World[], before: (step: number)
     flipper('right', 90, -200, -1),
   ]
   const count = Math.floor(d.between(0, 25))
-  for (let i = 0; i < count; i++) solids.push(randomSolid(d, `s${i}`))
+  for (let i = 0; i < count; i++) solids.push(randomSolid(d, `s${i}`, hasBends))
   const placed = solids.filter((one) => both('put', (world) => void world.put(one)) === undefined)
   const moving = placed.filter(({ motion }) => motion)
   const balls = Math.floor(d.pick([d.between(1, 8), d.between(1, 8), d.between(8, 60)]))
   for (let i = 0; i < 3 * balls && worlds[0]!.balls.length < balls; i++) {
     const ball = randomBall(d)
     both('add', (world) => world.add(ball))
+  }
+  // One ball rolls onto each bend.
+  for (const { shapes } of placed) {
+    const [road] = shapes
+    if (road?.is !== 'road' || !road.pieces) continue
+    const { at, along } = lineOf(road)[0]!
+    const speed = d.between(1, 5)
+    both('add', (world) => world.add({ at: [at[0] + along[0] * 15, at[1] + along[1] * 15, 13.6], velocity: [along[0] * speed, along[1] * speed, 0] })) // prettier-ignore
   }
   // The solids may leave no room for any ball.
   if (worlds[0]!.balls.length === 0) return true

@@ -50,13 +50,16 @@ function withDrawings(title: string, text: string): string {
 export function guidePages(root: string): Page[] {
   const parts = partsOf(readFileSync(join(root, 'docs/guide.md'), 'utf8'))
   const slugs = new Set([...parts.keys()].map(slugOf))
+  // A smaller heading stands on the page of its part.
+  const pages = new Map([...parts].flatMap(([title, text]) => [...text.matchAll(/^### (.+)$/gm)].map(([, own]) => [slugOf(own!), slugOf(title)] as const)))
+  const urlOf = (anchor: string): string => (pages.has(anchor) ? `${BASE}/guide/${pages.get(anchor)}/#${anchor}` : `${BASE}/guide/${anchor}/`)
   const needs = needsOf(parts)
   for (const title of Object.keys(DRAWINGS)) if (!parts.has(title)) throw new Error(`docs/guide.md has no part "${title}".\nFix: change DRAWINGS in website/build/drawings.ts.`)
   return [...parts].map(([title, text]) => ({
     path: `guide/${slugOf(title)}`,
     title,
     description: firstSentence(text),
-    body: withLinks(withDrawings(title, text), 'docs', slugs, (anchor) => `${BASE}/guide/${anchor}/`).replace(/^```js/m, (start) => (needs.has(title) ? `${needs.get(title)}\n\n${start}` : start)),
+    body: withLinks(withDrawings(title, text), 'docs', slugs, urlOf).replace(/^```js/m, (start) => (needs.has(title) ? `${needs.get(title)}\n\n${start}` : start)),
   }))
 }
 

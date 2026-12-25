@@ -6,6 +6,7 @@ In work, and not released yet. The first version:
 
 - Balls in 3D that roll, spin, bounce, and hit each other, of any weight and with a radius from 0.5 mm on. The moment of each hit is worked out inside of a step.
 - Solids from walls, arcs, roads, floors, and blocks, with bounce, rubber, grip, and brakes.
+- Roads that bend up and down exactly round: loops, half pipes, ramps, and hills, with a floor that can get wider or narrower on its way. `lineOf` gives the finished line of each road, to draw it. Floors that lean.
 - Flippers and gates that balls push back, with presses at an exact time.
 - Solids that a game moves: turning, sliding, or anywhere.
 - Solids that balls push around.
@@ -62,6 +63,8 @@ Since 0.1.0-dev.4:
 
 Known limits:
 
+- A road bends exactly round only up and down. To a side, it turns at the points of a `path`. A solid that balls push cannot be where one bends.
+- Gravity acts once in each step. A ball that swings between two high walls without any friction loses a third of its height in a minute by that.
 - Eight balls that fall together into a lane hardly wider than one ball can need more than 200 contacts in one step. The busiest one then waits for the
   rest of this step, and `strained` names it.
 - Eight balls that a `force` of 60 m/s² or more presses to one post tremble and do not come to rest.

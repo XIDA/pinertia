@@ -25,6 +25,7 @@ test('three entries give everything, and nothing more', async () => {
     'behavior',
     'createWorld',
     'limits',
+    'lineOf',
     'slope',
     'version',
   ])

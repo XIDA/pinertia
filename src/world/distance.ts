@@ -2,7 +2,10 @@
 import type { Shape } from '../base/api.ts'
 import type { Mm, XYZ } from '../base/units.ts'
 import { cos, isInside, sin } from '../base/math.ts'
-import { barsOf, endsOf, heightsOf, trianglesOf, type Arc, type Bar, type Triangle } from './geometry.ts'
+import { barsOf, endsOf, heightsOf, trianglesOf, type Arc, type Bar, type PieceRoad, type Triangle } from './geometry.ts'
+import { partOf } from './shapes.ts'
+import { sidesOf } from './pieces.ts'
+import { distanceTo as toPart, surface } from '../solver/shapes.ts'
 import { cross, dot, lengthOf, minus, plus } from '../base/vectors.ts'
 
 export type DistanceTo = (point: XYZ) => Mm
@@ -19,6 +22,7 @@ export function distanceTo(shapes: readonly Shape[]): DistanceTo {
 /** The same shapes in pieces, for a search that must see more than the nearest side. A piece has no dent, except for an arc, whose ends count twice. */
 export function distancesTo(shapes: readonly Shape[]): DistanceTo[] {
   return shapes.flatMap((shape): DistanceTo[] => {
+    if (shape.is === 'road' && shape.pieces) return distancesToPieces(shape)
     if (shape.is === 'road' || shape.is === 'floor')
       return trianglesOf(shape).map((triangle) => (point) => toTriangle(point, triangle))
     const bars = shape.is === 'wall' ? barsOf(shape) : shape.is === 'arc' ? roundEndsOf(shape) : []
@@ -33,7 +37,34 @@ export function distancesTo(shapes: readonly Shape[]): DistanceTo[] {
   })
 }
 
+const M = 0.001
+
+/**
+ * The solver has the only formula for a screw, so it is asked. It is slow, and a ball asks for many points near each other. The distance to a part
+ * changes at most as much as the point moves, so the last answer mostly tells that a part cannot be the nearest one.
+ */
+const distancesToPieces = (road: PieceRoad): DistanceTo[] =>
+  sidesOf(road).map((side) => {
+    const parts = side.map((spec) => ({ part: partOf(spec), from: [0, 0, 0] as XYZ, gap: -Infinity }))
+    return (point) => {
+      let nearest = Infinity
+      for (const one of parts) {
+        if (one.gap - lengthOf(minus(point, one.from)) > nearest + ROUNDING) continue
+        const distance = toPart(one.part, point[0] * M, point[1] * M, point[2] * M) / M
+        one.from = point
+        // One that is not beside the point can be nearer to the next one.
+        one.gap = surface.onPart ? distance : -Infinity
+        if (surface.onPart && distance < nearest) nearest = distance
+      }
+      return nearest
+    }
+  })
+
 function distanceToShape(shape: Shape): DistanceTo {
+  if (shape.is === 'road' && shape.pieces) {
+    const sides = distancesToPieces(shape)
+    return (point) => sides.reduce((nearest, distance) => Math.min(nearest, distance(point)), Infinity)
+  }
   if (shape.is === 'road' || shape.is === 'floor') return distanceToNearest(trianglesOf(shape))
   const [low, high] = heightsOf(shape)
   if (shape.is === 'arc') {
