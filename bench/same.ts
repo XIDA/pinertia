@@ -13,11 +13,16 @@ const [commit = 'HEAD', games = '100', seeds = '1'] = process.argv.slice(2)
 const old = (await import(pathToFileURL(join(ROOT, unpack(commit)!, 'src/index.ts')).href)) as { createWorld: Create }
 withItsNames(old.createWorld)
 
+const rowOf = (create: Create): number[] => (create().save().data as { engine: { world: number[] } }).engine.world
+/** The newer version may have more numbers at the end of this row, such as `drag`. */
+const BOTH_KNOW = Math.min(rowOf(createWorld).length, rowOf(old.createWorld).length)
+
 /** What a save says about the solids and their parts, and about the sign of a 0, may have another form in each version. All the rest must be the same. */
-function partsOf(save: SavedWorld): { solids: object; parts: unknown; rest: string } {
+function partsOf(save: SavedWorld): { solids: object; parts: unknown; own: number[]; rest: string } {
   const { solids, layout, engine, ...others } = save.data as Record<string, unknown>
-  const { parts, ...game } = engine as Record<string, unknown>
-  return { solids: { solids, layout }, parts, rest: JSON.stringify({ ...others, engine: game }).replaceAll('"-0"', '0') }
+  const { parts, world, ...game } = engine as { parts?: unknown; world: number[] }
+  const same = { ...others, engine: { ...game, world: world.slice(0, BOTH_KNOW) } }
+  return { solids: { solids, layout }, parts, own: world.slice(BOTH_KNOW), rest: JSON.stringify(same).replaceAll('"-0"', '0') }
 }
 
 /** Looks often, because a save also holds what a game shows only much later, such as the order of what is near. */
@@ -28,9 +33,10 @@ function compareSaves(worlds: readonly World[], step: number): void {
   if (step !== 151) return
   // Each one goes on from the save of the other one.
   worlds.forEach((world, i) => {
-    const { engine, ...others } = JSON.parse(saves[1 - i]!.rest) as { engine: object }
-    const { solids, parts } = saves[i]!
-    const data = { ...solids, ...others, engine: { ...engine, ...(parts !== undefined && { parts }) } }
+    const { engine, ...others } = JSON.parse(saves[1 - i]!.rest) as { engine: { world: number[] } }
+    const { solids, parts, own } = saves[i]!
+    const row = [...engine.world, ...own]
+    const data = { ...solids, ...others, engine: { ...engine, world: row, ...(parts !== undefined && { parts }) } }
     world.load({ ...world.save(), data })
   })
 }
@@ -47,29 +53,34 @@ function knowsSpinners(): boolean {
 }
 const hasSpinners = knowsSpinners()
 
-/** Does the older version tell the direction of a hit between two balls? */
-function knowsAwayOfBalls(): boolean {
+/** What the older version does not tell of a hit. */
+function newInHits(): string[] {
   const world = old.createWorld()
   world.add({ at: [0, 0, 0] })
   world.add({ at: [30, 0, 0], velocity: [-5, 0, 0] })
   world.step()
-  return 'away' in world.ballHits[0]!
+  return ['away', 'what'].filter((field) => !(field in world.ballHits[0]!))
 }
-const hasAway = knowsAwayOfBalls()
+const isNew = newInHits()
 
-/** What both versions tell of a hit between two balls. */
-function withoutAway(world: World): World {
-  let hits = world.ballHits
-  return Object.defineProperty(world, 'ballHits', {
-    get: () => hits,
-    set: (now: World['ballHits']) =>
-      (hits = now.map(({ ball, other, speed, after, place }) => ({ ball, other, speed, after, place }) as World['ballHits'][number])),
-  })
+/** Takes from the hits what only one version tells. */
+function withoutNews(world: World): World {
+  for (const list of ['hits', 'ballHits', 'pushedHits'] as const) {
+    // Only a hit between two balls had no direction once.
+    const fields = isNew.filter((field) => field !== 'away' || list === 'ballHits')
+    let hits: readonly object[] = world[list]
+    Object.defineProperty(world, list, {
+      get: () => hits,
+      set: (now: readonly object[]) =>
+        (hits = now.map((hit) => Object.fromEntries(Object.entries(hit).filter(([field]) => !fields.includes(field))))),
+    })
+  }
+  return world
 }
 
 let whole = 0
 for (let i = 0; i < Number(games); i++) {
-  const worlds = [createWorld(), old.createWorld()].map((world) => (hasAway ? world : withoutAway(world)))
+  const worlds = [createWorld(), old.createWorld()].map((world) => (isNew.length ? withoutNews(world) : world))
   // An older version may not know roads that bend up, or spinners. Then the games have none.
   if (randomGame(Number(seeds) + i, worlds, (step) => compareSaves(worlds, step), 'lineOf' in old, hasSpinners)) whole++
 }
