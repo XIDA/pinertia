@@ -344,6 +344,8 @@ export interface BallState {
 
 /** What a ball brings with it wherever it goes. */
 export interface OwnValues {
+  /** Free for the game. Normally ''. */
+  readonly tag?: string
   /** Its own gravity in place of that of the world, in m/s². Null, the normal value: it follows the world. `force` comes on top. */
   readonly gravity?: XYZ | null
   /** Share of what each solid gives back, 0 to 1. Normally 1. */
@@ -363,10 +365,7 @@ export interface BallSize {
 }
 
 /** A new ball. With only a place, it is a normal steel ball that lies still. */
-export interface NewBall extends BallState, BallSize, OwnValues {
-  /** Free for the game. Normally ''. */
-  readonly tag?: string
-}
+export interface NewBall extends BallState, BallSize, OwnValues {}
 
 /** A ball bounced from a solid in the last step. The same side of a solid gives a ball at most one hit in a step, the fastest one. */
 export interface Hit {
@@ -550,7 +549,7 @@ export interface World {
   place(ball: number, to: BallState): void
   /** Adds to the speed of a ball, or of a 'pushed' solid, where only x and y count. */
   push(what: number | string, by: XYZ): void
-  /** Gives a ball another tag. */
+  /** Gives a ball another tag, as `change` does. */
   tag(ball: number, tag: string): void
   /**
    * Gives a ball another size, weight, or other own values. It keeps its speed and goes on rolling. Shrinking works everywhere and does not move it. One that grows comes

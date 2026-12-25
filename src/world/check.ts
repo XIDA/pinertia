@@ -54,22 +54,45 @@ const FIELDS: Readonly<Record<string, string>> = {
   pushed: 'is at weight brake within',
   hinge: 'is at axis? stops tipSpeed? tipWeight?',
   tipSpeed: 'up down?',
-  size: 'radius? mass? gravity?',
-  ball: 'at velocity? spin? radius? mass? tag? gravity?',
+  change: 'radius? mass? gravity? bounce? grip? ignores? tag?',
+  place: 'at velocity? spin?',
+  ball: 'at velocity? spin? radius? mass? tag? gravity? bounce? grip? ignores?',
+  createWorld: 'maxBalls?',
+  load: 'solidsMayDiffer?',
 }
 
-const TEXTS = ['id', 'is', 'tag']
+const LIST = 'a list'
+/** What a field holds. All others hold a number, and '' has a check of its own. */
+const HOLDS: Readonly<Record<string, string>> = {
+  ...{ id: 'a text', is: 'a text', tag: 'a text' },
+  ...{ sensor: 'true or false', letsGo: 'true or false', solidsMayDiffer: 'true or false' },
+  ...{ shapes: LIST, path: LIST, outline: LIST, corners: LIST, within: LIST, stops: LIST, pieces: LIST },
+  ...{ at: LIST, axis: LIST, along: LIST, velocity: LIST, spin: LIST, decide: 'a function' },
+  ...{ motion: '', bounce: '', kick: '', tipSpeed: '' },
+}
 
-function checkFields(who: string, kind: string, given: object): void {
+/** Plain JavaScript may give anything, and `'0.5' <= 1` is true. */
+const isBetween = (value: unknown, least: number, most: number): boolean =>
+  typeof value === 'number' && value >= least && value <= most
+
+const kindOf = (value: unknown): string =>
+  Array.isArray(value)
+    ? LIST
+    : ({ string: 'a text', boolean: 'true or false', function: 'a function', number: 'a number' }[typeof value as string] ??
+      'an object')
+
+export function checkFields(who: string, kind: string, given: object): void {
   const names = FIELDS[kind]!.split(' ')
   const known = names.map((name) => name.replace('?', ''))
   for (const [name, value] of Object.entries(given)) {
-    if (value !== undefined && !known.includes(name))
-      no('bad-input', who, `"${kind}" has no field "${name}"`, `use only ${known.join(', ')}`)
-    if (typeof value === 'string' && !TEXTS.includes(name))
-      no('bad-input', who, `"${name}" of "${kind}" is the text "${value}"`, 'give a number without quotes')
-    if (value !== undefined && !isFinite(value))
+    if (value === undefined) continue
+    const holds = HOLDS[name] ?? 'a number'
+    if (!known.includes(name)) no('bad-input', who, `"${kind}" has no field "${name}"`, `use only ${known.join(', ')}`)
+    if (typeof value === 'string' && holds !== 'a text')
+      no('bad-input', who, `"${name}" of "${kind}" is the text "${value}"`, `give ${holds || 'a number'} without quotes`)
+    if (!isFinite(value))
       no('bad-input', who, `"${name}" of "${kind}" holds something that is not a normal number`, 'use finite numbers')
+    if (holds && kindOf(value) !== holds) no('bad-input', who, `"${name}" of "${kind}" is ${kindOf(value)}`, `give ${holds}`)
   }
   for (const name of names) {
     if (!name.endsWith('?') && (given as Record<string, unknown>)[name] === undefined)
@@ -80,7 +103,10 @@ function checkFields(who: string, kind: string, given: object): void {
 function isFinite(value: unknown): boolean {
   if (typeof value === 'number') return Number.isFinite(value)
   if (Array.isArray(value))
-    return value.length > 0 && Array.from(value).every((item) => item !== undefined && typeof item !== 'string' && isFinite(item))
+    return (
+      value.length > 0 &&
+      Array.from(value).every((item) => item !== undefined && !['string', 'boolean'].includes(typeof item) && isFinite(item))
+    )
   return value !== null
 }
 
@@ -97,12 +123,19 @@ export function checkSwitch(who: string, what: string, on: boolean): void {
 /** A question about a place: 0 asks for a point. */
 export function checkQuestion(who: string, at: XYZ, radius: Mm): void {
   checkVector(who, 'the place', at)
-  if (!(radius >= 0 && radius < Infinity)) no('bad-input', who, `the radius is ${radius}`, 'use 0 or more')
+  if (!isBetween(radius, 0, FARTHEST)) no('bad-input', who, `the radius is ${radius}`, 'use a number from 0 on')
+}
+
+/** In mm. Rounding would eat the size of a ball long before the numbers end. */
+export const FARTHEST: Mm = 1e9
+
+export function checkRadius(who: string, radius: Mm): void {
+  if (!isBetween(radius, Number.MIN_VALUE, FARTHEST)) no('bad-input', who, `the radius is ${radius}`, 'use more than 0')
 }
 
 /** What two balls do when they hit each other. */
 export function checkBallHits(name: 'ballBounce' | 'ballGrip', share: number): void {
-  if (!(share >= 0 && share <= 1)) no('bad-input', name, `it is ${share}`, 'use a share from 0 to 1')
+  if (!isBetween(share, 0, 1)) no('bad-input', name, `it is ${share}`, 'use a share from 0 to 1')
 }
 
 export function checkSolid(solid: Solid | Sensor): void {
@@ -138,7 +171,7 @@ export function checkSolid(solid: Solid | Sensor): void {
 }
 
 function checkShare(who: string, name: string, share: number): void {
-  if (!(share >= 0 && share <= 1)) no('bad-input', who, `${name} is ${share}`, 'use a share from 0 to 1')
+  if (!isBetween(share, 0, 1)) no('bad-input', who, `${name} is ${share}`, 'use a share from 0 to 1')
 }
 
 function checkKick(who: string, kick: Kick, decide: unknown): void {
@@ -287,8 +320,7 @@ const LEAST = 0.001
 const MOST = 1e6
 
 function checkNumber(who: string, what: string, value: unknown, least = -MOST, most = MOST): void {
-  if (!(typeof value === 'number' && value >= least && value <= most))
-    no('bad-input', who, `${what} is ${value}`, `use a number from ${least} to ${most}`)
+  if (!isBetween(value, least, most)) no('bad-input', who, `${what} is ${value}`, `use a number from ${least} to ${most}`)
 }
 
 /** The numbers of a road or of one of its pieces. */
@@ -490,19 +522,23 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
   }
 }
 
-export function checkBall(who: string, ball: BallState | NewBall): void {
+export function checkState(who: string, kind: 'ball' | 'place', ball: BallState): void {
   if (!ball) no('bad-input', who, `it is ${ball}`, 'give an object with at least `at`')
-  const { gravity, bounce, grip, ignores, ...rest } = ball as OwnValues
-  checkOwn(who, { gravity, bounce, grip, ignores })
-  checkFields(who, 'ball', rest)
+  checkFields(who, kind, ball)
   checkVector(who, 'at', ball.at)
   for (const name of ['velocity', 'spin'] as const) if (ball[name] !== undefined) checkVector(who, name, ball[name])
-  checkSize(who, ball as BallSize)
+}
+
+export function checkBall(who: string, ball: NewBall): void {
+  const { gravity, bounce, grip, ignores, ...rest } = ball ?? {}
+  checkOwn(who, { gravity, bounce, grip, ignores })
+  checkState(who, 'ball', ball && (rest as NewBall))
+  checkSize(who, ball)
 }
 
 export function checkChange(who: string, { gravity, bounce, grip, ignores, ...size }: BallSize & OwnValues): void {
   checkOwn(who, { gravity, bounce, grip, ignores })
-  checkFields(who, 'size', size)
+  checkFields(who, 'change', size)
   checkSize(who, size)
 }
 

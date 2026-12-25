@@ -108,10 +108,12 @@ export class Balls {
   }
 
   /** What is not given stays. It touches nothing else, so a ball that lies still goes on lying. */
-  setOwn(id: number, { gravity, bounce, grip, ignores }: OwnValues): void {
+  setOwn(id: number, { tag, gravity, bounce, grip, ignores }: OwnValues): void {
     const place = this.placeOf(id)
     const ball = this.inSolver(place)
-    if (ignores) this.names[place]!.ignores = ownList(ignores)
+    const names = this.names[place]!
+    if (tag !== undefined) names.tag = tag
+    if (ignores) names.ignores = ownList(ignores)
     if (gravity !== undefined) Object.assign(ball, gravityOf(gravity))
     if (bounce !== undefined) ball.bounce = bounce
     if (grip !== undefined) ball.grip = grip
@@ -160,11 +162,6 @@ export class Balls {
     ball.vx += by[0]
     ball.vy += by[1]
     ball.vz += by[2]
-  }
-
-  tag(id: number, tag: string): void {
-    this.names[this.placeOf(id)]!.tag = tag
-    this.look()
   }
 
   /** For other balls, a held ball is a fixed thing. It keeps the list of solids that let it pass, so that it can go on inside of a gate. */

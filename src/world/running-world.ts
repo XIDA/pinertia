@@ -1,6 +1,7 @@
 // One running world behind its interface. It names what the solver counts, changes units, and reports hits. All motion happens in solver/.
 import type {
   Ahead,
+  Answer,
   BallSize,
   BallState,
   Crossing,
@@ -27,12 +28,16 @@ import {
   checkBallHits,
   checkBends,
   checkChange,
+  checkFields,
   checkGrounds,
   checkPlace,
   checkQuestion,
+  checkRadius,
   checkSolid,
+  checkState,
   checkSwitch,
   checkVector,
+  FARTHEST,
 } from './check.ts'
 import { copyOfSolid } from './copy.ts'
 import { placeToGrow } from './growing.ts'
@@ -59,8 +64,6 @@ const M = 0.001
 const TOUCHING: Mm = 0.5
 /** Two hits of one solid from directions that are closer than 45 degrees come from the same side: this is the cosine. */
 const SAME_SIDE = 0.7
-/** Rounding would eat the size of a ball long before the numbers end. */
-const FARTHEST_LOOK: Mm = 1e9
 
 /** The form of `SavedWorld`. */
 const FORMAT = 2
@@ -135,7 +138,9 @@ export class RunningWorld implements World {
   /** Time in this step before the piece that the solver runs now. */
   private before: Seconds = 0
 
-  constructor({ maxBalls = Infinity }: WorldOptions) {
+  constructor(options: WorldOptions) {
+    checkFields('A world', 'createWorld', options)
+    const { maxBalls = Infinity } = options
     if (!(maxBalls >= 1))
       no('bad-input', 'A world', `it has room for ${maxBalls} balls`, 'use 1 or more for `maxBalls`, or leave it out')
     this.solidList = new Solids(this.solver)
@@ -197,6 +202,8 @@ export class RunningWorld implements World {
   }
   set force(force: World['force']) {
     this.mayChange('force')
+    if (force !== null && typeof force !== 'function')
+      no('bad-input', 'force', `it is ${force}`, 'use a function, or null for none')
     this.ownForce = force
   }
   get ballBounce(): number {
@@ -360,7 +367,7 @@ export class RunningWorld implements World {
     this.mayChange('power')
     this.coilOf(id)
     checkSwitch(id, 'its coil', on)
-    if (!(after >= 0 && after < Infinity)) no('bad-input', id, `the press comes after ${after} s`, 'use 0 or more')
+    if (!(Number.isFinite(after) && after >= 0)) no('bad-input', id, `the press comes after ${after} s`, 'use 0 or more')
     this.presses.push({ id, on, after })
   }
 
@@ -401,7 +408,7 @@ export class RunningWorld implements World {
   place(ball: number, to: BallState): void {
     this.mayChange('place')
     const { radius } = this.ballList.get(ball)
-    checkBall(`Ball ${ball}`, to)
+    checkState(`Ball ${ball}`, 'place', to)
     this.checkFree(`Ball ${ball}`, to.at, radius, ball)
     this.ballList.put(ball, to)
   }
@@ -423,7 +430,7 @@ export class RunningWorld implements World {
 
   tag(ball: number, tag: string): void {
     this.mayChange('tag')
-    this.ballList.tag(ball, tag)
+    this.change(ball, { tag })
   }
 
   change(ball: number, to: BallSize & OwnValues): boolean {
@@ -493,9 +500,9 @@ export class RunningWorld implements World {
     const who = 'ahead'
     checkVector(who, 'the start', from)
     checkVector(who, 'the way', by)
-    if (![...from, ...by].every((x) => Math.abs(x) <= FARTHEST_LOOK))
+    if (![...from, ...by].every((x) => Math.abs(x) <= FARTHEST))
       no('bad-input', who, 'it is farther than 1,000 km', 'lengths are in mm')
-    if (!(radius > 0)) no('bad-input', who, `the radius is ${radius}`, 'use more than 0')
+    checkRadius(who, radius)
     const passes = but === undefined ? [] : this.ballList.passedBy(but)
     return lookAhead(this.solver, this.solidList, this.ballList, from, by, radius, passes, but)
   }
@@ -503,7 +510,8 @@ export class RunningWorld implements World {
   fit(at: XYZ, radius: Mm, from: Mm = radius, except: readonly string[] = []): XYZ | null {
     const who = 'fit'
     checkVector(who, 'the place', at)
-    for (const size of [radius, from]) if (!(size > 0)) no('bad-input', who, `the radius is ${size}`, 'use more than 0')
+    checkRadius(who, radius)
+    checkRadius(who, from)
     for (const id of except) this.solidList.get(id)
     // A copy, because the answer may be this place itself.
     return this.roomToGrow([...at], from, radius, ({ solid }) => solid.motion !== undefined || except.includes(solid.id))
@@ -583,8 +591,9 @@ export class RunningWorld implements World {
     return { behavior, format: FORMAT, data }
   }
 
-  load(saved: SavedWorld, { solidsMayDiffer = false }: LoadOptions = {}): void {
+  load(saved: SavedWorld, options: LoadOptions = {}): void {
     this.mayChange('load')
+    checkFields('This load', 'load', options)
     const who = 'This saved game'
     if (!saved) no('wrong-save', who, `it is ${saved}`, 'look whether there is one before you load it')
     if (saved.behavior !== behavior) {
@@ -607,7 +616,7 @@ export class RunningWorld implements World {
     if (missing) no('wrong-save', who, `its \`data\` has no "${missing}"`, 'use another save, or look for what cut this one')
     const changed = this.solidList.changed(data.solids)
     if (changed.size > 0) {
-      if (solidsMayDiffer) return this.loadChanged(saved, data, [...changed.keys()])
+      if (options.solidsMayDiffer) return this.loadChanged(saved, data, [...changed.keys()])
       const [[id, what]] = changed as unknown as [[string, string]]
       no(
         'wrong-save',
@@ -682,10 +691,10 @@ export class RunningWorld implements World {
 
   private applyForce(): void {
     if (!this.force && !this.pulls) return
-    this.pulls = !!this.force
+    this.pulls = this.force !== null
     for (const ball of this.ballList.seen) {
       const pull = ball.held || !this.force ? null : this.ask('The world', 'force', () => this.force!(ball))
-      if (pull) checkVector('force', `its answer for ball ${ball.id}`, pull, 'bad-answer')
+      if (pull !== null) checkVector('force', `its answer for ball ${ball.id}`, pull, 'bad-answer')
       this.ballList.pull(ball.id, pull ?? [0, 0, 0])
     }
   }
@@ -785,7 +794,7 @@ export class RunningWorld implements World {
     }
     this.ballList.haveMoved()
     const { decide, kick } = solid
-    const answer = (decide ? this.ask(solid.id, 'decide', () => solid.decide!(hit, ball)) : kicked(kick, speed)) ?? 'bounce'
+    const answer = decide ? this.ask(solid.id, 'decide', () => solid.decide!(hit, ball)) : kicked(kick, speed)
     const out = answer === 'pass' ? PASS : answer === 'bounce' ? NORMAL_BOUNCE : answer
     // Plain JavaScript may answer `true` or '3', which would count as a number.
     if (answer !== 'pass' && answer !== 'bounce' && !(typeof answer === 'number' && answer >= 0 && answer < Infinity))
@@ -863,9 +872,10 @@ export class RunningWorld implements World {
 }
 
 /** The answer of a solid with a `kick`, which is that of a `decide`, or none. */
-function kicked(kick: Solid['kick'], speed: Speed): Speed | undefined {
+function kicked(kick: Solid['kick'], speed: Speed): Answer {
+  if (kick === undefined) return 'bounce'
   const { speed: out, above = REST_SPEED } = typeof kick === 'object' ? kick : { speed: kick }
-  return speed > above ? out : undefined
+  return speed > above ? out : 'bounce'
 }
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)

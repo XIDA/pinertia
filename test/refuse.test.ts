@@ -1,7 +1,19 @@
 // Wrong input stops before anything changes, with the name of the solid and a way to repair it. Limits are errors, not surprises.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { type World, type Sensor, type Shape, type Solid, createWorld } from '../src/index.ts'
+import {
+  type BallSize,
+  type BallState,
+  type LoadOptions,
+  type NewBall,
+  type OwnValues,
+  type Sensor,
+  type Shape,
+  type Solid,
+  type World,
+  type WorldOptions,
+  createWorld,
+} from '../src/index.ts'
 import type { SolverWorld } from '../src/solver/world.ts'
 import { ballOf, flipper, open, post, R, run, solid, state, STILL, wall } from './support.ts'
 
@@ -33,6 +45,17 @@ const WRONG: Record<string, Solid | Sensor> = {
   'rubber that falls below a fifth': change({ bounce: { slow: 0.8, fast: 0.15 } }),
   'rubber as a list': change({ bounce: [0.8, 0.5] }),
   'no bounce at all': change({ bounce: null }),
+  'yes in place of a grip': change({ grip: true }),
+  'a list in place of a thickness': shape({ ...post(0, 0), thick: [10] }),
+  'an object in place of a path': shape({ ...post(0, 0), path: {} }),
+  'an object in place of an outline': shape({ is: 'floor', z: 0, outline: {} }),
+  'an object in place of the path of a road': road({} as never),
+  'a number in place of the stops': bat({ stops: 25 as never }),
+  'stops that are no numbers': bat({ stops: [true, 25] as never }),
+  'a number in place of a coil': bat({ tipSpeed: 8 as never }),
+  'a number as its tag': change({ tag: 5 }),
+  'a number in place of decide': change({ decide: 5 }),
+  'one in place of true': change({ motion: { is: 'carried', at: STILL, letsGo: 1 } }),
   'kick below 0': change({ kick: -1 }),
   'kick that is no number': change({ kick: '2' }),
   'kick without a number': change({ kick: NaN }),
@@ -118,6 +141,22 @@ test('a wrong call stops with a repair', () => {
     'speed that is not a number': () => physics.place(id, state(STILL, [NaN, 0, 0])),
     'push without an end': () => physics.push(id, [Infinity, 0, 0]),
     'unknown field of a ball': () => physics.place(id, { ...state(STILL), sound: 1 } as never),
+    'another size for a ball that only moves': () => physics.place(id, { ...state(STILL), radius: 5 } as never),
+    'a number as the tag of a ball': () => physics.tag(id, 5 as never),
+    'a number as the tag of a new ball': () => physics.add({ ...state(STILL), tag: 5 as never }),
+    'text as the radius of a new ball': () => physics.add({ ...state(STILL), radius: '5' as never }),
+    'yes as the grip of a ball': () => physics.change(id, { grip: true as never }),
+    'text for two balls': () => (physics.ballGrip = '0.5' as never),
+    'a force that is no function': () => (physics.force = false as never),
+    'a force that is left out': () => (physics.force = undefined as never),
+    'press after a text': () => physics.power('bat', true, '0.1' as never),
+    'room for no number': () => physics.room([0, 0, 50], false as never),
+    'free place for a text': () => physics.isFree([0, 0, 50], '2' as never),
+    'way of a ball without an end': () => physics.ahead([-60, 0, 15], [80, 0, 0], Infinity),
+    'fit without an end': () => physics.fit([0, 0, 50], Infinity),
+    'unknown option of a load': () => physics.load(physics.save(), { solidMayDiffer: true } as never),
+    'option of a load as a text': () => physics.load(physics.save(), { solidsMayDiffer: 'false' as never }),
+    'unknown option of a world': () => createWorld({ maxBall: 1 } as never),
     'gravity that is not a number': () => (physics.gravity = [0, NaN, 0]),
     'unknown ball': () => physics.remove(77),
     'coil that is neither on nor off': () => physics.power('bat', 'false' as never),
@@ -145,6 +184,7 @@ test('a wrong call stops with a repair', () => {
   // A radius in meters is the usual mistake with units.
   assert.throws(() => physics.add({ ...state(STILL), radius: 0.0135 }), /radius is 0.0135 mm[\s\S]*Fix: use at least 0.5/)
   assert.throws(() => createWorld({ maxBalls: 0 }), /Fix:/)
+  assert.throws(() => physics.add({ ...state(STILL), bouncy: 1 } as never), /Fix: use only at, velocity, .*bounce, grip, ignores/)
   assert.deepEqual([ballOf(physics).x, physics.gravity[1]], [0, 0], 'nothing has changed')
 })
 
@@ -240,4 +280,45 @@ test('a saved game with a missing number is refused, and the running game stays 
   const saved = JSON.parse(JSON.stringify(physics.save()).replace('-3', 'null'))
   assert.throws(() => physics.load(saved), /^PinertiaError: This saved game: "vx" of ball 1 [^]*Fix:/)
   assert.deepEqual(physics.save(), before)
+})
+
+/** All fields of each type. The compiler refuses a list that misses one or has one too many. */
+const fieldsOf = <T extends object>(all: Record<keyof Required<T>, true>): string[] => Object.keys(all).sort()
+
+test('an error about a wrong name lists all names that the types have', () => {
+  const physics = open([it])
+  const ball = physics.add(state([0, 0, 90]))
+  const named = (call: () => unknown): string[] => {
+    try {
+      call()
+    } catch (error) {
+      return /use only (.*)\./
+        .exec((error as Error).message)![1]!
+        .split(', ')
+        .sort()
+    }
+    return []
+  }
+  const wrong = { nonsense: 1 } as never
+  const own = { tag: true, gravity: true, bounce: true, grip: true, ignores: true } as const
+  const state_ = { at: true, velocity: true, spin: true } as const
+  const size = { radius: true, mass: true } as const
+  const solidFields = { motion: true, brake: true, spinBrake: true, sensor: true, tag: true, id: true, shapes: true } as const
+  const cases: [() => unknown, string[]][] = [
+    [() => physics.add(wrong), fieldsOf<NewBall>({ ...state_, ...size, ...own })],
+    [() => physics.place(ball, wrong), fieldsOf<BallState>(state_)],
+    [() => physics.change(ball, wrong), fieldsOf<BallSize & OwnValues>({ ...size, ...own })],
+    [() => physics.put({ ...it, ...(wrong as object) }), fieldsOf<Solid>({ ...solidFields, bounce: true, grip: true, kick: true, decide: true })],
+    [() => physics.put({ ...eye({}), ...(wrong as object) }), fieldsOf<Sensor>(solidFields)],
+    [() => physics.load(physics.save(), wrong), fieldsOf<LoadOptions>({ solidsMayDiffer: true })],
+    [() => createWorld(wrong), fieldsOf<WorldOptions>({ maxBalls: true })],
+  ] // prettier-ignore
+  for (const [call, fields] of cases) assert.deepEqual(named(call), fields)
+})
+
+test('an answer that is missing stops the step, and is no bounce', () => {
+  const wrong = change({ decide: () => undefined })
+  const physics = open([wrong])
+  physics.add(state([50, 90, 20], [0, -3, 0]))
+  assert.throws(() => run(physics, 30), /it: decide answered undefined/)
 })
