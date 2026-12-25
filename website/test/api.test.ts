@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { read, Writer } from '../build/api.ts'
+import { apiPages, read, Writer } from '../build/api.ts'
 
-const entries = await read(join(import.meta.dirname, '../..'))
+const ROOT = join(import.meta.dirname, '../..')
+const entries = await read(ROOT)
 const writer = new Writer(entries)
 const plain = (html: string): string => html.replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
 const show = (name: string): string => plain(writer.entry(writer.entries.get(name)!, '##'))
@@ -41,6 +42,26 @@ test('a name, a call, a field, and the world itself without words are found', ()
   one.world()
   one.entry(find(poor, 'Hit'))
   assert.deepEqual(one.missing.toSorted(), ['Hit.speed', 'World', 'World.gravity', 'step'])
+})
+
+test('two shapes of the same kind have their own names, and nobody reads of a field that is never there', () => {
+  const html = writer.entry(writer.entries.get('Shape')!, '##')
+  assert.deepEqual([...html.matchAll(/^#### (.+)$/gm)].map(([, name]) => name), ['wall', 'arc', 'road with path', 'road with pieces', 'floor with z', 'floor without z', 'block'])
+  assert.match(plain(html), /\{ is: 'wall' \| 'arc' \| 'road' with path \| 'road' with pieces \| 'floor' with z \| 'floor' without z \| 'block', … \}/)
+  assert.match(html, /href="#road-with-path"[^]*href="#road-with-pieces"/)
+  assert.doesNotMatch(plain(html), /undefined/)
+})
+
+test('objects that differ only by their fields are not mixed', () => {
+  assert.match(show('RoadPiece'), /\{ go: Mm; width\?: Mm \} \| \{ up: Degrees; radius: Mm[^]*#### go\n\nStraight on\.[^]*#### up\n\nA bend\.[^]*radius Mm/)
+})
+
+test('no two things of a page have the same name in an address, so each link leads to its own', async () => {
+  for (const { path, body } of await apiPages(ROOT)) {
+    const headings = [...body.matchAll(/^##+ (.+)$/gm)].map(([, name]) => name!.toLowerCase().replaceAll(' ', '-'))
+    const names = [...headings, ...[...body.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id!)]
+    assert.deepEqual(names.filter((name, i) => names.indexOf(name) !== i), [], path)
+  }
 })
 
 test('each name leads to its own place in the source', () => {

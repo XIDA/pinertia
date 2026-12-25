@@ -55,7 +55,7 @@ export async function read(root: string): Promise<Entry[]> {
 
 const escape = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 /** As Starlight names a heading. */
-const anchor = (name: string): string => name.toLowerCase()
+const anchor = (name: string): string => name.toLowerCase().replaceAll(' ', '-')
 /** The place of a field of an object. */
 const idOf = (object: string, field: string): string => `${object}-${field}`.toLowerCase().replace(/[^\w-]/g, '-')
 
@@ -72,6 +72,18 @@ function fieldsOf(type: Type | undefined): readonly Entry[] {
   if (type?.type === 'array') return fieldsOf(type.elementType)
   return type?.type === 'reflection' && !type.declaration.signatures ? (type.declaration.children ?? []) : []
 }
+
+/** A field that this object never has. It is only written so that TypeScript tells two objects apart. */
+const isNever = ({ type }: Entry): boolean => type?.type === 'intrinsic' && type.name === 'undefined'
+
+/** A name for each object. Two of the same kind differ by a field that the other one never has. */
+const namesOf = (kinds: readonly string[], objects: readonly (readonly Entry[])[]): string[] =>
+  kinds.map((kind, i) => {
+    const others = objects.filter((_, k) => k !== i && kinds[k] === kind).flat()
+    if (others.length === 0) return kind
+    const own = objects[i]!.find((field) => !isNever(field) && others.some((other) => isNever(other) && other.name === field.name))
+    return own ? `${kind} with ${own.name}` : `${kind} without ${objects[i]!.find(isNever)?.name}`
+  })
 
 export class Writer {
   readonly entries: ReadonlyMap<string, Entry>
@@ -201,21 +213,23 @@ export class Writer {
     return `<dl class="fields">${rows.join(' ')}</dl>`
   }
 
-  /** A type that is one of several objects, told apart by \`is\`. Each gets its own heading. */
+  /** A type that is one of several objects, told apart by `is` or by their first field. Each gets its own heading. */
   private variants(entry: Entry): string | undefined {
     const { type, name } = entry
     if (type?.type !== 'union') return undefined
     const objects = type.types.map((one) => (one.type === 'reflection' ? (one.declaration.children ?? []) : []))
-    const kinds = objects.map((fields) => fields.find((field) => field.name === 'is')?.type)
-    if (!kinds.every((kind) => kind?.type === 'literal')) return undefined
-    const names = kinds.map((kind) => String((kind as JSONOutput.LiteralType).value))
-    const links = names.map((one) => `<a href="#${anchor(one)}">'${one}'</a>`).join(' | ')
+    const types = objects.map((fields) => fields.find((field) => field.name === 'is')?.type)
+    const isKind = types.every((kind) => kind?.type === 'literal')
+    if (!isKind && !objects.every((fields) => fields.length > 0)) return undefined
+    const kinds = types.map((kind, i) => (isKind ? String((kind as JSONOutput.LiteralType).value) : objects[i]![0]!.name))
+    const names = namesOf(kinds, objects)
+    const links = names.map((one, i) => `<a href="#${anchor(one)}">'${kinds[i]}'${one.slice(kinds[i]!.length)}</a>`).join(' | ')
     const parts = names.map((one, i) => {
-      const fields = objects[i]!.filter((field) => field.name !== 'is')
+      const fields = objects[i]!.filter((field) => field.name !== 'is' && !isNever(field))
       const words = this.words(type.elementSummaries?.[i], `${name} '${one}'`)
       return `#### ${one}\n\n<p>${words}</p>\n\n${this.fields(fields, `${name} '${one}'`, `${name}-${one}`)}`
     })
-    return `${this.shown(`{ is: ${links}, … }`)}\n\n${parts.join('\n\n')}`
+    return `${this.shown(isKind ? `{ is: ${links}, … }` : `type ${name} = ${this.type(type)}`)}\n\n${parts.join('\n\n')}`
   }
 
   /** One name of the API with its words. `of` is what a call belongs to, so that a search for `world.power` finds it. */
