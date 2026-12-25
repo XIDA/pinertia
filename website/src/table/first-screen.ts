@@ -68,7 +68,7 @@ export function firstScreen(page: Page): Station {
     // Beside the flippers, there may be room only for less text, or for one line that says how to play. Then the rest comes below the table.
     delete hero.dataset['text']
     const room = CARD * pixelsOf(screen)
-    for (const text of ['short', 'shorter', 'line', 'below'])
+    for (const text of ['short', 'shorter', 'shortest', 'line', 'below'])
       if (screen.isWide && (hero.dataset['text'] === 'line' ? keys.offsetHeight > room * 0.75 : cards.offsetHeight > room)) hero.dataset['text'] = text
     const layoutOf = (text: number): HeroLayout => heroLayout({ ...screen, text } satisfies HeroScreen)
     layout = layoutOf(cards.offsetHeight)

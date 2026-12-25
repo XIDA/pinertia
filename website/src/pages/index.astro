@@ -79,9 +79,9 @@ const parts = [['shot', 'Timing'], ['wall', 'Wall'], ['tape', 'Replay'], ['loop'
 const farther = Math.abs(shots.shot(PRESSES.normal + 0.001).arrives! - own.arrives!).toFixed(1)
 /** What the engine does, each with a value and the table or the page of the guide that shows it. The values with a name change in the browser, see src/table/live.ts. */
 const features: readonly (readonly [what: string, value: string, to: string, name?: string])[] = [
-  ['Exact presses', `1 ms later: ${farther} mm`, '#shot'],
+  ['Exact presses', `1 ms moves it ${farther} mm`, '#shot'],
   ['Thin walls stop fast balls', `${SPEEDS.most} m/s`, '#wall'],
-  ['Same game, to the last bit', `${LENGTH.toLocaleString('en-US')} steps`, '#tape'],
+  ['Same game, to the last bit', `${LENGTH.toLocaleString('en-US')} steps, 0 differ`, '#tape'],
   ['Ramps, hills, and loops', `loop from ${least} mm`, '#loop'],
   ['Many balls, many sizes', 'all collide', '#balls', 'live-balls'],
   ['Flippers, bumpers, plungers', 'plain data', '#code'],

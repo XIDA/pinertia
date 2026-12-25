@@ -172,7 +172,12 @@ export function heroSolids(layout: HeroLayout): Solid[] {
   // On the page: from here
   const flipper = (id: Side, x: 1 | -1): Solid => ({
     id,
-    shapes: [{ is: 'wall', path: [[x * pivot[0], pivot[1]], [x * (pivot[0] + flipperLength), pivot[1]]], thick: 20, thickEnd: TIP, bottom: 2, top: 28 }],
+    shapes: [{
+      is: 'wall',
+      path: [[x * pivot[0], pivot[1]], [x * (pivot[0] + flipperLength), pivot[1]]],
+      thick: 20, thickEnd: TIP,
+      bottom: 2, top: 28,
+    }],
     motion: {
       is: 'hinge',
       at: [x * pivot[0], pivot[1], 0],
