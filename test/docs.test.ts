@@ -210,7 +210,7 @@ test('the keys and fingers of the examples hold a flipper until the last one let
 
 test('the space bar moves both flippers in each example that has two', () => {
   const pages = readdirSync(join(ROOT, 'examples')).filter((name) => name.endsWith('.html') && read(`examples/${name}`).includes("ArrowLeft: 'left'"))
-  assert.equal(pages.length, 3)
+  assert.equal(pages.length, 4)
   for (const name of pages) assert.ok(read(`examples/${name}`).includes("Space: ['left', 'right']"), name)
 })
 

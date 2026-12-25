@@ -235,6 +235,7 @@ Lengths are in mm, and x, y, and z are right-handed with z up. A 2D world has on
 - **Two flippers** for keys and touch, with smooth drawing on a canvas: [flipper.html](https://github.com/XIDA/pinertia/blob/main/examples/flipper.html), with [controls.js](https://github.com/XIDA/pinertia/blob/main/examples/controls.js) for the keys and fingers.
 - **Bumpers** that kick the ball away and count: [bumper.html](https://github.com/XIDA/pinertia/blob/main/examples/bumper.html).
 - **A tiny complete table** with a lane, a gate, bumpers, a drain, and three balls: [on a canvas](https://github.com/XIDA/pinertia/blob/main/examples/table.html), or [in 3D](https://github.com/XIDA/pinertia/blob/main/examples/table-three.html) with Three.js 0.188.0.
+- **A tiny 2D table**, seen from above, with a bridge, a gate, and an island: [on a canvas](https://github.com/XIDA/pinertia/blob/main/examples/table-2d.html).
 - **The right moment for a shot**, found in Node, with a check that no ball gets into a wall: [aim.mjs](https://github.com/XIDA/pinertia/blob/main/examples/aim.mjs).
 
 The [guide](docs/guide.md) goes through everything with short pieces of code, and the [API](https://xida.github.io/pinertia/api/) has each name with all of its fields.
