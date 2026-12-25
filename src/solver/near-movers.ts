@@ -2,7 +2,7 @@
 // its way can reach. So a ball looks at the flippers beside it, however many there are.
 
 import { empty } from './math.ts'
-import type { Ball, Mover, SolverWorld } from './world.ts'
+import type { Ball, Mover, Part, SolverWorld } from './world.ts'
 
 /** In meters: so far a mover can go before all balls list again. Chosen: something that slides or is carried gets a new box every few steps. */
 export const ROOM = 0.03
@@ -61,8 +61,8 @@ export function tellBalls({ there, balls, movers }: SolverWorld, id: number, bef
   }
 }
 
-/** Can no part of this mover touch the ball within `most` seconds? Ask once for all of its parts, and before lookAtMover(). */
-export const isOutOfReach = ({ minX, minY, maxX, maxY }: Mover, { x, y, vx, vy, radius }: Ball, most: number): boolean =>
+/** Can this fixed part, or no part of this mover, touch the ball within `most` seconds? Ask once for all of its parts, and before lookAtMover(). */
+export const isOutOfReach = ({ minX, minY, maxX, maxY }: Mover | Part, { x, y, vx, vy, radius }: Ball, most: number): boolean =>
   Math.max(minX - x, x - maxX) > radius + Math.abs(vx) * most || Math.max(minY - y, y - maxY) > radius + Math.abs(vy) * most
 
 /** Makes the list of the ball again: after a new box of a mover, and after findNearParts() gave the ball another one. */
