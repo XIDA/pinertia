@@ -71,12 +71,12 @@ One canvas lies above the whole page, and the page is the floor of the table. Th
 | `src/components/Sites.astro` | The links to npm and GitHub, for both, too |
 | `build/outside.ts` | Links to other servers open in a new tab |
 
-## The brand
-
-`build/brand.ts` makes each file that [docs/brand.md](../docs/brand.md) offers: the badge, the logo, the icon in several sizes, and the picture for shared links. It reads `docs/logo-*.svg`, `public/favicon.svg`, `public/share.png`, and our font, and writes into `public/brand/`, which is not committed. So change one of those, and all files follow. Their addresses are in games and pages of others: never change one.
-
-`public/share.png` is taken by hand. GitHub shows the same file for the repository, and only somebody with the right to its settings can put it there: Settings, General, Social preview.
-
 Without WebGL or a script, the page still has its words, the outlines of the smaller tables, and the lines of the shots.
 
 A push to `main` puts the site online if the variable `PAGES` of the repository is `on`, see `.github/workflows/pages.yml`.
+
+## The brand
+
+`build/brand.ts` makes the badge, the logo, and the icon that [docs/brand.md](../docs/brand.md) offers, in all sizes. It reads `docs/logo-light.svg` and `public/favicon.svg`, and writes into `public/brand/`, which is not committed. So change one of those two, and all files follow. Their addresses are in games and pages of others: never change one.
+
+`public/share.png` is taken by hand. GitHub shows the same file for the repository, and only somebody with the right to its settings can put it there: Settings, General, Social preview.

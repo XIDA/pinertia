@@ -42,7 +42,7 @@ export class HeroView {
       const group = meshOf(solid, paintsOf(solid))
       if (solid.id === 'rails') rise((group.children[0] as Mesh).geometry, layout)
       this.parts.set(solid.id, group)
-      this.heights.set(solid.id, this.hero.down.has(solid.id as Letter) ? 0 : 1)
+      this.heights.set(solid.id, this.hero.isFlat(solid.id as Letter) ? 0 : 1)
       this.group.add(group)
     }
     this.ball = ballMesh(stage.ball, stage.stripe)
@@ -64,7 +64,7 @@ export class HeroView {
         mesh.scale.set(1, 1, 1 + kick * 0.35)
       }
       if (!LETTERS.includes(id as Letter)) continue
-      const goal = hero.down.has(id as Letter) || (id === 'P' && hero.isOpen) ? 0 : 1
+      const goal = hero.isFlat(id as Letter) ? 0 : 1
       const now = this.heights.get(id)!
       const next = goal > now ? Math.min(goal, now + SINKS * seconds) : Math.max(goal, now - SINKS * seconds)
       this.heights.set(id, next)
@@ -82,7 +82,9 @@ export class HeroView {
 
   /** Something still moves in the picture. */
   get isMoving(): boolean {
-    return !this.hero.isAsleep || [...this.kicks.values()].some((kick) => kick > 0)
+    const { world, isAsleep } = this.hero
+    // Also a flipper that somebody has let go, on its way down.
+    return !isAsleep || [...this.kicks.values()].some((kick) => kick > 0) || ['left', 'right'].some((side) => !world.isPowered(side) && this.play.moved(side) !== 0)
   }
 }
 

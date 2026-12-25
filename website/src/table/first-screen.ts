@@ -25,16 +25,18 @@ export function firstScreen(page: Page): Station {
   let view: HeroView
   let layout: HeroLayout
   let known = ''
-  /** What the goal says now. */
+  /** What the goal says now, and if everything stood still when it was written. */
   let said = ''
+  let wasStill = false
   /** Half as wide as the first words of the goal, in mm. The ones after eight letters are shorter. */
   let half = 0
 
   const sayLetters = (): void => {
     const { down, wins, isPlayed } = view.hero
+    wasStill = page.isStill
     const isWon = down.size === LETTERS.length
     // One sees the lights, and a reader for the screen says the number, but only to somebody who plays: what the ball hits alone does not count.
-    const text = !isPlayed && !page.isStill ? words.t('table.demo') : wins > 1 ? words.t('table.wonAgain', { times: wins }) : words.t(wins > 0 ? 'table.won' : 'table.goal')
+    const text = !isPlayed && !wasStill ? words.t('table.demo') : wins > 1 ? words.t('table.wonAgain', { times: wins }) : words.t(wins > 0 ? 'table.won' : 'table.goal')
     const now = isPlayed && down.size > 0 && !isWon ? `${text}<span class="sr-only"> ${words.t('table.hit', { hit: down.size })}</span>` : text
     // Only something new, because the reader says whatever is written here.
     if (now !== said) goal.innerHTML = said = now
@@ -125,6 +127,7 @@ export function firstScreen(page: Page): Station {
     go: (seconds: number) => view.go(seconds),
     show: (seconds: number) => {
       view.show(seconds)
+      if (page.isStill !== wasStill) sayLetters()
       // The names of the keys show which one is down, also while the table plays itself. So one sees how to play.
       for (const [side, row] of rows) row.classList.toggle('down', view.hero.isUp(side))
     },

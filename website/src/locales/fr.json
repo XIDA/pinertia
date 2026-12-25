@@ -22,7 +22,7 @@
     "npm": "Pinertia sur npm",
     "github": "Pinertia sur GitHub",
     "languages": "Langue",
-    "auto": "Automatique ({language})",
+    "auto": "Automatique : {language}",
     "theme": "Basculer entre clair et sombre"
   },
   "hero": {
@@ -47,7 +47,7 @@
   },
   "features": {
     "header": "Fonctionnalités",
-    "title": "Pour billes d’acier, billes de verre, balles en caoutchouc et plus",
+    "title": "Pour billes d’acier, billes de verre, balles en caoutchouc et plus encore",
     "text": "Chaque bille a sa taille, son poids, son rebond et son adhérence.",
     "press": "Des appuis exacts",
     "pressValue": "1 ms peut décaler le tir de {far} mm",
@@ -72,7 +72,7 @@
     "agents": "Prêt pour les agents IA et les LLM",
     "agentsValue": "l’API en {size} ko de texte brut",
     "flat": "Jeux de balle en 2D",
-    "flatValue": "possibles aujourd’hui, bientôt plus simples à écrire"
+    "flatValue": "vus de dessus ou de côté"
   },
   "shot": {
     "title": "Une milliseconde change le tir",

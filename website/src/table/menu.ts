@@ -26,13 +26,17 @@ name.textContent = own.textContent
 name.lang = auto.hreflang = own.hreflang
 auto.href = own.href
 auto.parentElement!.hidden = false
-/** Nothing else is chosen, and the page is in the language of the browser. */
+/** The language of this page. */
+const here = languages.find(({ ariaCurrent }) => ariaCurrent)!
+/** Only one line is the current one: "Auto", if nothing else is chosen and the page is in the language of the browser, or else the language itself. */
 const mark = (): void => {
   let kept: string | null = null
   try {
     kept = localStorage.getItem(CHOICE)
   } catch {}
-  auto.ariaCurrent = !kept && own.ariaCurrent ? 'true' : null
+  const isAuto = !kept && own === here
+  auto.ariaCurrent = isAuto ? 'page' : null
+  here.ariaCurrent = isAuto ? null : 'page'
 }
 mark()
 
@@ -47,10 +51,13 @@ for (const link of [auto, ...document.querySelectorAll<HTMLAnchorElement>('.lang
       if (link === auto) localStorage.removeItem(CHOICE)
       else localStorage.setItem(CHOICE, link.hreflang)
     } catch {}
-    if (link !== auto || !own.ariaCurrent) return
+    if (link.hreflang !== here.hreflang) return
     // The page is there already.
-    event.preventDefault()
     mark()
+    if (!menu.contains(link)) return
+    event.preventDefault()
     menu.open = false
+    // After a click with the mouse, the space bar belongs to the flippers.
+    if (event.detail === 0) menu.querySelector('summary')!.focus()
   })
 }

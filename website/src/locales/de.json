@@ -22,7 +22,7 @@
     "npm": "Pinertia auf npm",
     "github": "Pinertia auf GitHub",
     "languages": "Sprache",
-    "auto": "Automatisch ({language})",
+    "auto": "Automatisch: {language}",
     "theme": "Zwischen Hell und Dunkel wechseln"
   },
   "hero": {
@@ -72,7 +72,7 @@
     "agents": "Bereit für KI-Agenten und LLMs",
     "agentsValue": "die API in {size} kB reinem Text",
     "flat": "2D-Kugelspiele",
-    "flatValue": "heute möglich, bald einfacher zu schreiben"
+    "flatValue": "von oben oder von der Seite"
   },
   "shot": {
     "title": "Eine Millisekunde verändert den Schuss",

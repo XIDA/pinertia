@@ -22,7 +22,7 @@
     "npm": "Pinertia no npm",
     "github": "Pinertia no GitHub",
     "languages": "Idioma",
-    "auto": "Automático ({language})",
+    "auto": "Automático: {language}",
     "theme": "Alternar entre claro e escuro"
   },
   "hero": {
@@ -72,7 +72,7 @@
     "agents": "Pronto para agentes de IA e LLMs",
     "agentsValue": "a API em {size} kB de texto puro",
     "flat": "Jogos com bolas em 2D",
-    "flatValue": "possíveis hoje, em breve mais fáceis de escrever"
+    "flatValue": "vistos de cima ou de lado"
   },
   "shot": {
     "title": "Um milissegundo muda a jogada",

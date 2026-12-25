@@ -5,7 +5,7 @@ import type { Side } from './hero.ts'
 /* All of these numbers are chosen, and test/bot.test.ts measures how it plays with them. */
 /** Where on a flipper it wants to meet the ball, as a share of the length: at least so far from the pivot, and by chance up to so much more. So each shot goes another way. */
 const AIM = [0.45, 0.5] as const
-/** So often, its finger comes too late, as that of anybody. Then it aims behind the tip. After so many seconds of one ball, it is always too late, because the next ball shows the way through the logo again. */
+/** So often, its finger comes too late, as that of anybody. Then it aims behind the tip. After so many seconds, it lets a ball go, because the next one shows the way through the logo again. */
 const [MISS, LATE, TIRED] = [0.12, 1.12, 30] as const
 /** It presses when there is so little between the ball and the flipper, in mm, and earlier by so much for each m/s of the ball. A ball that comes from the rails hops over the flipper at 12 mm. */
 const [NEAR, SOONER] = [18, 14] as const
@@ -27,20 +27,31 @@ export class Bot {
   private readonly aims = { left: AIM[0], right: AIM[0] } as Record<Side, number>
   /** So many steps, each finger still stays down. */
   private readonly holds = { left: 0, right: 0 } as Record<Side, number>
+  /** It has hit this ball before. The first time, it does not miss, or some balls would be gone after two seconds. */
+  private isWarm = false
 
   constructor(chance: () => number) {
     this.chance = chance
   }
 
+  /** Takes both fingers away. */
+  rest(): void {
+    this.holds.left = this.holds.right = 0
+  }
+
   /** Does this finger hold its button in the next step? Ask once for each step, with the ball that is in play for so many seconds. */
   holdsNow(side: Side, ball: Seen | undefined, seconds: number): boolean {
     if (this.holds[side] > 0) return --this.holds[side] > 0
-    if (!ball) return false
+    if (!ball) {
+      this.isWarm = false
+      return false
+    }
     const { along, gap, falls } = ball
     // While the ball is far away, it thinks of the next shot.
-    if (gap > 60) this.aims[side] = seconds > TIRED || this.chance() < MISS ? LATE : AIM[0] + AIM[1] * this.chance()
-    if (along < this.aims[side] || along > 1.4 || gap < -15 || gap > NEAR + SOONER * falls) return false
+    if (gap > 60) this.aims[side] = this.isWarm && this.chance() < MISS ? LATE : AIM[0] + AIM[1] * this.chance()
+    if (seconds > TIRED || along < this.aims[side] || along > 1.4 || gap < -15 || gap > NEAR + SOONER * falls) return false
     this.holds[side] = Math.ceil((HOLD[0] + HOLD[1] * this.chance()) * STEPS_PER_SECOND)
+    this.isWarm = true
     return true
   }
 }

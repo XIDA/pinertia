@@ -106,9 +106,13 @@ export function documentPages(root: string): (Page & { readonly file: string })[
     const [, title, body] = /^# (.+)\n([^]*)$/.exec(readFileSync(join(root, file), 'utf8'))!
     // Code stays as it is: somebody copies it.
     const parts = body!.trim().split(/(^```[^]*?^```)/m)
-    return { file, path, title: title!, description, body: parts.map((part) => (part.startsWith('```') ? part : ownPictures(withLinks(part, 'docs', slugs, (anchor) => `#${anchor}`)))).join('') }
+    return { file, path, title: title!, description, body: parts.map((part) => (part.startsWith('```') ? part : downloads(ownPictures(withLinks(part, 'docs', slugs, (anchor) => `#${anchor}`))))).join('') }
   })
 }
+
+/** A file of the brand is there to be saved, and not to be looked at. Many links are called "SVG", so a reader for the screen says the name of the file, too. */
+const downloads = (text: string): string =>
+  text.replace(/\[([^\]]+)\]\((\S+\/(?:brand\/|(?=share\.))([\w-]+\.(?:svg|png|ico)))\)/g, (_, words: string, address: string, file: string) => `<a href="${address}" download aria-label="${words}: ${file}">${words}</a>`)
 
 /** Pictures of this site by their short address. On GitHub, the system chooses between light and dark, and here the button in the bar does. */
 function ownPictures(text: string): string {

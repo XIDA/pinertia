@@ -69,7 +69,91 @@ test('a press of a visitor ends it at once: the table lets go, the same ball goe
     if (hero.phase === 'play' && last !== 'play') balls++
     if (balls < 2) assert.ok(!hero.isUp('left') && !hero.isUp('right'), 'the flippers belong to the visitor')
   }
-  while (!hero.isUp('left') && !hero.isUp('right')) hero.step()
+  // The table begins anew, and not with the press that it has not finished.
+  while (hero.phase === 'home') hero.step()
+  for (let step = 0; !hero.isUp('left') && !hero.isUp('right'); step++) {
+    assert.ok(step < 10 * STEPS_PER_SECOND, 'it plays again')
+    hero.step()
+    if (step < STEPS_PER_SECOND / 10) assert.ok(!hero.isUp('left') && !hero.isUp('right'), 'no ball is near')
+  }
+})
+
+test('a letter that falls while the first finger is down stays with the visitor, and those of the table come up again', () => {
+  let tries = 0
+  for (let seed = 1; seed <= 40; seed++) {
+    const hero = new Hero(layoutAt(390, 844), {}, chanceOf(seed * 7919))
+    while (hero.down.size === 0) {
+      hero.unplayed = 0
+      hero.step()
+    }
+    const old = [...hero.down]
+    hero.press('left', true)
+    hero.press('right', true)
+    for (let step = 0; step < STEPS_PER_SECOND && hero.down.size === old.length; step++) hero.step()
+    const own = [...hero.down].filter((letter) => !old.includes(letter))
+    // The finger goes up. Only then, the page knows that it is no swipe.
+    hero.press('left', false)
+    hero.press('right', false)
+    hero.begin()
+    assert.deepEqual([...hero.down], own)
+    tries += own.length
+  }
+  assert.ok(tries > 5, `only ${tries} letters`)
+})
+
+test('nobody wins with what the table has hit', () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const hero = new Hero(layoutAt(1440, 900), {}, chanceOf(seed))
+    while (hero.down.size < LETTERS.length - 1) {
+      hero.unplayed = 0
+      hero.step()
+    }
+    hero.press('right', true)
+    hero.begin()
+    assert.equal(hero.down.size, 0)
+    for (let step = 0; step < 2 * STEPS_PER_SECOND; step++) hero.step()
+    assert.equal(hero.wins, 0)
+  }
+})
+
+test('the table keeps its hands off for as long as somebody holds a button, also over several balls', () => {
+  const hero = new Hero(layoutAt(1440, 900), {}, chanceOf(5))
+  hero.press('right', true)
+  hero.begin()
+  let balls = 0
+  const wait = (most: number, isOver: () => boolean): void => {
+    for (let last = hero.phase; balls < most && !isOver(); last = hero.phase) {
+      hero.step()
+      if (hero.phase === 'play' && last !== 'play') balls++
+      // A ball may lie on the raised flipper for ever.
+      if (hero.phase === 'play' && hero.since > 20) hero.world.push(hero.world.balls[0]!.id, [0, -1, 0])
+      assert.ok(!hero.isUp('left'))
+    }
+  }
+  wait(4, () => false)
+  assert.ok(hero.isPlayed)
+  hero.press('right', false)
+  wait(9, () => !hero.isPlayed)
+  assert.equal(balls, 6, 'the ball of the last release, one whole ball without a press, and then the table')
+})
+
+test('it lets a ball go after half a minute', () => {
+  let long = 0
+  for (let seed = 1; seed <= 12; seed++) {
+    const hero = new Hero(layoutAt(1440, 900), {}, chanceOf(seed))
+    let wasUp = false
+    for (let step = 0; step < 90 * STEPS_PER_SECOND; step++) {
+      hero.unplayed = 0
+      hero.step()
+      const isUp = hero.isUp('left') || hero.isUp('right')
+      if (hero.phase === 'play' && hero.since > 30) {
+        long++
+        assert.ok(!isUp || wasUp, `a press after ${hero.since} s`)
+      }
+      wasUp = isUp
+    }
+  }
+  assert.ok(long > 0)
 })
 
 test('a finger that only touches the table to scroll neither ends it nor drops a flipper that it holds', () => {
@@ -90,9 +174,23 @@ test('while everything stands, the table does not play itself', () => {
   hero.isOneByOne = true
   hero.press('left', true)
   hero.press('left', false)
-  for (let step = 0; step < 60 * STEPS_PER_SECOND && !hero.isAsleep; step++) {
-    hero.step()
-    assert.ok(!hero.isUp('left') && !hero.isUp('right'))
+  const last = (): void => {
+    for (let step = 0; step < 60 * STEPS_PER_SECOND && !hero.isAsleep; step++) {
+      hero.step()
+      assert.ok(!hero.isUp('left') && !hero.isUp('right'))
+    }
+    assert.ok(hero.isAsleep)
   }
-  assert.ok(hero.isAsleep)
+  last()
+  // A press while the next ball rolls in is for that ball.
+  hero.press('left', true)
+  hero.press('left', false)
+  while (hero.phase !== 'rolling') hero.step()
+  hero.press('left', true)
+  hero.press('left', false)
+  while (hero.phase === 'rolling') hero.step()
+  assert.ok(!hero.isAsleep)
+  while (hero.phase === 'home') hero.step()
+  assert.equal(hero.phase as string, 'play')
+  last()
 })

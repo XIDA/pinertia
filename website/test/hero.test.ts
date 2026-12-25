@@ -124,9 +124,10 @@ test('the first player gets back the letters that the table has hit alone, and a
   for (let step = 0; step < 20; step++) hero.step()
   assert.ok(hero.down.size >= 2 && !hero.isPlayed)
   hero.begin()
-  // A letter under the ball waits until the ball is gone.
-  for (let step = 0; step < STEPS_PER_SECOND / 2 && hero.down.size > 0; step++) hero.step()
   assert.equal(hero.down.size, 0)
+  // A letter under the ball waits until the ball is gone.
+  for (let step = 0; step < STEPS_PER_SECOND / 2; step++) hero.step()
+  assert.ok(LETTERS.every((letter) => hero.world.isOn(letter) || hero.down.has(letter)))
   for (let step = 0; hero.down.size < 1; step++) {
     assert.ok(step < 60 * STEPS_PER_SECOND, 'some press sends the ball up')
     hero.press('left', step % 113 < 40)

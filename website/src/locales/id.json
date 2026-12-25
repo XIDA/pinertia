@@ -22,7 +22,7 @@
     "npm": "Pinertia di npm",
     "github": "Pinertia di GitHub",
     "languages": "Bahasa",
-    "auto": "Otomatis ({language})",
+    "auto": "Otomatis: {language}",
     "theme": "Ganti antara terang dan gelap"
   },
   "hero": {
@@ -72,7 +72,7 @@
     "agents": "Siap untuk agen AI dan LLM",
     "agentsValue": "API dalam {size} kB teks biasa",
     "flat": "Game 2D dengan bola",
-    "flatValue": "bisa hari ini, segera lebih mudah ditulis"
+    "flatValue": "dilihat dari atas atau dari samping"
   },
   "shot": {
     "title": "Satu milidetik mengubah pukulan",

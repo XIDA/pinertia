@@ -193,7 +193,7 @@ async function menuOf(here: Tag, languages: readonly string[], stored?: string |
       /** False if the browser does not follow it. */
       click: (): boolean => {
         let isFollowed = true
-        for (const hear of hears) hear({ preventDefault: () => (isFollowed = false) })
+        for (const hear of hears) hear({ detail: 1, preventDefault: () => (isFollowed = false) })
         return isFollowed
       },
     }
@@ -216,7 +216,7 @@ async function menuOf(here: Tag, languages: readonly string[], stored?: string |
 test('what the menu keeps is what the next visit reads, in each language', async () => {
   const { links, kept } = await menuOf('en', ['en'])
   for (const link of links) {
-    assert.equal(link.click(), true)
+    assert.equal(link.click(), link.hreflang !== 'en', 'the page is there already, or it is another one')
     const tag = link.hreflang as Tag
     assert.equal(visit({ languages: [tag === 'de' ? 'fr' : 'de'], stored: kept()! }), tag === 'en' ? undefined : `${HOME}${partOf(tag)}`, tag)
   }
@@ -233,7 +233,7 @@ test('the first line of the menu follows the browser, and names the language tha
 })
 
 test('the menu marks its first line while nothing else is chosen, and that line forgets a choice', async () => {
-  const isMarked = async (...one: Parameters<typeof menuOf>) => (await menuOf(...one)).auto.ariaCurrent === 'true'
+  const isMarked = async (...one: Parameters<typeof menuOf>) => (await menuOf(...one)).auto.ariaCurrent === 'page'
   assert.equal(await isMarked('de', ['de']), true)
   assert.equal(await isMarked('de', ['de'], null), true, 'also if the browser stores nothing')
   assert.equal(await isMarked('de', ['de'], 'de'), false, 'chosen by hand')
@@ -245,5 +245,10 @@ test('the menu marks its first line while nothing else is chosen, and that line 
   // The page is in this language already, so nothing has to be loaded.
   const own = await menuOf('de', ['de'], 'de')
   assert.equal(own.auto.click(), false)
-  assert.deepEqual([own.kept(), own.auto.ariaCurrent, own.menu.open], [undefined, 'true', false])
+  const marked = (): (string | null)[] => [own.auto, ...own.links].filter(({ ariaCurrent }) => ariaCurrent).map(({ textContent }) => textContent)
+  assert.deepEqual([own.kept(), own.auto.ariaCurrent, own.menu.open, marked().length], [undefined, 'page', false, 1])
+  // And back to a choice of the same language.
+  own.menu.open = true
+  assert.equal(own.links.find(({ hreflang }) => hreflang === 'de')!.click(), false)
+  assert.deepEqual([own.kept(), own.auto.ariaCurrent, own.menu.open, marked()], ['de', null, false, ['Deutsch']])
 })

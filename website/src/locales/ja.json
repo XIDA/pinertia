@@ -22,7 +22,7 @@
     "npm": "npmのPinertia",
     "github": "GitHubのPinertia",
     "languages": "言語",
-    "auto": "自動（{language}）",
+    "auto": "自動：{language}",
     "theme": "ライトとダークを切り替える"
   },
   "hero": {
@@ -72,7 +72,7 @@
     "agents": "AIエージェントとLLMに対応",
     "agentsValue": "APIを{size} kBのテキストに",
     "flat": "2Dのボールゲーム",
-    "flatValue": "今でも作れて、もうすぐもっと簡単に"
+    "flatValue": "上からでも、横からでも"
   },
   "shot": {
     "title": "1ミリ秒でショットが変わる",

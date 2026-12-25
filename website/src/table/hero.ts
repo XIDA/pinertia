@@ -274,8 +274,8 @@ export function heroSolids(layout: HeroLayout): Solid[] {
 
 /** So long, in seconds, all letters stay down before they come up again. */
 const PAUSE = 1.2
-/** The ball leaves the P with a jump of this speed, in m/s. So it comes about 90 mm high, and the open foot of the P is its only way out. Chosen. */
-const HOP = 1.3
+/** The ball leaves the P with a jump of this speed, in m/s. So it comes about 50 mm high, and one sees it leave through the open foot of the P. Chosen: with 1.3, it seemed to jump over the P on a phone. */
+const HOP = 1
 
 /** What the picture and the text want to know about a step. */
 export interface HeroEvents {
@@ -295,7 +295,12 @@ export type Phase = 'rolling' | 'home' | 'play' | 'gone'
 export class Hero {
   readonly layout: HeroLayout
   readonly world: World = createWorld()
+  /** The letters that were hit, and that count. */
   readonly down = new Set<Letter>()
+  /** They still lie flat, but do not count any more. Each comes up as soon as no ball is on it. */
+  private readonly rising = new Set<Letter>()
+  /** What was down before the hand of a visitor came. */
+  private old: readonly Letter[] | undefined
   /** The buttons that somebody holds, and those that the table holds itself while nobody plays. */
   private readonly held = new Set<Side>()
   private readonly own = new Set<Side>()
@@ -319,7 +324,7 @@ export class Hero {
   private still = 0
   /** The last bumper, and how often a ball hit it one time after the other. */
   private bumped = { id: '', times: 0 }
-  private isRising = false
+  /** So many seconds, all letters are down. */
   private waited = 0
 
   /** `chance` gives numbers from 0 to 1, as Math.random does. A test gives its own, so that it can play the same game again. */
@@ -339,20 +344,33 @@ export class Hero {
       this.world.switch(letter, false)
       this.down.add(letter)
     }
-    this.isRising = old.isRising
+    this.waited = old.waited
     this.isPlayed = old.isPlayed
     this.isOneByOne = old.isOneByOne
     this.wins = old.wins
     for (const side of old.held) this.press(side, true)
+    this.old = old.old
     if (old.isAsleep) this.rest()
     this.unplayed = old.unplayed
   }
 
   /** The button of a flipper goes down or up, `after` this many seconds. */
   press(side: Side, on: boolean, after = 0): void {
+    // The table keeps its hands off for as long as a visitor holds a button.
+    if (on && this.held.size === 0 && !this.isPlayed) {
+      this.old = [...this.down]
+      this.letGo()
+    }
     this.move(this.held, side, on, after)
-    // Between two balls, a press is for the next one.
-    if (on) this.unplayed = this.isOneByOne && this.phase !== 'home' ? 1 : 0
+    // Between two balls, a press is for the next one. A ball is unplayed only from the last release on.
+    if (on) this.unplayed = this.isOneByOne && this.phase === 'play' ? 1 : 0
+    else if (!this.isOneByOne) this.unplayed = 0
+  }
+
+  /** The table takes its own hands off the flippers. */
+  private letGo(): void {
+    this.bot.rest()
+    for (const side of [...this.own]) this.move(this.own, side, false)
   }
 
   /** A flipper stays up as long as anybody holds it: the visitor or the table itself. */
@@ -380,13 +398,26 @@ export class Hero {
     return this.held.has(side) || this.own.has(side)
   }
 
-  /** Somebody plays, and has not only touched the table to scroll. The table lets go of its flippers at once, and the ball goes on. The first player starts with all letters, whatever the table did alone. */
+  /** Somebody plays, and has not only touched the table to scroll. The ball goes on. Nobody wins with a letter that the table has hit, but a letter that fell while the finger was down stays with the visitor. */
   begin(): void {
     if (this.isPlayed) return
-    if (this.down.size > 0) [this.isRising, this.waited] = [true, PAUSE]
     this.isPlayed = true
-    for (const side of [...this.own]) this.move(this.own, side, false)
+    this.letGo()
+    this.raise(this.old ?? [...this.down])
+    this.old = undefined
     this.events.onTurn?.()
+  }
+
+  /** These letters do not count any more. */
+  private raise(letters: readonly Letter[]): void {
+    for (const letter of letters) if (this.down.delete(letter)) this.rising.add(letter)
+    this.waited = 0
+    this.events.onLetters?.()
+  }
+
+  /** The letter lies flat in the page. */
+  isFlat(letter: Letter): boolean {
+    return this.down.has(letter) || this.rising.has(letter) || (letter === 'P' && this.isOpen)
   }
 
   /** Nothing moves, and nothing will until somebody plays. */
@@ -416,7 +447,7 @@ export class Hero {
     if (this.phase === 'home' && this.since > 0.6 && !this.isAsleep) this.drop()
     if (this.phase === 'rolling') this.grow()
     if (this.phase === 'rolling' && !this.isOpen && this.since > layout.roll / 2) this.open()
-    if (!this.isPlayed && !this.isOneByOne) for (const side of ['left', 'right'] as const) this.move(this.own, side, this.bot.holdsNow(side, this.seen(side), this.since))
+    if (!this.isPlayed && !this.isOneByOne && this.held.size === 0) for (const side of ['left', 'right'] as const) this.move(this.own, side, this.bot.holdsNow(side, this.seen(side), this.since))
     advance()
     this.hear()
     this.rise()
@@ -467,7 +498,7 @@ export class Hero {
   /** The P opens for the ball as a gate does. */
   private open(): void {
     this.isOpen = true
-    if (!this.down.has('P')) this.world.switch('P', false)
+    this.world.switch('P', false)
   }
 
   /** The ball is in the P, and the P closes around it, but not if it was hit. */
@@ -477,15 +508,16 @@ export class Hero {
     this.world.hold(this.ball!, true)
     this.world.place(this.ball!, { at: this.placeOf(HOME.at, radius) })
     this.isOpen = false
-    if (!this.down.has('P')) this.world.switch('P', true)
+    if (!this.isFlat('P')) this.world.switch('P', true)
     this.enter('home')
   }
 
   private drop(): void {
     this.world.place(this.ball!, { at: this.placeOf(HOME.at, this.layout.radius), velocity: [0, -0.3 * this.chance(), HOP] })
     if (!this.world.hold(this.ball!, false)) return
-    // During the whole last ball, nobody has pressed anything.
-    if (++this.unplayed > 1 && this.isPlayed) {
+    // During the whole last ball, nobody has held a button.
+    this.unplayed = this.held.size > 0 && !this.isOneByOne ? 0 : this.unplayed + 1
+    if (this.unplayed > 1 && this.isPlayed) {
       this.isPlayed = false
       this.events.onTurn?.()
     }
@@ -510,25 +542,18 @@ export class Hero {
         if (this.bumped.times % 4 === 0 && this.phase === 'play') this.world.push(this.ball!, [(-Math.sign(this.world.balls[0]!.x) * this.bumped.times) / 16, 0, 0])
       }
       if (solid === 'left' || solid === 'right' || letter) this.bumped.times = 0
-      if (!letter || this.down.has(letter)) continue
+      if (!letter || this.isFlat(letter)) continue
       this.events.onHit?.(letter, speed)
       this.world.switch(letter, false)
       this.down.add(letter)
-      if (this.down.size === LETTERS.length) {
-        ;[this.isRising, this.waited] = [true, 0]
-        if (this.isPlayed) this.wins++
-      }
+      if (this.down.size === LETTERS.length && this.isPlayed) this.wins++
       this.events.onLetters?.()
     }
   }
 
-  /** When all letters are down, they come up again, each as soon as no ball is on it. */
+  /** When all letters are down, they come up again after a moment. */
   private rise(): void {
-    if (!this.isRising) return
-    this.waited += 1 / STEPS_PER_SECOND
-    if (this.waited < PAUSE) return
-    for (const letter of [...this.down]) if (!(letter === 'P' && this.isOpen) && this.world.switch(letter, true)) this.down.delete(letter)
-    this.events.onLetters?.()
-    if (this.down.size === 0) this.isRising = false
+    if (this.down.size === LETTERS.length && (this.waited += 1 / STEPS_PER_SECOND) >= PAUSE) this.raise([...this.down])
+    for (const letter of this.rising) if (!(letter === 'P' && this.isOpen) && this.world.switch(letter, true)) this.rising.delete(letter)
   }
 }

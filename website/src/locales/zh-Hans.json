@@ -22,7 +22,7 @@
     "npm": "npm 上的 Pinertia",
     "github": "GitHub 上的 Pinertia",
     "languages": "语言",
-    "auto": "自动（{language}）",
+    "auto": "自动：{language}",
     "theme": "切换浅色和深色"
   },
   "hero": {
@@ -48,7 +48,7 @@
   "features": {
     "header": "功能",
     "title": "钢球、玻璃弹珠、橡胶球等，都适用",
-    "text": "每个球都有自己的大小、重量、弹性和抓地。",
+    "text": "每个球都有自己的大小、重量、弹性和摩擦。",
     "press": "准确的按键时刻",
     "pressValue": "按键差 1 ms，落点可差 {far} mm",
     "wall": "薄墙挡得住快球",
@@ -64,7 +64,7 @@
     "hits": "碰撞可用于计分和音效",
     "hitsValue": "附带撞击速度",
     "materials": "沙、冰和橡胶",
-    "materialsValue": "弹性、抓地、制动",
+    "materialsValue": "弹性、摩擦、制动",
     "tests": "能自己测试的球台",
     "testsValue": "在 Node 中，无需屏幕",
     "errors": "报错会告诉你怎么改",
@@ -72,7 +72,7 @@
     "agents": "可供 AI 智能体和 LLM 使用",
     "agentsValue": "{size} kB 纯文本讲清 API",
     "flat": "2D 球类游戏",
-    "flatValue": "现在就能做，很快会更容易写"
+    "flatValue": "俯视、侧视都可以"
   },
   "shot": {
     "title": "一毫秒就能改变击球",

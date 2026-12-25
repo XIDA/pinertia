@@ -19,7 +19,7 @@ function goalIn(width: number, height: number, cards: number): { readonly place:
     querySelector: () => lights,
     createRange: () => ({ selectNodeContents() {}, getBoundingClientRect: () => ({ width: 100, bottom: 100 }) }),
   })
-  const { station } = pageWith((page) => {
+  const { station, page } = pageWith((page) => {
     byId('hero').clientWidth = width
     byId('bar').offsetHeight = 56
     byId('cards').offsetHeight = cards
@@ -31,6 +31,12 @@ function goalIn(width: number, height: number, cards: number): { readonly place:
   const [goal, top] = [byId('goal'), parseFloat(String(byId('goal').style['top']))]
   // While the table plays itself, no reader for the screen says what stands there.
   assert.deepEqual([goal.innerHTML, goal.ariaLive], [en.table.demo, 'off'])
+  // While everything stands, nothing plays, and it says so at once.
+  for (const isStill of [true, false]) {
+    page.isStill = isStill
+    station.part.show(0)
+    assert.equal(goal.innerHTML, isStill ? en.table.goal : en.table.demo)
+  }
   station.press!('left', true, { type: 'keydown', timeStamp: 0 } as Event)
   station.press!('left', false, { type: 'keyup', timeStamp: 0 } as Event)
   assert.deepEqual([goal.innerHTML, goal.ariaLive], [en.table.goal, 'polite'])

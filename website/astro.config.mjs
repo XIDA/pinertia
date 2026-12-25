@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import engine from '../package.json' with { type: 'json' }
 import { openOutsideInNewTabs } from './build/outside.ts'
 import { BASE, SHARE, SITE } from './site.ts'
-import { ALTERNATES } from './src/languages.ts'
+import { ALTERNATES, wordsIn } from './src/languages.ts'
 
 export default defineConfig({
   site: SITE,
@@ -26,7 +26,7 @@ export default defineConfig({
         { label: 'Start', items: ['start', 'examples'] },
         { label: 'Guide', items: [{ autogenerate: { directory: 'guide' } }] },
         { label: 'API', items: [{ autogenerate: { directory: 'api' } }] },
-        { label: 'More', items: ['2d', 'brand'] },
+        { label: 'More', items: [{ slug: '2d', label: '2D' }, 'brand'] },
       ],
       components: { Footer: './src/components/Footer.astro', SocialIcons: './src/components/Sites.astro', ThemeProvider: './src/components/ThemeStart.astro', ThemeSelect: './src/components/Theme.astro' },
       credits: false,
@@ -37,7 +37,7 @@ export default defineConfig({
         { tag: 'meta', attrs: { property: 'og:image', content: `${SITE}${BASE}/share.png` } },
         { tag: 'meta', attrs: { property: 'og:image:width', content: String(SHARE.width) } },
         { tag: 'meta', attrs: { property: 'og:image:height', content: String(SHARE.height) } },
-        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'The logo of Pinertia as solids on a pinball table' } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: wordsIn('en').t('page.picture') } },
       ],
     }),
     { name: 'outside-in-new-tabs', hooks: { 'astro:build:done': ({ dir }) => openOutsideInNewTabs(fileURLToPath(dir)) } },

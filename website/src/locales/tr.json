@@ -22,7 +22,7 @@
     "npm": "npm üzerinde Pinertia",
     "github": "GitHub üzerinde Pinertia",
     "languages": "Dil",
-    "auto": "Otomatik ({language})",
+    "auto": "Otomatik: {language}",
     "theme": "Açık ve koyu görünüm arasında geçiş yap"
   },
   "hero": {
@@ -70,9 +70,9 @@
     "errors": "Çözümü söyleyen hatalar",
     "errorsValue": "“{repair}”",
     "agents": "Yapay zekâ ajanları ve LLM’ler için hazır",
-    "agentsValue": "{size} kB düz metinde API",
+    "agentsValue": "{size} kB düz metin olarak API",
     "flat": "2B top oyunları",
-    "flatValue": "bugün mümkün, yakında yazması daha kolay"
+    "flatValue": "üstten ya da yandan görünüm"
   },
   "shot": {
     "title": "Bir milisaniye atışı değiştirir",

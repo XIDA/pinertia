@@ -13,7 +13,7 @@ const read = (name: string): string => readFileSync(join(ROOT, name), 'utf8')
 const files = await brandFiles(ROOT)
 const page = read('docs/brand.md')
 
-test('the logo for dark grounds is the other one in other colors', () => assert.equal(read('docs/logo-dark.svg'), forDark(read('docs/logo-light.svg'))))
+test('the logo for a dark background is the other one in other colors', () => assert.equal(read('docs/logo-dark.svg'), forDark(read('docs/logo-light.svg'))))
 
 test('the page of the brand offers each file, and no other one', () => {
   const named = new Set([...page.matchAll(/https:\/\/xida\.github\.io\/pinertia\/brand\/([\w.-]+)/g)].map(([, name]) => name))
@@ -21,7 +21,7 @@ test('the page of the brand offers each file, and no other one', () => {
   for (const color of [INK, PAPER, CORAL, BRIGHT]) assert.ok(page.includes(`\`${color}\``), color)
 })
 
-test('each picture has the size that its name says, and lets the ground through only where it should', async () => {
+test('each picture has the size that its name says, and lets the page through only where it should', async () => {
   for (const [name, data] of files) {
     if (typeof data === 'string') {
       // Only our own strokes and colors: no font, no file, and no script.
@@ -61,4 +61,12 @@ test('on the site, the page of the brand follows the button for light and dark, 
   assert.match(words, /<img class="dark:sl-hidden" src="\/pinertia\/brand\/logo-light\.svg"/)
   assert.match(words, /<img class="light:sl-hidden" src="\/pinertia\/brand\/logo-dark\.svg"/)
   assert.equal(code.match(/https:\/\/xida\.github\.io\/pinertia\//g)?.length, 3)
+})
+
+test('on the site, a link to a file of the brand saves it, and says its name', () => {
+  const { body } = documentPages(ROOT).find(({ path }) => path === 'brand')!
+  // Code stays as somebody copies it.
+  const links = [...body.replace(/^```[^]*?^```/gm, '').matchAll(/(?:\]\(|<a href=")([^")]+\/(?:brand\/|share\.)[^")]*)([^>]*)/g)]
+  assert.ok(links.length > 20)
+  for (const [, address, rest] of links) assert.match(rest!, new RegExp(`^" download aria-label="[^"]+: ${address!.split('/').at(-1)}"$`), address)
 })

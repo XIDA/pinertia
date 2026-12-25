@@ -37,7 +37,7 @@
 .site-title img { height: 2.6rem; width: auto; }
 /* Beside a picture, the words of a table stand in its middle. */
 .sl-markdown-content tr:has(img) td { vertical-align: middle; }
-.sl-markdown-content td img { margin: 0; max-width: min(252px, 36vw); height: auto; }
+.sl-markdown-content td img { margin: 0; max-width: min(252px, 27vw); height: auto; }
 /* No line between the icon of GitHub and the button for light and dark, as on the homepage. */
 .header .social-icons::after { content: none; }
 .header .social-icons { gap: 0; }

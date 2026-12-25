@@ -4,7 +4,7 @@ import { BASE, REPOSITORY, SITE } from '../site.ts'
 
 /** The documents that are a page of the site as a whole. */
 export const DOCUMENTS = [
-  { file: 'docs/2d.md', path: '2d', description: 'A flat table is already exact in Pinertia. What we tried to make 2D cheaper or easier, and what each try brought.' },
+  { file: 'docs/2d.md', path: '2d', description: '2D ball games run on the same engine as 3D ones. Why there is no second one for them, what we tried, and what each try brought.' },
   { file: 'docs/brand.md', path: 'brand', description: 'The logo, the icon, the colors, and the badge of Pinertia, ready to copy for your game, your site, or a text about it.' },
 ] as const
 /** A file of the repository on GitHub begins like this. */
@@ -33,6 +33,8 @@ export function withLinks(text: string, folder: string, parts: ReadonlySet<strin
       if (anchor && !parts.has(anchor)) throw new Error(`A link goes to #${anchor}, which is no part of the guide.\nFix: name a part of docs/guide.md.`)
       return `](${BASE}/guide/${anchor || 'units-and-axes'}/)`
     }
+    // As plain text, as an agent reads it.
+    if (file === 'llms.txt') return `](${BASE}/${file})`
     const page = DOCUMENTS.find((one) => one.file === file)
     if (page) return `](${BASE}/${page.path}/${anchor && `#${anchor}`})`
     return `](${HERE}${file}${anchor && `#${anchor}`})`
