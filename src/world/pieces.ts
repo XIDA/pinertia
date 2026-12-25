@@ -40,7 +40,7 @@ function goOn(road: PieceRoad, from: Stop, piece: RoadPiece, share = 1): Stop {
 /** The start, and the end of each piece. */
 function jointsOf(road: PieceRoad): Stop[] {
   const joints: Stop[] = [{ at: road.at, slope: road.slope ?? 0, width: road.width }]
-  for (const piece of road.pieces) joints.push(goOn(road, joints.at(-1)!, piece))
+  for (const piece of road.pieces) joints.push(goOn(road, joints[joints.length - 1]!, piece))
   return joints
 }
 

@@ -407,7 +407,7 @@ function checkPieces(who: string, road: PieceRoad): void {
 /** Seen from the side, a road is a line that can cross itself only after half a turn. There, its two ways must be beside each other. */
 function checkCrossing(who: string, road: PieceRoad): void {
   const stops = stopsOf(road, FINE)
-  const [first, last] = [stops[0]!, stops.at(-1)!]
+  const [first, last] = [stops[0]!, stops[stops.length - 1]!]
   // Only a road that is nothing but a closed drum may end on its own start.
   if (lengthOf(minus(last.at, first.at)) < LEAST && first.width === last.width && Math.abs(last.slope - first.slope) < 540) return
   const [ahead, left] = [wayAt(road, 0), leftOf(road)]

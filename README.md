@@ -105,7 +105,9 @@ Save the example above as `table.mjs` in your project, and run `node table.mjs`.
 
 ### Play it in a browser
 
-A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the browser where it is: `pinertia.min.js` has both entries in one short file. Save this as `index.html` in your project, start a web server there, for example with `npx http-server`, and press the space bar:
+The package needs nothing newer than JavaScript of 2020 (ES2020), so it is made for Chrome and Edge 80, Firefox 74, and Safari 13.1 (iOS 13.4), and all newer ones. The compiler and a test hold its code to that. It was not played in a browser that old.
+
+A bundler such as Vite finds `pinertia` by itself. Without a bundler, tell the browser where it is, with an import map. That needs a newer browser: Chrome and Edge 89, Firefox 108, or Safari 16.4. For an older one, use a bundler, or import `pinertia.min.js` by its address. `pinertia.min.js` has both entries in one short file. Save this as `index.html` in your project, start a web server there, for example with `npx http-server`, and press the space bar:
 
 ```html
 <!doctype html>

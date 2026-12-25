@@ -89,7 +89,7 @@ function oncePerSide(hits: Hit[]): Hit[] {
   if (hits.length < 2) return hits
   const kept: Hit[] = []
   // The fastest first: so no slower hit can hide another one and then disappear itself.
-  for (const hit of hits.toSorted((a, b) => b.speed - a.speed)) {
+  for (const hit of [...hits].sort((a, b) => b.speed - a.speed)) {
     const isSame = ({ ball, solid, away }: Hit): boolean =>
       ball === hit.ball && solid === hit.solid && dot(away, hit.away) > SAME_SIDE
     if (!kept.some(isSame)) kept.push(hit)
