@@ -67,14 +67,14 @@ It prints:
 - **Flippers.** A turning flipper is followed inside of a step, too. A press can have its exact time, also between two steps, and it changes the shot.
 - **The same press gives the same shot.** The same calls give the same game, to the last bit. So you can record a game as a list of presses, and test a table without a screen.
 - **Made for tables.** Walls, arcs, ramps, floors, flippers, gates, sensors, one-way walls, and bumpers are a few lines each.
-- **Light.** About 63 kB after gzip in a bundle, with all shapes. No dependencies and no WebAssembly.
+- **Light.** About 61 kB after gzip in a bundle, with all shapes. No dependencies and no WebAssembly.
 - **Clear about mistakes.** A wrong value is an error that names the solid and says how to repair it.
 
 ## When to use it
 
 | Use Pinertia when | Use another engine when |
 | --- | --- |
-| Balls are fast, and walls are thin | Boxes tumble, or things have joints, ropes, or cloth |
+| Balls are fast, and walls are thin | Objects other than balls must tumble, or you need joints, ropes, or cloth |
 | The game has flippers, bumpers, spinners, ramps, or gates | Bodies pile up in towers |
 | Each shot must be the same again | More than about 100 balls are in play |
 | A few balls are in play | Shapes come from a mesh or a height map |
