@@ -252,7 +252,7 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 | In one size of window, a ball played for ever between a bumper and the round corner above it. The test met it only when another engine gave it other games | Where a ball could stay, a test puts one there and sends it in every direction. Luck finds it too late |
 | A test said that nobody can win, but its player had stopped to count as one | A player in a test does all that a press on the page does |
 | The flippers lay flat in the first picture, and jumped to their rest | A table is put in its place before it is drawn for the first time, and not only when the browser says that one sees it |
-| The way of a ball bends in the open field, and it looked like a fault of the engine. It rolls, and after a wall its old spin grips the floor. An own calculation, with nothing but sliding and rolling, gave the same way within 0.5 mm up to the next wall | What is right but surprising needs a sentence beside it |
+| The way of a ball bends in the open field, and it looked like a fault of the engine. It rolls, and after a wall its old spin grips the floor. An own calculation, with nothing but sliding and rolling, gave the same way within 0.05 mm in 18 pieces of 6 shots | What is right but surprising needs a sentence beside it |
 | Nobody noticed a win | What the visitor has reached must stay to be seen |
 | The speed of the ball at the wall was a slider that seemed to do nothing, because each flight was stretched to the same time | One scale of time for all values, and the page names it |
 | 1,000 shots changed only a sentence | Whatever a button starts must be seen on the table |
