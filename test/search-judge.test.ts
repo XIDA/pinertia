@@ -122,6 +122,32 @@ test('a ball looks only at the movers beside it, and lists them again only after
   assert.deepEqual(lists(), [[], []])
 })
 
+test('a mover that only turns keeps its box, but not after a jump or a load', () => {
+  const lift = plain('lift', [[270, 0], [330, 0]], { motion: { is: 'carried', at: [300, 0, 0] } }) // prettier-ignore
+  const world = table([lift], [[-60, 30, 0]]) // prettier-ignore
+  const { solver } = world as RunningWorld as unknown as { solver: SolverWorld }
+  for (let i = 0; i < 3; i++) step(world)
+  assert.equal(solver.boxesOfMovers, 1)
+  const before = world.save()
+  world.switch('lift', false)
+  world.jump('lift', { at: [-60, 0], angle: 0 })
+  world.switch('lift', true)
+  world.place(1, state([-60, 30, 0], [0, -20, 0]))
+  for (let i = 0; i < 2; i++) step(world)
+  near(world.balls[0]!.vy, 20)
+  const after = world.save()
+  world.load(before)
+  step(world)
+  // Here is nothing, and there it is again.
+  world.place(1, state([-60, 30, 0], [0, -20, 0]))
+  for (let i = 0; i < 2; i++) step(world)
+  near(world.balls[0]!.vy, -20)
+  world.load(after)
+  world.place(1, state([-60, 30, 0], [0, -20, 0]))
+  for (let i = 0; i < 2; i++) step(world)
+  near(world.balls[0]!.vy, 20)
+})
+
 test('the height of a hinge does not make its box larger, and a lean one is as wide as its parts can reach', () => {
   const boxOf = (top: number, axis: XYZ): readonly number[] => {
     const world = open()

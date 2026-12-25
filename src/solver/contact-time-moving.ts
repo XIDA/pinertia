@@ -26,8 +26,7 @@ export function timeToCarried(world: SolverWorld, part: Part, ball: Ball, most: 
   if (mover.kind === 'turn' && staysOffLayer(part, mover, ball, vx, vy, vz, most)) return NO_CONTACT
   const ballSpeed = lengthOf(vx, vy, vz)
   const turnSpeed = Math.abs(moverSpeed)
-  // Only this far does a turn carry.
-  const away = awayFromAxis(mover, ball.x - mover.ox, ball.y - mover.oy, ball.z - mover.oz)
+  const away = leverOf(mover, ball, turnSpeed)
 
   const bendingOfTurn = bendingLimit(mover, away, ballSpeed, turnSpeed, most)
   const approachLimit = fastestApproach(mover, away, ballSpeed, turnSpeed, most) + TINY_SPEED
@@ -157,9 +156,9 @@ export function lookAtMover(mover: Mover, ball: Ball, most: number): void {
   near.z = seen.z
   const { vx, vy, vz } = ball
   const moves = mover.waiting ? 0 : 1
-  const away = awayFromAxis(mover, ball.x - mover.ox, ball.y - mover.oy, ball.z - mover.oz)
+  const turnSpeed = moves * Math.abs(mover.speed)
   const ballSpeed = lengthOf(vx - moves * mover.middleVx, vy - moves * mover.middleVy, vz)
-  const approach = fastestApproach(mover, away, ballSpeed, moves * Math.abs(mover.speed), most)
+  const approach = fastestApproach(mover, leverOf(mover, ball, turnSpeed), ballSpeed, turnSpeed, most)
   near.reach = ball.radius + approach * most * 1.000001 + 1e-6
 }
 
@@ -179,6 +178,10 @@ export function isApart(part: Part): boolean {
     part.maxZ < z - reach
   )
 }
+
+/** Only this far does a turn carry the ball. Without a speed, it carries it nowhere, and needs no root. */
+const leverOf = (mover: Mover, ball: Ball, turnSpeed: number): number =>
+  turnSpeed && awayFromAxis(mover, ball.x - mover.ox, ball.y - mover.oy, ball.z - mover.oz)
 
 /**
  * No distance between the ball and a point of the mover can shrink faster than this: it is the speed of the ball, seen from the mover.

@@ -1,6 +1,7 @@
 // Which contacts belong together? Balls that touch each other, or the same moving part, form a group. Each group is solved alone, so a pile in one
 // corner changes nothing for a ball in another one, and costs nothing for it.
 
+import { empty } from './math.ts'
 import type { Contact, Mover, SolverWorld } from './world.ts'
 
 /** A group with more balls than this is a pile. Chosen: pinball has at most so many balls in play, and these keep the most exact solve. */
@@ -10,11 +11,6 @@ function leaderOf(leaders: number[], one: number): number {
   let id = one
   while (leaders[id] !== id) id = leaders[id] = leaders[leaders[id]!]!
   return id
-}
-
-/** Not `length = 0`: that throws the room of the list away, and the next step would need new room. */
-function empty(list: unknown[]): void {
-  while (list.length > 0) list.pop()
 }
 
 /**

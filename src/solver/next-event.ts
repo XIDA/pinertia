@@ -9,7 +9,7 @@ import { goesThrough, isThere } from './contacts.ts'
 import { findNearParts } from './grid.ts'
 import { FREE, GONE, KEPT } from './meetings.ts'
 import { standsStill } from './moving.ts'
-import { isOutOfReach, mayMeetMovers, moversNear } from './near-movers.ts'
+import { isOutOfReach, listMovers } from './near-movers.ts'
 import { passes } from './shape-room.ts'
 import { found, timeOfPair, timeToPartFrom } from './shape-time.ts'
 import type { Ball, SolverWorld } from './world.ts'
@@ -33,7 +33,11 @@ export function findNextEvent(world: SolverWorld): void {
   setNext(world.nextMotorTick, 'tick', -1, -1)
   findNextStop(world)
   if (world.moversChanged)
-    for (const id of world.there) if (mayMeetMovers(world.balls[id]!)) world.balls[id]!.searchCarried = true
+    for (const id of world.there) {
+      const ball = world.balls[id]!
+      // A held ball has no way, so its list may be of another place.
+      if (ball.nearMovers.length > 0 || ball.held || ball.passing.length > 0) ball.searchCarried = true
+    }
   world.moversChanged = false
   for (const id of world.there) {
     if (next.time <= world.now) return
@@ -165,11 +169,15 @@ function searchCarriedParts(world: SolverWorld, ball: Ball): void {
   // A held ball stands still, but a mover can still run into it.
   const { vx, vy, vz } = ball
   if (ball.held) ball.vx = ball.vy = ball.vz = 0
-  const near = ball.held ? null : moversNear(world, ball)
-  for (let i = 0; i < (near ?? world.movers).length; i++) {
+  // Here and not in listMovers(): with one ball on a flipper, each call counts.
+  if (ball.boxesSeen !== world.boxesOfMovers) listMovers(world, ball)
+  const near = ball.held ? null : ball.nearMovers
+  const { length } = near ?? world.movers
+  for (let i = 0; i < length; i++) {
     const mover = world.movers[near ? near[i]! : i]!
     if (ball.held && standsStill(mover)) continue
-    if (isOutOfReach(mover, ball, best)) continue
+    // The only one near is most often the flipper that carries the ball, and there the question costs more than it saves.
+    if (length > 1 && isOutOfReach(mover, ball, best)) continue
     if (!ball.outline) lookAtMover(mover, ball, best)
     for (let n = 0; n < mover.parts.length; n++) {
       const id = mover.parts[n]!
