@@ -44,10 +44,11 @@ globalThis.requestAnimationFrame = (frame) => { frames.push(frame) }
 setTimeout(() => {
   for (let i = 0; i < 200; i++) {
     for (const key of [' ', 'ArrowLeft', 'ArrowRight']) {
+      const code = key === ' ' ? 'Space' : key
       let isPrevented = false
-      if (i % 40 === 0) tell('keydown', { key, timeStamp: now + 3, preventDefault: () => { isPrevented = true } })
+      if (i % 40 === 0) tell('keydown', { key, code, timeStamp: now + 3, preventDefault: () => { isPrevented = true } })
       if (isPrevented) scrolls.delete(key)
-      if (i % 40 === 20 && i < 160) tell('keyup', { key, timeStamp: now + 3 })
+      if (i % 40 === 20 && i < 160) tell('keyup', { key, code, timeStamp: now + 3 })
     }
     if (i === 170) tell('blur', { timeStamp: now + 3 })
     if (i === 190) [wasUp, isUp] = [isUp, false]
@@ -111,7 +112,7 @@ test('the keys and fingers of the examples hold a flipper until the last one let
       controls: (canvas: object, keys: object, press: (id: string, on: boolean) => void) => void
     }
     const press = (id: string, on: boolean): void => void said.push(`${id} ${on ? 'up' : 'down'}`)
-    controls({ addEventListener: listen, clientWidth: 100 }, { a: 'left' }, press)
+    controls({ addEventListener: listen, clientWidth: 100 }, { KeyA: 'left' }, press)
   } finally {
     delete page.addEventListener
   }
@@ -120,15 +121,15 @@ test('the keys and fingers of the examples hold a flipper until the last one let
     listeners[name]!({ preventDefault() {}, ...event })
     return said.join()
   }
-  assert.equal(after('keydown', { key: 'a' }), 'left up')
-  assert.equal(after('keydown', { key: 'a', repeat: true }), '')
+  assert.equal(after('keydown', { key: 'a', code: 'KeyA' }), 'left up')
+  assert.equal(after('keydown', { key: 'a', code: 'KeyA', repeat: true }), '')
   assert.equal(after('pointerdown', { pointerId: 1, offsetX: 10 }), 'left up')
-  assert.equal(after('keyup', { key: 'a' }), '', 'the finger still holds it')
+  assert.equal(after('keyup', { key: 'A', code: 'KeyA' }), '', 'the finger still holds it')
   assert.equal(after('pointerdown', { pointerId: 2, offsetX: 90 }), 'right up')
-  assert.equal(after('pointercancel', { pointerId: 1 }), 'left down')
-  assert.equal(after('keydown', { key: 'a' }), 'left up')
+  assert.equal(after('pointercancel', { pointerId: 1 }), 'left down', 'the key is up, also if somebody pressed Shift in between')
+  assert.equal(after('keydown', { key: 'a', code: 'KeyA' }), 'left up')
   assert.equal(after('blur'), 'right down,left down')
-  assert.equal(after('keyup', { key: 'a' }), '')
+  assert.equal(after('keyup', { key: 'a', code: 'KeyA' }), '')
   assert.equal(after('pointerup', { pointerId: 2 }), '')
 })
 
