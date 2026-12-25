@@ -23,7 +23,7 @@ function pileOf(seed: number, weights: readonly number[], count = 10): { physics
       const at: XY = [d.between(-62, 62), d.between(36, 335)]
       const { corners, r } = randomOutline(d)
       const small = corners.map(([x, y]): XY => [x * 0.55, y * 0.55])
-      const options = { r: Math.min(r, 14), weight: d.pick(weights), brake: 0.03, within: WITHIN }
+      const options = { r: Math.min(r, 14), mass: d.pick(weights), brake: 0.03, within: WITHIN }
       const it = pushed(`p${i}`, at, small, { ...options, more: { bounce: d.next() * 0.8, grip: 0.2 } })
       try {
         physics.put(it)
@@ -106,7 +106,7 @@ test('a smooth carried bar that leans to a wall shoots no pushed solid away', ()
           const solids = [
             solid('wall', wall([[-800, -5], [800, -5]]), { grip: 0 }), // prettier-ignore
             solid('bar', bar, { grip: 0, motion: { is: 'carried', at: [0, 60, 0] } }),
-            pushed('it', [0, 15], corners, { r, weight }),
+            pushed('it', [0, 15], corners, { r, mass: weight }),
           ]
           const physics = open(solids)
           let fastest = 0

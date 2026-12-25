@@ -45,7 +45,7 @@ export function movementOf(solid: Solid | Sensor, motion: Exclude<Motion, { is: 
   if (motion.is === 'turn') return driven('turn', axesOf(motion.at, unit(cross(sideOf(axis), axis)), axis), RADIANS, lever)
 
   // The solver wants the end position above the rest position. Otherwise its axis points the other way.
-  const { stops: [rest, end] = [0, 0], brake = 0, hang = 0 } = motion
+  const { stops: [rest, end] = [0, 0], tipBrake = 0, hang = 0 } = motion
   const way = end < rest ? -1 : 1
   const z = times(axis, way)
   const movement = driven('turn', axesOf(motion.at, unit(cross(sideOf(z), z)), z), way * RADIANS, lever)
@@ -65,8 +65,8 @@ export function movementOf(solid: Solid | Sensor, motion: Exclude<Motion, { is: 
     mover.low = mover.position
     mover.high = end * way * RADIANS
   }
-  mover.isFree = brake > 0 || hang > 0
-  mover.brake = (brake * EARTH) / lever
+  mover.isFree = tipBrake > 0 || hang > 0
+  mover.brake = (tipBrake * EARTH) / lever
   const [sideX, sideY] = [movement.axes.x, movement.axes.y].map((side) => dot(side, DOWN)) as [number, number]
   // At 0, its weight is as far down as its axis lets it.
   const share = hang > 0 ? hang / lever / lengthOf([sideX, sideY, 0]) : 0

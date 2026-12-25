@@ -186,7 +186,7 @@ export type Motion =
       /** Its middle while its block stands as given. */
       readonly at: XYZ
       /** In normal balls, more than 0. */
-      readonly weight: number
+      readonly mass: number
       /** How strongly it slows down by itself, 0 to 1: on level ground, it loses `brake` x gravity. 0 slides for ever. */
       readonly brake: number
       /** Corners of an area without a dent that it never leaves. */
@@ -211,15 +211,15 @@ export type Motion =
       /** How hard it is to push back, felt at its far end, in normal balls. More than 0. Normally 0.2, a chosen value for a flipper. */
       readonly tipWeight?: number
       /**
-       * How strongly it slows down by itself, 0 to 1: its far end loses `brake` x 9.81 m/s in each second, whatever the gravity is. So it rests after
-       * (speed of its far end) / (`brake` x 9.81) seconds. Then it also holds a push up to `brake` x `tipWeight` of the weight of a normal ball at its far end.
+       * How strongly it slows down by itself, 0 to 1: its far end loses `tipBrake` x 9.81 m/s in each second, whatever the gravity is. So it rests after
+       * (speed of its far end) / (`tipBrake` x 9.81) seconds. Then it also holds a push up to `tipBrake` x `tipWeight` of the weight of a normal ball at its far end.
        * Normally 0: it turns for ever. Only without `tipSpeed`.
        */
-      readonly brake?: number
+      readonly tipBrake?: number
       /**
        * How strongly the gravity of the world pulls it down, 0 to 1: this share of its `tipWeight` is at its far end, straight below its axis while it stands
        * as given. So it hangs like that, and swings back like a pendulum: 1 is one with all its weight at the far end, and a plate that is nearly balanced
-       * has a little. Make `brake` clearly smaller, or it can rest at any angle. Normally 0. Only without `tipSpeed`, and not with an `axis` straight up.
+       * has a little. Make `tipBrake` clearly smaller, or it can rest at any angle. Normally 0. Only without `tipSpeed`, and not with an `axis` straight up.
        */
       readonly hang?: number
     }
@@ -426,7 +426,7 @@ export interface Touch {
   /** The id of the other one. */
   readonly other: string
   /** The `tag` of the other one, or ''. */
-  readonly by: string
+  readonly otherTag: string
   /** Speed toward each other just before the touch. */
   readonly speed: Speed
   /** Time since the start of the step. */
@@ -472,7 +472,7 @@ export interface SavedWorld {
   /** The `behavior` of the engine that made it. */
   readonly behavior: number
   /** How `data` is built. */
-  readonly format: 2
+  readonly format: number
   /** Only for `load`. JSON can hold it. */
   readonly data: unknown
 }
@@ -576,8 +576,8 @@ export interface World {
    */
   power(id: string, on: boolean, after?: Seconds): void
   /**
-   * Is the coil of this hinge on after all calls of `power` so far, also those that still wait for the next step or their `after`? So `power(id, !isPowered(id))`
-   * is a toggle, if it does not come before a press that waits.
+   * Is the coil of this hinge on now? A call of `power` counts from the next step on, or later with its `after`. So `power(id, !isPowered(id))` is no toggle
+   * for a button that can be pressed twice between two steps: keep in your game what you ordered.
    */
   isPowered(id: string): boolean
   /** Where a moving solid is now: in degrees, or in mm for 'slide'. Always 0 for 'pushed'. */

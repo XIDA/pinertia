@@ -20,7 +20,7 @@ for (const [seed, balls] of [
       [
         solid('cloth', { is: 'floor', z: 0, outline: box(-600, -600, 600, 600) }, { brake: 0.01 }),
         solid('room', wall([...box(-100, -100, 100, 100), [-100, -100]], 5, 0, 60)),
-        pushed('crate', [0, 0], box(-15, -15, 15, 15), { r: 5, weight: 1, brake: 0.05 }),
+        pushed('crate', [0, 0], box(-15, -15, 15, 15), { r: 5, mass: 1, brake: 0.05 }),
       ],
       LEVEL,
       9,

@@ -14,7 +14,7 @@ const heard = (physics: World, steps: number, before?: (step: number) => void): 
   for (let i = 0; i < steps; i++) {
     before?.(i)
     physics.step()
-    seen.push(...physics.touches.map(({ solid, other, by }) => `${i} ${solid} ${other} ${by}`))
+    seen.push(...physics.touches.map(({ solid, other, otherTag }) => `${i} ${solid} ${other} ${otherTag}`))
   }
   return seen
 }
@@ -70,7 +70,7 @@ test('a ball that hits it may pass, bounce with a speed that the game says, or b
   const hits: Hit[] = []
   let answer: 'pass' | 'bounce' | number = 'pass'
   const decide = (hit: Hit): typeof answer => (hits.push(hit), answer)
-  const physics = open([pushed('it', [0, 0], square, { weight: 2, more: { decide } })])
+  const physics = open([pushed('it', [0, 0], square, { mass: 2, more: { decide } })])
   const id = physics.add(state([-60, 0, 20], [3, 0, 0]))
   const passed = crossed(physics, 24)
   assert.equal(hits.length, 1)
@@ -91,7 +91,7 @@ test('a ball that hits it may pass, bounce with a speed that the game says, or b
 })
 
 test('a ball hears a hit of a pushed solid like one of a wall', () => {
-  const physics = open([pushed('it', [0, 0], square, { weight: 2 })])
+  const physics = open([pushed('it', [0, 0], square, { mass: 2 })])
   physics.add(state([-60, 0, 20], STILL))
   physics.push('it', [-2, 0, 0])
   const [hit] = run(physics, 12)
@@ -116,7 +116,7 @@ function busy(seed: number): { readonly physics: World; readonly ids: readonly s
     const { corners, r } = randomOutline(d)
     const small = corners.map(([x, y]): XY => [x * 0.8, y * 0.8])
     const more = { bounce: d.next(), grip: 0.2, tag: 'enemy' }
-    return pushed(`p${i}`, at, small, { r: Math.min(r, 25), weight: d.between(0.2, 5), brake: 0.03, within, more })
+    return pushed(`p${i}`, at, small, { r: Math.min(r, 25), mass: d.between(0.2, 5), brake: 0.03, within, more })
   })
   const physics = open([...fixed, ...shapes], SLOPE, 3)
   for (const x of [-60, 60]) physics.add(state([x, 70, R], [d.between(-3, 3), 3, 0]))
@@ -162,7 +162,7 @@ test('a saved game with pushed solids goes on with the same bits, at any step', 
 test('a ball that a force holds at a pushed solid lies still, also with a lively bounce', () => {
   for (const bounce of [0.2, 0.65, 0.95])
     for (const pull of [13, 40, 400]) {
-      const it = pushed('it', [0, 0], [[0, 0]], { r: 25, to: 60, weight: 10, more: { bounce } })
+      const it = pushed('it', [0, 0], [[0, 0]], { r: 25, to: 60, mass: 10, more: { bounce } })
       const physics = open([solid('wall', wall([[-100, -30], [100, -30]], 5, 0, 60), { bounce: 0 }), it]) // prettier-ignore
       physics.add(state([0, 25 + R, 20]))
       physics.force = () => [0, -pull, 0]
@@ -174,7 +174,7 @@ test('a ball that a force holds at a pushed solid lies still, also with a lively
 
 test('a saved game finds each pushed solid again, also if a ball or another table put it in another place', () => {
   const walls = solid('box', wall([[-200, -200], [200, -200], [200, 200], [-200, 200], [-200, -200]]), { bounce: 0.8 }) // prettier-ignore
-  const two = [pushed('a', [-60, 0], square), pushed('b', [60, 0], [[0, 0]], { r: 25, weight: 3 })]
+  const two = [pushed('a', [-60, 0], square), pushed('b', [60, 0], [[0, 0]], { r: 25, mass: 3 })]
   const one = open([walls], LEVEL, 40)
   for (let i = 0; i < 3; i++) one.add(state([i * 50 - 50, -120, R], [1, 2 + i, 0]))
   for (const it of two) one.put(it)

@@ -3,11 +3,13 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { World } from '../src/index.ts'
+import { withItsNames } from './old-names.ts'
 import { at, Bits, COLD_STEPS, pictures, play, sumOf, timeOf } from './play.ts'
 import { scenes, type Create } from './scenes.ts'
 
 const [folder = '.', name = 'one ball', plays = ''] = process.argv.slice(2)
 const { createWorld } = (await import(pathToFileURL(join(folder, 'src/index.ts')).href)) as { createWorld: Create }
+withItsNames(createWorld)
 const scene = scenes[name]!
 
 /** Enough plays that the longest step is a slow one of the engine, and not one in which the computer was busy. */

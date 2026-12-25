@@ -21,7 +21,7 @@ function fill(physics: World, d: ReturnType<typeof dice>, count: number, options
     const { corners, r } = randomOutline(d)
     const more = { bounce: d.next(), grip: 0.2 }
     const at: XY = [d.between(-190, 190), d.between(-190, 190)]
-    const it = pushed(`p${i}`, at, corners, { r, weight: d.between(0.2, 10), brake: 0.03, within, more, ...options })
+    const it = pushed(`p${i}`, at, corners, { r, mass: d.between(0.2, 10), brake: 0.03, within, more, ...options })
     try {
       physics.put(it)
       placed.push(it)
@@ -50,7 +50,7 @@ test('a carried solid that hunts and turns never gets into a pushed one', () => 
       const share = far > speed ? speed / far : 0
       physics.carry('hunter', { at: [at[0] + (x - at[0]) * share, at[1] + (y - at[1]) * share], angle: angle + turn })
       assert.equal(watch.step(), undefined, `seed ${seed}, step ${k}`)
-      touches += physics.touches.filter(({ by }) => by === 'hunter').length
+      touches += physics.touches.filter(({ otherTag }) => otherTag === 'hunter').length
     }
   }
   assert.ok(touches > 20, `${touches} touches`)
@@ -89,7 +89,7 @@ test('two of them on one slow bat never stop the game', () => {
     const physics = open(solids, LEVEL)
     for (const x of [22, 52]) {
       const weight = d.pick([1, 3, 10])
-      const it = pushed(`x${x}`, [x, 40 + d.between(0, 5)], round(2, 6, d.between(0, 3)), { r: 7, weight, brake: 0.1 })
+      const it = pushed(`x${x}`, [x, 40 + d.between(0, 5)], round(2, 6, d.between(0, 3)), { r: 7, mass: weight, brake: 0.1 })
       physics.put(it)
       solids.push(it)
     }
@@ -124,7 +124,7 @@ test('a carried solid that squeezes one at a wall goes through it after a quarte
   const seen: string[] = []
   for (let k = 0; k < 240; k++) {
     physics.step()
-    seen.push(...physics.touches.filter(({ solid }) => solid === 'it').map(({ by }) => by))
+    seen.push(...physics.touches.filter(({ solid }) => solid === 'it').map(({ otherTag }) => otherTag))
   }
   assert.ok(seen.includes('hunter'), 'they meet again')
 })
@@ -139,7 +139,7 @@ test('ramps and raised floors stop it, and it slides under what is higher', () =
   const by: string[] = []
   for (let k = 0; k < 60; k++) {
     physics.step()
-    by.push(...physics.touches.filter(({ solid }) => solid === 'it').map((touch) => touch.by))
+    by.push(...physics.touches.filter(({ solid }) => solid === 'it').map(({ otherTag }) => otherTag))
   }
   assert.deepEqual(by, ['ramp'])
   assert.ok(physics.where('it').at[0] < -45)
@@ -159,7 +159,7 @@ test('ramps and raised floors stop it, and it slides under what is higher', () =
 
 test('a ball lies on top of one, rides along, and falls when it is gone', () => {
   const gravity: XYZ = [0, 0, -9.81]
-  const physics = open([floor(), pushed('it', [0, 0], box(-30, -30, 30, 30), { to: 25, weight: 5 })], gravity)
+  const physics = open([floor(), pushed('it', [0, 0], box(-30, -30, 30, 30), { to: 25, mass: 5 })], gravity)
   physics.add(state([0, 0, 25 + R]))
   run(physics, 60)
   assert.ok(near(ballOf(physics).z, 25 + R, 1e-6))
@@ -199,7 +199,7 @@ test('a slow carried part pushes back a solid that a force holds against it, als
 test('a gate that had to stop for a pushed solid at a wall goes on when the wall is gone', () => {
   for (const weight of [0.2, 2, 10]) {
     const gate = solid('gate', wall([[-60, 0], [60, 0]]), { motion: { is: 'slide', along: [0, 1, 0] } }) // prettier-ignore
-    const it = pushed('it', [0, 40], [[-20, 0], [20, 0]], { r: 15, weight, brake: 0.3 }) // prettier-ignore
+    const it = pushed('it', [0, 40], [[-20, 0], [20, 0]], { r: 15, mass: weight, brake: 0.3 }) // prettier-ignore
     const physics = open([floor(), gate, solid('stop', wall([[-60, 80], [60, 80]])), it], SLOPE) // prettier-ignore
     const go = (steps: number): void => {
       for (let k = 0; k < steps; k++) {

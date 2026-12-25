@@ -42,7 +42,7 @@ test('a crate that a ball has left asks again before it goes into the ball', () 
         physics.put(
           pushed(id, at, box(-half[0], -half[1], half[0], half[1]), {
             r: ROUNDING,
-            weight,
+            mass: weight,
             more: { bounce: d.pick([0.5, 1]), grip: 0, decide },
           }),
         )

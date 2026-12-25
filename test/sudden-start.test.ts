@@ -19,7 +19,7 @@ interface Start {
 }
 const aim = (physics: World, speed: number): void => physics.aim('plunger', physics.moved('plunger') + speed * 1000 * STEP)
 const crate = (gap: number): Solid =>
-  solid('crate', { is: 'block', corners: [[-14, 6 + gap], [14, 6 + gap], [14, 34 + gap], [-14, 34 + gap]], round: 1, top: 40 }, { motion: { is: 'pushed', at: [0, 20 + gap, 0], weight: 1, brake: 0.3, within: [[-200, -100], [200, -100], [200, 900], [-200, 900]] }, bounce: 0.8 }) // prettier-ignore
+  solid('crate', { is: 'block', corners: [[-14, 6 + gap], [14, 6 + gap], [14, 34 + gap], [-14, 34 + gap]], round: 1, top: 40 }, { motion: { is: 'pushed', at: [0, 20 + gap, 0], mass: 1, brake: 0.3, within: [[-200, -100], [200, -100], [200, 900], [-200, 900]] }, bounce: 0.8 }) // prettier-ignore
 
 const STARTS: Record<string, Start> = {
   'a slide': { solids: (bounce) => [level(SLIDE, bounce)], balls: (gap) => row(1, gap), go: aim },

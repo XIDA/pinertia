@@ -71,7 +71,7 @@ test('the same for a solid that balls push', () => {
     const places = [1, 2, 3].map((i) => state([-90 - i * 60, between(-20, 20), R], [between(1, 6), 0, 0], [0, 900, 300]))
     const openWith = (bounce: number, grip: number, more: OwnValues): World => {
       const crate = pushed('crate', [0, 0], box(-20, -30, 20, 30), {
-        weight: 3,
+        mass: 3,
         brake: 0.2,
         within: box(-9000, -9000, 9000, 9000),
       })

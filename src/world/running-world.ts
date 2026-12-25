@@ -118,8 +118,6 @@ export class RunningWorld implements World {
   /** The same for 'carried' solids. */
   private places = new Map<string, Pose>()
   private presses: Press[] = []
-  /** Those of the step that runs now, for `isPowered` inside of `decide`. */
-  private due: readonly Press[] = []
   private readonly waited = new Set<string>()
   /** `timesBlocked` of each mover when the step began. */
   private readonly waits: number[] = []
@@ -376,10 +374,7 @@ export class RunningWorld implements World {
   }
 
   isPowered(id: string): boolean {
-    const coil = this.coilOf(id)
-    // Those of this step come before all that wait longer. Of two at the same time, the later call is carried out last.
-    const presses = [...this.due, ...this.presses.toSorted(byAfter)]
-    return (presses.findLast((press) => press.id === id) ?? coil).on
+    return this.coilOf(id).on
   }
 
   private coilOf(id: string): Mover {
@@ -644,7 +639,6 @@ export class RunningWorld implements World {
     this.goals = new Map(data.goals)
     this.places = new Map(copyOfPlaces(data.places))
     this.presses = data.presses.map((press) => ({ ...press }))
-    this.due = []
     this.sensors.load(data.sensors)
     this.lettingGo.load(data.waits)
     this.solidList.switchAll((id) => !data.off.includes(id))
@@ -740,14 +734,13 @@ export class RunningWorld implements World {
   private runWithPresses(): void {
     this.before = 0
     if (this.presses.length === 0) return this.runUntil(STEP)
-    this.due = this.presses.filter((press) => press.after < STEP).sort(byAfter)
+    const due = this.presses.filter((press) => press.after < STEP).sort(byAfter)
     this.presses = this.presses.filter((press) => press.after >= STEP).map((press) => ({ ...press, after: press.after - STEP }))
-    for (const { id, on, after } of this.due) {
+    for (const { id, on, after } of due) {
       this.runUntil(after)
       this.solidList.get(id).movement!.mover.on = on
     }
     this.runUntil(STEP)
-    this.due = []
   }
 
   private runUntil(time: Seconds): void {

@@ -3,6 +3,7 @@
 import type { SavedWorld, World } from '../src/index.ts'
 import { createWorld } from '../src/index.ts'
 import { randomGame } from '../test/random-game.ts'
+import { withItsNames } from './old-names.ts'
 import { ROOT, unpack } from './report.ts'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -10,6 +11,7 @@ import type { Create } from './scenes.ts'
 
 const [commit = 'HEAD', games = '100', seeds = '1'] = process.argv.slice(2)
 const old = (await import(pathToFileURL(join(ROOT, unpack(commit)!, 'src/index.ts')).href)) as { createWorld: Create }
+withItsNames(old.createWorld)
 
 /** What a save says about the solids and their parts, and about the sign of a 0, may have another form in each version. All the rest must be the same. */
 function partsOf(save: SavedWorld): { solids: object; parts: unknown; rest: string } {
@@ -35,7 +37,7 @@ function compareSaves(worlds: readonly World[], step: number): void {
 
 /** Does the older version know a hinge without stops, with a brake? */
 function knowsSpinners(): boolean {
-  const motion = { is: 'hinge', at: [0, 0, 0], brake: 0.1 } as const
+  const motion = { is: 'hinge', at: [0, 0, 0], tipBrake: 0.1 } as const
   try {
     old.createWorld().put({ id: 'it', shapes: [{ is: 'wall', path: [[0, 0], [9, 0]], thick: 2, top: 9 }], motion, bounce: 0, grip: 0 }) // prettier-ignore
     return true

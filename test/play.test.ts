@@ -53,7 +53,7 @@ const solids: Solid[] = [
   solid('turn', wall([[120, 100], [180, 100]], 5), { motion: MOVING.turn }),
   solid('slide', wall([[-60, 300], [60, 300]], 5, 0, 20), { motion: MOVING.slide }),
   solid('carried', wall([[0, 450]], 15), { motion: MOVING.carried }),
-  pushed('pushed', [0, 200], [...box(-15, -15, 15, 15)], { r: 2, weight: 1, brake: 0.05, within: box(-250, 0, 250, 600) }),
+  pushed('pushed', [0, 200], [...box(-15, -15, 15, 15)], { r: 2, mass: 1, brake: 0.05, within: box(-250, 0, 250, 600) }),
 ] // prettier-ignore
 
 /** What the slow version knows about a world. */

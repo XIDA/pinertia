@@ -76,7 +76,7 @@ test('a solid that was pressed into a corner bounces out of it', () => {
   const d = dice(5)
   for (let game = 0; game < GAMES; game++) {
     const bounce = d.pick(BOUNCES)
-    const options = { weight: d.pick([0.2, 1, 5]), more: { bounce, grip: 0 } }
+    const options = { mass: d.pick([0.2, 1, 5]), more: { bounce, grip: 0 } }
     const world = open([low(bounce, 0), left(bounce, 0), pushed('crate', [25, 25], box(-20, -20, 20, 20), options)], LEVEL)
     for (let i = 0; i < 60; i++) {
       world.pull('crate', [-3, -3, 0])

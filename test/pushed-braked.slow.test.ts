@@ -23,7 +23,7 @@ function rowOf(d: Dice, low: number): Solid[] {
     const at = y + half + 5
     y = at + half + 5 + d.pick([0.01, 3])
     const more = { bounce: d.pick([0, 0.5, 1]), grip: d.pick([0, 0.3, 1]) }
-    const options = { weight: d.pick([0.2, 1, 3, 10]), brake: d.pick([0.05, 0.3, 1]), within: WITHIN, more }
+    const options = { mass: d.pick([0.2, 1, 3, 10]), brake: d.pick([0.05, 0.3, 1]), within: WITHIN, more }
     return pushed(`crate${i}`, [x + d.between(-4, 4), at], box(-20, -half, 20, half), options)
   })
 }

@@ -5,6 +5,7 @@ import {
   type BallSize,
   type BallState,
   type LoadOptions,
+  type Motion,
   type NewBall,
   type OwnValues,
   type Sensor,
@@ -18,6 +19,7 @@ import type { SolverWorld } from '../src/solver/world.ts'
 import { box, pushed } from './pushed-shapes.ts'
 import { ballOf, flipper, open, post, R, run, solid, state, STILL, wall } from './support.ts'
 
+type Pushed = Extract<Motion, { is: 'pushed' }>
 const it = solid('it', post(50, 50))
 const shape = (fields: object): Solid => solid('it', fields as Shape)
 const road = (path: readonly unknown[], fields: object = {}): Solid => shape({ is: 'road', path, width: 50, side: 10, ...fields })
@@ -89,12 +91,12 @@ const WRONG: Record<string, Solid | Sensor> = {
   'stops of which one is no number': bat({ stops: [{}, 90] as never }),
   'stops that are too far to calculate with': bat({ stops: [0, 1e12] }),
   'flipper that weighs too little to divide by it': bat({ tipWeight: Number.MIN_VALUE }),
-  'pushed solid that weighs too little to divide by it': pushed('it', [50, 50], box(-10, -10, 10, 10), { weight: Number.MIN_VALUE }), // prettier-ignore
+  'pushed solid that weighs too little to divide by it': pushed('it', [50, 50], box(-10, -10, 10, 10), { mass: Number.MIN_VALUE }), // prettier-ignore
   'wall too far away to calculate with': shape(wall([[1e200, 0]])),
   'road too far away to calculate with': road([[0, 0, 0], [100, 0, 1e12]]), // prettier-ignore
   'flipper without stops': bat({ stops: undefined as never }),
-  'flipper with a brake': bat({ brake: 0.1 }),
-  'spinner with too strong a brake': bat({ tipSpeed: undefined as never, brake: 1.5 }),
+  'flipper with a brake': bat({ tipBrake: 0.1 }),
+  'spinner with too strong a brake': bat({ tipSpeed: undefined as never, tipBrake: 1.5 }),
   'spinner that hangs too strongly': bat({ tipSpeed: undefined as never, axis: [1, 0, 0], hang: 1.5 }),
   'spinner that hangs on an upright axis': bat({ tipSpeed: undefined as never, hang: 0.5 }),
   'flipper that hangs': bat({ axis: [1, 0, 0], hang: 0.5 }),
@@ -204,7 +206,7 @@ test('a wrong call stops with a repair', () => {
     'fit from no size': () => physics.fit(STILL, 5, NaN),
     'fit without an unknown solid': () => physics.fit(STILL, 5, 5, ['nobody']),
     'saved game of another behavior': () => physics.load({ ...physics.save(), behavior: 0 }),
-    'saved game of another format': () => physics.load({ ...physics.save(), format: 1 as never }),
+    'saved game of another format': () => physics.load({ ...physics.save(), format: 1 }),
     'no saved game': () => physics.load(null as never),
     'saved game without its data': () => physics.load({ ...physics.save(), data: null }),
     'saved game with a part missing': () =>
@@ -349,6 +351,18 @@ test('an error about a wrong name lists all names that the types have', () => {
     [() => createWorld(wrong), fieldsOf<WorldOptions>({ maxBalls: true })],
   ] // prettier-ignore
   for (const [call, fields] of cases) assert.deepEqual(named(call), fields)
+})
+
+test('a field with its old name stops with the new one', () => {
+  const physics = open()
+  const gate = bat({ tipSpeed: undefined as never })
+  assert.throws(
+    () => physics.put({ ...gate, motion: { ...gate.motion, brake: 0.1 } as never }),
+    /no field "brake"[^]*Fix: it is called `tipBrake`/,
+  )
+  const { mass: weight, ...others } = pushed('crate', [0, 0], box(-10, -10, 10, 10), { mass: 2 }).motion as Pushed
+  const crate = { ...pushed('crate', [0, 0], box(-10, -10, 10, 10)), motion: { ...others, weight } }
+  assert.throws(() => physics.put(crate as never), /no field "weight"[^]*Fix: it is called `mass`/)
 })
 
 test('an error of a wrong call names the right one', () => {

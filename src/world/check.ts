@@ -54,8 +54,8 @@ const FIELDS: Readonly<Record<string, string>> = {
   turn: 'is at axis?',
   slide: 'is along',
   carried: 'is at letsGo?',
-  pushed: 'is at weight brake within',
-  hinge: 'is at axis? stops? tipSpeed? tipWeight? brake? hang?',
+  pushed: 'is at mass brake within',
+  hinge: 'is at axis? stops? tipSpeed? tipWeight? tipBrake? hang?',
   tipSpeed: 'up down?',
   change: 'radius? mass? gravity? bounce? grip? ignores? tag?',
   place: 'at velocity? spin?',
@@ -63,6 +63,12 @@ const FIELDS: Readonly<Record<string, string>> = {
   createWorld: 'maxBalls?',
   load: 'solidsMayDiffer?',
   pose: 'at angle velocity?',
+}
+
+/** Fields that had another name before. */
+const RENAMED: Readonly<Record<string, string>> = {
+  'hinge brake': 'it is called `tipBrake` now, with the same number',
+  'pushed weight': 'it is called `mass` now, as that of a ball, with the same number',
 }
 
 const LIST = 'a list'
@@ -100,7 +106,8 @@ export function checkFields(who: string, kind: string, given: object): void {
   for (const [name, value] of Object.entries(given)) {
     if (value === undefined) continue
     const holds = HOLDS[name] ?? 'a number'
-    if (!known.includes(name)) no('bad-input', who, `"${kind}" has no field "${name}"`, `use only ${known.join(', ')}`)
+    if (!known.includes(name))
+      no('bad-input', who, `"${kind}" has no field "${name}"`, RENAMED[`${kind} ${name}`] ?? `use only ${known.join(', ')}`)
     if (typeof value === 'string' && holds !== 'a text')
       no('bad-input', who, `"${name}" of "${kind}" is the text "${value}"`, `give ${holds || 'a number'} without quotes`)
     if (!isFinite(value)) {
@@ -558,9 +565,14 @@ export function checkMover(who: string, mover: Mover): void {
 }
 
 /** Of a solid that balls push or turn. */
-function checkBrake(who: string, brake: number): void {
+function checkBrake(who: string, name: string, brake: number): void {
   if (!(brake >= 0 && brake <= 1))
-    no('bad-input', who, `brake is ${brake}`, 'use 0 to 1: it is a share of its weight, and 0.1 stops it from 1 m/s in a second')
+    no(
+      'bad-input',
+      who,
+      `${name} is ${brake}`,
+      'use 0 to 1: it is a share of its weight, and 0.1 stops it from 1 m/s in a second',
+    )
 }
 
 function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
@@ -569,10 +581,10 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
   checkFields(who, motion.is, motion)
   if (motion.is === 'carried') return checkVector(who, 'its middle', motion.at)
   if (motion.is === 'pushed') {
-    const { at, weight, brake, within } = motion
+    const { at, mass, brake, within } = motion
     checkVector(who, 'its middle', at)
-    checkWeight(who, 'weight', weight)
-    checkBrake(who, brake)
+    checkWeight(who, 'mass', mass)
+    checkBrake(who, 'brake', brake)
     return checkOutline(who, 'within', 'the area `within`', within, 'take a smaller area without one')
   }
   const direction = motion.is === 'slide' ? motion.along : motion.axis
@@ -585,18 +597,18 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
   if (motion.is === 'slide') return
   checkVector(who, 'the place of its axis', motion.at)
   if (motion.is !== 'hinge') return
-  const { stops, tipSpeed, tipWeight = 1, brake, hang = 0 } = motion
+  const { stops, tipSpeed, tipWeight = 1, tipBrake, hang = 0 } = motion
   if (stops?.some((stop) => typeof stop !== 'number'))
     no('bad-input', who, 'one of its two stops is no number', 'give a rest and an end in degrees')
   if (stops ? stops.length !== 2 || stops[0] === stops[1] : tipSpeed)
     no('bad-input', who, 'its two stops are the same or missing', 'give a rest and an end in degrees')
-  if (brake !== undefined) checkBrake(who, brake)
+  if (tipBrake !== undefined) checkBrake(who, 'tipBrake', tipBrake)
   checkShare(who, 'hang', hang)
   if (hang && lengthOf(cross(motion.axis ?? [0, 0, 1], [0, 0, 1])) < LEAST_LEAN)
     no('bad-input', who, 'it has `hang`, but its axis is straight up, so no side is below it', 'give it a level `axis`, such as [1, 0, 0], or leave out `hang`') // prettier-ignore
   checkWeight(who, 'tipWeight', tipWeight)
   if (!tipSpeed) return
-  const other = brake ? 'brake' : hang ? 'hang' : null
+  const other = tipBrake ? 'tipBrake' : hang ? 'hang' : null
   if (other)
     no(
       'bad-input',

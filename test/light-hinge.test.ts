@@ -39,7 +39,7 @@ function sceneOf(d: ReturnType<typeof dice>): World {
     is: 'hinge',
     at: [0, 0, 0],
     tipWeight: 10 ** d.between(-4, 0.5) * mass,
-    ...d.pick([{}, {}, { brake: d.between(0.01, 1) }, { hang: d.between(0.01, 1), axis: [1, 0, 0] }]),
+    ...d.pick([{}, {}, { tipBrake: d.between(0.01, 1) }, { hang: d.between(0.01, 1), axis: [1, 0, 0] }]),
     ...d.pick([{}, {}, { stops: [0, d.between(20, 170)] }]),
   }
   if (!motion.axis && d.next() < 0.3) Object.assign(motion, { axis: d.direction() })

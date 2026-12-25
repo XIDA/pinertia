@@ -7,7 +7,7 @@ import { dice, open, solid, wall } from './support.ts'
 
 const puck = () =>
   solid('puck', { is: 'block', corners: [[100, 0]], round: 5, top: 20 }, {
-    motion: { is: 'pushed', at: [100, 0, 0], weight: 1, brake: 0.3, within: [[0, -100], [300, -100], [300, 100], [0, 100]] },
+    motion: { is: 'pushed', at: [100, 0, 0], mass: 1, brake: 0.3, within: [[0, -100], [300, -100], [300, 100], [0, 100]] },
   }) // prettier-ignore
 const door = (motion: Motion, shapes: Shape | readonly Shape[] = wall([[80, -20], [80, 20]], 2)) => solid('door', shapes, { motion }) // prettier-ignore
 

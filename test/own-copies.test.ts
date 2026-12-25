@@ -44,7 +44,7 @@ const solids = (): (Solid | Sensor)[] => [
   solid('arm', wall([[120, 550], [180, 550]]), { motion: { is: 'turn', at: [150, 550, 0], axis: [0, 0, 1] } }), // prettier-ignore
   solid('lift', post(210, 640), { motion: { is: 'slide', along: [0, 1, 0] } }),
   solid('ghost', post(-100, 500, 10), { motion: { is: 'carried', at: [-100, 500, 0] } }),
-  solid('crate', { is: 'block', corners: [[20, 180], [60, 180], [60, 220], [20, 220]], round: 2, bottom: 0, top: 30 }, { motion: { is: 'pushed', at: [40, 200, 0], weight: 1, brake: 0.1, within: square() } }), // prettier-ignore
+  solid('crate', { is: 'block', corners: [[20, 180], [60, 180], [60, 220], [20, 220]], round: 2, bottom: 0, top: 30 }, { motion: { is: 'pushed', at: [40, 200, 0], mass: 1, brake: 0.1, within: square() } }), // prettier-ignore
 ]
 
 /** Plays the same game with a player who leaves everything alone, or changes all that went in or came out. Returns all that it saw. */

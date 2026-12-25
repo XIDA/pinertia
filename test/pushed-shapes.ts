@@ -27,7 +27,7 @@ export interface PushedOptions {
   readonly r?: Mm
   readonly from?: Mm
   readonly to?: Mm
-  readonly weight?: number
+  readonly mass?: number
   readonly brake?: number
   readonly within?: readonly XY[]
   readonly more?: Partial<Solid>
@@ -35,13 +35,13 @@ export interface PushedOptions {
 
 /** With its middle at (x, y). The corners count from there. */
 export function pushed(id: string, [x, y]: XY, corners: readonly XY[], options: PushedOptions = {}): Solid {
-  const { r = 5, from = 0, to = 40, weight = 1, brake = 0, within = WIDE, more } = options
+  const { r = 5, from = 0, to = 40, mass = 1, brake = 0, within = WIDE, more } = options
   const placed = corners.map(([cornerX, cornerY]): XY => [cornerX + x, cornerY + y])
   const at: XYZ = [x, y, 0]
   return solid(
     id,
     { is: 'block', corners: placed, round: r, bottom: from, top: to },
-    { motion: { is: 'pushed', at, weight, brake, within }, ...more },
+    { motion: { is: 'pushed', at, mass, brake, within }, ...more },
   )
 }
 

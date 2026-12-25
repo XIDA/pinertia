@@ -10,6 +10,7 @@ import { cpSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { at, Bits, play, sumOf, timeOf } from './play.ts'
+import { withItsNames } from './old-names.ts'
 import { namesOf, ROOT, unpack } from './report.ts'
 import { scenes, type Create, type Scene } from './scenes.ts'
 import { dice } from '../test/support.ts'
@@ -65,6 +66,7 @@ async function measure(name: string, seed: number, isPaced: boolean, folders: re
   const scene = nudged(scenes[name]!, seed)
   const load = async (folder: string): Promise<Version> => {
     const { createWorld } = (await import(pathToFileURL(join(ROOT, folder, 'src/index.ts')).href)) as { createWorld: Create }
+    withItsNames(createWorld)
     const bits = new Bits()
     play(scene, createWorld, () => {}, bits.look)
     return { createWorld, bits: bits.value, times: [] }

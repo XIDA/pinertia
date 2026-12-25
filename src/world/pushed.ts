@@ -86,7 +86,7 @@ export class Pushed {
     // A game has many pins of one kind, and all of them need the same.
     const like = [...this.placed.values()].find(({ body }) => growsLike(body!.outline!, own))
     const outline: Outline = like ? { ...own, grown: like.body!.outline!.grown } : own
-    const mass = motion.weight * BALL_KG
+    const mass = motion.mass * BALL_KG
     const reach = outline.xs.reduce(
       (far, cornerX, i) => Math.max(far, Math.sqrt(cornerX * cornerX + outline.ys[i]! * outline.ys[i]!)),
       0,
@@ -220,8 +220,8 @@ export class Pushed {
     return heard.flatMap(({ solid: a, other: b, speed, at, place, away }): Touch[] => {
       const told = { speed, after: at, place }
       return [
-        { ...told, solid: a.solid.id, other: b.solid.id, by: b.solid.tag ?? '', away },
-        { ...told, solid: b.solid.id, other: a.solid.id, by: a.solid.tag ?? '', away: times(away, -1) },
+        { ...told, solid: a.solid.id, other: b.solid.id, otherTag: b.solid.tag ?? '', away },
+        { ...told, solid: b.solid.id, other: a.solid.id, otherTag: a.solid.tag ?? '', away: times(away, -1) },
       ]
     })
   }

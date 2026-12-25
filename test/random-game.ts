@@ -74,7 +74,7 @@ function randomSolid(d: Dice, id: string, hasBends: boolean, hasSpinners: boolea
   const middle: XYZ = [...at, 0]
   if (kind === 'pushed') {
     const { corners, r } = randomOutline(d)
-    const options = { r, weight: d.pick([0.3, 1, 5]), brake: d.pick([0, 0.05]), within: box(-HALF, -HALF, HALF, HALF), more }
+    const options = { r, mass: d.pick([0.3, 1, 5]), brake: d.pick([0, 0.05]), within: box(-HALF, -HALF, HALF, HALF), more }
     return pushed(id, [at[0] * 0.7, at[1] * 0.7], corners, options)
   }
   if (kind === 'still') return solid(id, d.pick(shapes), more)
@@ -84,7 +84,7 @@ function randomSolid(d: Dice, id: string, hasBends: boolean, hasSpinners: boolea
     turn: { is: 'turn', at: middle, axis: d.pick<XYZ>([[0, 0, 1], [1, 0, 0]]) }, // prettier-ignore
     slide: { is: 'slide', along: d.pick<XYZ>([[0, 0, 1], [1, 0, 0]]) }, // prettier-ignore
     hinge: { is: 'hinge', at: middle, stops: [-40, 40], tipWeight: 0.2, ...(d.next() < 0.5 && { tipSpeed: { up: 9, down: 3 } }) },
-    spinner: { is: 'hinge', at: middle, tipWeight: 0.1, brake: d.pick([0.05, 0.3]), ...d.pick([{}, { axis: [1, 0, 0] }, { axis: [1, 0, 0], hang: 0.6 }] as const) }, // prettier-ignore
+    spinner: { is: 'hinge', at: middle, tipWeight: 0.1, tipBrake: d.pick([0.05, 0.3]), ...d.pick([{}, { axis: [1, 0, 0] }, { axis: [1, 0, 0], hang: 0.6 }] as const) }, // prettier-ignore
   }
   return solid(id, d.pick(shapes.slice(0, 3)), { ...more, motion: motions[kind]! })
 }

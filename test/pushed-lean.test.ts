@@ -21,7 +21,7 @@ function lean(balls: number, slope: XYZ, share: number, crates = 1): World {
   // One below the other, and each touches the next one.
   const row = Array.from({ length: crates }, (_, i) =>
     pushed(i ? `crate${i}` : 'crate', [0, -50.001 * i], box(-20, -20, 20, 20), {
-      weight: WEIGHT,
+      mass: WEIGHT,
       brake: holds * share,
       more: { grip: 0 },
     }),
