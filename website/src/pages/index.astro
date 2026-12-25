@@ -9,10 +9,11 @@ import Slider from '../components/Slider.astro'
 import Table from '../components/Table.astro'
 import { BASE, REPOSITORY, SITE } from '../../site.ts'
 import { pathOf, pointsOf } from '../table/lines.ts'
+import { FAR, fromSide, HEIGHTS, IDEAL, leastHeight, LOOP_AREA, LoopTable, loopWords, ROAD } from '../table/loop.ts'
 import { atNextPicture, BACK, inMs, NORMAL, PRESSES, SHOT_START, SHOT_TABLE, shotSolids, ShotTable, shotWords, TARGET } from '../table/shot.ts'
 import { LENGTH, Tape, TAPE_TABLE, tapeSolids } from '../table/tape.ts'
 import { circlesOf, firstSpeed, fly, RADIUS, SPEEDS, START, THICKER, wallAt, wordsOf } from '../table/thin.ts'
-import { STEPS_PER_SECOND, version } from 'pinertia'
+import { lineOf as roadLine, STEPS_PER_SECOND, behavior, version, type XYZ } from 'pinertia'
 import { description } from '../../../package.json'
 
 const title = 'Pinertia: 3D physics engine for pinball and other fast-paced ball games'
@@ -36,6 +37,20 @@ const fanLines =
 const tape = new Tape()
 tape.play()
 const game = `<path data-name="way" class="way" d="${pathOf(tape.way(0, LENGTH).map((piece) => piece.filter((_, i) => i % 2 === 0)))}"/>`
+// The same for the loop, which one sees from the side.
+const loops = new LoopTable()
+const least = leastHeight(loops)
+/** The first ball gets around, and falls out on its way back. */
+const height = least + 3
+const firstTry = loops.try(height)
+const track = roadLine(ROAD)
+const upper = track.map(({ at, up }): XYZ => [at[0] + up[0] * ROAD.side, 0, at[2] + up[2] * ROAD.side])
+const loop = {
+  words: loopWords(height, firstTry),
+  way: pointsOf(firstTry.way.map(fromSide)),
+  road: pointsOf(track.map(({ at }) => fromSide(at))),
+  wall: pointsOf([...track.map(({ at }) => at), ...upper.reverse()].map(fromSide)),
+}
 // The same for the thin wall.
 const lane = { width: 780, height: 130 }
 const wall = wallAt(lane.width)
@@ -216,6 +231,37 @@ const circles = Object.entries(circlesOf(flight, wall))
         <Table id="tape-table" label="A small pinball table with a ramp, three bumpers, and two flippers. A line shows the way of the ball." area={TAPE_TABLE} solids={tapeSolids()} lines={game} />
       </section>
 
+      <section class="station wide" id="loop">
+        <div class="words">
+          <h2>Start too low, and the ball falls out of the loop</h2>
+          <p>
+            A road can bend up and down, exactly round: ramps, hills, half pipes, and loops. Nothing holds the ball in this loop. It stays on the road only while it is fast
+            enough. If it lost no energy, it would have to start 2.7 times as high as the radius of its way. That radius is {FAR}&nbsp;mm here, so this makes {Math.round(IDEAL)}&nbsp;mm. This ball loses
+            some while it rolls and rubs on the side walls, so it needs about {Math.round(least / 5) * 5}&nbsp;mm.
+          </p>
+        </div>
+        <div class="table" id="loop-table" style={`--ratio: ${(LOOP_AREA.right - LOOP_AREA.left) / (LOOP_AREA.high - LOOP_AREA.low)}`}>
+          <svg viewBox={`${LOOP_AREA.left} ${-LOOP_AREA.high} ${LOOP_AREA.right - LOOP_AREA.left} ${LOOP_AREA.high - LOOP_AREA.low}`} role="img" aria-label="From the side: a ramp, a loop, and another ramp. A line shows the way of the ball.">
+            <g class="print">
+              <polygon class="glass" points={loop.wall} />
+              <polyline class="stands" points={loop.road} stroke-width="2.6" />
+              <polyline class="own" id="loop-way" points={loop.way} />
+            </g>
+          </svg>
+        </div>
+        <div class="controls columns">
+          <div class="needs-stage">
+            <Slider id="loop-slider" label="Height of the start" min={HEIGHTS.least} max={HEIGHTS.most} value={height} words={`${height} mm`} widest="215 mm" />
+            <p class="buttons"><button type="button" class="button" id="loop-go">Let the ball go</button></p>
+          </div>
+          <p class="result" id="loop-result" aria-live="off">{loop.words}</p>
+          <ul class="legend">
+            <li><svg viewBox="0 0 40 8"><path class="own" d="M0 4H40" /></svg>Its way to the other ramp, or down again, worked out before it starts</li>
+            <li class="needs-stage" id="loop-mark"><svg viewBox="0 0 16 16"><circle class="ends" cx="8" cy="8" r="6.5" /></svg>Where it leaves the floor</li>
+          </ul>
+        </div>
+      </section>
+
       <section class="station" id="code">
         <div class="words">
           <h2>A flipper is plain data</h2>
@@ -261,7 +307,7 @@ world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
               <h3>Use Pinertia when</h3>
               <ul>
                 <li>Balls are fast, and walls are thin</li>
-                <li>The game has flippers, bumpers, ramps, or gates</li>
+                <li>The game has flippers, bumpers, ramps, loops, or gates</li>
                 <li>Each shot must be the same again</li>
                 <li>A few balls are in play</li>
               </ul>
@@ -289,7 +335,7 @@ world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
     </main>
 
     <footer>
-      <p>Pinertia {version} · <a href={`${REPOSITORY}/blob/main/LICENSE`}>MIT License</a>, XIDA GmbH · <a href={`${REPOSITORY}/tree/main/website/src/table`}>Source of these tables</a> · <a href={`${BASE}/licenses/`}>Licenses of this site</a> · <a href={`${BASE}/llms.txt`}>llms.txt</a></p>
+      <p>Pinertia {version}, <a href={`${BASE}/guide/save-load-and-record/`}>behavior</a> {behavior} · <a href={`${REPOSITORY}/blob/main/LICENSE`}>MIT License</a>, XIDA GmbH · <a href={`${REPOSITORY}/tree/main/website/src/table`}>Source of these tables</a> · <a href={`${BASE}/licenses/`}>Licenses of this site</a> · <a href={`${BASE}/llms.txt`}>llms.txt</a></p>
       <Legal />
     </footer>
     <script>

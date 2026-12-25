@@ -21,11 +21,13 @@ export interface MovingSensor {
   gap(point: XYZ, time: Seconds): Mm
   /** The same gap for every point that is at most `reach` away from `point`, from fewer pieces. */
   gapNear(point: XYZ, reach: Mm): MovingSensor['gap']
+  /** True only if the whole straight way between two places, with both ends, is nearer to the sensor than this gap, or farther away if not `isInside`. False says nothing. */
+  stays(isInside: boolean, from: XYZ, to: XYZ, gap: Mm): boolean
   /** No point of the sensor that is this near to `point` moves faster, in mm per second. */
   speedAt(point: XYZ): number
 }
 
-/** So many looks are normal. A ball that goes along the border needs thousands, and then it is worth it to look only at the pieces nearby. Chosen. */
+/** So many looks are normal. A ball that goes along the border needs thousands, and then it is worth it to ask for the rest of the way at once, or to look only at the pieces nearby. Chosen. */
 const MANY_LOOKS = 32
 
 /** Between two bends, the ball flies straight with an even speed. */
@@ -45,6 +47,8 @@ export function crossings(way: readonly Bend[], sensor: MovingSensor, wasInside:
     for (let gone = 0, looks = 1; ; looks++) {
       const at = plus(from.at, velocity, gone)
       if (looks === MANY_LOOKS) {
+        // Not if this look finds that it has just crossed the border.
+        if (sensor.stays(inside, at, to.at, inside ? 2 * EDGE : EDGE)) break
         const half = (lasts - gone) / 2
         near = sensor.gapNear(plus(at, velocity, half), speed * half)
       }

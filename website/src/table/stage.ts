@@ -4,6 +4,7 @@ import {
   AmbientLight,
   Color,
   DirectionalLight,
+  DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -69,8 +70,8 @@ export class Stage implements Levels {
     this.renderer.shadowMap.enabled = true
     this.renderer.setClearColor(0, 0)
     // What lies on top has exactly the color of the page's own drawing. Only the sides and the balls get light.
-    // The floor of a ramp is like glass, so one sees a ball under it.
-    const paint = () => [new MeshBasicMaterial(), new MeshLambertMaterial(), new MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false })] as const
+    // The floor of a ramp is like glass, so one sees a ball under it, and in a loop also from below.
+    const paint = () => [new MeshBasicMaterial(), new MeshLambertMaterial(), new MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false, side: DoubleSide })] as const
     this.paints = { ink: paint(), coral: paint(), rail: paint() }
     this.ball = new MeshPhongMaterial({ shininess: 60, specular: new Color('#665') })
     this.stripe = new MeshPhongMaterial({ shininess: 60, specular: new Color('#665') })

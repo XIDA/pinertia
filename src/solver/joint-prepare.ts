@@ -15,7 +15,7 @@ import { findNest, nest } from './nest.ts'
 import { passes } from './shape-room.ts'
 import { gapThere, meet, meeting, standAt, standBack } from './shape-touch.ts'
 import { fills, pushAgainstWay, surface } from './shapes.ts'
-import type { Ball, Contact, SolverWorld } from './world.ts'
+import type { Ball, Contact, Part, SolverWorld } from './world.ts'
 
 /** Contacts further apart than this do not count when the solve runs in the middle of a step. */
 const TOUCHES_NOW = 1e-7
@@ -26,7 +26,7 @@ export function prepareContact(world: SolverWorld, contact: Contact, atStepStart
   const reach = atStepStart ? REMEMBER : TOUCHES_NOW
   if (contact.part >= 0) {
     standAt(world, ball, world.parts[contact.part]!, contact.corner)
-    const isLive = preparePart(world, contact, ball, reach)
+    const isLive = preparePart(world, contact, ball, reach, atStepStart)
     standBack(ball)
     return isLive
   }
@@ -34,7 +34,7 @@ export function prepareContact(world: SolverWorld, contact: Contact, atStepStart
   return prepareBalls(world, contact, ball, reach)
 }
 
-function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: number): boolean {
+function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: number, atStepStart: boolean): boolean {
   const part = world.parts[contact.part]!
   if (!stops(ball, part)) return false
   contact.gap = gapThere(world, part, ball)
@@ -69,6 +69,7 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
     }
   }
   const vn = dot(rx, ry, rz, nx, ny, nz)
+  if (atStepStart && part.mover >= 0 && startsWithHit(world, contact, ball, part, vn)) return false
   let answer = -1
   if (part.asksGame && vn < 0) {
     // A ball that lies in a corner makes no impact, but the game may want to let it fall or to throw it.
@@ -110,6 +111,22 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
   // A shape never rolls.
   contact.brake = ball.outline ? 0 : brakeUnder(ball, part)
   return true
+}
+
+/**
+ * The game gave the solid a new speed, and it goes into a ball that lies on it. That is a hit, however many other things the ball touches. This
+ * solve has no bounce, so it leaves the contact to the search, which finds it at once. Without this, a ball in front of a plunger gets another
+ * speed than one that is 0.01 mm away. A flipper has a weight and gets faster little by little, and one that had to stop begins slowly again.
+ * vn: the speed of the ball away from the solid, seen from it.
+ */
+function startsWithHit(world: SolverWorld, { part: id, leverNormal }: Contact, ball: Ball, part: Part, vn: number): boolean {
+  const mover = world.movers[part.mover]!
+  if (vn > -world.noBounceSpeed || !mover.drivenByCode || mover.waiting || mover.slowed < 1 || part.bounce * ball.bounce === 0)
+    return false
+  const { nx, ny, nz } = surface
+  const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
+  const speed = -(vn + correctionNow(world, pull, 0)) - (ball.carrierPart === id ? ball.carrierSpeed : 0)
+  return speed > restSpeedAt(world, ball, pull) + loosenessAt(mover, leverNormal)
 }
 
 function prepareBalls(world: SolverWorld, contact: Contact, ball: Ball, reach: number): boolean {

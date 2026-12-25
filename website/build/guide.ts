@@ -40,11 +40,11 @@ function needsOf(parts: ReadonlyMap<string, string>): Map<string, string> {
 
 /** The text of a part with its drawings, which only the site has. */
 function withDrawings(title: string, text: string): string {
-  const drawing = DRAWINGS[title]
-  if (!drawing) return text
-  const at = text.indexOf(`\n${drawing.before}`)
-  if (at < 0) throw new Error(`docs/guide.md has no line "${drawing.before}" in "${title}".\nFix: change DRAWINGS in website/build/drawings.ts.`)
-  return `${text.slice(0, at)}\n${drawing.html()}\n${text.slice(at)}`
+  return (DRAWINGS[title] ?? []).reduce((all, { before, figures }) => {
+    const at = all.indexOf(`\n${before}`)
+    if (at < 0) throw new Error(`docs/guide.md has no line "${before}" in "${title}".\nFix: change DRAWINGS in website/build/drawings.ts.`)
+    return `${all.slice(0, at)}\n<div class="drawings">${figures().join('')}</div>\n${all.slice(at)}`
+  }, text)
 }
 
 export function guidePages(root: string): Page[] {

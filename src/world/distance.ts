@@ -45,13 +45,14 @@ const M = 0.001
  */
 const distancesToPieces = (road: PieceRoad): DistanceTo[] =>
   sidesOf(road).map((side) => {
-    const parts = side.map((spec) => ({ part: partOf(spec), from: [0, 0, 0] as XYZ, gap: -Infinity }))
+    const parts = side.map((spec) => ({ part: partOf(spec), from: [0, 0, 0] as [number, number, number], gap: -Infinity }))
     return (point) => {
       let nearest = Infinity
       for (const one of parts) {
         if (one.gap - lengthOf(minus(point, one.from)) > nearest + ROUNDING) continue
         const distance = toPart(one.part, point[0] * M, point[1] * M, point[2] * M) / M
-        one.from = point
+        // Its numbers and not the list, which the game may use again for another place.
+        for (let i = 0; i < 3; i++) one.from[i] = point[i]!
         // One that is not beside the point can be nearer to the next one.
         one.gap = surface.onPart ? distance : -Infinity
         if (surface.onPart && distance < nearest) nearest = distance

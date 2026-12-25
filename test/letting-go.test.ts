@@ -61,6 +61,32 @@ test('a hunter at the wall lets the ball go after a quarter of a second, without
   assert.ok(run(physics, 120).some((hit) => hit.solid === 'it'), 'it is solid again') // prettier-ignore
 })
 
+test('each step without a squeeze takes one step of patience away, and not more', () => {
+  for (const [squeezed, pause] of [
+    [40, 10],
+    [40, 30],
+    [20, 50],
+  ] as const) {
+    // prettier-ignore
+    const physics = inCorner()
+    let patience = 0
+    let pauses = 0
+    for (let left: number = squeezed; physics.freed.length === 0;) {
+      if (left > 0) hunt(physics, 'it', 0.3)
+      physics.step()
+      if (physics.blocked('it')) {
+        patience++
+        left--
+      } else patience = Math.max(0, patience - 1)
+      // Nobody leads it in the pause, so it stands still and presses nothing.
+      if (left === 0 && pauses++ === pause) left = Infinity
+      assert.equal(physics.freed.length, patience === PATIENCE ? 1 : 0, `${squeezed} steps, a pause of ${pause}: ${patience}`)
+      assert.ok(patience <= PATIENCE)
+    }
+    assert.ok(pauses > pause, 'there was a pause')
+  }
+})
+
 test('with `letsGo: false`, both wait until the game leads it away', () => {
   const physics = inCorner({ letsGo: false })
   assert.ok(Number.isNaN(untilFreed(physics)))

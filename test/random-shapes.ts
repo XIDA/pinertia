@@ -8,7 +8,7 @@ export interface RandomShape {
   readonly shape: Shape
   /** A point on its surface or inside of it. */ readonly spot: () => XYZ
 }
-export type Kind = Shape['is'] | 'road in pieces' | 'leaning floor' | 'road like a wave'
+export type Kind = Shape['is'] | 'road in pieces' | 'leaning floor' | 'road like a wave' | 'floor with corners on its sides'
 export const KINDS: readonly Kind[] = ['wall', 'arc', 'road', 'floor', 'road in pieces', 'leaning floor', 'road like a wave']
 /** For scenes in which something rare must happen, which loops leave less room for. */
 export const WITHOUT_LOOPS = KINDS.slice(0, 4)
@@ -27,6 +27,7 @@ export function randomShape(kind: Kind, d: Dice): RandomShape {
   if (kind === 'arc') return randomArc(d, r, from, to, height)
   if (kind === 'road in pieces') return randomPieces(d, from)
   if (kind === 'leaning floor') return randomLeaning(d, from)
+  if (kind === 'floor with corners on its sides') return randomSides(d, from)
   if (kind === 'road like a wave') return randomRoad(d, from, true)
   return kind === 'road' ? randomRoad(d, from) : randomFloor(d, from)
 }
@@ -93,6 +94,20 @@ function randomLeaning(d: Dice, z: number): RandomShape {
   const [dx, dy] = [d.pick([0, d.between(-3, 3)]), d.between(-3, 3)]
   // Its plane goes through the middle of its outline, up to almost upright.
   return onFaces(d, { is: 'floor', outline: shape.outline.map(([x, y]): XYZ => [x, y, z + x * dx + y * dy]) })
+}
+
+/** Leaning, with more corners on its sides, also beside the first one, and the same corner twice. */
+function randomSides(d: Dice, z: number): RandomShape {
+  const { shape } = randomLeaning(d, z)
+  if (shape.is !== 'floor' || shape.z !== undefined) throw new Error('no leaning floor')
+  const { outline } = shape
+  const more = outline.flatMap(([x, y, height], i): XYZ[] => {
+    const [toX, toY, to] = outline[(i + 1) % outline.length]!
+    const shares = d.pick([[], [0], [0.5], [0.25, 0.5], [d.next()]])
+    return [0, ...shares].map((share) => [x + (toX - x) * share, y + (toY - y) * share, height + (to - height) * share])
+  })
+  const first = Math.floor(d.next() * more.length)
+  return onFaces(d, { is: 'floor', outline: [...more.slice(first), ...more.slice(0, first)] })
 }
 
 /** Loops, waves, half pipes, and hills, also narrow, wide, and to the side as far as a road may. Those that run into themselves are drawn again. */

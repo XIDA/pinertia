@@ -32,7 +32,7 @@ One canvas lies above the whole page, and the page is the floor of the table. Th
 
 | Path | What it is |
 | --- | --- |
-| `src/table/hero.ts`, `shot.ts`, `thin.ts`, `tape.ts` | The tables and their rules, without a picture. The tests play these |
+| `src/table/hero.ts`, `shot.ts`, `thin.ts`, `tape.ts`, `loop.ts` | The tables and their rules, without a picture. The tests play these |
 | `src/table/*-view.ts` | Their pictures |
 | `src/table/mesh.ts` | From a shape of the engine to triangles |
 | `src/table/stage.ts`, `clock.ts` | The one canvas, and the one clock. Only a table on the screen runs |

@@ -97,9 +97,9 @@ export const API_PAGES: readonly ApiPage[] = [
 export const WORLD_PARTS: readonly { readonly title: string; readonly words: string; readonly names: readonly string[] }[] = [
   { title: 'Time', words: '', names: ['step', 'save', 'load'] },
   { title: 'Rules for all balls', words: '', names: ['gravity', 'ballBounce', 'ballGrip', 'force'] },
-  { title: 'Solids', words: '', names: ['solids', 'put', 'remove', 'switch', 'isOn', 'moved', 'where', 'blocked'] },
+  { title: 'All solids', words: '', names: ['solids', 'put', 'remove', 'switch', 'isOn', 'moved', 'where', 'blocked'] },
   { title: 'Moving solids', words: '', names: ['power', 'isPowered', 'aim', 'carry', 'pull', 'jump'] },
-  { title: 'Balls', words: '', names: ['balls', 'ball', 'add', 'place', 'push', 'hold', 'change', 'tag'] },
+  { title: 'All balls', words: '', names: ['balls', 'ball', 'add', 'place', 'push', 'hold', 'change', 'tag'] },
   {
     title: 'What happened in the last step',
     words: '',

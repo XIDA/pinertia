@@ -9,6 +9,7 @@ import { limits } from '../base/limits.ts'
 import { no } from '../base/errors.ts'
 import { movementOf, reachOf, seenBy, type Movement } from './movement.ts'
 import { partsOf, WORLD_AXES } from './shapes.ts'
+import { minus, plus } from '../base/vectors.ts'
 import { FAR } from '../solver/constants.ts'
 import { Mover, NO_GROUNDS, Part, type Ball, type Ground, type SolverWorld } from '../solver/world.ts'
 
@@ -18,6 +19,9 @@ export const NEAR: Mm = 0.01
 const M = 0.001
 /** The box and the exact distance round differently. */
 const ROUNDING: Mm = 1e-6
+
+/** So far beyond the ends of a way, as a share of it, a line that touches there is measured. Chosen: near, and far more than rounding. */
+const BESIDE = 1 / 64
 
 /** A ground lies on a floor of its own height. In meters. */
 const SAME_HEIGHT = 1e-6
@@ -131,6 +135,27 @@ export class PlacedSolid {
     const most = Math.min(...pieces.map((gap) => gap(point))) + 2 * reach + ROUNDING
     const near = pieces.filter((gap) => gap(point) <= most)
     return (there) => near.reduce((nearest, gap) => Math.min(nearest, gap(there)), Infinity)
+  }
+  /**
+   * True only if the whole straight way between two places is nearer than this gap, or farther away if not `isInside`. A piece of a wall has no dent, so on a straight way the
+   * distance to it has none either: it is nowhere larger than at the worse end, and nowhere below a line that touches it at an end.
+   */
+  stays(isInside: boolean, from: XYZ, to: XYZ, gap: Mm): boolean {
+    if (this.solid.shapes.some(({ is }) => is !== 'wall')) return false
+    const way = minus(to, from)
+    const pieces = this.gaps().map(
+      (distance) =>
+        (share: number): Mm =>
+          distance(plus(from, way, share)) - gap,
+    )
+    if (isInside) return pieces.some((over) => Math.max(over(0), over(1)) < -ROUNDING)
+    return pieces.every((over) => {
+      const [start, end] = [over(0), over(1)]
+      const [falls, rises] = [(over(-BESIDE) - start) / BESIDE, (over(1 + BESIDE) - end) / BESIDE]
+      // Both lines are true everywhere, so the lowest place is not lower than where they meet, or than an end from which the way only rises.
+      const least = falls <= 0 ? start : rises <= 0 ? end : (start * rises + end * falls - falls * rises) / (falls + rises)
+      return least > ROUNDING
+    })
   }
   /** The same for each of its pieces, as the solid stands now. */
   gaps(): DistanceTo[] {

@@ -121,6 +121,7 @@ test('a ball that goes along the border of a long sensor looks only at the piece
       {
         gap: (point) => (looks++, placed.gap(point)),
         gapNear: (point, reach) => (isFast ? placed.gapNear(point, reach) : (there) => placed.gap(there)),
+        stays: (isInside, from, to, gap) => isFast && placed.stays(isInside, from, to, gap),
         speedAt: () => 0,
       },
       false,
@@ -138,4 +139,85 @@ test('a ball that goes along the border of a long sensor looks only at the piece
     seen += found.length
   }
   assert.ok(seen > 100, `only ${seen} crossings`)
+})
+
+test('a ball that goes straight along the border of a wall needs few looks, and sees the same', () => {
+  const d = dice(12)
+  let [stays, seen] = [0, 0]
+  for (let i = 0; i < 600; i++) {
+    const r = d.between(0.5, 8)
+    const thickEnd = i % 3 === 0 ? 2 * d.between(0.5, 8) : 2 * r
+    const placed = new PlacedSolid(sensor('zone', { is: 'wall', path: [[-300, 0], [d.between(0, 300), 0]], thick: 2 * r, thickEnd, top: R })) // prettier-ignore
+    // Along its side, its upper edge, or its upper end, at the border, a little beside it, and with a little turn.
+    const beside = d.pick([0, 0.005, 0.01, 0.015, 0.02, d.between(-0.03, 0.05)])
+    const [y, z] = d.pick([[r + beside, 5], [0, R + beside], [r + beside, R + beside]] as const) // prettier-ignore
+    const x = d.between(-330, 300)
+    const turn = d.pick([0, 0, d.between(-0.02, 0.02)])
+    const [from, to]: XYZ[] = [[x, y, z], [x + d.pick([1, -1]) * d.between(5, 60), y + turn, z + turn]] // prettier-ignore
+    const wasInside = i % 2 === 0
+    let looks = 0
+    const look = (isFast: boolean) =>
+      crossings(
+        [
+          { time: 0, at: from! },
+          { time: STEP, at: to! },
+        ],
+        {
+          gap: (point) => (looks++, placed.gap(point)),
+          gapNear: () => (point) => (looks++, placed.gap(point)),
+          stays: (isInside, a, b, gap) => {
+            const stays = isFast && placed.stays(isInside, a, b, gap)
+            for (let k = 0; stays && k <= 200; k++) {
+              const there = placed.gap(a.map((x, axis) => x + ((b[axis]! - x) * k) / 200) as unknown as XYZ)
+              assert.equal(there < gap, isInside)
+            }
+            return stays
+          },
+          speedAt: () => 0,
+        },
+        wasInside,
+      )
+    const slow = look(false)
+    const all = looks
+    looks = 0
+    assert.deepEqual(look(true), slow, `way ${i}`)
+    if (all > 500 && looks < 40) stays++
+    // Exactly on the border, only rounding decides, so nobody can say it for the whole way.
+    if (all > 500 && slow.length === 0 && ![0.01, 0.02].includes(beside))
+      assert.ok(looks < 40, `way ${i}: ${looks} looks, and ${all} without the short way`)
+    seen += slow.length
+  }
+  assert.ok(stays > 100 && seen > 100, `${stays} short ways, and ${seen} crossings`)
+})
+
+test('a ball that goes over the border of a wall in a flat angle crosses it, whichever look finds it', () => {
+  const placed = new PlacedSolid(sensor('zone', wall([[-300, 0], [300, 0]], 5, 0, R))) // prettier-ignore
+  const looksAt = new Set<number>()
+  for (const wasInside of [false, true])
+    for (let i = 0; i < 400; i++) {
+      // It is in at 5.01 and out at 5.02. In each look, it goes on by 0.01, and it crosses in one of the first 60.
+      const [border, way] = [wasInside ? 5.02 : 5.01, wasInside ? 0.005 : -0.005]
+      const share = (i + 0.5) / 400
+      const [from, to]: XYZ[] = [[0, border - way * share, 5], [0.6, border + way * (1 - share), 5]] // prettier-ignore
+      let looks = 0
+      const look = (isFast: boolean) =>
+        crossings(
+          [
+            { time: 0, at: from! },
+            { time: STEP, at: to! },
+          ],
+          {
+            gap: (point) => (looks++, placed.gap(point)),
+            gapNear: () => (point) => (looks++, placed.gap(point)),
+            stays: (isInside, a, b, gap) => isFast && placed.stays(isInside, a, b, gap),
+            speedAt: () => 0,
+          },
+          wasInside,
+        )
+      const slow = look(false)
+      assert.equal(slow.length, 1)
+      looksAt.add(Math.round((slow[0]!.time / STEP) * looks))
+      assert.deepEqual(look(true), slow, `${wasInside ? 'out' : 'in'}, way ${i}`)
+    }
+  assert.ok(looksAt.size > 50, `${looksAt.size}`)
 })

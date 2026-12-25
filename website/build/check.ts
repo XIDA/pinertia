@@ -1,4 +1,4 @@
-// Looks at the finished site in out/: each link inside of the site leads somewhere, and so does each one to a file of the repository. Each module of a script is there.
+// Looks at the finished site in out/: each link inside of the site leads to one place, and so does each one to a file of the repository. Each module of a script is there.
 // Nothing comes from another server.
 // Run after the build: npm run check. A test gives a folder of its own.
 import { existsSync, globSync, readFileSync } from 'node:fs'
@@ -9,7 +9,16 @@ const OUT = process.argv[2] ?? join(import.meta.dirname, '../out')
 const ROOT = join(import.meta.dirname, '../..')
 const faults: string[] = []
 const pages = new Map(globSync('**/*.html', { cwd: OUT }).map((name) => [name.replaceAll('\\', '/'), readFileSync(join(OUT, name), 'utf8')]))
-const idsOf = new Map([...pages].map(([name, text]) => [name, new Set([...text.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id!))]))
+const idsOf = new Map<string, Set<string>>()
+
+for (const [name, text] of pages) {
+  const ids = new Set<string>()
+  for (const [, id] of text.matchAll(/\sid="([^"]+)"/g)) {
+    if (ids.has(id!)) faults.push(`${name}: two things are called ${id}, and a link finds only the first one`)
+    ids.add(id!)
+  }
+  idsOf.set(name, ids)
+}
 
 /** The file behind an address of the site, or undefined. */
 function fileOf(path: string): string | undefined {

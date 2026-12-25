@@ -165,6 +165,7 @@ function movingSensor(placed: PlacedSolid, lasts: Seconds): MovingSensor {
     gapNear(point, reach) {
       return motion ? this.gap : placed.gapNear(point, reach)
     },
+    stays: (isInside, from, to, gap) => !motion && placed.stays(isInside, from, to, gap),
     speedAt: (point) => {
       if (!motion || change === 0) return 0
       return motion.is === 'slide' ? Math.abs(change) : Math.abs(change) * RADIANS * lengthOf(minus(point, motion.at))

@@ -1,7 +1,7 @@
 // A saved game goes on with the same bits in a new table.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Solid, World, XYZ } from '../src/index.ts'
+import type { Motion, Solid, World, XYZ } from '../src/index.ts'
 import { play, small } from './small-game.ts'
 import { open, post, R, run, sensor, SLOPE, solid, state } from './support.ts'
 
@@ -96,6 +96,27 @@ test('a save fits the same solids with their fields in another order', () => {
     [0, 100, 0],
   ]
   assert.throws(() => open([floor(points.toReversed())]).load(open([floor(points)]).save()), { code: 'wrong-save' })
+})
+
+test('a save fits a solid whose direction was written with a few digits', () => {
+  const half = Math.sqrt(0.5)
+  for (const motion of [
+    (way: XYZ): Motion => ({ is: 'slide', along: way }),
+    (way: XYZ): Motion => ({ is: 'turn', at: [0, 0, 0], axis: way }),
+    (way: XYZ): Motion => ({ is: 'hinge', at: [0, 0, 0], axis: way, stops: [0, 40] }),
+  ]) {
+    const door = (way: XYZ): Solid => solid('door', post(50, 0), { motion: motion(way) })
+    const first = open([door([0.707, 0.707, 0])])
+    first.add(state([0, 200, R]))
+    first.step()
+    for (const solids of [[door([0.707, 0.707, 0])], [door([half, half, 0])], first.solids as Solid[]])
+      for (const options of [{}, { solidsMayDiffer: true }]) {
+        const world = open(solids)
+        world.load(first.save(), options)
+        assert.deepEqual(world.save(), first.save())
+      }
+    assert.throws(() => open([door([1, 0, 0])]).load(first.save()), { code: 'wrong-save' })
+  }
 })
 
 test('a world with other solids refuses a save, and stays as it was', () => {

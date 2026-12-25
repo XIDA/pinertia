@@ -1,9 +1,12 @@
 // Drawings of the shapes with the names of their fields, as SVG in the pages of the guide. Each one is calculated from numbers like those of a solid.
+import { lineOf } from '../../src/index.ts'
+import type { RoadPiece } from '../../src/base/api.ts'
+
 type Point = readonly [x: number, y: number]
 type Place = readonly [x: number, y: number, z: number]
 
 /** How something of the drawing is painted. src/styles/docs.css knows these names. */
-type Paint = 'body' | 'edge' | 'middle' | 'size' | 'ghost' | 'dot' | 'ground'
+type Paint = 'body' | 'edge' | 'across' | 'middle' | 'size' | 'ghost' | 'dot' | 'ground'
 
 const RADIANS = Math.PI / 180
 const round = (x: number): string => String(Math.round(x * 10) / 10)
@@ -167,6 +170,64 @@ function road(): string {
     .svg('A road that goes up and then level, seen from the side. Its path is the center line with heights, width goes from one side to the other, and side is the height of its two side walls.')
 }
 
+/** A road in pieces that goes to the right: its two edges, and in its bends a line across every so many mm. */
+function piecesOf(drawing: Drawing, pieces: readonly RoadPiece[], { at = [0, 0, 0], slope = 0, width = 40 }: { at?: Place; slope?: number; width?: number } = {}): void {
+  const line = lineOf({ is: 'road', at, angle: 0, slope, pieces, width, side: 0 })
+  const beside = ({ at: [x, y, z], left, width: wide }: (typeof line)[number], side: number): Point => seen([x + (left[0] * wide * side) / 2, y + (left[1] * wide * side) / 2, z])
+  let [far, next] = [0, 0]
+  line.forEach((point, i) => {
+    if (i > 0) far += Math.hypot(...point.at.map((x, k) => x - line[i - 1]!.at[k]!))
+    if (far < next && i < line.length - 1) return
+    drawing.line('across', beside(point, -1), beside(point, 1))
+    next = far + 11
+  })
+  for (const side of [1, -1]) drawing.line('edge', ...line.map((point) => beside(point, side)))
+}
+
+function loop(): string {
+  const drawing = new Drawing().line('ground', [-10, 0], [186, 0])
+  const [radius, shift] = [66, 44]
+  piecesOf(drawing, [{ go: 90 }, { up: 360, radius, shift }, { go: 90 }], { at: [0, -20, 0] })
+  const middle = seen([90, -20 + shift / 2, radius])
+  return drawing
+    .dot(middle)
+    .line('size', middle, seen([90, -20 + shift / 2, 2 * radius]))
+    .name('radius', [middle[0] + 5, middle[1] + 4])
+    .name('up: 360', [middle[0] + radius + 12, middle[1] + 22])
+    .name('go', seen([45, -26, 0]), 'middle')
+    .name('go', seen([152, shift - 26, 0]), 'middle')
+    .size(seen([196, -20, 0]), seen([196, -20 + shift, 0]))
+    .name('shift', [seen([196, -20 + shift / 2, 0])[0] + 7, seen([196, -20 + shift / 2, 0])[1] - 6])
+    .svg('A loop, seen from the side: a straight piece, a bend up by 360 degrees with its radius, and another straight piece. The shift moves the end of the bend to the side, beside its start.')
+}
+
+function halfPipe(): string {
+  const radius = 62
+  const drawing = new Drawing().line('ground', [-24, 0], [2 * radius + 40, 0])
+  piecesOf(drawing, [{ up: 180, radius }], { at: [0, 0, radius], slope: -90, width: 60 })
+  const middle = seen([radius, 0, radius])
+  return drawing
+    .dot(middle, seen([0, 0, radius]))
+    .line('size', middle, seen([radius, 0, 0]))
+    .name('radius', [middle[0] + 6, middle[1] - 26])
+    .name('at', [seen([0, 0, radius])[0] - 8, seen([0, 0, radius])[1] - 3], 'left')
+    .name('up: 180', [middle[0], middle[1] + 9], 'middle')
+    .svg('A half pipe, seen from the side: one bend up by 180 degrees. It starts at its upper edge and goes straight down there.')
+}
+
+function hill(): string {
+  const [bend, radius] = [40, 70]
+  const drawing = new Drawing().line('ground', [-14, 0], [252, 0])
+  const wide = radius * Math.sin(bend * RADIANS)
+  piecesOf(drawing, [{ up: bend, radius }, { up: -2 * bend, radius }, { up: bend, radius }], { width: 50 })
+  const high = 2 * radius * (1 - Math.cos(bend * RADIANS))
+  return drawing
+    .name(`up: ${bend}`, seen([wide / 2, -62, 0]), 'middle')
+    .name(`up: ${-2 * bend}`, [seen([2 * wide, 25, high])[0], seen([2 * wide, 25, high])[1] + 9], 'middle')
+    .name(`up: ${bend}`, seen([3.5 * wide, -62, 0]), 'middle')
+    .svg('A hill, seen from the side: a bend up, one down of twice as much, and one up again.')
+}
+
 function hinge(): string {
   const axis: Point = [0, 0]
   const flipper = outlineOf([0, 0], [120, 0], 17, 10)
@@ -190,13 +251,16 @@ function hinge(): string {
 const figure = (svg: string, words: string): string => `<figure class="drawing">${svg}<figcaption>${words}</figcaption></figure>`
 
 /** The drawings of a part of the guide, each group before the line that starts with `before`. */
-export const DRAWINGS: Readonly<Record<string, { readonly before: string; readonly html: () => string }>> = {
-  'Solids and their shapes': {
-    before: '| Shape | What it is |',
-    html: () => `<div class="drawings">${figure(wall(), '<code>wall</code>, from the side')}${figure(arc(), '<code>arc</code>, from above')}${figure(road(), '<code>road</code>, from the side')}</div>`,
-  },
-  'Moving solids': {
-    before: '**`turn` and `slide`**',
-    html: () => `<div class="drawings">${figure(hinge(), 'A flipper is a <code>hinge</code>, here from above')}</div>`,
-  },
+export const DRAWINGS: Readonly<Record<string, readonly { readonly before: string; readonly figures: () => readonly string[] }[]>> = {
+  'Solids and their shapes': [
+    {
+      before: '| Shape | What it is |',
+      figures: () => [figure(wall(), '<code>wall</code>, from the side'), figure(arc(), '<code>arc</code>, from above'), figure(road(), '<code>road</code>, from the side')],
+    },
+    {
+      before: '- **A loop** needs',
+      figures: () => [figure(loop(), 'A loop'), figure(halfPipe(), 'A half pipe'), figure(hill(), 'A hill')],
+    },
+  ],
+  'Moving solids': [{ before: '**`turn` and `slide`**', figures: () => [figure(hinge(), 'A flipper is a <code>hinge</code>, here from above')] }],
 }

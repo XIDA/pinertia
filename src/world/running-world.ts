@@ -40,7 +40,7 @@ import {
   FARTHEST,
 } from './check.ts'
 import { checkSaved } from './check-save.ts'
-import { copyOfSolid } from './copy.ts'
+import { copyOfSolid, withExactDirection } from './copy.ts'
 import { placeToGrow } from './growing.ts'
 import { Sensors } from './sensors.ts'
 import { LettingGo } from './letting-go.ts'
@@ -218,7 +218,7 @@ export class RunningWorld implements World {
   put(given: Solid | Sensor): void {
     this.mayChange('put')
     checkSolid(given)
-    const solid = copyOfSolid(given)
+    const solid = withExactDirection(copyOfSolid(given))
     const others = [...this.solidList.all].map((placed) => placed.solid).filter(({ id }) => id !== solid.id)
     checkGrounds(solid, others)
     checkBends(solid, others)
