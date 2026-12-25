@@ -6,7 +6,7 @@ import { BALL_KG } from './movement.ts'
 import { no } from '../base/errors.ts'
 import { letPass } from '../solver/ask-game.ts'
 import { clearLastPush, findOverlapsWithBalls, forgetContactsOf } from '../solver/contacts.ts'
-import { takePlace } from '../solver/places.ts'
+import { emptyPlace, takePlace } from '../solver/places.ts'
 import type { Ball as SolverBall, SolverWorld } from '../solver/world.ts'
 import { lengthOf, minus, times } from '../base/vectors.ts'
 
@@ -180,9 +180,9 @@ export class Balls {
 
   take(id: number): void {
     const place = this.placeOf(id)
-    this.forgetContacts(place)
     forgetContactsOf(this.world, place)
-    Object.assign(this.world.balls[place]!, { active: false, parked: false, passing: [] })
+    // The next new ball gets this place. Nothing that happened to the old one may stay there, such as the force that pulled it.
+    this.world.balls[place] = emptyPlace()
     this.names[place] = null
     this.look()
   }
