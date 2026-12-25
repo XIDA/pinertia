@@ -239,6 +239,10 @@ Lengths are in mm, and x, y, and z are right-handed with z up. In Three.js, tell
 
 The [guide](docs/guide.md) goes through everything with short pieces of code, and the [API](https://xida.github.io/pinertia/api/) has each name with all of its fields.
 
+## Used by
+
+**[PinHall](http://games.xida.de/pinhall)**: One hall, every kind of pinball table. Each table is a different 3D pinball game with its own world, goal, and rules. Play anywhere, right in your browser.
+
 ## When to use it
 
 | Use Pinertia when | Use another engine when |
