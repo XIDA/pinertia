@@ -189,8 +189,9 @@ test('the walls beside the plate meet the rails above them and the front below t
 
 test('the lights lie on free floor: under the text, over the flippers, and beside the bumpers', () => {
   let shown = 0
-  for (const [width, height] of [...WIDE, ...TALL]) {
-    const layout = layoutAt(width, height)
+  // The words of the goal are longer in some languages.
+  for (const [width, height, half] of [...WIDE, ...TALL].flatMap(([width, height]) => [GOAL.half, 65].map((half) => [width, height, half] as const))) {
+    const layout = layoutAt(width, height, 1, 56, half)
     const { lights, light, slogan, pivot, goal, flipperLength } = layout
     if (lights.length === 0) continue
     shown++
@@ -204,8 +205,8 @@ test('the lights lie on free floor: under the text, over the flippers, and besid
       const next = lights[i + 1]
       if (next) assert.ok(Math.hypot(next[0] - x, next[1] - y) > 2 * light, `${where} touches the next one`)
       // The words are a box, and the light is a circle.
-      if (goal !== undefined) assert.ok(Math.hypot(Math.max(0, Math.abs(x) - GOAL.half), Math.max(0, Math.abs(y - goal) - GOAL.high)) >= light + GOAL.free - 1e-9, `${where} touches the words`)
+      if (goal !== undefined) assert.ok(Math.hypot(Math.max(0, Math.abs(x) - half), Math.max(0, Math.abs(y - goal) - GOAL.high)) >= light + GOAL.free - 1e-9, `${where} touches the words`)
     }
   }
-  assert.ok(shown > 12, `only ${shown} windows have lights`)
+  assert.ok(shown > 24, `only ${shown} windows have lights`)
 })
