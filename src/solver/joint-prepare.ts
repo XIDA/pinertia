@@ -87,7 +87,9 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
     if (answer === PASS) return false
     answer = Math.max(0, answer - correction)
   }
-  contact.oldCurveSpeed = Math.max(0, Math.min(curveSpeedFrom(world, ball, contact), -vn))
+  // Off a flat part that moves, it hopped only because the part turns, and the part paid for that. Then the ball gets nothing back, as in hitPart().
+  const paidItself = part.mover < 0 || part.curved
+  contact.oldCurveSpeed = paidItself ? Math.max(0, Math.min(curveSpeedFrom(world, ball, contact), -vn)) : 0
   onCurve.speed = 0
   let hop = contact.nest > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, contact.gap, rx, ry, rz)
   // Off a hinge without a coil, or with one that is off, a ball leaves no faster than it came, because nobody pays for more. See payForHop() in hit-part.ts.
