@@ -127,6 +127,32 @@ test('a ball that is a little inside of a changed solid comes out of it gently',
   }
 })
 
+test('a ball and a new pushed solid that are a little inside of each other part gently', () => {
+  const crate = (x: number): Solid => pushed('crate', [x, 0], box(-20, -20, 20, 20))
+  for (const deep of [0.1, 1, 5, 12])
+    for (const held of [false, true])
+      for (const old of [[], [crate(200)]]) {
+        const world = open([floor(), ...old], LEVEL, 2)
+        const ball = world.add(state([0, 0, R]))
+        run(world, 60)
+        if (held) world.hold(ball, true)
+        let next: World
+        if (old.length === 0) next = goOn(world, [floor(), crate(25 + R - deep)])
+        else {
+          // The one that was there gets longer.
+          next = goOn(world, [floor(), pushed('crate', [200, 0], box(-195 + R - deep, -20, 20, 20))])
+          assert.equal(next.where('crate').at[0], 200)
+        }
+        const say = `${deep} mm deep, held: ${held}, was there: ${old.length}`
+        for (let i = 0; i < 90; i++) {
+          next.step()
+          assert.ok(speedOf(next) < GENTLE && Math.abs(next.where('crate').velocity[0]) < GENTLE, say)
+        }
+        const { x, y, z } = next.ball(ball)!
+        assert.ok(next.room([x, y, z], R, ball) > -0.01, `${say}: ${next.room([x, y, z], R, ball)}`)
+      }
+})
+
 test('with its middle inside of a changed solid, a ball has no side: an error, and nothing changes', () => {
   const world = open([floor(), solid('post', post(200, 0, 20))], LEVEL)
   world.add(state([0, 0, R]))

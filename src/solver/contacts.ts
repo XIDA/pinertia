@@ -254,12 +254,8 @@ export function findOverlapsWithBalls(world: SolverWorld, ballId: number): void 
   ball.justPlaced = false
   for (let j = 0; j < world.balls.length; j++) {
     const other = world.balls[j]!
-    if (j === ballId || !isThere(other) || (ball.parked && other.parked) || other.outline || goesThrough(ball, j)) continue
-    const dx = ball.x - other.x
-    const dy = ball.y - other.y
-    const dz = ball.z - other.z
-    const reach = ball.radius + other.radius - ROUNDING
-    if (dx * dx + dy * dy + dz * dz >= reach * reach) continue
+    if (j === ballId || !isThere(other) || (ball.parked && other.parked) || goesThrough(ball, j)) continue
+    if (gapToBall(ball, other) >= -ROUNDING) continue
     // The contact belongs to the ball that can move.
     const first = ball.parked || (j > ballId && !other.parked) ? j : ballId
     rememberContact(world, first, -1, first === j ? ballId : j)

@@ -109,8 +109,6 @@ function startStep(world: SolverWorld, time: number): void {
     ball.startSpeedSquared = ball.vx * ball.vx + ball.vy * ball.vy + ball.vz * ball.vz
     ball.startSpinSquared = ball.wx * ball.wx + ball.wy * ball.wy + ball.wz * ball.wz
     applyForces(world, ball, time)
-    // A shape is never put where something is.
-    if (ball.outline) ball.justPlaced = false
     if (ball.justPlaced) findOverlaps(world, id)
     if (ball.curvePart >= 0 && hasLeftCurve(world, ball)) ball.curvePart = -1
   }
