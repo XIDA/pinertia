@@ -301,6 +301,21 @@ export class Solids {
     world.gridReady = false
   }
 
+  /**
+   * The answer makes it so as if nothing had been put and removed since. Nothing may be left: the number of a part decides which of two hits comes first, and
+   * what was free gets the next ones.
+   */
+  remember(): () => void {
+    const { world } = this
+    const [parts, movers] = [world.parts.length, world.movers.length]
+    const free = { freeParts: [...this.freeParts], freeMovers: [...this.freeMovers] }
+    return () => {
+      world.parts.length = parts
+      world.movers.length = movers
+      Object.assign(this, free)
+    }
+  }
+
   /** No ball knows any more that it touched this solid, lay on it, or was free to pass it. */
   private forget(placed: PlacedSolid): void {
     const { world } = this

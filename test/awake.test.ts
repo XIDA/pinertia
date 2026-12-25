@@ -121,8 +121,10 @@ test('a load between a jump and the way after it, into the same world and into a
     move(other, 'rock', [3, 0], 2)
     other.step()
   }
-  const now = world.save()
-  other.load(now)
+  // In the save, the bar that sleeps in the other world has a speed.
+  move(world, 'bar', [1, 0], 1)
+  world.step()
+  other.load(world.save())
   for (let i = 0; i < 30; i++) {
     for (const one of [world, other]) {
       if (i > 5) move(one, 'other', [0, -0.3])

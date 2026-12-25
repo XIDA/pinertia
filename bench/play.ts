@@ -8,7 +8,7 @@ export const timeOf = (work: () => void): number => {
   return performance.now() - start
 }
 
-/** Plays the first steps, or all of them. `took` hears the time of each step, and `look` sees the world after it. */
+/** Plays the first steps, or all of them. `took` hears the time of each step, or of the calls before it if the scene is about them, and `look` sees the world after it. */
 export function play(
   scene: Scene,
   create: Create,
@@ -18,11 +18,9 @@ export function play(
 ): World {
   const world = scene.build(create)
   for (let step = 0; step < steps; step++) {
-    scene.play(world, step)
-    took(
-      step,
-      timeOf(() => world.step()),
-    )
+    const calls = timeOf(() => scene.play(world, step))
+    const time = timeOf(() => world.step())
+    took(step, scene.timesCalls ? calls : time)
     look?.(world)
   }
   return world

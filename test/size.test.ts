@@ -11,7 +11,7 @@ import { loadedBy } from './files.ts'
  * solids from creeping apart, 500 a ball from getting speed at the corners of a wall or of a bowl, and 300 are for faults of a squeeze, of a refused `put`, and of
  * fields that got lost. The last 300 are for solids that stand still: a step does not look at them, so one ball among 440 moving solids costs a third.
  */
-const MOST_BYTES = 98_200
+const MOST_BYTES = 98_300
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]

@@ -247,14 +247,13 @@ export class RunningWorld implements World {
   /** Puts it there for a moment under another name, because only the solver knows how far two solids are apart. Returns its parts, which take time to build. */
   private checkInWay(solid: Solid | Sensor): Part[] {
     const trial = new PlacedSolid({ ...solid, id: '' })
-    const [before, balls] = [this.solidList.save(), [...this.solver.balls]]
+    const [forget, balls] = [this.solidList.remember(), [...this.solver.balls]]
     this.enter(trial)
     const inWay = this.pushed.inWay(trial, solid.id)
     const parts = trial.partIds.map((id) => this.solver.parts[id]!)
     this.remove('')
     if (!inWay) return parts
-    // Nothing may be left of it: the number of a part decides which of two hits comes first, and what was free gets the next ones.
-    this.solidList.arrange(before)
+    forget()
     Object.assign(this.solver, { balls, meetings: new Meetings(balls.length) })
     return no('place-taken', solid.id, `it starts inside of ${inWay.solid.id}`, 'move one of the two, or switch one off')
   }

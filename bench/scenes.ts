@@ -12,6 +12,8 @@ export interface Scene {
   readonly build: (create: Create) => World
   /** Before each step: what the game does. */
   readonly play: (world: World, step: number) => void
+  /** The time of `play` counts, and not that of the step. */
+  readonly timesCalls?: true
 }
 
 function open(create: Create, solids: readonly (Solid | Sensor)[], gravity: XYZ = SLOPE): World {
@@ -228,6 +230,18 @@ const carried: Scene = {
   },
 }
 
+/** What a game asks for in each step, around 60 figures that it moves. The time of the calls counts, and not that of the step. */
+const FIGURES = 60
+const PLACE = (i: number): XY => [-270 + (i % 10) * 60, 100 + Math.floor(i / 10) * 90]
+const figure = (i: number): Solid =>
+  solid(`figure${i}`, wall([[PLACE(i)[0] - 9, PLACE(i)[1]], [PLACE(i)[0] + 9, PLACE(i)[1]]], 4), { motion: { is: 'carried', at: [...PLACE(i), 0] } }) // prettier-ignore
+const calls = (build: (create: Create) => World, play: Scene['play']): Scene => ({ steps: 480, timesCalls: true, build, play })
+const figures = (create: Create): World => {
+  const world = open(create, [floor(-600, -600, 600, 1200), ...Array.from({ length: FIGURES }, (_, i) => figure(i))])
+  for (let i = 0; i < 6; i++) world.add(state([-200 + i * 70, -100, R + 0.01]))
+  return world
+}
+
 /** Three long ramps and four curves that are drawn with very many pieces. */
 const RAMPS = 3
 const START_OF = (i: number): XYZ => [-150 + i * 150, 20, R + 0.5]
@@ -274,6 +288,51 @@ const LIGHTS = Array.from({ length: 60 }, (_, i) =>
 /** An area made of many bars side by side, over most of the room. */
 const AREA = sensor('area', Array.from({ length: 40 }, (_, i) => wall([[-230, 200 + i * 15], [230, 200 + i * 15]], 15))) // prettier-ignore
 
+/** Each kind of call alone, so that a slow one is not hidden behind the others. */
+const CALLS: Readonly<Record<string, Scene>> = {
+  'calls-carry': calls(figures, (world, step) => {
+    for (let i = 0; i < 30; i++) {
+      const [x, y] = PLACE(i)
+      world.carry(`figure${i}`, { at: [x + (step % 9), y], angle: step % 7 })
+    }
+  }),
+  'calls-jump': calls(figures, (world, step) => {
+    for (let i = 30; i < 40; i++) {
+      const [x, y] = PLACE(i)
+      world.switch(`figure${i}`, false)
+      world.jump(`figure${i}`, { at: [x + (step % 9), y], angle: step % 7 })
+      world.switch(`figure${i}`, true)
+    }
+  }),
+  'calls-balls': calls(figures, (world, step) => {
+    for (let i = 0; i < 10; i++) {
+      const id = world.add({ at: [220, -100, 60], velocity: [0, 0, 1], tag: 'extra' })
+      world.place(id, state([220, -160, 60]))
+      world.change(id, { mass: 1 + (step % 2) })
+      world.push(id, [0, 0, 1])
+      if (world.ball(id)!.id !== id) throw new Error('This is another ball.')
+      world.remove(id)
+    }
+  }),
+  'calls-look': calls(figures, (world) => {
+    for (const { id } of world.balls) world.ball(id)
+    for (let i = 0; i < FIGURES; i++) world.where(`figure${i}`)
+    world.isFree([220, -100, 60], R)
+  }),
+  // With something in the world that balls push, each new solid is tried out first.
+  'calls-put': calls(
+    (create) => {
+      const world = figures(create)
+      world.put(pushed('crate', [0, -300], box(-9, -9, 9, 9), { mass: 1, brake: 0.05, within: box(-500, -500, 500, -200) }))
+      return world
+    },
+    (world, step) => {
+      world.remove(`figure${step % FIGURES}`)
+      world.put(figure(step % FIGURES))
+    },
+  ),
+}
+
 export const scenes: Readonly<Record<string, Scene>> = {
   'one-ball': table(1, 2400),
   'six-balls': table(6, 1440),
@@ -290,4 +349,5 @@ export const scenes: Readonly<Record<string, Scene>> = {
   'pins-rest': pins(480, false),
   carried,
   ramps,
+  ...CALLS,
 }
