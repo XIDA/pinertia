@@ -5,6 +5,8 @@ import test from 'node:test'
 import type { Mm, Shape, World, XY, XYZ } from '../src/index.ts'
 import { createWorld } from '../src/index.ts'
 import { cross, dot, lengthOf, minus, plus, times, unit } from '../src/base/vectors.ts'
+import { distanceTo, surface } from '../src/solver/shapes.ts'
+import { partsOf, WORLD_AXES } from '../src/world/shapes.ts'
 import { facesOf, sectionsOf } from '../src/testing/reference.ts'
 import { Watch } from '../src/testing.ts'
 import { dice, solid, STEP } from './support.ts'
@@ -258,5 +260,38 @@ test('a ball that hits exactly beside a seam of a level floor keeps its speed al
     const { vx, vy, vz } = world.ball(id)!
     const wrong = Math.hypot(vx - velocity[0], vy - velocity[1], vz + velocity[2])
     assert.ok(wrong < 1e-7, `game ${game}: ${off} mm beside a seam of ${long} x ${wide}, ${wrong} m/s wrong`)
+  }
+})
+
+test('over a floor that leans, there is no place that each piece leaves to another one', () => {
+  // Rounding gives a needle of a piece any direction, so its neighbors must not trust it. Asked is the distance of each piece, exactly over the seams,
+  // because a ball rarely comes there.
+  for (let game = 0; game < GAMES; game++) {
+    const d = dice(game)
+    const [long, wide] = [d.pick([10, 100, 1000, 5000]), 400]
+    // Three points beside a corner, so there is a row of needles.
+    const near = tiny(d)
+    const next = near + tiny(d)
+    const ends: XY[] = [[long, near], [long, next], [long, next + 0.2]] // prettier-ignore
+    const far = d.pick([1000, 1e5, 1e6])
+    const [fromX, fromY, turn] = [d.between(-far, far), d.between(-far, far), d.between(0, 7)]
+    const [leanX, leanY] = [d.between(-1, 1), d.between(-1, 1)]
+    const on = ([a, b]: XY): XYZ => {
+      const [x, y] = [fromX + Math.cos(turn) * a - Math.sin(turn) * b, fromY + Math.sin(turn) * a + Math.cos(turn) * b]
+      return [x, y, leanX * (x - fromX) + leanY * (y - fromY)]
+    }
+    const outline = [[0, 0], [long, 0], ...ends, [long, wide], [0, wide]].map((corner) => on(corner as unknown as XY)) // prettier-ignore
+    const parts = partsOf(solid('floor', { is: 'floor', outline }), WORLD_AXES)
+    const up = unit([-leanX, -leanY, 1])
+    for (let i = 0; i < 20; i++) {
+      const [x, y] = d.pick(ends)
+      const [share, high] = [d.between(0.01, 0.99), d.pick([1, -1]) * d.pick([13.5, 100, 1000])]
+      const place = times(plus(on([x * share, y * share]), up, high), 0.001)
+      const those = parts
+        .map((part) => [Math.abs(distanceTo(part, ...place)), surface.onPart] as const)
+        .filter(([, isOn]) => isOn)
+      const nearest = Math.min(...those.map(([distance]) => distance * 1000))
+      assert.ok(nearest < Math.abs(high) + 1e-4, `game ${game}, ${high} mm over ${share} of the way to ${y}: ${nearest}`)
+    }
   }
 })
