@@ -8,7 +8,7 @@ import { isThere } from './contacts.ts'
 import { goesOnFrom, letHopEnd, outgoingSpeed } from './curve.ts'
 import { pressedTogether, pullBetween, tellBallHit } from './hit-balls.ts'
 import { easeOf, letThrough } from './hit-shape.ts'
-import { correctionNow, loosenessAt, restSpeedAt, restSpeedOf, speedToReport } from './impact.ts'
+import { correctionNow, loosenessAt, pulledAt, restSpeedAt, restSpeedOf, speedToReport } from './impact.ts'
 import { dot, lengthOf } from './math.ts'
 import { lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { findNest, nest } from './nest.ts'
@@ -78,7 +78,8 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
     const looseness = part.mover >= 0 ? loosenessAt(world.movers[part.mover]!, contact.leverNormal) : 0
     const isCarried = part.mover >= 0 && ball.carrierPart === contact.part
     const speed = -(vn + correction) - (isCarried ? ball.carrierSpeed : 0)
-    const reported = speedToReport(world, speed, isCarried, looseness, restSpeedAt(world, ball, pull))
+    const pulled = part.mover >= 0 ? pulledAt(world.movers[part.mover]!, contact.leverNormal) : 0
+    const reported = speedToReport(world, speed, isCarried, looseness, restSpeedAt(world, ball, pull) + pulled)
     answer = askGame(world, contact.ball, contact.part, reported)
     if (answer === PASS) return false
     answer = Math.max(0, answer - correction)

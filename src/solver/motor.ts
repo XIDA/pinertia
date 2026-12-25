@@ -17,8 +17,8 @@ const TOUCHES_AGAIN = 5e-6
 export function aMotorWorks(world: SolverWorld): boolean {
   for (const mover of world.movers) {
     if (mover.waiting || mover.drivenByCode) continue
-    // With a brake or without stops, it rests wherever it is.
-    if (mover.speed === 0 && (mover.brake > 0 || mover.low === -FAR)) continue
+    // A free one or one without stops rests wherever it is.
+    if (mover.speed === 0 && (mover.isFree || mover.low === -FAR)) continue
     const wayLeft = mover.on ? mover.position < mover.high : mover.position > mover.low
     if (mover.speed !== 0 || wayLeft) return true
   }
@@ -94,7 +94,7 @@ export function runMotor(world: SolverWorld, moverId: number, time: number): voi
   if ((mover.position >= mover.high && middle >= 0) || (mover.position <= mover.low && middle <= 0)) {
     mover.speed = mover.speedToCome = mover.acceleration = 0
     mover.atStop = true
-    if (mover.brake === 0) mover.holdImpulse = Math.abs(force) * time
+    if (!mover.isFree) mover.holdImpulse = Math.abs(force) * time
     return
   }
   mover.speed = middle
@@ -117,7 +117,7 @@ export function arriveAtStop(world: SolverWorld, moverId: number): void {
   mover.speed = mover.speedToCome = mover.acceleration = 0
   if (!mover.drivenByCode) {
     mover.atStop = true
-    if (mover.brake === 0) mover.holdImpulse = Math.abs(forceOf(mover)) * timeLeft
+    if (!mover.isFree) mover.holdImpulse = Math.abs(forceOf(mover)) * timeLeft
   }
   world.moversChanged = true
 }

@@ -36,6 +36,9 @@ export function restSpeedAt(world: SolverWorld, ball: Ball, pull: number): numbe
   return restSpeedOf(world, lengthOf(ball.pushedX, ball.pushedY, ball.pushedZ) - Math.max(0, -pull) * 0.5 * world.stepLength)
 }
 
+/** So much more for a mover that gravity pulls: it arrives with its own push, too. */
+export const pulledAt = (mover: Mover, leverNormal: number): number => Math.abs(mover.pulled * leverNormal)
+
 /**
  * How far the correction can be wrong at a mover: the ball got the speed of the last motor tick, not the speed at this moment.
  * A press can cut this tick short, but the last one had its full length.

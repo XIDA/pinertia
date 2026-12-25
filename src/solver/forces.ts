@@ -1,6 +1,8 @@
-// Gravity of the world or of the ball, and the force of the game. For a shape that balls push, also its brake.
+// Gravity of the world or of the ball, and the force of the game. For a shape that balls push, also its brake, and the same for a mover without a motor.
 
-import type { Ball, SolverWorld } from './world.ts'
+import { angle, dot, sinCos } from './math.ts'
+import { heldOf } from './moving.ts'
+import type { Ball, Mover, SolverWorld } from './world.ts'
 
 /** For so long gravity pushes at the start of a step what lies on something: half of the last step, and half of this one. */
 export const pushLength = (world: SolverWorld): number => (world.lastLength + world.stepLength) / 2
@@ -73,20 +75,44 @@ function applyOwnForces(ball: Ball, brake: number, time: number): void {
   ball.brakedY = y - pulledY
 }
 
+/** Chosen. When a plate stops with its weight above its axis, its bearing takes at most this share of the pull, or the plate would rest upside down. */
+const HELD_ABOVE = 0.5
+
 /**
- * A bearing rubs with the same force at each speed (Coulomb's law of friction). So it takes the same speed away in each second, and in the end the
- * rest of it: a drag that gets weaker with the speed would never stop a part. As with a shape, it is one push at the start of the step, and only
- * against the way that the part turns. What is left of it holds a part at rest against the balls that lean on it.
+ * Gravity pulls the weight of a mover down, as that of a pendulum. Its bearing rubs with the same force at each speed (Coulomb's law of friction). So
+ * it takes the same speed away in each second, and in the end the rest of it: a drag that gets weaker with the speed would never stop a part.
+ * As for a shape, both are one push at the start of the step, first the pull and then the brake, and it lasts as long as gravity presses the balls
+ * that lean on the part. So what the bearing can still take holds a part at rest against them.
  */
-export function brakeMovers(world: SolverWorld): void {
+export function pullMovers(world: SolverWorld): void {
+  const time = pushLength(world)
   for (const mover of world.movers) {
-    if (mover.brake === 0) continue
-    // As long as gravity presses the balls that lean on it, also if a press cuts the step.
-    const most = mover.brake * pushLength(world)
-    const taken = Math.min(Math.abs(mover.speed), most)
-    mover.speed -= mover.speed > 0 ? taken : -taken
-    mover.holdImpulse = (most - taken) / mover.inverseInertia
+    if (!mover.isFree) continue
+    pull(world, mover, time)
+    const pushed = (mover.speed + mover.pulled) / mover.inverseInertia
+    mover.holdImpulse = heldOf(mover, pushed)
+    mover.speed = (pushed - mover.holdImpulse) * mover.inverseInertia
   }
+}
+
+/** How much gravity turns a mover in this time, and how much its bearing can take. */
+function pull({ gravityX, gravityY, gravityZ }: SolverWorld, mover: Mover, time: number): void {
+  const { hangX, hangY, xx, xy, xz, yx, yy, yz, speed } = mover
+  const taken = mover.brake * time
+  mover.pulled = 0
+  mover.mostHeld = taken / mover.inverseInertia
+  if (hangX === 0 && hangY === 0) return
+  sinCos(mover.position)
+  const atX = hangX * angle.cos - hangY * angle.sin
+  const atY = hangX * angle.sin + hangY * angle.cos
+  const alongX = dot(gravityX, gravityY, gravityZ, xx, xy, xz)
+  const alongY = dot(gravityX, gravityY, gravityZ, yx, yy, yz)
+  mover.pulled = (atX * alongY - atY * alongX) * time
+  // Below 0, its weight is above its axis. A plate that comes over the top is faster than one that fell from there.
+  const depth = atX * alongX + atY * alongY
+  const fallen = depth + Math.sqrt((hangX * hangX + hangY * hangY) * (alongX * alongX + alongY * alongY))
+  if (depth >= 0 || speed * mover.pulled < 0 || speed * speed > 2 * fallen) return
+  mover.mostHeld = Math.min(taken, HELD_ABOVE * Math.abs(mover.pulled)) / mover.inverseInertia
 }
 
 /**

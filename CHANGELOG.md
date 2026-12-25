@@ -6,6 +6,7 @@ In work, and not released yet.
 
 - A `hinge` without a coil may have a `brake`, from 0 to 1: its far end loses `brake` x 9.81 m/s in each second, and then it rests. So a spinner comes to rest, and a gate stops where a ball left it. Without `brake`, it moves as before.
 - A `hinge` without a coil may leave out its `stops`. Then it begins at 0 and turns both ways, round and round. In TypeScript, `stops` can be missing now, so code that reads the `stops` of any solid has to ask for them.
+- Such a `hinge` may also have a `hang`, from 0 to 1: this share of its `tipWeight` is at its far end, and the gravity of the world pulls it down. So a spinner comes to rest upright, and a flap falls back. Without `hang`, gravity does not pull it, as before.
 - The guide has a spinner that counts its half turns.
 
 ## 0.1.0

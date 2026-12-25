@@ -10,7 +10,7 @@ import {
 } from './constants.ts'
 import { endPassing } from './ask-game.ts'
 import { findOverlaps, forgetPushesOfHeldBalls, isThere, rememberContact, settleContacts } from './contacts.ts'
-import { applyForces, brakeMovers, finishForces } from './forces.ts'
+import { applyForces, finishForces, pullMovers } from './forces.ts'
 import { buildGrid } from './grid.ts'
 import { hitBalls } from './hit-balls.ts'
 import { hitPart } from './hit-part.ts'
@@ -120,7 +120,7 @@ function startStep(world: SolverWorld, time: number): void {
     mover.waiting = false
     mover.workBefore = mover.fastest = 0
   }
-  brakeMovers(world)
+  pullMovers(world)
   if (world.recordWays) {
     world.wayNumbers = 0
     recordAllWays(world)

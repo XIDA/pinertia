@@ -192,7 +192,7 @@ export type Motion =
       /** Corners of an area without a dent that it never leaves. */
       readonly within: readonly XY[]
     }
-  /** Its coil and balls move it, never gravity: flippers, swinging gates, and spinners. */
+  /** Its coil and balls move it, and gravity only with `hang`: flippers, swinging gates, and spinners. */
   | {
       readonly is: 'hinge'
       /** A point of its axis. */
@@ -216,6 +216,12 @@ export type Motion =
        * Normally 0: it turns for ever. Only without `tipSpeed`.
        */
       readonly brake?: number
+      /**
+       * How strongly the gravity of the world pulls it down, 0 to 1: this share of its `tipWeight` is at its far end, straight below its axis while it stands
+       * as given. So it hangs like that, and swings back like a pendulum: 1 is one with all its weight at the far end, and a plate that is nearly balanced
+       * has a little. Make `brake` clearly smaller, or it can rest at any angle. Normally 0. Only without `tipSpeed`, and not with an `axis` straight up.
+       */
+      readonly hang?: number
     }
 
 /** What a solid answers at the moment of a hit: a normal bounce, let the ball through, or the speed with which the ball leaves, straight away from the surface. After 'pass', the ball is free of the whole solid until it has left all of its shapes. */

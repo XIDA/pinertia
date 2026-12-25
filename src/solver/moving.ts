@@ -1,7 +1,7 @@
 // Parts on movers: from the world into the mover and back.
 // A carried part is described in the frame of its mover at position 0. So the world point is turned back, not the part forward.
 
-import { angle, dot, sinCos } from './math.ts'
+import { angle, clamp, dot, sinCos } from './math.ts'
 import { alongX, alongY, alongZ, distanceTo, surface } from './shapes.ts'
 import type { Mover, Part, SolverWorld } from './world.ts'
 
@@ -97,6 +97,15 @@ export function seenFromPoint(
   seenSpeed.x = vx - mover.speed * leverX - mover.middleVx
   seenSpeed.y = vy - mover.speed * leverY - mover.middleVy
   seenSpeed.z = vz - mover.speed * leverZ
+}
+
+/** Does one of its stops hold it against a push or a speed of this sign? */
+const isStopped = ({ position, low, high }: Mover, way: number): boolean =>
+  (way > 0 && position >= high) || (way < 0 && position <= low)
+
+/** What the bearing and the stops of a free mover can take of this turning impulse. A stop takes all that presses the part into it. */
+export function heldOf(mover: Mover, impulse: number): number {
+  return isStopped(mover, impulse) ? impulse : clamp(impulse, -mover.mostHeld, mover.mostHeld)
 }
 
 /** Does it stand still until the next motor tick? */

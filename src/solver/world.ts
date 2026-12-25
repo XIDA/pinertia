@@ -144,12 +144,21 @@ export class Mover extends Frame {
   speedTime = 0
   speedToCome = 0
 
-  /** The speed that its bearing takes in each second, in rad/s². Only for a mover without a motor. See brakeMovers(). */
+  /** It has no motor, but a bearing that rubs or a weight, see pullMovers(). It can rest anywhere. */
+  isFree = false
+  /** The speed that its bearing takes in each second, in rad/s². */
   brake = 0
+  /** Where its weight is while its position is 0, seen from its axis, along x and y of its frame, in 1/m: gravity times this turns it, in rad/s². */
+  hangX = 0
+  hangY = 0
+  /** The speed that gravity gave it at the start of this step. */
+  pulled = 0
+  /** The most that its bearing can take in this step, as an impulse. */
+  mostHeld = 0
 
   /**
-   * Rests on one of its stops. holdImpulse is the push that the motor can still take before the part leaves the stop. With a `brake`, it is what the
-   * bearing can still take in this step before the part begins to turn, wherever it rests.
+   * Rests on one of its stops. holdImpulse is the push that the motor can still take before the part leaves the stop. For a free one, it is what the
+   * bearing and the stop took in this step, below 0 if that pushed the part down: they can take up to `mostHeld` in both ways.
    */
   atStop = false
   holdImpulse = 0

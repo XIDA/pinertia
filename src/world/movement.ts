@@ -8,10 +8,11 @@ import type { Axes } from './shapes.ts'
 import { pointsOf } from './pieces.ts'
 import { FAR } from '../solver/constants.ts'
 import { Mover, type Part } from '../solver/world.ts'
-import { cross, lengthOf, minus, plus, times, turned, unit } from '../base/vectors.ts'
+import { cross, dot, lengthOf, minus, plus, times, turned, unit } from '../base/vectors.ts'
 
 const M = 0.001
 const UP: XYZ = [0, 0, 1]
+const DOWN: XYZ = [0, 0, -1]
 /** Weight of a steel ball in kg. `tipWeight` counts in balls. */
 export const BALL_KG = 0.08
 
@@ -27,7 +28,7 @@ export interface Movement {
 /** A chosen number for a flipper: it feels as heavy as a fifth of a ball. */
 const TIP_WEIGHT = 0.2
 /** A coil that is off lets a flipper fall back more slowly than it goes up. This share of `up` is chosen. */
-const DOWN = 0.5
+const BACK = 0.5
 
 /** What the game or a coil moves. Things that are pushed are no movers, see pushed.ts. */
 export function movementOf(solid: Solid | Sensor, motion: Exclude<Motion, { is: 'pushed' }>, fastest: Speed): Movement {
@@ -44,7 +45,7 @@ export function movementOf(solid: Solid | Sensor, motion: Exclude<Motion, { is: 
   if (motion.is === 'turn') return driven('turn', axesOf(motion.at, unit(cross(sideOf(axis), axis)), axis), RADIANS, lever)
 
   // The solver wants the end position above the rest position. Otherwise its axis points the other way.
-  const { stops: [rest, end] = [0, 0], brake = 0 } = motion
+  const { stops: [rest, end] = [0, 0], brake = 0, hang = 0 } = motion
   const way = end < rest ? -1 : 1
   const z = times(axis, way)
   const movement = driven('turn', axesOf(motion.at, unit(cross(sideOf(z), z)), z), way * RADIANS, lever)
@@ -64,10 +65,16 @@ export function movementOf(solid: Solid | Sensor, motion: Exclude<Motion, { is: 
     mover.low = mover.position
     mover.high = end * way * RADIANS
   }
+  mover.isFree = brake > 0 || hang > 0
   mover.brake = (brake * EARTH) / lever
+  const [sideX, sideY] = [movement.axes.x, movement.axes.y].map((side) => dot(side, DOWN)) as [number, number]
+  // At 0, its weight is as far down as its axis lets it.
+  const share = hang > 0 ? hang / lever / lengthOf([sideX, sideY, 0]) : 0
+  mover.hangX = sideX * share
+  mover.hangY = sideY * share
   mover.inverseInertia = 1 / inertia
   mover.pushOn = tipSpeed ? push(tipSpeed.up) : 0
-  mover.pushOff = tipSpeed ? -push(tipSpeed.down ?? tipSpeed.up * DOWN) : 0
+  mover.pushOff = tipSpeed ? -push(tipSpeed.down ?? tipSpeed.up * BACK) : 0
   // A ball may push it faster than its coil can.
   mover.maxSpeed = fastest / lever
   return movement

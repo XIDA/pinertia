@@ -1,5 +1,6 @@
 // A push at one contact of a joint solve: gives it to both sides, and tells how fast the two sides move past each other there.
 
+import { heldOf } from './moving.ts'
 import type { Ball, Contact, Mover, SolverWorld } from './world.ts'
 
 /**
@@ -40,14 +41,18 @@ export function applyImpulse(world: SolverWorld, contact: Contact): void {
 function turnBySolve(mover: Mover): void {
   mover.speed = mover.speedBefore - mover.solveTurn * mover.inverseInertia
   mover.holdImpulse = mover.holdBefore
-  if ((mover.position >= mover.high && mover.speed > 0) || (mover.position <= mover.low && mover.speed < 0)) {
+  if (mover.isFree) {
+    // Which way does it turn with all pushes of this step? The bearing rubs against that.
+    const pushed = mover.holdImpulse + mover.speed / mover.inverseInertia
+    mover.holdImpulse = heldOf(mover, pushed)
+    mover.speed = (pushed - mover.holdImpulse) * mover.inverseInertia
+  } else if ((mover.position >= mover.high && mover.speed > 0) || (mover.position <= mover.low && mover.speed < 0)) {
     mover.speed = 0
-  } else if ((mover.atStop || (mover.brake > 0 && mover.speedBefore === 0)) && mover.holdImpulse > 0) {
-    // The motor presses the part against its stop, or its bearing holds it. The ball must first overcome that.
+  } else if (mover.atStop && mover.holdImpulse > 0) {
+    // The motor presses the part against its stop. The ball must first overcome that.
     const resisting = Math.min(Math.abs(mover.speed) / mover.inverseInertia, mover.holdImpulse)
     mover.holdImpulse -= resisting
-    const isUp = mover.brake > 0 ? mover.speed < 0 : mover.position >= mover.high
-    mover.speed += (isUp ? resisting : -resisting) * mover.inverseInertia
+    mover.speed += (mover.position >= mover.high ? resisting : -resisting) * mover.inverseInertia
   }
 }
 

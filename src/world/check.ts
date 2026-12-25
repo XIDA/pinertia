@@ -52,7 +52,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   slide: 'is along',
   carried: 'is at letsGo?',
   pushed: 'is at weight brake within',
-  hinge: 'is at axis? stops? tipSpeed? tipWeight? brake?',
+  hinge: 'is at axis? stops? tipSpeed? tipWeight? brake? hang?',
   tipSpeed: 'up down?',
   size: 'radius? mass? gravity?',
   ball: 'at velocity? spin? radius? mass? tag? gravity?',
@@ -463,6 +463,9 @@ const ROUNDED = 1e-6
 /** As a block without rounding, an area can say how far a point is from its edge. */
 const areaOf = (corners: readonly XY[]): Block => ({ is: 'block', corners, round: 0, bottom: -Infinity, top: Infinity })
 
+/** Chosen. An axis that leans less than this, as a sine, is meant to be straight up. */
+const LEAST_LEAN = 0.01
+
 /** Of a solid that balls push or turn. */
 function checkBrake(who: string, brake: number): void {
   if (!(brake >= 0 && brake <= 1))
@@ -491,18 +494,22 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
   if (motion.is === 'slide') return
   checkVector(who, 'the place of its axis', motion.at)
   if (motion.is !== 'hinge') return
-  const { stops, tipSpeed, tipWeight = 1, brake } = motion
+  const { stops, tipSpeed, tipWeight = 1, brake, hang = 0 } = motion
   if (stops ? stops.length !== 2 || stops[0] === stops[1] : tipSpeed)
     no('bad-input', who, 'its two stops are the same or missing', 'give a rest and an end in degrees')
   if (brake !== undefined) checkBrake(who, brake)
+  checkShare(who, 'hang', hang)
+  if (hang && lengthOf(cross(motion.axis ?? [0, 0, 1], [0, 0, 1])) < LEAST_LEAN)
+    no('bad-input', who, 'it has `hang`, but its axis is straight up, so no side is below it', 'give it a level `axis`, such as [1, 0, 0], or leave out `hang`') // prettier-ignore
   if (tipWeight <= 0) no('bad-input', who, `tipWeight is ${tipWeight}`, 'use more than 0, or leave it out: 0.2 is normal')
   if (!tipSpeed) return
-  if (brake)
+  const other = brake ? 'brake' : hang ? 'hang' : null
+  if (other)
     no(
       'bad-input',
       who,
-      'it has a coil and a `brake`',
-      'leave out `brake`: `tipSpeed` already says how fast it arrives, or leave out `tipSpeed`',
+      `it has a coil and a \`${other}\``,
+      `leave out \`${other}\`: \`tipSpeed\` already says how fast it arrives, or leave out \`tipSpeed\``,
     )
   checkFields(who, 'tipSpeed', tipSpeed)
   for (const name of ['up', 'down'] as const) {
