@@ -1,5 +1,7 @@
 # Changelog
 
+What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
+
 ## 0.10.0
 
 `behavior` is 3: saves and recordings of older versions do not fit any more.

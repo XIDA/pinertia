@@ -520,7 +520,7 @@ export interface World {
     /** The id of the solid. */
     readonly solid: string
   }[]
-  /** Normally null. The place of a ball that had too many contacts in the last step and waited for the rest of it. Without `ball`, it was a 'pushed' solid. */
+  /** Normally null. The place of a ball that had more than 200 contacts in the last step and waited for the rest of it. Without `ball`, it was a 'pushed' solid. */
   readonly strained: {
     /** The id of the ball. */
     readonly ball?: number
