@@ -20,6 +20,7 @@
 - A hit on the round end of a moving flipper depended on the exact moment by up to 0.54% of the speed. Now it is about 0.1% at most in the measured scenes.
 - A ball that gets a new speed toward a wall that it touches, from `push` or `place`, bounces off it, and so does a pushed solid.
 - When a ball knocked a flipper off its stop while another flipper moved, its coil could push it the wrong way for a moment.
+- On the whole table of the guide, a ball could fly off the ramp and over the outer walls. They are 150 mm high now, as if a glass lay on them.
 
 ### Known limits
 
