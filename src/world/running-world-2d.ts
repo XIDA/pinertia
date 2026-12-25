@@ -319,5 +319,7 @@ export class RunningWorld2D implements World2D {
   }
   load(saved: SavedWorld, options?: LoadOptions): void {
     this.world.load(saved, options)
+    // The solids stand in the order of the save now.
+    this.shown = null
   }
 }

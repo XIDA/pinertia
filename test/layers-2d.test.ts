@@ -401,6 +401,12 @@ test('a save goes on with the same digits, and only into a world of its own kind
     other.step()
     assert.deepEqual([other.balls, other.hits, other.pushedHits, other.where('crate')], [world.balls, world.hits, world.pushedHits, world.where('crate')]) // prettier-ignore
   }
+  // A solid that came in another order stands where it stood in the save, also if the game has read the list before.
+  const mixed = createWorld({ gravity: [0, 0] })
+  for (const one of [...world.solids].reverse()) mixed.put(one)
+  assert.deepEqual(mixed.solids.map(({ id }) => id), world.solids.map(({ id }) => id).reverse()) // prettier-ignore
+  mixed.load(saved)
+  assert.deepEqual(mixed.solids, world.solids)
   const three = createWorld()
   assert.equal('is2D' in three.save(), false)
   assert.throws(() => three.load(saved), { code: 'wrong-save', message: /from a 2D world, and this one is 3D/ })
