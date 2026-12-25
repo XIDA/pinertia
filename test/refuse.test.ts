@@ -367,8 +367,19 @@ test('a field with its old name stops with the new one', () => {
   assert.throws(() => physics.put(crate as never), /no field "weight"[^]*Fix: it is called `mass`/)
 })
 
-test('the old name of `pushedHits` says the new one', () => {
-  assert.throws(() => (open() as unknown as { touches: unknown }).touches, /Fix: it is called `pushedHits`/)
+test('a ball that the world gave, a save as text, and a text as a list say how to give them', () => {
+  const world = open([], STILL, 2)
+  const id = world.add({ at: [0, 0, 0] })
+  const ball = world.ball(id)!
+  for (const call of [
+    () => world.place(id, ball as never),
+    () => world.add(ball as never),
+    () => world.place(id, { x: 1, y: 2 } as never),
+  ])
+    assert.throws(call, /Fix: give { at: \[x, y, z\], velocity/)
+  assert.throws(() => world.load(JSON.stringify(world.save()) as never), /it is a text[^]*Fix: load\(JSON.parse\(text\)\)/)
+  assert.throws(() => world.fit([0, 0, 0], 5, 5, 'gate' as never), /`except` is not a list[^]*Fix: give a list/)
+  assert.throws(() => (world as unknown as { touches: unknown }).touches, /Fix: it is called `pushedHits`/)
 })
 
 test('an error of a wrong call names the right one', () => {

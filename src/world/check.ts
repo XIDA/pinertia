@@ -65,11 +65,13 @@ const FIELDS: Readonly<Record<string, string>> = {
   pose: 'at angle velocity?',
 }
 
-/** Fields that had another name before. */
+const A_BALL = 'give { at: [x, y, z], velocity: [vx, vy, vz], spin: [sx, sy, sz] } of the ball'
+/** Fields that had another name before, and those of a `Ball`, which says its state in another way. */
 const RENAMED: Readonly<Record<string, string>> = {
   'hinge brake': 'it is called `tipBrake` now, with the same number',
   'hinge tipWeight': 'it is called `tipMass` now, with the same number',
   'pushed weight': 'it is called `mass` now, as that of a ball, with the same number',
+  ...{ 'place id': A_BALL, 'place x': A_BALL, 'ball id': A_BALL, 'ball x': A_BALL },
 }
 
 const LIST = 'a list'

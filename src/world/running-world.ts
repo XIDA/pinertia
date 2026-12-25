@@ -517,6 +517,7 @@ export class RunningWorld implements World {
     checkVector(who, 'the place', at)
     checkRadius(who, radius)
     checkRadius(who, from)
+    if (!Array.isArray(except)) no('bad-input', who, '`except` is not a list of solids', "give a list such as ['gate']")
     for (const id of except) this.solidList.get(id)
     // A copy, because the answer may be this place itself.
     return this.roomToGrow([...at], from, radius, ({ solid }) => solid.motion !== undefined || except.includes(solid.id))
@@ -608,6 +609,7 @@ export class RunningWorld implements World {
     checkFields('This load', 'load', options)
     const who = 'This saved game'
     if (!saved) no('wrong-save', who, `it is ${saved}`, 'look whether there is one before you load it')
+    if (typeof saved === 'string') no('wrong-save', who, 'it is a text', 'load(JSON.parse(text))')
     if (saved.behavior !== behavior) {
       no(
         'wrong-save',

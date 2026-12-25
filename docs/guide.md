@@ -515,7 +515,7 @@ world.change(ball, { radius: 10, mass: 0.5 }) // another size and mass
 world.change(ball, { radius: 13.5, mass: 1, tag: 'silver' }) // also another tag
 
 const other = world.add({ at: [150, 600, 13.5], tag: 'ghost', gravity: [0, 0, -9.81] })
-world.change(ball, { ignores: ['ghost'] }) // the two go through each other
+world.change(ball, { ignores: ['ghost'] }) // the two go through each other. A tag that no ball has is no error, so look at its spelling
 world.change(ball, { ignores: [] }) // and now no more, as soon as they are apart
 world.remove(other)
 ```
