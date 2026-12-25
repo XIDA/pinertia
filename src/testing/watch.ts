@@ -26,6 +26,8 @@ const LIES = 0.1
 const TURNS = 0.01
 /** The way is looked at at least this often, in mm. */
 const STRIDE = 0.5
+/** Chosen: along a wall, so many looks are 500 m in one step. Who asks for more gets an answer, and no test that never ends. */
+const MOST_LOOKS = 1e6
 
 interface Watched {
   readonly solid: Solid
@@ -97,7 +99,8 @@ export class Watch {
       const length = trail.slice(1).reduce((sum, { balls }, i) => sum + distance(balls.get(id)!, trail[i]!.balls.get(id)!), 0)
       // Exact distances are slow, so far solids are left out.
       const near = this.watched.filter(
-        ({ solid, outside }) => !this.off.has(solid.id) && outside(now) <= length + ball.radius + LEFT,
+        // Written so that a solid whose place is no number counts as near.
+        ({ solid, outside }) => !this.off.has(solid.id) && !(outside(now) > length + ball.radius + LEFT),
       )
       // Solids go through a held ball, see `hold`.
       for (const watched of ball.held ? [] : near) {
@@ -141,7 +144,7 @@ export class Watch {
       const wayOfMiddle = middle0 && middle1 ? Math.hypot(middle1[0] - middle0[0], middle1[1] - middle0[1]) : 0
       if (passes.some((at) => Math.abs(at - start.after) < 1e-9)) this.passing.add(pair)
       const length = distance(from, to) + Math.abs(q1 - q0) * reach + wayOfMiddle
-      for (let done = 0; ;) {
+      for (let done = 0, looks = 0; ; looks++) {
         if (!isExact && free <= LEFT) {
           const share = length > 0 ? done / length : 1
           const middle: XY | undefined = middle0 &&
@@ -149,6 +152,8 @@ export class Watch {
           free = gap(mix(from, to, share), q0 + (q1 - q0) * share, middle) - radius
           isExact = true
         }
+        if (!Number.isFinite(free + length)) return `nobody knows how far ball ${id} is from ${solid.id}`
+        if (looks > MOST_LOOKS) return `ball ${id} goes too far to follow it along ${solid.id}`
         if (free > LEFT) this.passing.delete(pair)
         if (!this.passing.has(pair)) {
           if (end === trail.at(-1) && done >= length) this.deepest = Math.max(this.deepest, -free)

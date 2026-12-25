@@ -18,7 +18,7 @@ const DEEP = 0.01
 const EARLY = 0.025
 const PARKED: XYZ = [9000, 9000, 9000]
 
-for (const kind of KINDS) {
+for (const kind of [...KINDS, 'floor with corners on its sides'] as const) {
   test(`no ball gets into a ${kind}, or bounces off nothing beside it`, () => {
     const faults: string[] = []
     let hits = 0

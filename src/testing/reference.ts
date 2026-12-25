@@ -281,15 +281,19 @@ function edge(path: readonly XYZ[], beside: number): XYZ[] {
 
 /** A flat face without dents, anywhere in space. */
 function flatFace(point: XYZ, face: readonly XYZ[]): number {
-  const normal = outer(add(face[1]!, face[0]!, -1), add(face[2]!, face[0]!, -1))
+  // All corners together say where its upper side is, because some of them may be on one line, or twice the same.
+  const normal = face.reduce<XYZ>(
+    (sum, a, i) => add(sum, outer(add(a, face[0]!, -1), add(face[(i + 1) % face.length]!, face[0]!, -1))),
+    [0, 0, 0],
+  )
   let isOver = true
   let toEdge = Infinity
   face.forEach((a, i) => {
     const way = add(face[(i + 1) % face.length]!, a, -1)
     const from = add(point, a, -1)
-    const share = Math.max(0, Math.min(1, inner(from, way) / inner(way, way)))
+    const share = size(way) > 0 ? Math.max(0, Math.min(1, inner(from, way) / inner(way, way))) : 0
     toEdge = Math.min(toEdge, size(add(from, way, -share)))
     if (inner(outer(way, from), normal) < 0) isOver = false
   })
-  return isOver ? Math.abs(inner(add(point, face[0]!, -1), normal)) / size(normal) : toEdge
+  return isOver && size(normal) > 0 ? Math.abs(inner(add(point, face[0]!, -1), normal)) / size(normal) : toEdge
 }
