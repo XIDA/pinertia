@@ -70,7 +70,7 @@
     "errors": "报错会告诉你怎么改",
     "errorsValue": "“{repair}”",
     "agents": "可供 AI 智能体和 LLM 使用",
-    "agentsValue": "{size} kB 纯文本讲清 API",
+    "agentsValue": "{size} kB 文本讲清 API",
     "flat": "2D 球类游戏",
     "flatValue": "俯视、侧视都可以"
   },
@@ -140,6 +140,7 @@
     "lengthOfFlipper": "挡板的长度",
     "go": "击球",
     "goLabel": "用这个挡板击球",
+    "later": "碰到后墙后，球仍按原来的方向旋转，地面的摩擦使路线弯曲。",
     "hint": "斜面、地面和轨道在它之前定义，见<a>上面击球</a>的代码。",
     "table": "代码中的挡板，以及它击球的路线。"
   },

@@ -50,10 +50,10 @@
     "title": "Untuk bola baja, kelereng, bola karet, dan lainnya",
     "text": "Setiap bola punya ukuran, berat, pantulan, dan cengkeraman sendiri.",
     "press": "Waktu tekan yang persis",
-    "pressValue": "Selisih 1 ms bisa menggeser bola {far} mm",
+    "pressValue": "1 ms bisa menggeser bola {far} mm",
     "wall": "Dinding tipis menahan bola cepat",
     "wallValue": "{thick} mm pada {speed} m/s",
-    "same": "Permainan yang sama, hingga bit terakhir",
+    "same": "Permainan sama, bit demi bit",
     "sameValue": "{steps} langkah, 0 berbeda",
     "roads": "Ramp, bukit, dan loop",
     "roadsValue": "tak ada yang memegangi bola",
@@ -70,9 +70,9 @@
     "errors": "Pesan error yang menyebut solusinya",
     "errorsValue": "“{repair}”",
     "agents": "Siap untuk agen AI dan LLM",
-    "agentsValue": "API dalam {size} kB teks biasa",
+    "agentsValue": "API dalam {size} kB teks",
     "flat": "Game 2D dengan bola",
-    "flatValue": "dilihat dari atas atau dari samping"
+    "flatValue": "dari atas atau dari samping"
   },
   "shot": {
     "title": "Satu milidetik mengubah pukulan",
@@ -140,6 +140,7 @@
     "lengthOfFlipper": "Panjang flipper",
     "go": "Pukul",
     "goLabel": "Pukul dengan flipper ini",
+    "later": "Setelah dinding belakang, bola masih berputar seperti sebelumnya. Lantai membelokkan lintasannya.",
     "hint": "Kemiringan, lantai, dan jalur ada sebelumnya. Semuanya ada di kode <a>pukulan di atas</a>.",
     "table": "Flipper dari kode itu, dengan lintasan pukulannya."
   },

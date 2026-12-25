@@ -53,7 +53,7 @@
     "pressValue": "1 ms puede desviar el tiro {far} mm",
     "wall": "Las paredes finas detienen bolas rápidas",
     "wallValue": "{thick} mm a {speed} m/s",
-    "same": "La misma partida, hasta el último bit",
+    "same": "La misma partida, bit a bit",
     "sameValue": "{steps} pasos, 0 diferencias",
     "roads": "Rampas, colinas y loopings",
     "roadsValue": "nada sujeta la bola",
@@ -70,7 +70,7 @@
     "errors": "Errores que dicen cómo arreglarlos",
     "errorsValue": "«{repair}»",
     "agents": "Listo para agentes de IA y LLM",
-    "agentsValue": "la API en {size} kB de texto plano",
+    "agentsValue": "la API en {size} kB de texto",
     "flat": "Juegos de bolas en 2D",
     "flatValue": "vistos desde arriba o de lado"
   },
@@ -140,6 +140,7 @@
     "lengthOfFlipper": "Longitud del flipper",
     "go": "Disparar",
     "goLabel": "Disparar con este flipper",
+    "later": "Tras la pared del fondo, la bola aún gira como antes. El suelo curva su trayectoria.",
     "hint": "Antes van la inclinación, el suelo y el carril. Están en el código de <a>los tiros de arriba</a>.",
     "table": "El flipper del código, con el recorrido de su tiro."
   },

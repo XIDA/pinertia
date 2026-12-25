@@ -42,6 +42,7 @@ for (const [what, change, says] of [
   ['another size of a picture from another server', { 'index.html': '<img src="/pinertia/examples/help.js" srcset="/pinertia/examples/help.js 1x, https://example.com/b.png 2x">' }, /b\.png is loaded from another server/],
   ['a file of this commit that is not there', { 'index.html': '<a target="_blank" href="https://github.com/XIDA/pinertia/blob/0123456789abcdef0123456789abcdef01234567/website/none.ts#L1">' }, /none\.ts.* is no file of the repository/],
   ['a link that takes the site away', { 'index.html': '<a href="https://example.com/">' }, /leaves the site, but not in a new tab/],
+  ['a shared link that does not say of what it is', { 'start/index.html': '<meta property="og:title" content="First steps"/><h2 id="here">Here</h2>' }, /start\/index\.html: a shared link says only "First steps"/],
   ['a module that is not there', { 'examples/one.html': '<script type="module">import \'./other.js\'</script>' }, /the module \.\/other\.js is not there/],
   ['a name that nobody explains', { 'examples/one.html': '<script type="module">import \'engine\'</script>' }, /nobody says where the module engine is/],
   ['the same in a file of its own', { 'examples/help.js': 'import three from \'three\'' }, /examples\/help\.js: nobody says where the module three is/],

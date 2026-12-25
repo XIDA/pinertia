@@ -70,7 +70,7 @@
     "errors": "Errors that name the repair",
     "errorsValue": "“{repair}”",
     "agents": "Ready for AI agents and LLMs",
-    "agentsValue": "the API in {size} kB of plain text",
+    "agentsValue": "the API in {size} kB of text",
     "flat": "2D ball games",
     "flatValue": "from above or from the side"
   },
@@ -140,6 +140,7 @@
     "lengthOfFlipper": "Length of the flipper",
     "go": "Shoot",
     "goLabel": "Shoot with this flipper",
+    "later": "After the back wall, the ball still spins the old way. The floor bends its path.",
     "hint": "The slope, the floor, and the lane come before it. They are in the code of <a>the shots above</a>.",
     "table": "The flipper of the code, with the way of its shot."
   },

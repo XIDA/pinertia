@@ -80,8 +80,8 @@ export async function brandFiles(root: string): Promise<Map<string, string | Buf
     ['icon.svg', tile],
     ['favicon.svg', favicon],
     ['favicon.ico', icoOf(small)],
-    // The system rounds the corners itself, and shows black where a picture lets something through.
-    ['apple-touch-icon.png', await pictureOf(onInk(icon, 0), 180, true)],
+    // For the home screen of a phone. The system rounds the corners itself, and shows black where a picture lets something through.
+    ['icon-180.png', await pictureOf(onInk(icon, 0), 180, true)],
     ...small.map(({ size, data }) => [`favicon-${size}.png`, data] as const),
   ])
   for (const size of [1024, 512, 192]) files.set(`icon-${size}.png`, await pictureOf(tile, size))

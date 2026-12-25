@@ -9,6 +9,8 @@ import { forget } from './mesh.ts'
 import { find, onSides, type Page, type Station } from './page.ts'
 import { words } from './words.ts'
 
+/** The space bar has a line of its own in the list of the keys. It holds both flippers under this name. */
+const SPACE = 'Space'
 /** Beside the flippers, a card has so much room below the rail, in mm. */
 const CARD = 104
 
@@ -20,7 +22,7 @@ export function firstScreen(page: Page): Station {
   const lights = document.querySelector<SVGSVGElement>('#lights')!
   const keys = hero.querySelector<HTMLElement>('.keys')!
   const command = hero.querySelector<HTMLElement>('.command')!
-  const rows = (['left', 'right'] as const).map((side) => [side, hero.querySelector<HTMLElement>(`[data-side='${side}']`)!] as const)
+  const [left, right, both] = ['left', 'right', 'both'].map((side) => hero.querySelector<HTMLElement>(`[data-side='${side}']`)!) as [HTMLElement, HTMLElement, HTMLElement]
   const narrow = matchMedia('(max-aspect-ratio: 115/100)')
   let view: HeroView
   let layout: HeroLayout
@@ -130,7 +132,8 @@ export function firstScreen(page: Page): Station {
       view.show(seconds)
       if (page.isStill !== wasStill) sayLetters()
       // The names of the keys show which one is down, also while the table plays itself. So one sees how to play.
-      for (const [side, row] of rows) row.classList.toggle('down', view.hero.isUp(side))
+      for (const [side, row] of [['left', left], ['right', right]] as const) row.classList.toggle('down', view.hero.isUp(side) && !holds.has(side, SPACE, true))
+      both.classList.toggle('down', holds.has('left', SPACE))
     },
     get isAwake() {
       return view.isMoving
