@@ -8,7 +8,8 @@ import type { PlacedSolid, Solids } from './solids.ts'
 import { lengthOf as solverLength } from '../solver/math.ts'
 import { WAY_ROW } from '../solver/ways.ts'
 import type { SolverWorld } from '../solver/world.ts'
-import { lengthOf, minus } from '../base/vectors.ts'
+import { awayFrom } from '../base/vectors.ts'
+import { UP } from './movement.ts'
 import { RADIANS } from '../base/math.ts'
 
 const M = 0.001
@@ -206,8 +207,8 @@ function movingSensor(placed: PlacedSolid, lasts: Seconds): MovingSensor {
     },
     stays: (isInside, from, to, gap) => !motion && placed.stays(isInside, from, to, gap),
     speedAt: (point) => {
-      if (!motion || change === 0) return 0
-      return motion.is === 'slide' ? Math.abs(change) : Math.abs(change) * RADIANS * lengthOf(minus(point, motion.at))
+      if (motion?.is === 'slide') return Math.abs(change)
+      return motion?.is === 'turn' ? Math.abs(change) * RADIANS * awayFrom(point, motion.at, motion.axis ?? UP) : 0
     },
   }
 }

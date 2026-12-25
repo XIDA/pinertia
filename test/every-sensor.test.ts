@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Crossing, Motion, Sensor, Shape, World, XY, XYZ } from '../src/index.ts'
-import { lengthOf, minus } from '../src/base/vectors.ts'
+import { cross, lengthOf, minus } from '../src/base/vectors.ts'
 import type { Balls } from '../src/world/balls.ts'
 import { crossings, EDGE, type Bend, type MovingSensor } from '../src/world/crossings.ts'
 import type { SavedSensors, Sensors } from '../src/world/sensors.ts'
@@ -65,8 +65,9 @@ function search(
       gapNear: () => gap,
       stays: () => false,
       speedAt: (point) => {
-        if (!motion || change === 0) return 0
-        return motion.is === 'slide' ? Math.abs(change) : Math.abs(change) * (Math.PI / 180) * lengthOf(minus(point, motion.at))
+        if (motion?.is === 'slide') return Math.abs(change)
+        if (motion?.is !== 'turn') return 0
+        return Math.abs(change) * (Math.PI / 180) * lengthOf(cross(minus(point, motion.at), motion.axis ?? [0, 0, 1]))
       },
     }
     const balls = inside.get(id) ?? new Set()
@@ -134,7 +135,7 @@ function randomSensor(d: Dice, id: string): Sensor {
   const at: XY = [d.between(-150, 150), d.between(50, 550)]
   const motion = d.pick<Motion>([
     { is: 'slide', along: d.pick<XYZ>([[1, 0, 0], [0, 0, 1]]) }, // prettier-ignore
-    { is: 'turn', at: [...at, 0] },
+    { is: 'turn', at: [...at, d.pick([0, 500])], axis: d.pick<XYZ>([[0, 0, 1], [0, 1, 0], [0.6, 0, 0.8]]) }, // prettier-ignore
   ])
   const shapes = d.next() < 0.2 ? [...randomShapes(d, at), ...randomShapes(d, at)] : randomShapes(d, at)
   return sensor(id, shapes, d.next() < 0.1 ? { motion } : {})

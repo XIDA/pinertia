@@ -8,10 +8,10 @@ import type { Axes } from './shapes.ts'
 import { pointsOf } from './pieces.ts'
 import { FAR } from '../solver/constants.ts'
 import { Mover, type Part } from '../solver/world.ts'
-import { cross, dot, lengthOf, minus, plus, times, turned, unit } from '../base/vectors.ts'
+import { awayFrom, cross, dot, lengthOf, plus, times, turned, unit } from '../base/vectors.ts'
 
 const M = 0.001
-const UP: XYZ = [0, 0, 1]
+export const UP: XYZ = [0, 0, 1]
 const DOWN: XYZ = [0, 0, -1]
 /** Mass of a steel ball in kg. `tipMass` counts in balls. */
 export const BALL_KG = 0.08
@@ -110,7 +110,7 @@ export function seenBy(motion: Motion | undefined, point: XYZ, q: number, middle
 
 /** Largest distance of the surface from the axis. There, a ball feels `tipSpeed` and `tipMass`. */
 function farEndOf(solid: Solid | Sensor, at: XYZ, axis: XYZ): Mm {
-  const far = (point: XYZ): Mm => lengthOf(cross(minus(point, at), axis))
+  const far = (point: XYZ): Mm => awayFrom(point, at, axis)
   const upright = axis[0] === 0 && axis[1] === 0
   const round = (x: Mm, y: Mm, r: Mm, heights: readonly Mm[]): Mm => {
     if (upright) return far([x, y, 0]) + r
