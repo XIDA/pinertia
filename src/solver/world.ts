@@ -3,7 +3,6 @@
 
 import { REST_SPEED, STEP } from '../base/limits.ts'
 import { BALL_BOUNCE, BALL_FRICTION, FAR } from './constants.ts'
-import type { Hop } from './hops.ts'
 import { Meetings } from './meetings.ts'
 import type { Outline } from './outline.ts'
 
@@ -198,6 +197,20 @@ export class Mover extends Frame {
   waiting = false
   /** So often in this step of the game. */
   timesBlocked = 0
+}
+
+/**
+ * One curved part, the corner of a shape that follows it, and the outgoing speed of the last piece and its direction. Part -1: free for the next curve.
+ * all: that speed together with what a bounce gave. The ball flies as high as this.
+ */
+export class Hop {
+  part = -1
+  corner = -1
+  speed = 0
+  all = 0
+  nx = 0
+  ny = 0
+  nz = 0
 }
 
 export class Ball {

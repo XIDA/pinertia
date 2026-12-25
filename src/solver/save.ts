@@ -7,11 +7,10 @@ import { STEP } from '../base/limits.ts'
 import { canUse } from '../base/math.ts'
 import { FAR, SHORTEST_PIECE } from './constants.ts'
 import { buildGrid } from './grid.ts'
-import { Hop } from './hops.ts'
 import { Meetings } from './meetings.ts'
 import { empty } from './math.ts'
 import { boxMover, wakeMover } from './near-movers.ts'
-import { Ball, Contact, Mover, SolverWorld } from './world.ts'
+import { Ball, Contact, Hop, Mover, SolverWorld } from './world.ts'
 
 const WORLD_FIELDS = [
   'gravityX',

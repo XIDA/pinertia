@@ -5,21 +5,7 @@ import { LONGEST_BEND_TIME } from './constants.ts'
 import { dot } from './math.ts'
 import { gapToPart } from './shape-touch.ts'
 import { surface } from './shapes.ts'
-import type { Ball, SolverWorld } from './world.ts'
-
-/**
- * One curved part, the corner of a shape that follows it, and the outgoing speed of the last piece and its direction. Part -1: free for the next curve.
- * all: that speed together with what a bounce gave. The ball flies as high as this.
- */
-export class Hop {
-  part = -1
-  corner = -1
-  speed = 0
-  all = 0
-  nx = 0
-  ny = 0
-  nz = 0
-}
+import { Hop, type Ball, type SolverWorld } from './world.ts'
 
 /**
  * A curve can go on as another part: the next bend of a road, or an arc after a wider one or on top of it. A piece turns by LONGEST_BEND_ANGLE at
