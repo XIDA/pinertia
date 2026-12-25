@@ -215,7 +215,10 @@ test('a wrong call stops with a repair', () => {
   for (const [name, call] of Object.entries(calls)) assert.throws(call, /^PinertiaError: [^\n]+\.\nFix: .+\.$/, name)
   assert.throws(() => physics.add({ ...state(STILL), radius: 0 }), /radius[\s\S]*Fix:/)
   // One that is too large needs another repair than 0.
-  assert.throws(() => physics.add({ ...state(STILL), radius: 2e9 }), /A new ball: the radius is 2000000000\.\nFix: use more than 0, up to 1000000000/)
+  assert.throws(
+    () => physics.add({ ...state(STILL), radius: 2e9 }),
+    /A new ball: the radius is 2000000000\.\nFix: use more than 0, up to 1000000000/,
+  )
   assert.throws(() => physics.room(STILL, 2e9), /Fix: use a number from 0 to 1000000000/)
   // "It is 0.5, use a share from 0 to 1" would not say what is wrong.
   assert.throws(calls['text for two balls']!, /it is the text "0\.5"/)
@@ -390,6 +393,54 @@ test('an error of a wrong call names the right one', () => {
   assert.throws(() => physics.where('disc'), /Fix: ask `moved`/)
   assert.throws(() => physics.aim('bat', 5), /Fix: [^]*`power` for 'hinge'/)
   assert.throws(() => physics.place('disc' as never, { at: STILL }), /Ball disc: [^]*Fix: [^]*`jump`/)
+})
+
+/** What an error says to do. */
+const fixOf = (call: () => unknown): string => {
+  try {
+    call()
+  } catch (error) {
+    return (error as Error).message.split('\nFix: ')[1]!
+  }
+  return assert.fail('it was no error')
+}
+
+test('who follows a repair is not refused again', () => {
+  // The largest way of a step, in three digits: also where its last one would be rounded up.
+  for (const length of [74, 75, 76, 77, 78, 79, 300, 1234, 9]) {
+    const bar = wall([[0, 0], [length, 0]], 10) // prettier-ignore
+    const world = open([
+      solid('disc', bar, { motion: { is: 'turn', at: [0, 0, 0] } }),
+      solid('cart', bar, { motion: { is: 'carried', at: [0, 0, 0] } }),
+      solid('door', bar, { motion: { is: 'slide', along: [1, 0, 0] } }),
+    ])
+    const disc = Number(/at most ([\d.]+) degrees/.exec(fixOf(() => world.aim('disc', 5000)))![1])
+    world.aim('disc', disc)
+    assert.throws(() => world.aim('disc', disc * 1.02), { code: 'too-fast' }, 'and it is not much less than it could be')
+    const [, way, turn] = /step ([\d.]+) mm without a turn, or ([\d.]+) degrees/.exec(fixOf(() => world.carry('cart', { at: [9000, 0], angle: 0 })))! // prettier-ignore
+    world.carry('cart', { at: [0, 0], angle: Number(turn) })
+    world.carry('cart', { at: [Number(way), 0], angle: 0 })
+    const slide = /at most ([\d.]+) mm/.exec(fixOf(() => world.aim('door', 500)))![1]
+    assert.equal(slide, '50')
+    world.aim('door', 50)
+  }
+  const along = (way: readonly number[]) => () => createWorld({ is2D: way.length === 2 } as WorldOptions).put({ id: 'it', shapes: [{ is: 'wall', path: [[0, 0]], thick: 9, ...(way.length === 3 && { top: 9 }) }], motion: { is: 'slide', along: way }, bounce: 1, grip: 0 } as never) // prettier-ignore
+  for (const way of [[0, 0], [0, 0, 0]]) assert.match(fixOf(along(way)), /give .*direction/) // prettier-ignore
+  for (const way of [[3, 4], [3, 4, 0]]) assert.match(fixOf(along(way)), /divide it by its length/) // prettier-ignore
+})
+
+test('a layer in a pose is told as what it is, in both kinds of world', () => {
+  for (const is2D of [true, false]) {
+    const world = createWorld({ is2D } as WorldOptions)
+    const zero = (is2D ? [0, 0] : [0, 0, 0]) as never
+    world.put({ id: 'bat', shapes: [{ is: 'wall', path: [[0, 0]], thick: 9, ...(!is2D && { top: 9 }) }], motion: { is: 'carried', at: zero }, bounce: 1, grip: 0 } as never) // prettier-ignore
+    world.switch('bat', false)
+    for (const call of ['carry', 'jump'] as const) {
+      const fix = fixOf(() => world[call]('bat', { at: [5, 0], angle: 0, layer: 1 } as never))
+      assert.match(fix, /leave it out/)
+      assert.doesNotMatch(fix, /open a 2D world/)
+    }
+  }
 })
 
 test('undefined is the same as a field that is left out', () => {

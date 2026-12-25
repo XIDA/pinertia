@@ -136,6 +136,15 @@ test('every member of a 2D world answers without a height, and none is unknown',
 /** What a 2D world does not have, so nobody there shall read of it. */
 const HEIGHT = /\b(bottom|top|three|floor|road|ramp|axis|hang|height|z)\b/
 
+test('an axis, and what hangs, is told to go, and not to become a layer', () => {
+  const world = createWorld({ is2D: true })
+  for (const more of [{ axis: [1, 0] }, { axis: [1, 0, 0] }, { hang: 0.5 }])
+    assert.throws(
+      () => world.put({ id: 'it', shapes: [wall([0, 0])], ...stuff, motion: { is: 'hinge', at: [0, 0], ...more } } as never),
+      /Fix: leave it out: in 2D, everything turns around the axis that points out of the picture\./,
+    )
+})
+
 test('no refusal of a 2D world speaks of a height, except to say that there is none', () => {
   const world = table()
   const shape =
@@ -236,8 +245,8 @@ test('no refusal of a 2D world speaks of a height, except to say that there is n
     assert.throws(call, (error) => {
       assert.ok(error instanceof PinertiaError, `call ${i}, ${call}: ${error}`)
       const [what, fix] = error.message.split('\nFix: ') as [string, string]
-      // The name of a wrong field is told as it is, and one sentence says that there are no heights.
-      const said = `${what.replace(/"[^"]*"/g, '')} ${fix.replace('a 2D world has no heights', '')}`
+      // The name of a wrong field is told as it is. One sentence says that there are no heights, and one that no other axis is there.
+      const said = `${what.replace(/"[^"]*"/g, '')} ${fix.replace(/a 2D world has no heights|everything turns around the axis that points out of the picture/, '')}`
       if (HEIGHT.test(said)) spoke.push(error.message)
       texts.add(error.message)
       return true

@@ -122,10 +122,14 @@ export const keepsItsKind = (): never =>
 
 /** How to repair a field that this kind does not have. */
 function ifUnknown(kind: string, name: string, known: readonly string[], is2D: boolean): string {
+  // A pose has no kind of world, because `carry` and `jump` take the same in both.
+  if (name === 'layer' && kind === 'pose') return 'leave it out: `layer` stands beside `shapes` in `put`, and only in a 2D world'
   if (name === 'layer')
     return is2D ? 'write it beside `shapes`: it belongs to the whole solid' : `only a 2D world has layers: ${FOR_2D}`
   if (is2D && HEIGHTS.test(name))
-    return 'leave it out: a 2D world has no heights, and `layer` says what lies above something else'
+    return name === 'top' || name === 'bottom'
+      ? 'leave it out: a 2D world has no heights, and `layer` says what lies above something else'
+      : 'leave it out: in 2D, everything turns around the axis that points out of the picture'
   const other = RENAMED[`${kind} ${name}`] ?? `use only ${known.join(', ')}`
   return is2D && other === A_BALL ? A_BALL_2D : other
 }
@@ -667,7 +671,12 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
     checkVector(who, 'its direction', direction)
     const length = lengthOf(direction)
     if (Math.abs(length - 1) > 0.001)
-      no('bad-input', who, `its direction is ${length.toFixed(3)} long`, 'divide it by its length, so that it is 1 long')
+      no(
+        'bad-input',
+        who,
+        `its direction is ${length.toFixed(3)} long`,
+        length > 0 ? 'divide it by its length, so that it is 1 long' : 'give a direction that is 1 long: a 1, and 0 for the rest',
+      )
   }
   if (motion.is === 'slide') return
   checkVector(who, 'the place of its axis', motion.at)

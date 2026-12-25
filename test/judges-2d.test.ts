@@ -43,10 +43,13 @@ test('`gapTo` measures a 2D solid in all its motions, and refuses a point with a
   const eye = gapTo({ id: 'eye', sensor: true, shapes: line.shapes })
   assert.ok(near(eye([20, 0]), -2, 1e-6))
   // @ts-expect-error: three numbers.
-  assert.throws(() => eye([20, 0, 0]), { code: 'bad-input', message: /of 2 numbers/ })
+  assert.throws(() => eye([20, 0, 0]), { code: 'bad-input', message: /of 2 normal numbers/ })
   for (const wrong of [[20], [], null, 0, { x: 1, y: 2 }, new Float32Array(2)]) assert.throws(() => eye(wrong as never), { code: 'bad-input' }) // prettier-ignore
+  for (const wrong of [[NaN, 0], [0, Infinity], ['5', 0]]) assert.throws(() => eye(wrong as never), { code: 'bad-input' }) // prettier-ignore
+  // The point comes after the solid, and not beside it, and a shape alone has no motion.
+  for (const wrong of [[50, 0], post('it', [0, 0]).shapes[0], null, undefined, 'it']) assert.throws(() => gapTo(wrong as never), { code: 'bad-input', message: /gapTo\(solid\)\(\[50, 0\]\)/ }) // prettier-ignore
   const wall = gapTo({ ...post('it', [0, 0]), layer: undefined as never, shapes: [{ is: 'wall', path: [[0, 0]], thick: 10, top: 40 }] } as never) // prettier-ignore
-  assert.throws(() => wall([20, 0] as never), { code: 'bad-input', message: /of 3 numbers/ })
+  assert.throws(() => wall([20, 0] as never), { code: 'bad-input', message: /of 3 normal numbers/ })
 })
 
 test('`insideStep` does the step of the world, and its places have two numbers', () => {

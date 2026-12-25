@@ -78,6 +78,11 @@ const FORMAT = 2
 
 /** What a goal may ask for: a little more than the limit, because sums are not exact. */
 const MOST_SPEED: Speed = limits.solidSpeed * 1.001
+/** The largest way of a step in three digits, for an error. Rounded up, it may be too much again, and half a percent less never is. */
+function atMost(way: number): number {
+  const near = Number(way.toPrecision(3))
+  return near * limits.solidSpeed <= way * MOST_SPEED ? near : Number((way * 0.995).toPrecision(3))
+}
 const ELSEWHERE = 'put one of the two somewhere else before you load'
 const FIX_NUMBERS = 'load the save from before this step, and report it: this is a fault of the engine'
 
@@ -324,7 +329,7 @@ export class RunningWorld implements World {
         'too-fast',
         id,
         `it would move at ${speed.toFixed(1)} m/s to reach ${q} in one step`,
-        `stay below ${solidSpeed} m/s: aim at most ${most.toPrecision(3)} ${unit} farther in each step. Always start from \`moved\`, because it waits for a ball in its way`,
+        `stay below ${solidSpeed} m/s: aim at most ${atMost(most)} ${unit} farther in each step. Always start from \`moved\`, because it waits for a ball in its way`,
       )
     }
     this.goals.set(id, q)
@@ -346,7 +351,7 @@ export class RunningWorld implements World {
         'too-fast',
         id,
         `its farthest point would move at up to ${speed.toFixed(1)} m/s to be at ${to.at.map((side) => side.toFixed(1)).join(', ')} and ${to.angle.toFixed(1)} degrees in one step`,
-        `stay below ${solidSpeed} m/s: in one step ${(most / M).toFixed(0)} mm without a turn, or ${(most / lever / scale).toFixed(1)} degrees without a way, and less with both. Always start from \`where\`, because it waits for a ball in its way`,
+        `stay below ${solidSpeed} m/s: in one step ${(most / M).toFixed(0)} mm without a turn, or ${atMost(most / lever / scale)} degrees without a way, and less with both. Always start from \`where\`, because it waits for a ball in its way`,
       )
     }
     this.places.set(id, { at: [to.at[0], to.at[1]], angle })

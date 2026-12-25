@@ -111,19 +111,21 @@ export function standing(solid: AnySolid | AnySolid2D): AnySolid {
 
 /**
  * Distance from the surface of a solid to a point, below 0 inside of it. `q` says where a moving solid stands, and `middle` where the middle
- * of a 'carried' or 'pushed' one is, see `where`. For a solid of a 2D world, a point has two numbers, and its layers do not count.
+ * of a 'carried' or 'pushed' one is, see `where`. For a solid of a 2D world, a point has two numbers, and its layers do not count: `gapTo(solid)([50, 0])`.
  */
 export function gapTo(solid: Solid2D | Sensor2D): (point: XY, q?: number, middle?: XY) => Mm
 /** The same for a solid of a 3D world. */
 export function gapTo(solid: Solid | Sensor): (point: XYZ, q?: number, middle?: XY) => Mm
 export function gapTo(solid: AnySolid | AnySolid2D): (point: XY | XYZ, q?: number, middle?: XY) => Mm {
+  if (!Array.isArray(solid?.shapes))
+    no('bad-input', 'gapTo', 'it got no solid', 'give a whole solid, and then the point: `gapTo(solid)([50, 0])`, and in 3D `gapTo(solid)([50, 0, 13.5])`') // prettier-ignore
   // The game may use its lists again for the next solid.
   const { shapes, motion } = copyOfSolid(standing(solid))
   const all = shapes.map(reference)
   const count = isOf2D(solid) ? 2 : 3
   return (point, q = 0, middle) => {
-    if (!Array.isArray(point) || point.length !== count)
-      no('bad-input', 'gapTo', `the point is ${point}`, `give a list of ${count} numbers, as this solid has them`)
+    if (!Array.isArray(point) || point.length !== count || !point.every(Number.isFinite))
+      no('bad-input', 'gapTo', `the point is ${point}`, `give a list of ${count} normal numbers, as this solid has them`)
     const own = seenFrom(motion, [point[0], point[1], point[2] ?? 0], q, middle)
     return Math.min(...all.map((distance) => distance(own)))
   }
