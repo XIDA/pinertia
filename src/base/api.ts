@@ -633,7 +633,7 @@ export interface World {
   /**
    * Goes back to a save, in a world with the same solids, in any order. Gravity, `ballBounce`, and `ballGrip` come from the save, too. The events of the last step are gone afterwards. A tool that changes a
    * table while it runs sets `solidsMayDiffer`.
-   * @throws `wrong-save` if a solid differs, if the save is broken or of another `behavior`, or if it has more balls than `maxBalls`. Then nothing changes.
+   * @throws `wrong-save` if a solid differs, or if the save is broken or of another `behavior`, `too-many-balls` if it has more balls than `maxBalls`, and `place-taken` if a changed solid is where a ball is. Then nothing changes.
    */
   load(saved: SavedWorld, options?: LoadOptions): void
 }
