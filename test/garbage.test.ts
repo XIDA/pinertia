@@ -9,17 +9,22 @@ import { R } from './support.ts'
 import { createWorld, STEPS_PER_SECOND } from '../src/index.ts'
 
 /** For 4 balls, with some moments in which a flipper presses on them. */
-const MOST_BYTES = 7_700
+const MOST_BYTES = 5_600
 /** The same for the whole engine, with the sensors and the game's answers. */
-const MOST_IN_ALL = 12_100
+const MOST_IN_ALL = 9_900
 /**
  * V8 sometimes builds the game's answer (`decide` in running-world.ts) into this function, and then counts the garbage of both here. That depends
  * on how busy the computer is.
  */
 const NOT_COUNTED = 'askGame'
-/** 40 seconds of play each, in steps. */
+/** 40 seconds of play, in steps. */
 const WARM_UP = 40 * STEPS_PER_SECOND
-const STEPS = 40 * STEPS_PER_SECOND
+/**
+ * How often a ball lies on a flipper is chance, and it makes most of the garbage: one play of 40 seconds leaves from 4,400 to 12,000 bytes in each
+ * step, whatever the solver does. So the test counts many plays that begin a little differently, 10 seconds of each.
+ */
+const PLAYS = 24
+const STEPS = 10 * STEPS_PER_SECOND
 
 type Frame = HeapProfiler.SamplingHeapProfileNode['callFrame']
 function bytesOf(node: HeapProfiler.SamplingHeapProfileNode, counts: (frame: Frame) => boolean): number {
@@ -37,12 +42,16 @@ test(`a step leaves less than ${MOST_BYTES} bytes in the solver, and ${MOST_IN_A
     includeObjectsCollectedByMajorGC: true,
     includeObjectsCollectedByMinorGC: true,
   })
-  play(physics, WARM_UP, WARM_UP + STEPS, () => {})
+  for (let i = 0; i < PLAYS; i++) {
+    const other = small()
+    other.place(1, { at: [-200, 650, R], velocity: [0.8 + i * 0.01, 0.4, 0] })
+    play(other, 0, STEPS, () => {})
+  }
   const { profile } = await session.post('HeapProfiler.stopSampling')
   session.disconnect()
   const isSolver = ({ url, functionName }: Frame): boolean => url.includes('/src/solver/') && functionName !== NOT_COUNTED
-  const bytes = bytesOf(profile.head, isSolver) / STEPS
-  const all = bytesOf(profile.head, ({ url }) => url.includes('/src/')) / STEPS
+  const bytes = bytesOf(profile.head, isSolver) / (PLAYS * STEPS)
+  const all = bytesOf(profile.head, ({ url }) => url.includes('/src/')) / (PLAYS * STEPS)
   assert.ok(bytes > 1000, 'the profile must see the solver')
   assert.ok(
     bytes < MOST_BYTES,
