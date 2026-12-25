@@ -149,7 +149,7 @@ test('a crate stays inside of its area without a touch, bounces from a road, and
     let [most, touches] = [0, 0]
     const seen = crossed(world, 60, () => {
       most = Math.max(most, world.where('crate').at[0])
-      touches += world.touches.filter(({ solid: id }) => id === 'crate').length
+      touches += world.pushedHits.filter(({ solid: id }) => id === 'crate').length
     })
     assert.deepEqual(seen, [])
     assert.equal(touches, heard)

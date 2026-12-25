@@ -16,7 +16,7 @@ import type {
   SavedWorld,
   Sensor,
   Solid,
-  Touch,
+  PushedHit,
   WorldOptions,
 } from '../base/api.ts'
 import type { Mm, Seconds, Speed, XYZ } from '../base/units.ts'
@@ -100,7 +100,7 @@ function oncePerSide(hits: Hit[]): Hit[] {
 export class RunningWorld implements World {
   hits: readonly Hit[] = []
   crossings: readonly Crossing[] = []
-  touches: readonly Touch[] = []
+  pushedHits: readonly PushedHit[] = []
   ballHits: World['ballHits'] = []
   strained: World['strained'] = null
   freed: World['freed'] = []
@@ -397,6 +397,11 @@ export class RunningWorld implements World {
     return this.ballList.seen.find((ball) => ball.id === id) ?? null
   }
 
+  /** The old name of `pushedHits`. Without it, a game would read undefined. */
+  get touches(): never {
+    return no('bad-input', 'world', 'it has no `touches`', 'it is called `pushedHits` now')
+  }
+
   add(ball: NewBall): number {
     this.mayChange('add')
     checkBall('A new ball', ball)
@@ -568,8 +573,8 @@ export class RunningWorld implements World {
     this.hits = this.newHits.sort(byTime)
     this.crossings = this.newCrossings.sort(byTime)
     this.ballHits = this.metBalls.finish(jammedPairs)
-    this.touches = this.pushed
-      .touches()
+    this.pushedHits = this.pushed
+      .hits()
       .sort((a, b) => a.after - b.after || compare(a.solid, b.solid) || compare(a.other, b.other))
     this.ballList.look()
     this.checkNumbers()
@@ -644,7 +649,7 @@ export class RunningWorld implements World {
     this.solidList.switchAll((id) => !data.off.includes(id))
     this.hits = []
     this.crossings = []
-    this.touches = []
+    this.pushedHits = []
     this.ballHits = []
     this.freed = []
     this.strained = null

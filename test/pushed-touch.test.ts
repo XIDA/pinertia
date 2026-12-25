@@ -14,7 +14,7 @@ const heard = (physics: World, steps: number, before?: (step: number) => void): 
   for (let i = 0; i < steps; i++) {
     before?.(i)
     physics.step()
-    seen.push(...physics.touches.map(({ solid, other, otherTag }) => `${i} ${solid} ${other} ${otherTag}`))
+    seen.push(...physics.pushedHits.map(({ solid, other, otherTag }) => `${i} ${solid} ${other} ${otherTag}`))
   }
   return seen
 }
@@ -40,7 +40,7 @@ test('its last touch is told once, also if it is removed after that step', () =>
   for (const others of [[], [pushed('other', [0, 200], square)]]) {
     const physics = open([solid('wall', wall([[45, -50], [45, 50]])), pushed('it', [0, 0], square), ...others], LEVEL) // prettier-ignore
     physics.push('it', [2, 0, 0])
-    while (physics.touches.length === 0) physics.step()
+    while (physics.pushedHits.length === 0) physics.step()
     physics.remove('it')
     assert.deepEqual(heard(physics, 3), [], `with ${others.length} others`)
   }
@@ -58,7 +58,7 @@ test('of two carried solids that squeeze it, it hears each only once, and it say
     physics.aim('left', physics.moved('left') + 0.4)
     physics.aim('right', physics.moved('right') - 0.4)
     assert.equal(watch.step(), undefined, `step ${k}`)
-    seen.push(...physics.touches.filter(({ solid }) => solid === 'it').map(({ other }) => other))
+    seen.push(...physics.pushedHits.filter(({ solid }) => solid === 'it').map(({ other }) => other))
     if (physics.blocked('it')) squeezed++
   }
   assert.ok(squeezed > 0)
@@ -96,7 +96,7 @@ test('a ball hears a hit of a pushed solid like one of a wall', () => {
   physics.push('it', [-2, 0, 0])
   const [hit] = run(physics, 12)
   assert.ok(hit && hit.solid === 'it' && near(hit.speed, 2, 1e-9))
-  assert.deepEqual(physics.touches, [], 'touches are only for solids')
+  assert.deepEqual(physics.pushedHits, [], 'touches are only for solids')
 })
 
 /** Six pushed solids, two bats, an arm, and balls: everything that a saved game must know. */
@@ -140,7 +140,7 @@ test('a saved game with pushed solids goes on with the same bits, at any step', 
     const saves: unknown[] = []
     const tail: string[] = []
     const look = ({ physics, ids }: typeof one): string =>
-      JSON.stringify([physics.balls, ids.map((id) => physics.where(id)), physics.hits, physics.touches])
+      JSON.stringify([physics.balls, ids.map((id) => physics.where(id)), physics.hits, physics.pushedHits])
     for (let k = 0; k < 600; k++) {
       if (k % 75 === 10) saves.push([k, JSON.parse(JSON.stringify(one.physics.save()))])
       act(one, k)

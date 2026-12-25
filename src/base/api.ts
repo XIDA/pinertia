@@ -277,7 +277,7 @@ export interface Solid {
   readonly spinBrake?: number
   /** Never true: that is a `Sensor`. */
   readonly sensor?: false
-  /** Free for the game. A pushed solid that touches this one hears it, see `Touch`. */
+  /** Free for the game. A pushed solid that hits this one hears it, see `PushedHit`. */
   readonly tag?: string
   /** Kicks away each ball that hits it, see `Kick`. For most bumpers, this is enough, and it is plain data. Not together with `decide`. */
   readonly kick?: Kick
@@ -423,15 +423,15 @@ export interface Crossing {
   readonly away: XYZ
 }
 
-/** Two solids touched in the last step, and at least one of them is 'pushed'. Each of them hears it on its own. */
-export interface Touch {
+/** Two solids hit each other in the last step, and at least one of them is 'pushed'. Each of them hears it on its own. */
+export interface PushedHit {
   /** The one that hears it. */
   readonly solid: string
   /** The id of the other one. */
   readonly other: string
   /** The `tag` of the other one, or ''. */
   readonly otherTag: string
-  /** Speed toward each other just before the touch. */
+  /** Speed toward each other just before the hit. */
   readonly speed: Speed
   /** Time since the start of the step. */
   readonly after: Seconds
@@ -509,8 +509,8 @@ export interface World {
   readonly hits: readonly Hit[]
   /** Balls that went into or out of a sensor, or through a solid that let them pass, in the last step, in the same order. */
   readonly crossings: readonly Crossing[]
-  /** Touches of pushed solids in the last step, one entry for each of the two, by time. */
-  readonly touches: readonly Touch[]
+  /** Hits of pushed solids with other solids in the last step, one entry for each of the two, by time. Those with a ball are in `hits`. */
+  readonly pushedHits: readonly PushedHit[]
   /** Hits between two balls in the last step, by time. Balls that lie on each other are silent. */
   readonly ballHits: readonly BallHit[]
   /** Balls that a 'carried' solid lets pass from the end of the last step on, see `letsGo`. */

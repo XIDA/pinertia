@@ -48,7 +48,7 @@ export function full(steps = 60): World {
 /** All that a game can see. */
 export const seen = (world: World): unknown => [
   world.save(),
-  [world.balls, world.hits, world.crossings, world.touches, world.ballHits, world.freed, world.strained, world.gravity],
+  [world.balls, world.hits, world.crossings, world.pushedHits, world.ballHits, world.freed, world.strained, world.gravity],
   ['bat', 'door', 'lift', 'pin'].map((id) => [world.moved(id), world.blocked(id)]),
 ]
 

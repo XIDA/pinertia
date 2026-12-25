@@ -186,7 +186,7 @@ export function randomGame(
       both('ahead', (world) => world.ahead([by[1] * 80, by[0] * 80, 14], [by[0] * 200, by[1] * 200, 0], 13.5))
     }
     const error = both<unknown>('step', (world) => world.step())
-    for (const what of ['balls', 'hits', 'crossings', 'ballHits', 'touches', 'strained', 'freed'] as const)
+    for (const what of ['balls', 'hits', 'crossings', 'ballHits', 'pushedHits', 'strained', 'freed'] as const)
       both(what, (world) => world[what])
     for (const { id } of moving) both('q', (world) => [world.moved(id), world.blocked(id)])
     if (error) return false

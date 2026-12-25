@@ -367,7 +367,7 @@ world.put({
 })
 ```
 
-It bounces from other solids, also from roads, and from the edge of the area `within`, which gives no touch. Its whole block stays inside. `world.push(id, by)` gives it a speed at once, and `world.pull(id, by)` an acceleration for the next step.
+It bounces from other solids, also from roads, and from the edge of the area `within`, which is in no list. Its whole block stays inside. `world.push(id, by)` gives it a speed at once, and `world.pull(id, by)` an acceleration for the next step.
 
 A ball comes to rest on the side of a crate that looks up the table if this side is level, and between two crates. So give it a point there, and `push` a ball that rests for some seconds.
 
@@ -453,7 +453,7 @@ for (const { what, solid } of world.crossings) if (what === 'enter' && solid ===
 const met = [...world.hits, ...world.crossings].sort((a, b) => a.after - b.after) // at the same moment, hits come first
 ```
 
-`world.ballHits` has the hits between two balls, and `world.touches` those of `pushed` solids with other solids.
+`world.ballHits` has the hits between two balls, and `world.pushedHits` those of `pushed` solids with other solids.
 
 ## Rules of a solid
 

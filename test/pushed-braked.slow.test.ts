@@ -70,7 +70,7 @@ test('a bat that hits rows of crates with brakes', () => {
       // What comes from nothing is in both.
       const more = Math.min(energyIn(world, false) - before[0], energyIn(world, true) - before[1])
       assert.ok(!stood || !bat!.atStop || bat!.speed !== 0 || more < EXACT, `seed ${seed}, step ${k}: ${more} J from nothing`)
-      touches += physics.touches.filter((touch) => touch.solid === 'bat').length
+      touches += physics.pushedHits.filter((touch) => touch.solid === 'bat').length
     }
     assert.equal(watch.watch.strained + world.stepsGivenUp, 0, `seed ${seed}: too much work in a step`)
   }

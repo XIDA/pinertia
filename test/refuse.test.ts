@@ -367,6 +367,10 @@ test('a field with its old name stops with the new one', () => {
   assert.throws(() => physics.put(crate as never), /no field "weight"[^]*Fix: it is called `mass`/)
 })
 
+test('the old name of `pushedHits` says the new one', () => {
+  assert.throws(() => (open() as unknown as { touches: unknown }).touches, /Fix: it is called `pushedHits`/)
+})
+
 test('an error of a wrong call names the right one', () => {
   const physics = open([change({ id: 'disc', motion: { is: 'turn', at: STILL } }), flipper('bat', 300, 0, 1)])
   assert.throws(() => physics.where('disc'), /Fix: ask `moved`/)
