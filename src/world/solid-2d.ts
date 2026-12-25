@@ -13,7 +13,8 @@ const REACH: Mm = 4e9
 // Not -0, which layer -0 would give.
 export const heightOf = (layer: Layer): Mm => layer * APART + 0
 export const layerAt = (z: Mm): Layer => Math.round(z / APART) + 0
-export const up = ([x, y]: XY, z = 0): XYZ => [x, y, z]
+/** By their places, because `force` answers for each ball in each step, and taking a list apart costs a third more there. */
+export const up = (pair: XY, z = 0): XYZ => [pair[0], pair[1], z]
 
 type Heights = readonly [bottom: Mm, top: Mm]
 
