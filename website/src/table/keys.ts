@@ -1,7 +1,7 @@
 // The keys of the flippers. They belong to the table that plays now.
 import type { Side } from './hero.ts'
 import type { Lead } from './lead.ts'
-import type { Station } from './page.ts'
+import { onLeave, type Station } from './page.ts'
 
 const SIDES: Readonly<Record<string, readonly Side[]>> = { ArrowLeft: ['left'], ArrowRight: ['right'], a: ['left'], KeyA: ['left'], d: ['right'], KeyD: ['right'], ' ': ['left', 'right'] }
 
@@ -32,5 +32,5 @@ export function onKeys(lead: Lead<Station>, first: Station, isOff: () => boolean
     held.delete(code)
   }
   addEventListener('keyup', (event) => letGo(event.code, event))
-  addEventListener('blur', (event) => [...held.keys()].forEach((code) => letGo(code, event)))
+  onLeave((event) => [...held.keys()].forEach((code) => letGo(code, event)))
 }

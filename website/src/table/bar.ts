@@ -23,3 +23,11 @@ const watcher = new IntersectionObserver(
   { rootMargin: '-40% 0px -60% 0px' },
 )
 for (const part of [first, ...parts.keys()]) watcher.observe(part)
+
+/* The edge of the row says that there is more. */
+const soften = (): void => {
+  row.classList.toggle('before', row.scrollLeft > 1)
+  row.classList.toggle('after', row.scrollLeft + row.clientWidth < row.scrollWidth - 1)
+}
+row.addEventListener('scroll', soften, { passive: true })
+new ResizeObserver(soften).observe(row)

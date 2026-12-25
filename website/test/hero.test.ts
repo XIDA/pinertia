@@ -1,9 +1,13 @@
 // The way of a new ball, and the sleep of the table.
 import assert from 'node:assert/strict'
+import './fake-page.ts'
 import { test } from 'node:test'
-import { STEPS_PER_SECOND } from 'pinertia'
-import { GOAL, Hero } from '../src/table/hero.ts'
+import { createWorld, STEPS_PER_SECOND } from 'pinertia'
+import { freeAt, GOAL, Hero, heroSolids, RAIL } from '../src/table/hero.ts'
+import { rise } from '../src/table/hero-view.ts'
+import { DISTANCE, LEAN } from '../src/table/lens.ts'
 import { LAST_DOT, LETTERS, onTable } from '../src/table/logo.ts'
+import { geometryOf } from '../src/table/mesh.ts'
 import { chanceOf, layoutAt, TALL, WIDE } from './play-hero.ts'
 
 test('a new ball rolls along the swoosh and comes to the dot of the last i', () => {
@@ -115,6 +119,74 @@ test('a window that changes its size keeps the letters that are down and the but
   assert.ok(other.isAsleep)
 })
 
+test('one sees all of the walls: their tops lean out of the table, but not out of the window or under the menu', () => {
+  for (const [width, height] of [...WIDE, ...TALL]) {
+    const layout = layoutAt(width, height)
+    const { pixels } = layout
+    // The first screen may be higher than the window, but the eye goes by the window.
+    const eye = { x: 0, y: layout.height - ((0.5 + LEAN) * height) / pixels, z: (DISTANCE * height) / pixels }
+    const drawn = ([x, y]: readonly [number, number], high: number): [number, number] => [x, y].map((one, i) => (i ? eye.y : eye.x) + (one - (i ? eye.y : eye.x)) * (eye.z / (eye.z - high))) as [number, number]
+    const [least, most] = [layout.height - 56 / pixels - 12, layout.height - 56 / pixels]
+    let highest = 0
+    let widest = 0
+    for (const shape of new Hero(layout).world.solids.find(({ id }) => id === 'rails')!.shapes) {
+      if (shape.is !== 'wall') continue
+      for (const [x, y] of shape.path) {
+        highest = Math.max(highest, drawn([x, y + shape.thick / 2], shape.top)[1])
+        widest = Math.max(widest, Math.abs(drawn([Math.abs(x) + shape.thick / 2, y], shape.top)[0]))
+      }
+    }
+    const where = `${width} x ${height}: ${highest.toFixed(1)} of ${most.toFixed(1)} mm high, ${widest.toFixed(1)} of ${(width / pixels / 2).toFixed(1)} mm wide`
+    assert.ok(highest < most - 1 && highest > least, where)
+    assert.ok(widest < width / pixels / 2 - 1, where)
+  }
+})
+
+test('a text has free floor as far as the page thinks, and hardly more', () => {
+  for (const [width, height] of [...WIDE, ...TALL]) {
+    const layout = layoutAt(width, height)
+    const rails = heroSolids(layout).find(({ id }) => id === 'rails')!
+    const world = createWorld()
+    world.put(rails)
+    for (const low of [layout.line - 9, layout.slogan - 7, layout.pivot[1] + 40]) {
+      const free = freeAt(layout, low)
+      for (const x of [free, -free]) {
+        assert.ok(world.isFree([x, low, 3], 3), `${width} x ${height}: ${x} at ${low}`)
+        assert.ok(!world.isFree([x + Math.sign(x) * 6, low - 6, 3], 3), `${width} x ${height}: there is more room at ${low}`)
+      }
+    }
+  }
+})
+
+test('the lower corners meet in the picture: the front of the plate and the walls beside it end at the same height', () => {
+  for (const [width, height] of [...WIDE, ...TALL]) {
+    const { edge, end } = layoutAt(width, height)
+    const { shapes } = new Hero(layoutAt(width, height)).world.solids.find(({ id }) => id === 'rails')!
+    const tops = shapes.flatMap((shape) => (shape.is === 'wall' && shape.path.some(([x, y]) => Math.abs(x) === end && y === edge) ? [`${shape.top} ${shape.thick}`] : []))
+    assert.ok(tops.length === 3 && new Set(tops).size === 1, tops.join())
+  }
+})
+
+test('the walls beside the plate meet the rails above them and the front below them', () => {
+  for (const [width, height] of [...WIDE, ...TALL]) {
+    const layout = layoutAt(width, height)
+    const { shapes } = heroSolids(layout).find(({ id }) => id === 'rails')!
+    const geometry = geometryOf(shapes)
+    const tenth = (high: number): number => Math.round(high * 10) / 10
+    const front = Math.max(...shapes.map((shape) => ('top' in shape ? shape.top : 0)))
+    rise(geometry, layout)
+    const places = geometry.getAttribute('position')
+    const topsNear = (y: number): Set<number> => {
+      const all = new Set<number>()
+      for (let i = 0; i < places.count; i++) if (Math.abs(Math.abs(places.getX(i)) - layout.end) < 3.1 && Math.abs(places.getY(i) - y) < 0.01 && places.getZ(i) > 0) all.add(tenth(places.getZ(i)))
+      return all
+    }
+    assert.deepEqual([...topsNear(layout.pivot[1] + 12)], [RAIL.high])
+    // The front has a lower edge, too. Below it, a ball rolls under the plate.
+    assert.deepEqual([...topsNear(layout.edge)].sort(), [tenth(front - 4), tenth(front)].sort())
+  }
+})
+
 test('the lights lie on free floor: under the text, over the flippers, and beside the bumpers', () => {
   let shown = 0
   for (const [width, height] of [...WIDE, ...TALL]) {
@@ -132,7 +204,7 @@ test('the lights lie on free floor: under the text, over the flippers, and besid
       const next = lights[i + 1]
       if (next) assert.ok(Math.hypot(next[0] - x, next[1] - y) > 2 * light, `${where} touches the next one`)
       // The words are a box, and the light is a circle.
-      if (goal !== undefined) assert.ok(Math.hypot(Math.max(0, Math.abs(x) - GOAL.half), Math.max(0, Math.abs(y - goal) - GOAL.high)) >= light - 1e-9, `${where} touches the words`)
+      if (goal !== undefined) assert.ok(Math.hypot(Math.max(0, Math.abs(x) - GOAL.half), Math.max(0, Math.abs(y - goal) - GOAL.high)) >= light + GOAL.free - 1e-9, `${where} touches the words`)
     }
   }
   assert.ok(shown > 12, `only ${shown} windows have lights`)

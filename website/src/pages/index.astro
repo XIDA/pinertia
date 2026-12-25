@@ -3,6 +3,7 @@
 import '../styles/fonts.css'
 import '../styles/home.css'
 import logo from '../../../docs/logo-light.svg?raw'
+import icon from '../../public/favicon.svg?raw'
 import facts from '../made/facts.json'
 import Command from '../components/Command.astro'
 import Legal from '../components/Legal.astro'
@@ -11,11 +12,15 @@ import Source from '../components/Source.astro'
 import Table from '../components/Table.astro'
 import Theme from '../components/Theme.astro'
 import ThemeStart from '../components/ThemeStart.astro'
+import crowdText from '../table/crowd.ts?raw'
+import heroText from '../table/hero.ts?raw'
 import loopText from '../table/loop.ts?raw'
 import shotText from '../table/shot.ts?raw'
 import tapeText from '../table/tape.ts?raw'
 import thinText from '../table/thin.ts?raw'
 import { BASE, COMMIT, REPOSITORY, SITE } from '../../site.ts'
+import { createWorld } from 'pinertia'
+import { CROWD_TABLE, crowdSolids, FRAME, STEPS } from '../table/crowd.ts'
 import { pathOf, pointsOf } from '../table/lines.ts'
 import { fromSide, HEIGHTS, IDEAL, leastHeight, LOOP_AREA, LoopTable, loopWords, ROAD } from '../table/loop.ts'
 import { arrivalWords, atNextFrame, BACK, inMs, LENGTHS, NORMAL, PRESSES, SHOT_START, SHOT_TABLE, shotSolids, ShotTable, shotWords, TARGET } from '../table/shot.ts'
@@ -31,6 +36,9 @@ const drawn = logo
   .replaceAll('#17202b', 'var(--ink)')
   .replaceAll('#e2492f', 'var(--coral)')
   .replace('<circle cx="247"', '<circle class="last-dot" cx="247"')
+
+/** The icon in the colors of the page. */
+const mark = icon.replace(/<style>.*?<\/style>/, '')
 
 // The first fan of shots is played when the site is built, so it is there without a script, too.
 const shots = new ShotTable()
@@ -67,16 +75,31 @@ const circles = Object.entries(circlesOf(flight, wall))
 
 const own = shots.shot(PRESSES.normal)
 const ownLines = lineOf('later', pointsOf(own.later), 'later') + lineOf('own', pointsOf(own.way), 'own')
-const parts = [['shot', 'Timing'], ['wall', 'Wall'], ['tape', 'Replay'], ['loop', 'Loop'], ['code', 'Flipper'], ['get', 'Get it']]
-/** What the tables above do not show, each with its page in the guide. */
-const others = [
-  ['Balls hit each other', 'with different sizes and weights', 'balls'],
-  ['Plungers, gates, and discs', 'and everything else that turns or slides', 'moving-solids'],
-  ['Sand, ice, rubber, and steel', 'each solid has its bounce, grip, and brake', 'materials'],
-  ['Every hit has a place, a time, and a speed', 'for points, sound, and light', 'what-happened'],
-  ['Tables that test themselves', 'in Node, without a screen, as fast as the computer can', 'test-your-game'],
-  ['Errors that say how to repair it', 'with the name of the solid', 'errors'],
-] as const
+const parts = [['shot', 'Timing'], ['wall', 'Wall'], ['tape', 'Replay'], ['loop', 'Loop'], ['balls', 'Balls'], ['code', 'Flipper'], ['get', 'Get it']]
+/** What the engine says of a solid that has no `bounce`. */
+const repair = ((): string => {
+  try {
+    createWorld().put({ id: 'post', shapes: [{ is: 'wall', path: [[0, 0]], thick: 10, top: 20 }] } as never)
+  } catch (error) {
+    return (error as Error).message.split('\n')[1]!.trim()
+  }
+  throw new Error('The engine has taken a solid without `bounce`.')
+})()
+/** So much farther the first shot arrives when its press comes 1 ms later, in mm. */
+const farther = Math.abs(shots.shot(PRESSES.normal + 0.001).arrives! - own.arrives!).toFixed(1)
+/** What the engine does, each with a value and the table or the page of the guide that shows it. The values with a name change in the browser, see src/table/live.ts. */
+const features: readonly (readonly [what: string, value: string, to: string, name?: string])[] = [
+  ['Exact presses', `1 ms can move a shot ${farther} mm`, '#shot'],
+  ['Thin walls stop fast balls', `0.1 mm at ${SPEEDS.most} m/s`, '#wall'],
+  ['Same game, to the last bit', `${LENGTH.toLocaleString('en-US')} steps, 0 differ`, '#tape'],
+  ['Ramps, hills, and loops', 'nothing holds the ball', '#loop'],
+  ['Many balls', 'all of them collide', '#balls', 'live-balls'],
+  ['Flippers, bumpers, plungers', 'a flipper in 17 lines', '#code'],
+  ['Hits for points and sound', 'with their speed', `${BASE}/guide/what-happened/`, 'live-hit'],
+  ['Sand, ice, and rubber', 'bounce, grip, brake', `${BASE}/guide/materials/`],
+  ['Tables that test themselves', 'in Node, without a screen', `${BASE}/guide/test-your-game/`, 'live-game'],
+  ['Errors that name the repair', `“${repair}”`, `${BASE}/guide/errors/`],
+]
 ---
 
 <!doctype html>
@@ -106,16 +129,16 @@ const others = [
     </script>
   </head>
   <body>
-    <a class="skip" href="#shot">Skip the table</a>
+    <a class="skip" href="#features">Skip the table</a>
     <canvas id="stage" aria-hidden="true"></canvas>
     <nav class="bar" id="bar" aria-label="Main">
-      <a class="icon up" href="#hero" aria-label="Back to the top" title="Back to the top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11L12 4L19 11" /></svg></a>
+      <a class="icon own-mark" href="#hero" aria-label="Pinertia, back to the top" title="Back to the top" set:html={mark} />
       <div class="parts">{parts.map(([id, name]) => <a href={`#${id}`}>{name}</a>)}<span class="mark" aria-hidden="true"></span></div>
       <div class="sites">
         <a href={`${BASE}/start/`}>Docs</a>
         <a href={`${BASE}/api/`}>API</a>
         <a href={`${BASE}/examples/`}>Examples</a>
-        <a href={REPOSITORY}>GitHub</a>
+        <a class="icon" href={REPOSITORY} aria-label="Pinertia on GitHub" title="Pinertia on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a>
       </div>
       <button type="button" class="icon needs-stage" id="pause" aria-label="Pause everything that moves" title="Pause everything that moves"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8.5 6V18M15.5 6V18" /><path class="play" d="M8 5.5V18.5L18.5 12Z" /></svg></button>
       <Theme />
@@ -129,8 +152,9 @@ const others = [
       <div class="field"></div>
       <div class="cards" id="cards">
         <div class="card what">
-          <p class="why"><span class="more">Precise, lightweight, and written in TypeScript. A press counts to the millisecond, thin walls stop fast balls, and the engine has only {facts.kilobytes}&nbsp;kB. </span>Free, under the MIT License.</p>
-          <p class="buttons"><a class="button" href={`${BASE}/start/`}>First steps</a><a class="button second" href="#shot">See it work</a><a class="icon" href={`${REPOSITORY}/blob/${COMMIT}/website/src/table/hero.ts`} aria-label="Code of this table" title="Code of this table"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7L3 12L8 17M16 7L21 12L16 17" /></svg></a></p>
+          <p class="why"><span class="more">Precise, lightweight, and written in TypeScript. {facts.kilobytes}&nbsp;kB after gzip, no dependencies. Free, under the MIT License.</span><span class="less">{facts.kilobytes}&nbsp;kB, no dependencies, MIT License.</span></p>
+          <div class="buttons"><Command text="npm install pinertia" primary /><a class="button second" href={`${BASE}/start/`}>First steps</a></div>
+          <button type="button" class="show" aria-controls="hero-code" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7L3 12L8 17M16 7L21 12L16 17" /></svg><span class="closed">Show the code</span><span class="open">Hide the code</span></button>
         </div>
         <div class="card how needs-stage">
           <div class="keys">
@@ -141,13 +165,19 @@ const others = [
               <div class="letter"><dt><kbd>Space</kbd></dt><dd>Both</dd></div>
             </dl>
             <p class="with-keys">Or click a side.</p>
-            <p class="with-finger">Tap the left or the right side of the table to flip.</p>
+            <p class="with-finger">Tap a side to flip.</p>
           </div>
         </div>
       </div>
     </header>
 
     <main>
+      <Source file="hero.ts" text={heroText} id="hero-code" />
+      <section class="station plainly overview" id="features">
+        <h2>Made for balls, and only for balls</h2>
+        <ul>{features.map(([what, value, to, name]) => <li><a href={to}><span class="what">{what}</span> <span class="proof" id={name}>{value}</span></a></li>)}</ul>
+      </section>
+
       <section class="station" id="shot">
         <div class="words">
           <h2>One millisecond changes the shot</h2>
@@ -160,7 +190,7 @@ const others = [
           <div class="needs-stage controls">
             <p class="buttons"><button type="button" class="button" id="shot-go">Roll your ball</button></p>
             <p class="hint" id="shot-hint">Then press again when it is on the flipper.</p>
-            <Slider id="shot-press" label="Press after" min={PRESSES.first * 10000} max={PRESSES.last * 10000} value={PRESSES.normal * 10000} words={inMs(PRESSES.normal)} widest={`before ${inMs(PRESSES.first)}`} />
+            <Slider id="shot-press" label="Time from roll to flip" min={PRESSES.first * 10000} max={PRESSES.last * 10000} value={PRESSES.normal * 10000} words={inMs(PRESSES.normal)} widest={`under ${inMs(PRESSES.last)}`} />
           </div>
           <p class="result" id="shot-result" aria-live="off">
             {shotWords(...([PRESSES.normal, PRESSES.normal + 0.001, atNextFrame(PRESSES.normal)] as const).map((press) => shots.shot(press)) as Parameters<typeof shotWords>)}
@@ -287,6 +317,37 @@ const others = [
         <Source file="loop.ts" text={loopText} />
       </section>
 
+      <section class="station" id="balls">
+        <div class="words">
+          <h2>Most of each frame is left for your game</h2>
+          <p>
+            At 60 frames a second, a frame lasts {FRAME.toFixed(1)}&nbsp;ms. In this time, the engine does {STEPS} steps, and your game does the rest and draws it.{' '}
+            <span class="needs-stage">The ruler is one frame long, and the coral line is the time of these steps, measured here and now. Hold “Add 10 balls” until it reaches the middle.</span>
+          </p>
+          <div class="ruler needs-stage" id="balls-ruler" aria-hidden="true">
+            <div class="frame"><i class="mean"></i><i class="slowest"></i><i class="half"></i></div>
+            <p><span>0</span><span>half a frame</span><span>{FRAME.toFixed(1)} ms</span></p>
+          </div>
+          <p class="result" id="balls-result" aria-live="off">On a desktop PC, 100 balls that fly around take about 1.5&nbsp;ms of it.</p>
+        </div>
+        <div class="tries">
+          <div class="needs-stage controls">
+            <p class="buttons">
+              <button type="button" class="button" id="balls-go">Add 10 balls</button>
+              <button type="button" class="button second" id="balls-pile">Let them pile up</button>
+              <button type="button" class="button second" id="balls-back">Back to 10</button>
+            </p>
+          </div>
+          <ul class="legend needs-stage">
+            <li><svg viewBox="0 0 40 8"><path class="own" d="M0 4H40" /></svg>The engine, on average over the last second</li>
+            <li><svg viewBox="0 0 40 8"><path class="tick" d="M20 0V8" /></svg>The slowest {STEPS} steps in this second</li>
+          </ul>
+          <p class="hint">Another device gives another number. Many balls that lie on each other are slow today.</p>
+        </div>
+        <Table id="balls-table" label="A table that leans, with three bumpers and many small balls. Its lower wall can kick them up again, or let them pile up." area={CROWD_TABLE} solids={crowdSolids(() => true).filter(({ id }) => id !== 'fence')} />
+        <Source file="crowd.ts" text={crowdText} />
+      </section>
+
       <section class="station" id="code">
         <div class="words">
           <h2>A flipper is plain data</h2>
@@ -301,7 +362,7 @@ const others = [
           </div>
           <p class="result" id="code-result" aria-live="off">{arrivalWords(own)}</p>
         </div>
-        <div class="code-part"><pre class="code" tabindex="0"><code>{`world.put({
+        <Source open><pre class="code" tabindex="0"><code>{`world.put({
   id: 'flipper',
   shapes: [{
     is: 'wall',
@@ -321,13 +382,8 @@ const others = [
 world.add({ at: [${SHOT_START.join(', ')}] })
 // The button goes down ${PRESSES.normal} s later.
 world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
-        <p class="hint">The slope, the floor, and the lane come before it. They are in the code of <a href="#shot">the first table</a>.</p></div>
+        <p class="hint">The slope, the floor, and the lane come before it. They are in the code of <a href="#shot">the shots above</a>.</p></Source>
         <Table id="code-table" label="The flipper of the code, with the way of its shot." area={SHOT_TABLE} solids={shotSolids()} lines={ownLines} />
-      </section>
-
-      <section class="station plainly others">
-        <h2>Also in the engine</h2>
-        <ul>{others.map(([what, more, part]) => <li><a href={`${BASE}/guide/${part}/`}>{what}</a>, {more}</li>)}</ul>
       </section>
 
       <section class="station plainly">
@@ -348,7 +404,7 @@ world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
               <ul>
                 <li>Objects other than balls must tumble, or you need joints, ropes, or cloth</li>
                 <li>Bodies pile up in towers</li>
-                <li>More than about 100 balls move at once: that is <a href={`${REPOSITORY}#when-to-use-it`}>slow today</a></li>
+                <li>More than about 100 balls move at once: that is <a href="#balls">slow today</a></li>
                 <li>Shapes come from a mesh or a height map</li>
               </ul>
             </div>

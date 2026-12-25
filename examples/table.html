@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- A tiny complete table on a canvas. Space or a touch shoots the ball, and the arrow keys, A and D, or a touch on a half of the screen move the flippers. -->
+<!-- A tiny complete table on a canvas. The arrow keys, A and D, Space for both, or a touch on a half of the screen move the flippers. Space or a touch also shoots the ball. -->
 <html lang="en">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
@@ -104,13 +104,10 @@
     const since = (time) => Math.min((time - last) / 1000, 0.1)
     const press = (id, on, event) => world.power(id, on, play.after(since(event.timeStamp))) // it keeps its exact time
     const canvas = document.querySelector('canvas')
-    controls(canvas, { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }, press)
+    controls(canvas, { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: ['left', 'right'] }, press)
+    // A touch and the space bar also shoot the ball that waits in the lane.
     canvas.addEventListener('pointerdown', launch)
-    addEventListener('keydown', (event) => {
-      if (event.key !== ' ') return
-      event.preventDefault() // or the page scrolls
-      if (!event.repeat) launch()
-    })
+    addEventListener('keydown', (event) => event.key === ' ' && !event.repeat && launch())
 
     // The picture. It draws the same shapes that the engine has.
     const pen = canvas.getContext('2d')

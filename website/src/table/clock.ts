@@ -18,6 +18,8 @@ export interface Part {
   readonly isAwake: boolean
   /** Its result stays for so many ms before the next round, and not as long as those of the others. */
   readonly stays?: number | undefined
+  /** It may take so much time that the frames come late. That says nothing about the picture, so nobody makes it simpler for that. */
+  readonly isHeavy?: boolean
 }
 
 /** Works until `isLate`, and returns true when all is done. */
@@ -107,7 +109,7 @@ export class Clock {
     // A table that stands still looks the same, if nobody has asked for a new frame.
     for (const part of isAsked ? up : moving) part.show(seconds)
     this.stage.draw()
-    if (passed > 0 && jobs.length === 0) this.pace.add(passed)
+    if (passed > 0 && jobs.length === 0 && !moving.some(({ isHeavy }) => isHeavy)) this.pace.add(passed)
     const end = performance.now() + PIECE
     const isLate = (): boolean => performance.now() >= end
     while (jobs.length > 0 && !isLate()) if (jobs[0]!(isLate)) jobs.shift()

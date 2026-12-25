@@ -16,14 +16,11 @@ import {
   ShadowMaterial,
   WebGLRenderer,
 } from 'three'
+import { DISTANCE, LEAN } from './lens.ts'
 import type { Levels } from './pace.ts'
 
 /** The canvas is higher than the window by this share, half of it on each side, so that a fast scroll shows no empty edge before the next frame. */
 const MORE = 0.3
-/** Distance of the eye from the page, in heights of the window. */
-const DISTANCE = 2.1
-/** The eye stands so far below the middle of the window, in heights of the window. So one sees the front of everything that stands. */
-const LEAN = 0.62
 
 /** Letters, what moves or kicks, and everything else. CSS has a color of this name for the top, and another one for the sides. */
 const PAINTS = ['ink', 'coral', 'rail'] as const

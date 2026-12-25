@@ -84,8 +84,7 @@ export class Slider {
     this.input.addEventListener('pointerdown', (event) => this.drag(this.finger ?? event.pointerId))
     this.input.addEventListener('pointercancel', ({ pointerId }) => pointerId === this.finger && this.drag(undefined))
     this.input.addEventListener('keydown', () => this.drag(undefined))
-    // Another window hears how the button goes up.
-    addEventListener('blur', () => this.drag(undefined))
+    onLeave(() => this.drag(undefined))
   }
 
   private drag(finger: number | undefined): void {
@@ -136,6 +135,9 @@ export class Slider {
 /** Buttons, and tables, that do the same with a click. */
 export const tapOn = (all: readonly HTMLElement[], act: () => void): void => all.forEach((one) => one.addEventListener('click', act))
 
+/** Another window, or another tab, hears how a finger or a key goes up. So whatever is held lets go. */
+export const onLeave = (act: (event: Event) => void): void => ['blur', 'visibilitychange'].forEach((type) => addEventListener(type, act))
+
 /** A tap that one hears only when the finger has gone already. So the flipper goes up for a moment. */
 function tap(press: NonNullable<Station['press']>, side: Side, event: Event): void {
   press(side, true, event, 'tap')
@@ -148,7 +150,7 @@ export function onSides(table: HTMLElement, press: NonNullable<Station['press']>
     const { left, width } = table.getBoundingClientRect()
     return clientX < left + width / 2 ? 'left' : 'right'
   }
-  const isOther = ({ target }: Event): boolean => (target as Element).closest('a, button') !== null
+  const isOther = ({ target }: Event): boolean => (target as Element).closest('a, button, .command') !== null
   const held = new Map<number, Side>()
   let isTap = true
   const letGo = (event: Event, pointer = (event as PointerEvent).pointerId): void => {
@@ -167,8 +169,7 @@ export function onSides(table: HTMLElement, press: NonNullable<Station['press']>
     if (isTap && !isOther(event)) tap(press, sideOf(event), event)
   })
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (event) => letGo(event))
-  // Another window hears how the button goes up.
-  addEventListener('blur', (event) => [...held.keys()].forEach((pointer) => letGo(event, pointer)))
+  onLeave((event) => [...held.keys()].forEach((pointer) => letGo(event, pointer)))
 }
 
 /** A button that counts from the moment when it goes down, by a finger, the mouse, or the keyboard, until the same one lets go. After a `pointercancel`, the finger only wanted to scroll. */
@@ -188,6 +189,7 @@ export function onHold(button: HTMLElement, act: (on: boolean, event: Event) => 
   button.addEventListener('pointerdown', (event) => event.button === 0 && press(event.pointerId, event))
   for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) button.addEventListener(type, (event) => letGo(event.pointerId, event))
   button.addEventListener('blur', (event) => letGo(hand, event))
+  onLeave((event) => letGo(hand, event))
   button.addEventListener('keydown', (event) => {
     if ((event.key !== ' ' && event.key !== 'Enter') || event.repeat) return
     event.preventDefault()

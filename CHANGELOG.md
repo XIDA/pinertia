@@ -26,7 +26,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## 0.11.0
 
-Nothing moves in another way, so `behavior` stays 3: recordings of 0.10.0 go on with the same bits, and so do its saves, except of solids that name `tipWeight`. For these, use `{ solidsMayDiffer: true }`.
+Nothing moves in another way, so `behavior` stays 3: recordings of 0.10.0 go on with the same bits, and so do its saves, except of solids that name `tipWeight`. These load with `{ solidsMayDiffer: true }` and go on from the same places, but not always with the same bits.
 
 **Another name:** `tipMass` in place of `tipWeight` for a `hinge`, with the same number. The old one is an error that says the new one.
 

@@ -93,7 +93,7 @@ export function shotStation(page: Page): Station {
     const { first, last } = PRESSES
     // The slider cannot show a press that is far too early or too late. The words say so, and then the show goes on.
     show.isChosen = press >= first && press <= last
-    slider.set(Math.round(press * TICKS), press < first ? `before ${inMs(first)}` : press > last ? `after ${inMs(last)}` : inMs(press))
+    slider.set(Math.round(press * TICKS), press < first ? `under ${inMs(first)}` : press > last ? `over ${inMs(last)}` : inMs(press))
     put(press, `You pressed after ${inMs(press)}. `)
     // The ball still flies. The button says already what comes next.
     wait()
