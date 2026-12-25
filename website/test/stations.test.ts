@@ -216,7 +216,7 @@ test('a flipper stays up until the last one lets go', () => {
 
 test('the judge finds no fault on the tables of the stations', () => {
   const tape = new Tape()
-  const watch = new Watch(tape.world, tape.world.solids)
+  const watch = new Watch(tape.world)
   let step = 0
   const { world } = tape
   for (; step < 6 * STEPS_PER_SECOND; step++) {
@@ -231,6 +231,6 @@ test('the judge finds no fault on the tables of the stations', () => {
   for (const solid of shots.world.solids) other.put(solid)
   other.add({ at: [-215, 243, 13.5] })
   other.power('flipper', true, TARGET.x > 0 ? 1.03 : 1)
-  const judge = new Watch(other, other.solids)
+  const judge = new Watch(other)
   for (let i = 0; i < 1.4 * STEPS_PER_SECOND; i++) assert.equal(judge.step(), undefined)
 })

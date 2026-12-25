@@ -20,7 +20,7 @@ test('the own gravity of a ball is a reason to turn, also if it is stronger than
     const physics = open(solids, SLOPE)
     physics.add({ ...state([300, 600, R + 5], [-0.6, 0.5, 0]), gravity: [0, 20, 0] })
     physics.power('bat', true, share * STEP)
-    assert.equal(new Watch(physics, solids).step(), undefined)
+    assert.equal(new Watch(physics).step(), undefined)
   }
 })
 
@@ -31,19 +31,19 @@ test('a ball with weak own gravity that turns as if it had that of the world is 
   let asked = 0
   // The judge asks first, and hears nothing. The solver gets the push.
   physics.force = () => (asked++ ? SLOPE : null)
-  assert.match(new Watch(physics, solids).step()!, /ball 1 turned at .*, where nothing is/)
+  assert.match(new Watch(physics).step()!, /ball 1 turned at .*, where nothing is/)
 })
 
 test('balls that ignore each other may go through each other', () => {
   const physics = pair(['ghost'])
-  assert.equal(watchFor(new Watch(physics, [floor()]), 0.2), undefined)
+  assert.equal(watchFor(new Watch(physics), 0.2), undefined)
   const [one, two] = physics.balls
   assert.ok(one!.x > two!.x, 'they did')
 })
 
 test('balls that ignore each other no longer, but are still in each other, may go on until they are apart', () => {
   const physics = pair(['ghost'])
-  const watch = new Watch(physics, [floor()])
+  const watch = new Watch(physics)
   assert.equal(watchFor(watch, 0.055), undefined)
   physics.change(1, { ignores: [] })
   assert.equal(watchFor(watch, 0.1), undefined)
@@ -60,18 +60,9 @@ const lies = (physics: World, isSilent: () => boolean): World =>
   })
 
 test('balls that go through each other for no reason are a fault, also after they ignored each other before', () => {
-  assert.match(
-    watchFor(
-      new Watch(
-        lies(pair(['ghost']), () => true),
-        [floor()],
-      ),
-      0.2,
-    )!,
-    /ball 2 is .* mm inside of ball 1/,
-  )
+  assert.match(watchFor(new Watch(lies(pair(['ghost']), () => true)), 0.2)!, /ball 2 is .* mm inside of ball 1/)
   let step = 0
-  const watch = new Watch(lies(pair(['ghost']), () => step > 3), [floor()]) // prettier-ignore
+  const watch = new Watch(lies(pair(['ghost']), () => step > 3)) // prettier-ignore
   assert.match(
     watchFor(watch, 0.2, (now) => (step = now))!,
     /ball 2 is .* mm inside of ball 1/,

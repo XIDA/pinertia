@@ -557,10 +557,10 @@ try {
 
 ## Test your game
 
-A table needs no screen, so a test can play it in Node, much faster than a player. `pinertia/testing` has a judge for it. It is an entry of its own, so your game does not load it.
+A table needs no screen, so a test can play it in Node, much faster than a player. `pinertia/testing` has two judges for it. It is an entry of its own, so your game does not load it.
 
 ```js
-import { Watch } from 'pinertia/testing'
+import { Stuck, Watch } from 'pinertia/testing'
 
 const post = {
   id: 'post',
@@ -571,13 +571,17 @@ const post = {
 const trial = createWorld()
 trial.put(post)
 trial.add({ at: [0, 200, 13.5], velocity: [0, -20, 0] })
-const watch = new Watch(trial, [post])
+const watch = new Watch(trial)
+const stuck = new Stuck(trial)
 for (let step = 0; step < 100; step++) {
-  const fault = watch.step() // in place of trial.step()
+  const fault = watch.step() ?? stuck.look() // in place of trial.step()
   if (fault) throw new Error(fault)
 }
 ```
 
-`Watch` follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball. It is slow, so use it in tests and not in a game. Both take the world itself. If your game has its own object around it, let that object take the step from outside, as in `game.step(() => watch.step())`. `insideStep` does a step and gives you the places on the way, and `gapTo` tells how far a point is from a solid.
+- **`Watch`** follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball. It is slow, so let it judge some games.
+- **`Stuck`** returns a text if a ball stayed at one place for 10 s, for example under a ramp. It is fast, so let it look at hundreds of games. If a ball may wait somewhere, say so: `new Stuck(world, { mayRest: ({ x, y }) => x > 250 && y < 100 })`.
+
+Both take the world itself, and see what your game puts, removes, and switches. If it has its own object around the world, let that object take the step from outside, as in `game.step(() => watch.step())`. `insideStep` does a step and gives you the places on the way, and `gapTo` tells how far a point is from a solid.
 
 A world needs no end. Forget it, and JavaScript takes its memory back.

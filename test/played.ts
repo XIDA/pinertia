@@ -31,6 +31,8 @@ export function played(
   let now = steps[0]!
   let next = 1
   const physics = {
+    solids,
+    isOn: () => true,
     get balls() {
       return Object.entries(now.balls).map(([id, [x, y, z, radius = R]]) => ({
         id: Number(id),
@@ -78,5 +80,5 @@ export function played(
       }
     })
   }
-  return { physics, watch: new Watch(physics, solids, undefined, inside) }
+  return { physics, watch: new Watch(physics, { inside }) }
 }

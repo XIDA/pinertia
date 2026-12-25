@@ -47,7 +47,7 @@
     "!dist/base/{api,units}.js",
     "dist/*.d.ts",
     "dist/base/{api,errors,limits,slope,units,version}.d.ts",
-    "dist/testing/{inside-step,reference,watch}.d.ts",
+    "dist/testing/{inside-step,reference,stuck,watch}.d.ts",
     "dist/world/{line-of,running-world}.d.ts",
     "CHANGELOG.md",
     "llms.txt"

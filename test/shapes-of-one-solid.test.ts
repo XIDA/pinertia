@@ -43,7 +43,7 @@ function play(shapes: readonly Shape[], isOne: boolean, passes: readonly boolean
   const solids = isOne ? [solid('both', shapes, { decide })] : shapes.map((shape, i) => solid(`shape${i}`, shape, { decide }))
   const physics = open(solids)
   physics.add(start)
-  const watch = new Watch(physics, solids)
+  const watch = new Watch(physics)
   const hits: string[] = []
   let fault: string | undefined
   const speed = Math.hypot(start.velocity[0], start.velocity[1])

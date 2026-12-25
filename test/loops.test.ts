@@ -173,7 +173,7 @@ test('hard shots at every edge and every place where two pieces meet', () => {
     for (const { id } of physics.balls) physics.remove(id)
     if (physics.room(at, R) < 0) continue
     physics.add(state(at, way.map((x) => x * speed) as unknown as XYZ)) // prettier-ignore
-    const watch = new Watch(physics, PARK)
+    const watch = new Watch(physics)
     const before = energyOf(physics, DOWN)
     for (let k = 0; k < 30; k++) {
       const fault = watch.step() ?? (physics.strained ? 'the solver gave up' : undefined)
@@ -216,7 +216,7 @@ test('no ball gets into the edge of a narrow bend that also goes to a side', () 
     const solids = [steel(shape, { bounce: 0.5 })]
     const physics = open(solids, [0, 0, 0])
     physics.add({ ...state(at, velocity), radius })
-    const watch = new Watch(physics, solids)
+    const watch = new Watch(physics)
     for (let k = 0; k < 10; k++) assert.equal(watch.step(), undefined, `step ${k}`)
   }
 })
@@ -254,7 +254,7 @@ test('balls pile up in a round pipe and come to rest', () => {
   ]
   const physics = open(solids, DOWN, 12)
   for (let i = 0; i < 12; i++) physics.add(state([((i % 3) - 1) * 28, 60 + (i % 4) * 15, 40 + i * 29]))
-  const watch = new Watch(physics, solids)
+  const watch = new Watch(physics)
   for (let k = 0; k < 4 / STEP; k++) assert.equal(watch.step(), undefined, `step ${k}`)
   assert.equal(physics.balls.filter(({ z }) => z > 0).length, 12)
   for (const { vx, vy, vz } of physics.balls) assert.ok(Math.hypot(vx, vy, vz) < 0.02)
@@ -292,7 +292,7 @@ test('a road that moves carries its balls', () => {
   })
   const physics = open([swing], DOWN)
   physics.add(state([0, 100, R + 0.01]))
-  const watch = new Watch(physics, [swing])
+  const watch = new Watch(physics)
   for (let k = 0; k < 480; k++) {
     physics.aim('loop', k / 4)
     assert.equal(watch.step(), undefined, `step ${k}`)

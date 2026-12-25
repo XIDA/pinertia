@@ -90,7 +90,7 @@ export const API_PAGES: readonly ApiPage[] = [
     title: 'pinertia/testing',
     description: 'A judge with its own geometry that finds a ball inside of a solid, for tests of games.',
     words: 'An entry of its own, for tests. It is slow, and a game never loads it.',
-    names: ['Watch', 'insideStep', 'MomentInStep', 'gapTo'],
+    names: ['Watch', 'WatchOptions', 'Stuck', 'StuckOptions', 'insideStep', 'MomentInStep', 'gapTo'],
   },
 ]
 

@@ -267,7 +267,7 @@ function judged(seed: number, inside = insideStep): string | undefined {
   const solids = [floor(), room, ...enemies]
   const physics = open(solids, SLOPE)
   physics.add(state([0, 0, R], [d.between(-3, 3), d.between(-3, 3), 0]))
-  const watch = new Watch(physics, solids, undefined, inside)
+  const watch = new Watch(physics, { inside })
   const speeds = enemies.map(() => [d.between(0.5, 5), d.between(0, 360), d.between(-4, 4)] as const)
   const fault = watchFor(watch, 1, (k) => {
     for (const [i, [speed, angle, turn]] of speeds.entries()) {

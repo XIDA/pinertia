@@ -15,7 +15,7 @@ In work, and not released yet. The first version:
 - Hits with their time, place, and speed.
 - Questions: free places, free space, and what is ahead.
 - Saves that go on exactly, and recordings that stay valid for the same `behavior`.
-- `pinertia/testing`: a judge that finds a ball inside of a solid, for tests of games.
+- `pinertia/testing`: judges that find a ball inside of a solid, or one that got stuck, for tests of games.
 
 Since 0.1.0-dev.4:
 
@@ -41,6 +41,8 @@ Since 0.1.0-dev.4:
 - A ball at rest that `decide` kicks away is in `hits`. It was silent.
 - `world.solids`, `world.isOn(id)`, `world.isPowered(id)`, and `world.ball(id)` are new.
 - The type `AnySolid` is a solid or a sensor, as in `world.solids`, and `const { decide, bounce } = solid` works with it.
+- `new Watch(world)` is enough: it reads by itself which solids there are and which are on, so a drop target that is down is no fault any more. All else is one object: `new Watch(world, { solids, deep, inside })`. It does not ask `force` for a held ball, as a step does not.
+- `Stuck` in `pinertia/testing` finds a ball that stays at one place for 10 s.
 - `Watch` and `insideStep` take a `World`, and `PlayingWorld` is gone. An own object around a world passed the types, and failed only when it ran.
 - `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees, with the same bits in every browser.
 - Three mistakes that nobody heard of are errors now: `world.step(1 / 60)`, `world.gravity[1] = -5`, and a wrong name such as `world.ballbounce = 0.9`. So nothing can be added to a world, also no other function in place of a method.

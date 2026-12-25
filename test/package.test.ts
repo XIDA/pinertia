@@ -30,7 +30,7 @@ test('three entries give everything, and nothing more', async () => {
     'version',
   ])
   assert.deepEqual(Object.keys(await load('pinertia/play')), ['Play'])
-  assert.deepEqual(Object.keys(await load('pinertia/testing')).sort(), ['Watch', 'gapTo', 'insideStep'])
+  assert.deepEqual(Object.keys(await load('pinertia/testing')).sort(), ['Stuck', 'Watch', 'gapTo', 'insideStep'])
   assert.equal(entry['version'], own.version, 'Fix: write the same version in package.json and in src/base/version.ts.')
   assert.ok(Number.isInteger(entry['behavior']))
 })
@@ -109,12 +109,12 @@ for (const module of [
         join(folder, 'game.ts'),
         "import { createWorld, limits, type Solid, type World } from 'pinertia'\nimport { Play } from 'pinertia/play'\nimport { gapTo, Watch } from 'pinertia/testing'\n" +
           "const post: Solid = { id: 'post', shapes: [{ is: 'wall', path: [[0, 0]], thick: 10, bottom: 0, top: 40 }], bounce: 0.5, grip: 0.2 }\n" +
-          'export const world: World = createWorld({ maxBalls: 4 })\nworld.put(post)\nexport const watch = new Watch(world, [post])\n' +
+          'export const world: World = createWorld({ maxBalls: 4 })\nworld.put(post)\nexport const watch = new Watch(world)\n' +
           'export const gap: number = gapTo(post)([0, 0, 0])\nexport const speed: 12 = limits.solidSpeed\n' +
           'export const at: number | undefined = new Play(world).ball(1)?.at[0]\n' +
           'const [any] = world.solids\nif (any) world.put(any)\nexport const { decide, kick, bounce, grip } = any!\n' +
           '// @ts-expect-error: for a sensor, this has a `bounce` that is undefined, and `put` refuses it.\nworld.put({ id: any!.id, shapes: any!.shapes, sensor: any!.sensor, bounce })\n' +
-          '// @ts-expect-error: an own object is not the world.\nnew Watch({ ...world, load: (saved: string) => world.load(JSON.parse(saved)) }, [post])\n' +
+          '// @ts-expect-error: an own object is not the world.\nnew Watch({ ...world, load: (saved: string) => world.load(JSON.parse(saved)) })\n' +
           '// @ts-expect-error: the types are real, and not `any`.\nworld.put({ id: 5 })\n',
       )
       execFileSync('npx tsc --project ' + JSON.stringify(folder), { cwd: ROOT, shell: true, encoding: 'utf8' })

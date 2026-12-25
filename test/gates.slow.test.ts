@@ -55,7 +55,7 @@ function play(seed: number, isSlow: boolean, cheat: boolean): Outcome {
   const gravity: XYZ = [d.pick([0, d.between(-0.8, 0.8)]), d.pick([0, d.between(-0.8, 0.8)]), -9.8]
   const physics = open(solids, gravity, 3)
   addBalls(physics, d, lean)
-  const watch = new Watch(physics, solids, DEEP)
+  const watch = new Watch(physics, { deep: DEEP })
   // Millimeters or degrees in each step, for a speed at the far end of the gate.
   const perStep = (metersPerSecond: number): number =>
     (metersPerSecond * 1000 * STEP) / (how === 'slide' ? 1 : (ARM * Math.PI) / 180)

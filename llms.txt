@@ -80,7 +80,7 @@ play.moved(id) // the angle of a flipper, and play.pose(id) for `carried` and `p
 world.power('left', true, play.after(secondsSinceGo)) // a press at its exact time
 ```
 
-A test in Node can replace `world.step()` with `new Watch(world, solids).step()` from `pinertia/testing`, on one `Watch` for the whole game. It returns a text if a ball got into something.
+For tests in Node, `pinertia/testing` has two judges. `const watch = new Watch(world)`, then `watch.step()` in place of `world.step()`, returns a text if a ball got into something. `const stuck = new Stuck(world)`, then `stuck.look()` after each step, returns one if a ball stayed at one place for 10 s. Use one of each for the whole game.
 
 ## Docs
 
