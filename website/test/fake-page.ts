@@ -10,6 +10,21 @@ export interface Details {
   readonly [name: string]: unknown
 }
 
+/** Each look at the clock comes so many ms after the last one. So a step costs the same on each computer, and a slow one ends no try. Chosen: much less than half of a frame for all steps in it. */
+const QUICK = 0.01
+let [time, cost] = [0, QUICK]
+performance.now = () => (time += cost)
+
+/** From now on, each step of the engine takes so many ms, until the test is over. */
+export function costs(ms: number, test: () => void): void {
+  cost = ms
+  try {
+    test()
+  } finally {
+    cost = QUICK
+  }
+}
+
 /** An element. It makes what a script looks for in it. */
 export class Fake {
   readonly dataset: Record<string, string> = {}

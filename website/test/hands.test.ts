@@ -1,7 +1,7 @@
 // What hands do on the stations: press, hold, swipe, drag, and all of it at the same time.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Fake, body, byId, fire, now, pageWith, wait } from './fake-page.ts'
+import { Fake, body, byId, costs, fire, now, pageWith, wait } from './fake-page.ts'
 
 // They ask for the page as soon as they are loaded, so it must be there first.
 const { shotStation } = await import('../src/table/shot-station.ts')
@@ -471,18 +471,6 @@ test('each station plays round after round by itself', () => {
 })
 
 const balls = (): number => Number(/^(\d+) balls/.exec(said('balls-result'))![1])
-
-/** From now on, each step of the engine takes so many ms, until the test is over. */
-function costs(ms: number, test: () => void): void {
-  const { now } = performance
-  let time = now.call(performance)
-  performance.now = () => (time += ms)
-  try {
-    test()
-  } finally {
-    performance.now = now
-  }
-}
 
 test('a click brings ten balls, a button that is held brings more and more, and a swipe brings none', async () => {
   const { station } = pageWith(crowdStation)
