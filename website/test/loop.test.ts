@@ -73,14 +73,14 @@ test('the words and the line are what the ball does', () => {
     assert.equal(one.leaves === undefined, /gets around/.test(words), `${say} The mark.`)
     if (one.leaves) {
       const at = one.way.indexOf(one.way.find((place) => String(place) === String(one.leaves))!)
-      const off = places.findIndex((place, i) => i > at && gapAt(place) > 0.35)
+      const off = places.findIndex((place, i) => i > at && gapAt(place) > 0.7)
       assert.ok(at > 0 && gapAt(one.leaves) < 0.02 && off > at, say)
       assert.ok(places.slice(at + 1, off).every((place) => gapAt(place) >= 0.02), `${say} It touches the floor again after the mark.`)
       assert.ok(isInUpperHalf(one.leaves) && one.leaves[0] > MIDDLE, `${say} The mark is not before the top.`)
     }
     if (/gets around/.test(words)) {
       seen.around++
-      assert.ok(gap <= 0.35 && !one.leaves, say)
+      assert.ok(gap <= 0.7 && !one.leaves, say)
       const top = places.findIndex(([x, , z], i) => i > up && x <= MIDDLE && z > CENTER)
       const speed = (Math.hypot(...places[top]!.map((x, i) => x - places[top - 1]![i]!)) * STEPS_PER_SECOND) / 1000
       assert.ok(Math.abs(numberIn(words, /still has ([\d.]+)\u00a0m\/s/) - speed) < 0.02, `${say} It has ${speed} m/s.`)
@@ -92,7 +92,7 @@ test('the words and the line are what the ball does', () => {
       assert.ok(places.slice(turn).every(([x]) => x > MIDDLE - FAR - 60), `${say} It comes back through the loop.`)
     } else if (/almost fast enough/.test(words)) {
       seen.almost++
-      assert.ok(gap > 0.35 && gap < 1 && other > 100, say)
+      assert.ok(gap > 0.7 && gap < 1.5 && other > 100, say)
     } else if (/lands on it again/.test(words)) {
       seen.lands++
       assert.equal(numberIn(words, /up to (\d+)\u00a0mm away/), Math.round(gap), say)

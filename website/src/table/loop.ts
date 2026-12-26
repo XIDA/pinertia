@@ -58,7 +58,7 @@ export interface Try {
 }
 
 /** Chosen, in mm: so far away from the floor, one sees that the ball has left it, and so near, it touches it. A smaller first one would lie in what the side walls do to the ball, so a ball from one height would get around, and one from 1 mm higher would not. */
-const [OFF, NEAR] = [0.35, 0.02]
+const [OFF, NEAR] = [0.7, 0.02]
 /** Slower than this for so many steps, the ball lies still. */
 const [STILL, CALM] = [0.006, 40]
 
@@ -169,6 +169,6 @@ export function loopWords(height: number, { falls, isAround, other, top }: Try):
   if (isAround) return [{ key: 'table.loop.around', values: { height, speed: exact(top, 2), other: exact(other, 0) } }]
   // It falls through the loop, or back on the side where it came up.
   if (other === 0 || falls > 2 * RADIUS) return [{ key: 'table.loop.falls', values: { height } }]
-  if (falls >= 1) return [{ key: 'table.loop.lands', values: { height, falls: exact(falls, 0) } }]
+  if (falls >= 1.5) return [{ key: 'table.loop.lands', values: { height, falls: exact(falls, 0) } }]
   return [{ key: 'table.loop.almost', values: { height } }]
 }
