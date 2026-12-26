@@ -243,7 +243,7 @@ const CLOSES = 0.9
  * Lets most of a small gap close within this step. Not all of it: the two would touch exactly at the end of the step, and a rounding would decide
  * whether that is still in it. Pushes an overlap apart slowly: not faster in a short piece of a step, because the balls keep this speed.
  */
-function closingSpeed(world: SolverWorld, gap: number): number {
+export function closingSpeed(world: SolverWorld, gap: number): number {
   if (gap > TOUCH) return (-CLOSES * gap) / world.stepLength
   if (gap < -1e-6) return Math.min(MOST_PARTED, (-0.1 * gap) / Math.max(world.stepLength, STEP))
   return 0

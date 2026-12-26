@@ -11,7 +11,7 @@ import { along, keepSpeedOnCurve } from './hit-part.ts'
 import { rememberHop } from './hops.ts'
 import { findGroups, findPiles, groupOf, hasMover, mayHavePile, moverOf } from './groups.ts'
 import { frictionOf } from './hit-shape.ts'
-import { prepareContact } from './joint-prepare.ts'
+import { closingSpeed, prepareContact } from './joint-prepare.ts'
 import { applyImpulse, impulse } from './joint-push.ts'
 import { LEAP_EVERY, leapAhead } from './leap.ts'
 import { isPushedByGame, rememberSpeeds, stopTooHard, takeBack } from './push-limit.ts'
@@ -57,6 +57,9 @@ export function solveAtStart(world: SolverWorld): void {
   else for (const contact of world.contacts) clearLastPush(contact)
   if (world.stepLength >= SHORTEST_TO_REMEMBER) world.lastPushLength = pushLength(world)
 }
+
+/** So much work of the walls, in m²/s², is no rounding or an end of the rounds that is good enough. */
+const UNPAID = 1e-5
 
 /** Solves the group of this ball in the middle of a step. Returns false if nothing in it can carry a ball. */
 export function solveAround(world: SolverWorld, ball: number, rounds: number): boolean {
@@ -126,7 +129,41 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
     forgetAllSettled(world)
     runRounds(world, rounds, atStepStart)
   }
+  // In a pile, each ball that gets slower would press on the others.
+  if (!inPile) for (const { live, ball } of contacts) if (live) takeUnpaid(world, ball)
   finish(world, atStepStart)
+}
+
+/**
+ * A part that stands still gives a ball no energy, only the speed of a bounce or a hop: the work of its push, for a ball of 1 kg, is the push times that
+ * speed. But in a gap that is some thousandths of a millimeter narrower than the ball, two walls push nearly exactly against each other. Then the rounds
+ * end long before they have taken back too much push, and what is left of it would throw the ball out. So the ball gets slower, until the work is right.
+ */
+function takeUnpaid(world: SolverWorld, id: number): void {
+  const ball = world.balls[id]!
+  // The brakes of a shape take part in the rounds, too.
+  if (ball.outline) return
+  let work = 0
+  let paid = 0
+  for (const contact of world.group) {
+    if (!contact.live || contact.ball !== id || contact.part < 0 || world.parts[contact.part]!.mover >= 0) continue
+    const push = contact.push * ball.inverseMass
+    work += push * speedAlongNormal(world, contact)
+    // Not the speed with which an overlap ends.
+    paid += push * Math.max(0, contact.wantedSpeed - closingSpeed(world, contact.gap))
+  }
+  if (work - paid < UNPAID) return
+  const { vx, vy, vz, wx, wy, wz } = ball
+  const now = dot(vx, vy, vz, vx, vy, vz) + (ball.inverseMass / ball.inverseInertia) * dot(wx, wy, wz, wx, wy, wz)
+  // Half of what it had without these pushes, seen along its speed. The answer of: share² × now = share × (now - work) + paid.
+  const half = (now - work) / 2
+  const share = (half + Math.sqrt(half * half + now * paid)) / now
+  ball.vx *= share
+  ball.vy *= share
+  ball.vz *= share
+  ball.wx *= share
+  ball.wy *= share
+  ball.wz *= share
 }
 
 /**
