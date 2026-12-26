@@ -248,7 +248,7 @@ The [guide](docs/guide.md) goes through everything with short pieces of code, an
 
 ## Before PinHall
 
-**[XIDA Pinball Classic](https://games.xida.net/pinball-classic/)**: Our older 2D pinball games for the browser, all on one page. Play Winter Pinball, with snowflakes, candy canes, and glowing lights, Snap Strike, with a camera and colorful trees, or Neon Flip, with flippers on all four sides and no gravity. Their development has ended: PinHall is their successor, and runs on Pinertia.
+**[Pinball Classic](https://games.xida.net/pinball-classic/)**: Our older 2D pinball game for the browser. Play three balls on a table full of snowflakes, candy canes, and glowing lights. It is no longer in development: PinHall is its successor.
 
 ## When to use it
 
