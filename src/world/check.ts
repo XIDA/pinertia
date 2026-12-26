@@ -334,7 +334,23 @@ function checkBounce(who: string, bounce: Bounce): void {
 /** With more turns, an angle has too few digits left for the place of a wall: here, the end of a wall of 1 m is still right to 0.0001 mm. */
 const isTurn = (angle: number): boolean => isNormal(angle) && Math.abs(angle * RADIANS) <= FAR
 
+/**
+ * Only for speed: a game may call `carry` for many solids in each step, and nearly every place is right. True only if checkPlace() has nothing to refuse.
+ * False says nothing.
+ */
+function isRightPlace(to: Pose): boolean {
+  if (!to || Object.getPrototypeOf(to) !== Object.prototype) return false
+  let fields = 0
+  for (const name in to) {
+    if (name !== 'at' && name !== 'angle') return false
+    fields++
+  }
+  const { at, angle } = to
+  return fields === 2 && Array.isArray(at) && at.length === 2 && isNormal(at[0]) && isNormal(at[1]) && isTurn(angle)
+}
+
 export function checkPlace(who: string, to: Pose & { readonly velocity?: XY }): void {
+  if (isRightPlace(to)) return
   checkObject(who, 'its new place', to)
   const { at, angle, velocity = at } = to
   checkLength(who, 'at', at, 2)

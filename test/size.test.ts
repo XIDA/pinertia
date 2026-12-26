@@ -21,9 +21,9 @@ import { loadedBy } from './files.ts'
  * brake no ball that a push holds. Another 1,100 are the hops of hops.ts: a ball that follows a curve on a table, in a narrow channel, or beside another ball is
  * not heard as a hit. The last 400 let a ball fall from the moment in which it rolls off an edge. Another 250 are for the boxes of what
  * moves: without them, one sensor that turns makes each ball ask all sensors in each step. The last 500 are for a tight box around each mover, see tighten() in
- * near-movers.ts: of seven movers beside a ball, it asks the parts of one.
+ * near-movers.ts: of seven movers beside a ball, it asks the parts of one. Another 130 make `carry` twice as fast.
  */
-const MOST_BYTES = 109_060
+const MOST_BYTES = 109_200
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
