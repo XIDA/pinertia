@@ -630,7 +630,7 @@ export interface World {
   push(what: number | string, by: readonly [x: Speed, y: Speed, z: Speed]): void
   /**
    * Gives a ball another size, mass, tag, or other own values. It keeps its speed and goes on rolling. Shrinking works everywhere and does not move it. One that grows comes
-   * out of what it touches, by at most three times as much as its radius grows, and never on the other side of a wall. Returns false and changes nothing
+   * out of what it touches, by at most three times as much as its radius grows, and never on the other side of a wall. If all that is in its way stands upright beside it, it only goes to the side. Returns false and changes nothing
    * if it finds no free place, if another ball is there, or if the ball grows while it passes a solid. All else is always taken: two balls that no longer
    * ignore each other while they are in each other go on through each other until they are apart, also if they lie still and that never comes.
    */

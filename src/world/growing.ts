@@ -53,6 +53,8 @@ export function placeToGrow(at: XYZ, from: Mm, radius: Mm, near: Mm, solids: rea
   const stride = Math.sqrt(8 * tightest * near)
   const free = (point: XYZ): Mm => around.reduce((nearest, { gap }) => Math.min(nearest, gap(point)), Infinity) - radius
   const spare = (point: XYZ): Mm => around.reduce((nearest, { gap, least }) => Math.min(nearest, gap(point) - least), Infinity)
+  // If nothing pushes it up or down, the game is 2D, or the ball is between upright walls. Then it goes only to the side, and never over a wall.
+  const isUpright = around.every(({ gap }) => gap(at) >= radius || !awayFrom(gap, at)?.[2])
   /** No place can be nearer than what is missing now. */
   const least = near - free(at)
   let best: XYZ | null = null
@@ -68,7 +70,7 @@ export function placeToGrow(at: XYZ, from: Mm, radius: Mm, near: Mm, solids: rea
         if (normal) borders.set(piece, { normal, least: dot(normal, minus(place, at)) - room })
       }
       const way = shortestWay([...borders.values()])
-      if (!way) return
+      if (!way || (isUpright && way[2])) return
       const next = plus(at, way)
       const moved = lengthOf(minus(next, place))
       place = next
@@ -82,6 +84,7 @@ export function placeToGrow(at: XYZ, from: Mm, radius: Mm, near: Mm, solids: rea
   look(at)
   for (const share of STARTS)
     for (const direction of DIRECTIONS) {
+      if (isUpright && direction[2]) continue
       if (shortest <= least) return best
       const way = times(direction, farthest * share)
       if (isClear(at, way, stride, spare)) look(plus(at, way))

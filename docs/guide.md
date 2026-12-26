@@ -149,7 +149,7 @@ world.put({
   id: 'ramp',
   shapes: [
     { is: 'road', path: [[-180, 350, 0], [-180, 550, 60], [-180, 700, 60]], width: 45, side: 25 },
-    { is: 'wall', path: [[-204, 460], [-180, 484], [-156, 460]], thick: 6, top: 34 }, // under it, see below
+    { is: 'wall', path: [[-204, 445], [-180, 469], [-156, 445]], thick: 6, top: 26 }, // under it, see below
   ],
   bounce: 0.3,
   grip: 0.2,
@@ -186,7 +186,7 @@ In TypeScript, give a helper such as `at` its type, `(points: XY[]): Shape`, and
 - **A bend that is not too tight.** `put` refuses a road that folds over itself: the middle line needs a radius of more than half the width. A turn of 90 degrees with a radius of 1 ball leaves about half of the speed, with 3 balls about two thirds.
 - **A slope everywhere.** With a `spinBrake` of 0.002, a ball that leans on the side wall lies still where the corner of floor and wall falls by less than 0.2 degrees. In a bend, that corner can be more level than the middle of the road. So give each piece at least 1 degree, also at its highest place, and seen on the tilted table.
 
-**The space under a road** is a trap where it is lower than a ball, 27 mm for a steel ball: one that rolls down the table from behind gets wedged there. So close it with a wall that stands a little higher up the table, where the road is higher, and has its tip there. A ball rolls off from it to both sides, as in `ramp` above. If you close the long sides of a road instead, for example in a bend, close it across its upper end, too, where it is about as high as two balls. Otherwise, a ball comes in there and stays.
+**The space under a road** is a trap where it is lower than a ball, 27 mm for a steel ball: one that rolls down the table from behind gets wedged there. So close it with a wall like that of `ramp` above. Its tip points up the table, so a ball rolls off to both sides: a level wall is a shelf, and one with its tip down is a bag. Its two ends reach both edges of the road, and stand where the road is as high as a ball. And its `top` stays below the road. If you close the long sides of a road instead, for example in a bend, close it across its upper end, too, where it is about as high as two balls. Otherwise, a ball comes in there and stays.
 
 Two shapes may overlap, and it is the normal way to build a corner. A world has no edges: a ball that leaves the floor falls for ever, so look for it and take it back. A glass over the table is a `floor` above everything, such as one at `z: 110`: a floor stops balls from both sides. Make a floor only as large as the table. One of 1 x 1 m costs a world 0.24 MB, and one of 10 x 10 m costs it 8 MB, and about 5 ms more at its first step.
 
@@ -397,7 +397,7 @@ If it presses a ball against something, both wait for a quarter of a second, and
 ```js
 world.put({
   id: 'crate',
-  shapes: [{ is: 'block', corners: [[40, 400], [80, 400], [80, 440], [40, 440]], round: 2, top: 30 }],
+  shapes: [{ is: 'block', corners: [[40, 400], [80, 400], [80, 430], [60, 440], [40, 430]], round: 2, top: 30 }],
   motion: {
     is: 'pushed',
     at: [60, 420, 0],
@@ -412,7 +412,7 @@ world.put({
 
 It bounces from other solids, also from roads, and from the edge of the area `within`, which is in no list. Its whole block stays inside. `world.push(id, by)` gives it a speed at once, and `world.pull(id, by)` an acceleration for the next step.
 
-A ball comes to rest on the side of a crate that looks up the table if this side is level, and between two crates. So give it a point there, and `push` a ball that rests for some seconds.
+A ball comes to rest on the side of a crate that looks up the table if this side is level, and between two crates. So give it a point there, as this one has, and `push` a ball that rests for some seconds.
 
 This puts a crate back to its start, where it stands still. Without the `jump`, it goes on with its old speed:
 
@@ -458,9 +458,11 @@ world.put({
   id: 'grass',
   shapes: [at([[-240, 200], [-150, 200], [-150, 300], [-240, 300]])],
   sensor: true,
-  brake: 0.1,
+  brake: 0.05,
 })
 ```
+
+If a `brake` is too strong for the slope, a ball stops there for ever: on a table that leans by 6.5 degrees from 0.082 on, which is `5 / 7 * tan(6.5 degrees)`.
 
 ## What happened
 
@@ -546,12 +548,14 @@ So a one-way gate is one line. `away` points from the solid to the ball:
 ```js
 world.put({
   id: 'gate', // open from below, closed from above
-  shapes: [{ is: 'wall', path: [[-240, 720], [-120, 720]], thick: 4, top: 40 }],
+  shapes: [{ is: 'wall', path: [[-240, 750], [-120, 720]], thick: 4, top: 40 }],
   bounce: 0.3,
   grip: 0.2,
   decide: ({ away }) => (away[1] < 0 ? 'pass' : 'bounce'),
 })
 ```
+
+It falls away from the side wall. A level one would be a shelf: a ball that comes down on it lies there for ever.
 
 The number may be more than the ball brought, but give it an upper limit. Between two close walls, a ball hits many times in one step: with `({ speed }) => speed + 3` on both, one step made 304 m/s out of 1 m/s. With `Math.min(speed + 3, 10)`, it stays at 10. A limit that your game sets only after the step comes too late.
 
@@ -579,6 +583,8 @@ world.change(ball, { ignores: ['ghost'] }) // the two go through each other. A t
 world.change(ball, { ignores: [] }) // and now no more, as soon as they are apart
 world.remove(other)
 ```
+
+A ball that grows comes out of what it touches: to the nearest free place, at most three times as far as its radius grows, and never to the other side of a wall. On a table, it can come to lie on top of two low walls if it does not fit between them any more. Where nothing is above or below it, as in [a 2D world](#a-2d-world), it only goes to the side. Without room, `change` returns `false`, and nothing changes.
 
 A held ball stays where it is, whatever hits it. Other balls bounce off it, a `pushed` solid stops at it, and all other solids go through it. A `push` still adds to its speed, and it flies off with that speed when you let it go. So give it the speed that you want with `place` before. `hold(ball, false)` returns `false`, and the ball stays held, while something is in its place. This is a hole that holds a ball for a second:
 
@@ -655,6 +661,7 @@ const target = (id, y) => ({ id, shapes: [wall([[-236, y], [-236, y + 30]], 8)],
 /** What is at the bottom of the left side (-1) and of the right side (1). */
 const bottom = (name, side) => {
   const at = (points) => points.map(([x, y]) => [x * side, y])
+  const posts = at([[160, 255], [160, 182], [112, 159]])
   return [
     {
       id: `${name} flipper`,
@@ -665,7 +672,8 @@ const bottom = (name, side) => {
     // Between the outlane and the inlane. It ends a little higher than the flipper, or a ball lies still between the two.
     { id: `${name} rail`, shapes: [wall(at([[205, 260], [205, 152], [107, 106]]), 4)], ...plastic },
     // Only the side to the middle kicks.
-    { id: `${name} post`, shapes: [wall(at([[160, 255], [160, 182], [112, 159]]))], ...plastic },
+    // A plate lies on it, or a ball from the ramp could lie in the hole behind the slingshot.
+    { id: `${name} post`, shapes: [wall(posts), { is: 'floor', outline: posts, z: 40 }], ...plastic },
     { id: `${name} slingshot`, shapes: [wall(at([[156, 245], [116, 170]]))], ...rubber, kick: { speed: 2, above: 0.3 } },
   ]
 }
@@ -680,8 +688,8 @@ const table = [
       wall([[294, -60], [294, 700]], 10, 150),
       { is: 'arc', at: [22, 700], radius: 272, start: 0, sweep: 180, thick: 10, top: 150 },
       wall([[250, -60], [250, 640]], 10), // the plunger is on the right of it
-      wall([[-250, 580], [-215, 510], [-250, 440]]), // these two keep balls away from the outlanes
-      wall([[250, 360], [222, 300], [250, 240]]),
+      wall([[-250, 580], [-215, 510], [-250, 440]], 6, 150), // these two keep balls away from the outlanes
+      wall([[250, 360], [222, 300], [250, 240]], 6, 150),
     ],
     ...plastic,
   },
@@ -842,20 +850,36 @@ world.step()
 world.load(JSON.parse(saved)) // back to the moment of the save
 ```
 
-A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids. The order of their fields does not count, but `brake: 0` is not the same as no `brake`. Everything goes on exactly as it would have without the save, to the last bit. Only `turned` of `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps it.
+A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids, in any order. The order of their fields does not count, but `brake: 0` is not the same as no `brake`. Everything goes on exactly as it would have without the save, to the last bit. Only `turned` of `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps it.
+
+A new world has each `pushed` solid at its start. If your game has put something else there since then, `put` throws `place-taken`. So put the `pushed` ones first, and switch them off. `load` switches them on again, where they were:
+
+```js
+function worldFor(solids) {
+  const made = createWorld()
+  const isPushed = ({ motion }) => motion?.is === 'pushed'
+  for (const solid of solids.filter(isPushed)) {
+    made.put(solid)
+    made.switch(solid.id, false)
+  }
+  for (const solid of solids) if (!isPushed(solid)) made.put(solid)
+  return made
+}
+
+worldFor(world.solids).load(world.save())
+```
 
 Buttons are in the save, too. A flipper that was held is still up after `load`, also if nobody presses its key any more. So call `power(id, false)` for each of them. A press that still waits for its `after` is in the save as well, and it comes later than that.
 
 If one solid is not as it was, `load` throws `wrong-save`: the game could not go on exactly, and a ball could be inside of a wall. But while you try out a table, you want just that: change a number, and the ball flies on. So build a second world with the changed solids, and let it take over the game:
 
 ```js
-const next = createWorld()
-for (const solid of world.solids) next.put(solid.id === 'left' ? { ...solid, bounce: 0.6 } : solid)
+const next = worldFor(world.solids.map((solid) => (solid.id === 'left' ? { ...solid, bounce: 0.6 } : solid)))
 next.load(world.save(), { solidsMayDiffer: true })
 next.gravity = slope(7) // the save brings its own, so a new one comes after `load`
 ```
 
-A changed solid with the same id and the same kind of motion goes on as it was: where it stands, how fast, its coil, and the presses that wait. Its shapes, pivot, stops, and bounce are the new ones. The game goes on from there, but not always with the same bits, also if only the `tag` has changed. All other solids start as they are in `next`: as after `put`, or switched and moved as you did it there. A ball that is now a little inside of a solid comes out of it in the next steps. If the middle of a ball is inside, nobody knows on which side it belongs: `load` throws `place-taken`, and `next` stays as it was. The same goes for a `pushed` solid that is inside of another solid now, or outside of its new `within`. Then go on with the old world.
+A changed solid with the same id and the same kind of motion goes on as it was: where it stands, how fast, its coil, and the presses that wait. Its shapes, pivot, stops, and bounce are the new ones. The game goes on from there, but not always with the same bits, also if only the `tag` has changed. All other solids start as they are in `next`: as after `put`, or switched and moved as you did it there. So after `worldFor`, switch a new `pushed` one on yourself. A ball that is now a little inside of a solid comes out of it in the next steps. If the middle of a ball is inside, nobody knows on which side it belongs: `load` throws `place-taken`, and `next` stays as it was. The same goes for a `pushed` solid that is inside of another solid now, or outside of its new `within`. Then go on with the old world.
 
 `load` does not know the way from the old to the new place. A wall that jumps over a ball leaves it on the other side, and a floor that rises above the middle of a ball lets it fall. So this is for tools, not a way to bring the save of a player into a new version of your game. Gravity, `ballBounce`, and `ballGrip` always come from the save.
 

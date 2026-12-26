@@ -17,9 +17,17 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - A sensor may be a `block`: one shape covers a whole area. Before, it took walls side by side.
 - A corner on a slanted straight side of a `block` or a level `floor` is no dent any more. Before, rounding could make one of it, and the solid was refused.
 
+**Repaired**
+
+- In a game where all walls reach past the balls up and down, `change` with a larger `radius` could take a ball out of its plane and over a wall, and returned `true`. Now such a ball only goes to the side, and `fit` finds only such places. Without room there, `change` returns `false`, and nothing changes. The same goes for a ball that flies between walls. Only such games, and only when a ball grows, play in another way.
+- The error for a radius of more than 1,000 km names this limit. Before, it said "use more than 0".
+- If several fields are missing, the error names all of them at once.
+
+**In the guide:** four examples held a ball for ever, and do so no longer: the one-way gate was level at a side wall, the grass braked more than the table leans, the crate was level at its upper side, and a ball from the ramp could lie on top of some walls of the whole table. It says exactly how to close the space under a ramp, and how to put solids into a new world without `place-taken` before `load`.
+
 ## 0.14.0
 
-`behavior` is 6: saves and recordings of older versions do not fit any more. Most games play the same as in 0.13.0, to the last digit. Four kinds play in another way: with `pushed` solids, with piles of more than six balls that jam, with a ball that rolls over a corner of a wall less than 25 degrees out of line (with the full 9.81 m/s², its speed there changes by less than 0.005 m/s), and those in which one of the repairs below counts, from that moment on, such as a solid that goes back after a squeeze, a refused `put`, or another mass of a ball that touches something. Beside an `arc` that slides or turns, the last digits can differ, too: in 3 of 1400 games with a fast one.
+`behavior` is 6: saves and recordings of older versions do not fit any more. Most games play the same as in 0.13.0, to the last digit. Four kinds play in another way: with `pushed` solids, with piles of more than six balls that jam, with a ball that rolls over a corner of a wall, and those in which one of the repairs below counts, from that moment on, such as a solid that goes back after a squeeze, a refused `put`, or another mass of a ball that touches something. Of the corners, all outer ones count, and also a point on a straight side. Of the inner ones, only those less than 25 degrees out of line do: with the full 9.81 m/s², the speed changes there by less than 0.005 m/s. Beside an `arc` that slides or turns, the last digits can differ, too: in 3 of 1400 games with a fast one.
 
 - Two `pushed` solids that were pressed together do not creep apart any more some seconds later. Before, one of two rows of crates did so after a press. And none stays deeper than 0.008 mm in another one or in a wall: they come apart without a speed, however strong their brakes are.
 - Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
@@ -31,7 +39,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 **Repaired**
 
-- A slow ball got speed from nothing where a wall has a corner on a straight side: 0.05 m/s became 0.13 in 40 seconds with a corner in every mm. A ball laid down beside such a corner rolled off, and a small fast one could be kicked there by a wall with a `kick`. Now it only feels the side. At the end of a wall, nothing has changed. Over an outer corner, a ball goes another way by less than 0.003 mm.
+- A slow ball got speed from nothing where a wall has a corner on a straight side: 0.05 m/s became 0.13 in 40 seconds with a corner in every mm. A ball laid down beside such a corner rolled off, and a small fast one could be kicked there by a wall with a `kick`. Now it only feels the side. At the end of a wall, nothing has changed. Right after an outer corner, a ball is up to 0.004 mm away from its old way for each m/s of its speed, so 0.001 mm at 0.3 m/s and 0.04 mm at 10 m/s, and from there on, the two ways go apart.
 - In a bowl made of many straight sides, a ball climbed by up to 1.9 mm in a minute. The side that it had just left still carried a part of its weight.
 - In a bowl made of straight sides, a small swing over the lowest corner grew: with 90 sides for a half circle of 300 mm, from 0.3 to more than 2 mm to a side in a minute. A ball that rolled over a corner inside of a step kept a part of the speed of the old slope, too much or too little by up to half a step of the difference. Now it has the same speed at whatever moment it passes the corner.
 - A `put` that is refused with `place-taken` leaves nothing behind. Before, the parts of later solids got other numbers, and a ball that met two solids at the same moment could hear the other one.

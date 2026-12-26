@@ -6,7 +6,7 @@ import { slope } from '../src/base/slope.ts'
 import { Play } from '../src/play.ts'
 import { Stuck } from '../src/testing/stuck.ts'
 import { Watch } from '../src/testing/watch.ts'
-import { guide, partOf, read } from './guide.ts'
+import { guide, partOf, read, wholeCode } from './guide.ts'
 import { dice, floor, near, open, R, run, solid, state, STILL } from './support.ts'
 
 const LONG = process.env['LONG'] ? 20 : 1
@@ -159,7 +159,7 @@ test('no ball stays at the ramp and the loop of the guide, and both can be shot'
   const loop = /world\.put\((\{\n  id: 'loop',[^]*?^\})\)/m.exec(guide)![1]!
   const all = await read<{ ramp: Solid; loop: Solid }>(`const ramp = ${ramp}\nconst loop = ${loop}`, 'ramp', 'loop')
   // Balls that start in the closed space under the ramp stay there, and no other one gets in.
-  assert.deepEqual(stuckAt([all.ramp], [-260, 320, -100, 820]).filter((text) => !/^-1\d\d, 4[0-6]\d:/.test(text)), [])
+  assert.deepEqual(stuckAt([all.ramp], [-260, 320, -100, 820]).filter((text) => !/^-1\d\d, 4[0-5]\d:/.test(text)), [])
   assert.deepEqual(stuckAt([all.loop], [0, 60, 200, 400]), [])
   const shoot = (it: Solid, x: number, y: number): { high: number; world: World } => {
     const world = open([floor(-1000, -600, 1000, 2000), it], SLOPE)
@@ -204,4 +204,62 @@ test('a flipper shoots as far as the guide says', () => {
     }
     assert.ok(near(best, far!, 0.15 * far!), `it reaches ${best} m with tipMass ${tipMass}, and the guide says ${far}`)
   }
+}) // prettier-ignore
+
+/** Drops balls all over a table, on its floor and from above its walls, and gives the places where one lies for 4 s. */
+function restsIn(
+  world: World,
+  [x0, y0, x1, y1]: readonly [number, number, number, number],
+  mayStart = (_: number, _y: number): boolean => true,
+): Set<string> {
+  const [empty, rests] = [world.save(), new Set<string>()]
+  let balls = 0
+  // Steps that are no whole mm, because a ball that starts exactly over the tip of a wall can stand on it.
+  for (let x = x0 + 0.37; x <= x1; x += 31.1 / Math.sqrt(LONG))
+    for (let y = y0; y <= y1; y += 17.3 / Math.sqrt(LONG))
+      for (const z of [R, 80]) {
+        world.load(empty)
+        if (!mayStart(x, y) || !world.isFree([x, y, z], R)) continue
+        balls++
+        const id = world.add(state([x, y, z]))
+        const stuck = new Stuck(world, { seconds: 4 })
+        for (let step = 0, text; step < 40 * 240 && world.ball(id)!.y > y0 - 60 && !text; step++) {
+          world.step()
+          if ((text = stuck.look())) rests.add(`from ${x}, ${y}, ${z}: ${text}`)
+        }
+      }
+  assert.ok(balls > 500, `${balls} balls`)
+  return rests
+}
+
+test('no solid of the guide holds a ball for ever', async () => {
+  const { world } = await read<{ world: World }>(wholeCode, 'world')
+  for (const { id } of world.balls) world.remove(id)
+  // Who starts in the closed space under the ramp or the loop stays there.
+  const isUnder = (x: number, y: number): boolean =>
+    (Math.abs(x + 180) < 26 && y > 340 && y < 470) || (Math.abs(x - 110) < 34 && y < 245)
+  assert.deepEqual(
+    restsIn(world, [-245, 40, 900, 990], (x, y) => !isUnder(x, y)),
+    new Set(),
+  )
+})
+
+test('no place of the whole table holds a ball for ever, but the plunger', async () => {
+  const { arcade, game } = await openWhole('rests')
+  arcade.remove(game.ball)
+  const rests = restsIn(arcade, [-245, -20, 250, 960])
+  assert.deepEqual(new Set([...rests].filter((text) => !text.includes('plunger'))), new Set())
+})
+
+test('a ball on the one-way gate of the guide rolls off, wherever it comes down', async () => {
+  const gate = /world\.put\((\{\n  id: 'gate',[^]*?^\})\)/m.exec(guide)![1]!
+  const { it } = await read<{ it: Solid }>(`const it = ${gate}`, 'it')
+  const side = solid('side', { is: 'wall', path: [[-250, 0], [-250, 1000]], thick: 10, top: 40 })
+  for (let x = -231; x <= -115; x += 5.7)
+    for (const vy of [0, -1]) {
+      const world = open([floor(-600, -100, 600, 1200), side, it], SLOPE)
+      const id = world.add(state([x, 850, R], [0, vy, 0]))
+      run(world, 6 * 240)
+      assert.ok(world.ball(id)!.y < 600, `from ${x} with ${vy} m/s, it is at ${world.ball(id)!.y}`)
+    }
 }) // prettier-ignore

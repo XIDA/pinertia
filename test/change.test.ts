@@ -1,7 +1,7 @@
 // A ball gets another size: it comes out of what it touches, and never through a wall. The judge (watch.ts) has its own geometry. LONG=1 tries more.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Ball, BallSize, OwnValues, Solid, World, XYZ } from '../src/index.ts'
+import type { Ball, BallSize, OwnValues, Shape, Solid, World, XYZ } from '../src/index.ts'
 import { gapTo } from '../src/testing/reference.ts'
 import { Watch, watchFor } from '../src/testing/watch.ts'
 import { changeWatched } from './change-watched.ts'
@@ -317,4 +317,88 @@ test('a third value changes nothing: only a 2D world has layers', () => {
   const id = physics.add(state([0, 0, R]))
   ;(physics.change as (...all: unknown[]) => boolean)(id, {}, 52)
   assert.equal(byId(physics, id).z, R)
+})
+
+/** 3D games that use only two directions: no floor, walls that reach past the balls up and down, and gravity in the plane or none. A lane 30 mm wide between two walls that are 40 mm high. */
+const LANE = [wall([[-100, 0], [100, 0]], 5, -20, 20), wall([[-100, 40], [100, 40]], 5, -20, 20)] // prettier-ignore
+
+for (const [name, gravity] of [
+  ['without gravity', STILL],
+  ['seen from above, on a slope', [0, -1.11, 0]],
+  ['seen from the side', [0, -9.81, 0]],
+] as const)
+  test(`without a floor, ${name}, a ball that grows stays in its plane, or has no room`, () => {
+    const physics = open([solid('lane', LANE)], gravity, 3)
+    const id = physics.add({ at: [0, 20, 0], radius: 13.5 })
+    for (const radius of [16, 20, 30, 45]) {
+      const before = all(physics)
+      assert.equal(physics.change(id, { radius }), false, `a radius of ${radius} is too much for the lane`)
+      assert.equal(all(physics), before)
+      assert.equal(physics.fit([0, 20, 0], radius, 13.5), null)
+      assert.equal(physics.isFree([0, 20, 0], radius, id), false)
+      assert.ok(near(physics.room([0, 20, 0], radius, id), 15 - radius, 1e-9))
+      assert.throws(() => physics.add({ at: [50, 20, 0], radius }), { code: 'place-taken' })
+    }
+    // With room to one side, it goes there, and only there.
+    physics.place(id, { at: [0, 60, 0] })
+    assert.equal(physics.change(id, { radius: 30 }), true)
+    const { x, y, z } = byId(physics, id)
+    assert.ok(x === 0 && near(y, 75, 0.011) && z === 0, `${[x, y, z]}`)
+    assert.throws(() => physics.place(id, { at: [0, 20, 0] }), { code: 'place-taken' })
+  })
+
+test('without a floor, a ball that grows among random walls never leaves its plane', () => {
+  let [grown, refused] = [0, 0]
+  for (let seed = 0; seed < SCENES * 3; seed++) {
+    const d = dice(seed + 2e6)
+    const height = d.pick([0, 100, -7.3])
+    const some = Array.from({ length: d.pick([2, 4, 7]) }, () => {
+      const [x, y] = [d.between(-45, 45), d.between(-45, 45)]
+      const long = d.between(0, 60)
+      const [a, b] = d.direction()
+      return wall([[x - a * long, y - b * long], [x + a * long, y + b * long]], d.between(0.5, 6), height - d.between(1, 30), height + d.between(1, 30)) // prettier-ignore
+    })
+    const [a, b] = [d.between(15, 50), d.between(15, 50)]
+    if (seed % 2)
+      some.push(
+        wall(
+          [
+            [-a, -b],
+            [a, -b],
+            [a, b],
+            [-a, b],
+            [-a, -b],
+          ],
+          2,
+          height - 20,
+          height + 20,
+        ),
+      ) // a room
+    const physics = open([solid('walls', some)], d.pick([STILL, [0, -9.81, 0]] as const))
+    const radius = d.between(3, 14)
+    if (!physics.isFree([0, 0, height], radius)) continue
+    const id = physics.add({ at: [0, 0, height], radius })
+    const { z } = byId(physics, id)
+    if (physics.change(id, { radius: radius * d.between(1.01, 4) })) grown++
+    else refused++
+    const now = byId(physics, id)
+    assert.ok(near(now.z, z, 1e-12), `seed ${seed}: from ${z} to ${now.z}`)
+    assert.ok(physics.room([now.x, now.y, now.z], now.radius) > -DEEP, `seed ${seed}`)
+  }
+  assert.ok(grown > SCENES && refused > SCENES / 5, `${grown} grew, ${refused} could not`)
+})
+
+test('on a table, a ball that grows can be lifted onto low walls, and never comes to their other side', () => {
+  const low = (top: number): Shape[] => [wall([[-100, 0], [100, 0]], 5, 0, top), wall([[-100, 40], [100, 40]], 5, 0, top)] // prettier-ignore
+  for (const [top, wanted] of [
+    [10, true],
+    [40, false],
+  ] as const) {
+    const physics = open([floor(), solid('lane', low(top))], SLOPE)
+    const id = physics.add({ at: [0, 20, 13.5] })
+    assert.equal(physics.change(id, { radius: 30 }), wanted, `walls of ${top} mm`)
+    const { x, y, z } = byId(physics, id)
+    assert.ok(near(x, 0, 0.011) && near(y, 20, 0.011), `${[x, y, z]}`)
+    if (wanted) assert.ok(near(z, top + Math.sqrt(30 * 30 - 15 * 15), 0.02), `${z}`)
+  }
 })

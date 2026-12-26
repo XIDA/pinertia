@@ -516,9 +516,7 @@ export class RunningWorld implements World {
   private placeFor(ball: number, now: Ball, radius: Mm, at: XYZ): XYZ | null {
     if (!(radius > now.radius)) return at
     if (this.ballList.passedBy(ball).length > 0) return null
-    const [x, y, z] = this.roomToGrow(at, now.radius, radius, () => false) ?? []
-    // What is as high as its walls grows only to the side.
-    return x === undefined ? null : [x, y!, this.is2D ? at[2] : z!]
+    return this.roomToGrow(at, now.radius, radius, () => false)
   }
 
   /** `at` itself if it is free, or the nearest free place for a ball that grows there. Balls do not count. */

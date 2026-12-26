@@ -225,9 +225,9 @@ test('a wrong call stops with a repair', () => {
   // One that is too large needs another repair than 0.
   assert.throws(
     () => physics.add({ ...state(STILL), radius: 2e9 }),
-    /A new ball: the radius is 2000000000\.\nFix: use more than 0, up to 1000000000/,
+    /A new ball: the radius is 2000000000\.\nFix: use more than 0, up to 1e9 mm/,
   )
-  assert.throws(() => physics.room(STILL, 2e9), /Fix: use a number from 0 to 1000000000/)
+  assert.throws(() => physics.room(STILL, 2e9), /Fix: use 0 or more, up to 1e9 mm/)
   // "It is 0.5, use a share from 0 to 1" would not say what is wrong.
   assert.throws(calls['text for two balls']!, /it is the text "0\.5"/)
   assert.throws(calls['free place for a text']!, /the radius is the text "2"/)
@@ -523,4 +523,30 @@ test('an answer that is missing stops the step, and is no bounce', () => {
   const physics = open([wrong])
   physics.add(state([50, 90, 20], [0, -3, 0]))
   assert.throws(() => run(physics, 30), /it: decide answered undefined/)
+})
+
+test('an error about a radius that is too large names the limit', () => {
+  const physics = open([], STILL, 3)
+  const id = physics.add(state(STILL))
+  const calls: Record<string, () => unknown> = {
+    add: () => physics.add({ at: [100, 0, 0], radius: 2e9 }),
+    change: () => physics.change(id, { radius: 2e9 }),
+    isFree: () => physics.isFree([0, 0, 0], 2e9),
+    room: () => physics.room([0, 0, 0], 2e9),
+    ahead: () => physics.ahead([0, 0, 0], [1, 0, 0], 2e9),
+    fit: () => physics.fit([0, 0, 0], 2e9),
+  }
+  for (const [name, call] of Object.entries(calls))
+    assert.throws(call, /the radius is 2000000000[^]*Fix: use .*up to 1e9 mm/, name)
+})
+
+test('an error names all fields that are missing, and no other one', () => {
+  const physics = open()
+  const shapes = [post(0, 0)]
+  const cases: [unknown, RegExp][] = [
+    [{ id: 'post', shapes }, /"solid" needs bounce, grip\.\nFix: add bounce, grip\./],
+    [{ id: 'post', shapes, bounce: 0 }, /"solid" needs grip\.\nFix: add grip\./],
+    [solid('post', { is: 'arc', at: [0, 0], top: 9 } as never), /"arc" needs radius, start, sweep, thick\./],
+  ]
+  for (const [given, message] of cases) assert.throws(() => physics.put(given as never), message)
 })
