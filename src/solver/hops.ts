@@ -29,13 +29,15 @@ export function comesBackWith({ parts }: SolverWorld, ball: Ball, partId: number
 
 /** No new object for each touch. */
 const kept = { ...surface }
+/** Result of hopToward(): so much of it goes to the other side of a channel, on which the ball does not press. At the end of an arc it presses. */
+export const across = { speed: 0 }
 
 /**
  * So much of the speed with which the ball comes to something else in the direction -(nx, ny, nz) is only a hop: on its way along a curve, a ball goes
  * away from the wall and back to it a little. In a bent channel as wide as the ball, it touches the other wall in each hop. Keeps `surface`.
  */
 export function hopToward(world: SolverWorld, ball: Ball, nx: number, ny: number, nz: number): number {
-  let toward = 0
+  let toward = (across.speed = 0)
   // A shape stands in as a ball now, and could not do that a second time for the curve.
   if (ball.outline) return 0
   for (const { part: id, corner, speed } of ball.hopsOff) {
@@ -45,7 +47,9 @@ export function hopToward(world: SolverWorld, ball: Ball, nx: number, ny: number
     const { nx: ax, ny: ay, nz: az } = surface
     Object.assign(surface, kept)
     const away = clamp(dot(ball.vx, ball.vy, ball.vz, ax, ay, az), -speed, speed)
-    toward -= away * dot(ax, ay, az, nx, ny, nz)
+    const part = -away * dot(ax, ay, az, nx, ny, nz)
+    toward += part
+    if (away > 0 && part > 0) across.speed += part
   }
   return Math.max(0, toward)
 }

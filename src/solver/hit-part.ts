@@ -7,7 +7,7 @@ import { keepEnergy, letHopEnd, outgoingSpeed, slip, slipFromTurn, timeToRoundEn
 import { askGame, NORMAL_BOUNCE, PASS } from './ask-game.ts'
 import { bouncedSpeed, correctionNow, impact, loosenessAt, pressedAt, pulledAt, restSpeedAt, speedToReport } from './impact.ts'
 import { angle, dot, sinCos } from './math.ts'
-import { comesBackWith, hopToward, rememberHop } from './hops.ts'
+import { across, comesBackWith, hopToward, rememberHop } from './hops.ts'
 import { heldOf, lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { findNest, nest } from './nest.ts'
 import { fills, pushAgainstWay, surface } from './shapes.ts'
@@ -78,8 +78,9 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number, corn
   // Part of the incoming speed only comes from following the curve. It is no impact.
   const bendSpeed = strength > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, d - ball.radius, rx, ry, rz)
   const comesBack = comesBackWith(world, ball, partId, corner)
-  const otherHop = comesBack || mover ? 0 : hopToward(world, ball, nx, ny, nz)
-  const oldCurveSpeed = comesBack || otherHop
+  across.speed = 0
+  const oldCurveSpeed = comesBack || (mover ? 0 : hopToward(world, ball, nx, ny, nz))
+  const acrossSpeed = across.speed
   const incoming = Math.min(0, vn + oldCurveSpeed)
   const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
   // In the middle of a tick, the solver holds the true speed of a part. This much of it is still missing now.
@@ -182,7 +183,7 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number, corn
   along.y -= slip.y
   along.z -= slip.z
   // A ball that follows another curve does not press on this side of its channel. Only its hops end here, and they do not rub.
-  const pressing = push - Math.max(0, Math.min(otherHop, -vn)) / ball.inverseMass
+  const pressing = push - Math.max(0, Math.min(acrossSpeed, -vn)) / ball.inverseMass
   ball.rolls = rub(ball, grip * pressing, radius)
   if (radius === 0) return
   const brake = brakeUnder(ball, part)
