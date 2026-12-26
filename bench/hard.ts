@@ -4,6 +4,7 @@
 // Trust the counted work more than the times: it is the same in each run, also on a busy computer. Each scene runs in a process of its own. Of all
 // plays of a step only the shortest time counts. Three scenes run at once, or one with ALONE=1, for a quiet computer.
 // `noise` says how far the middle step of the odd plays is from that of the even ones.
+// docs/many-balls.md quotes `mean µs` and `1 of 100`.
 // Another world with the same interface: WORLD=path/to/index.ts npm run bench:hard. Then nothing is counted.
 import { execFile } from 'node:child_process'
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -534,6 +535,7 @@ async function measure(name: string): Promise<Record<string, number | string>> {
     balls,
     ...counted?.work,
     middle: at(times, 0.5),
+    mean: times.reduce((sum, time) => sum + time, 0) / times.length,
     slow: at(times, 0.99),
     noise: 100 * Math.abs(at(odd, 0.5) / at(even, 0.5) - 1),
     calls: at(calls, 0.5),
@@ -550,6 +552,7 @@ const COLUMNS: readonly (readonly [key: string, title: string, digits: number])[
   ['visits', 'visits', 0],
   ['looks', 'looks', 0],
   ['middle', 'step µs', 1],
+  ['mean', 'mean µs', 1],
   ['slow', '1 of 100', 0],
   ['noise', 'noise %', 0],
   ['calls', 'calls µs', 1],
