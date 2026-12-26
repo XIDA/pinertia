@@ -28,9 +28,10 @@ same bits as if they did not exist. A save says whether its world had them, and 
 - **What a crowd leaves in each other never becomes speed.** Uneven balls may still be a little in each other when their crowd
   ends. The exact way parts an overlap with a speed, and the balls keep it: 26 balls that had come to rest flew off with up to
   0.12 m/s. So each ball of a crowd is marked (`leftDeep`) until it is in nothing any more by more than a thousandth of a
-  millimeter. All that it is in counts as a contact, like for a ball that the game puts into another one, and such a contact gets
-  no speed for its depth. The end of each step parts it by place, half of it and at most 1 mm, and only as far as nothing else is
-  in the way. If one of two balls has no room, the other one goes.
+  millimeter. All that it is in counts as a contact, like for a ball that the game puts into another one, and a contact with
+  another ball or with a solid that stands still gets no speed for its depth. One with a solid that can move does, as without
+  crowds. The end of each step parts it by place, half of it and at most 1 mm, and only as far as nothing else is in the way. If
+  one of two balls has no room, the other one goes, whichever of them is marked.
 - Where gravity or a force pulls, such a contact does get a speed, but at most 0.2 mm/s: a pile that lies sinks by a hair in each
   step, and has no room to part. `test/end-of-a-crowd.test.ts` holds the energy and the walls.
 - What comes from outside is still an event at its exact moment: a ball that hits the crowd, a wall, a mover. So no ball goes
@@ -58,6 +59,25 @@ lies still goes back to the exact way, so this game took 2.5 times as many visit
 
 A lid that presses 80 to 121 balls, also for 5 seconds, leaves them at most 0.16 mm deep in each other, and the slowest step takes
 5 to 29 ms, and 81 to 133 in the exact way.
+
+**Uneven crowds that are hit fast can be some millimeters deep in each other.** Two rows of 24 balls, with radii of 5 to 11 mm and
+masses of 1 to 15 normal balls, meet end-on. The deepest overlap of 80 games was 0.27 mm if each row flies with 3 m/s, 0.55 with
+12, 2.0 with 30, and 1.9 with 60. It is worse where nothing can give way: two rows of 30 balls, with radii of 6 to 20 mm and
+masses of 1 to 20, lie in a room without gravity, and a ball of mass 20 hits them with 5 to 20 m/s. In 124 of 360 such games, two
+balls were more than 0.25 mm deep in each other, in 3 of them more than 3 mm, and at most 6.3 mm. It can last about a second until
+they are apart. In the exact way, played for 60 of them, it was at most 0.008 mm.
+
+It grows with the masses, without a clear border. The same rows, 120 games each, with the heaviest ball as the shot:
+
+| Heaviest ball, if the lightest has 1 | The rows have 1 to this mass | All in the rows have 1 |
+| ------------------------------------ | ---------------------------- | ---------------------- |
+| 1                                    | 0.35 mm, 1 game over 0.25 mm | the same               |
+| 3                                    | 0.33 mm, 3 games             | 0.57 mm, 17 games      |
+| 5                                    | 0.63 mm, 11 games            | 0.72 mm, 38 games      |
+| 10                                   | 0.74 mm, 23 games            | 2.6 mm, 78 games       |
+| 20                                   | 6.3 mm, 42 games             | 4.9 mm, 96 games       |
+
+So for very uneven masses, leave crowds off, or keep the heaviest ball at most about 3 times as heavy as the lightest one.
 
 ## Other things in a pile
 
