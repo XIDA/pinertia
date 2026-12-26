@@ -11,6 +11,8 @@ import { loadedBy, ROOT } from './files.ts'
 
 /** Where `pinertia` is found: this package, or an empty project in which its packed file is installed. */
 const PROJECT = process.env['PINERTIA_PROJECT'] ?? ROOT
+/** The package as a user has it. */
+const PACKAGE = PROJECT === ROOT ? ROOT : join(PROJECT, 'node_modules/pinertia')
 
 const read = (name: string): string => readFileSync(join(ROOT, name), 'utf8')
 const blocksOf = (text: string, language: string): string[] =>
@@ -121,7 +123,7 @@ test('the two pages of the guide that draw what the engine knows play, and draw 
 
 test('the guide says how many files `pinertia/debug` loads beside the short file', () => {
   const [, count] = /the browser then loads (\d+) more files/.exec(read('docs/guide.md'))!
-  assert.equal(Number(count), loadedBy('dist/debug.js').size)
+  assert.equal(Number(count), loadedBy('dist/debug.js', PACKAGE).size)
 })
 
 test('the examples in the comments of the source run, one after the other', () => {
