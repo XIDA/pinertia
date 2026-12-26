@@ -28,9 +28,9 @@ import { loadedBy } from './files.ts'
  * Another 240 keep a ball in a gap that is a hair too narrow from being thrown out.
  * Another 550 are the door for `crowds`: the option with its check, the save that says it, and the places in a step that ask for them. Nothing of the crowds themselves
  * is in here. Another 850 let what closes fast bounce before it is solved together: without it, one solve took up to three quarters of the energy of a ball that hits a
- * pile.
+ * pile. Another 500 let a ball roll off one that is jammed, as where friction locks it in a wedge: without them, it hangs there for ever.
  */
-const MOST_BYTES = 112_950
+const MOST_BYTES = 113_450
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]

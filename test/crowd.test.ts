@@ -268,9 +268,6 @@ test('the work of a crowd in a step has a limit', () => {
 const [QUICK, FAST] = [0.2, 0.5]
 
 test('a hit goes on through balls that touch, and the game hears it', () => {
-  const scene = shaken(97)
-  const world = scene.build(true)
-  const exact = scene.build(false)
   let crowds = 0
   let jumps = 0
   /** Who had a hit faster than `least`. */
@@ -281,20 +278,27 @@ test('a hit goes on through balls that touch, and the game hears it', () => {
       ...hits.filter(isFast).map(({ ball }) => ball),
     ])
   }
-  for (let step = 0; step < 600; step++) {
-    const [saved, old] = [world.save(), world.balls]
-    run(scene, world, step, step + 1)
-    if (membersOf(world) > 0) crowds++
-    const told = toldIn(world, 0)
-    const silent = world.balls.filter(({ id, vx, vy }, i) => !told.has(id) && Math.hypot(vx - old[i]!.vx, vy - old[i]!.vy) > 0.2)
-    if (silent.length === 0) continue
-    jumps += silent.length
-    // A flipper lifts what lies on it, and tells no hit or only a slow one: a single ball gets up to 1 m/s in a step from it. Then the exact way is as silent.
-    takeOver(exact, saved, false)
-    run(scene, exact, step, step + 1)
-    const heard = toldIn(exact, FAST)
-    for (const { id, vx, vy } of silent)
-      assert.ok(!heard.has(id), `step ${step}: ball ${id} has ${vx}, ${vy} m/s, and only the exact way tells a hit`)
+  // Two scenes, since a small change of the solver can take the only lift out of one.
+  for (const scene of [shaken(97), shaken(103)]) {
+    const world = scene.build(true)
+    const exact = scene.build(false)
+    for (let step = 0; step < 600; step++) {
+      const [saved, old] = [world.save(), world.balls]
+      run(scene, world, step, step + 1)
+      if (membersOf(world) > 0) crowds++
+      const told = toldIn(world, 0)
+      const silent = world.balls.filter(
+        ({ id, vx, vy }, i) => !told.has(id) && Math.hypot(vx - old[i]!.vx, vy - old[i]!.vy) > 0.2,
+      )
+      if (silent.length === 0) continue
+      jumps += silent.length
+      // A flipper lifts what lies on it, and tells no hit or only a slow one: a single ball gets up to 1 m/s in a step from it. Then the exact way is as silent.
+      takeOver(exact, saved, false)
+      run(scene, exact, step, step + 1)
+      const heard = toldIn(exact, FAST)
+      for (const { id, vx, vy } of silent)
+        assert.ok(!heard.has(id), `step ${step}: ball ${id} has ${vx}, ${vy} m/s, and only the exact way tells a hit`)
+    }
   }
   mustHaveCrowds(crowds)
   assert.ok(jumps > 0, 'a flipper lifted a ball')
