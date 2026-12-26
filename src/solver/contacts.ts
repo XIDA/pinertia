@@ -2,9 +2,9 @@
 
 import { stops } from './ask-game.ts'
 import { FAR, REMEMBER } from './constants.ts'
-import { findPartsAround } from './grid.ts'
+import { findPartsAround, putInOrder } from './grid.ts'
 import { comesBackWith } from './hops.ts'
-import { dot, lengthOf } from './math.ts'
+import { dot, empty, lengthOf } from './math.ts'
 import { gapNow, lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { passes } from './shape-room.ts'
 import { gapToPart, meet, meeting } from './shape-touch.ts'
@@ -251,13 +251,19 @@ export function gapToBall(ball: Ball, other: Ball): number {
 export const isFar = ({ x, y, z }: Ball, { minX, maxX, minY, maxY, minZ, maxZ }: Part, reach: number): boolean =>
   minX > x + reach || maxX < x - reach || minY > y + reach || maxY < y - reach || minZ > z + reach || maxZ < z - reach
 
+/** All that findOverlaps() asks. It keeps its room. */
+const around: number[] = []
+
 /** A ball that was put on top of something: remember every overlap, so that it gets pushed out slowly and not shot away. Is there one? */
 export function findOverlaps(world: SolverWorld, ballId: number): boolean {
   const ball = world.balls[ballId]!
   const r = ball.radius
   let isDeep = false
   findPartsAround(world, ball, r)
-  for (let id = 0; id < world.parts.length; id++) {
+  empty(around)
+  for (const id of ball.near) around.push(id)
+  for (const { parts } of world.movers) for (const id of parts) putInOrder(around, id)
+  for (const id of around) {
     const part = world.parts[id]!
     if ((part.mover < 0 && isFar(ball, part, r)) || !stops(ball, part)) continue
     if (gapNow(world, part, ball.x, ball.y, ball.z, r) >= -ROUNDING || !surface.onPart) continue

@@ -73,7 +73,7 @@ export function findPartsAround(world: SolverWorld, ball: Ball, reach: number): 
  * The order of the list decides which of two contacts at the same time comes first. It is the order of the parts, so neither the cells of the grid
  * nor the way of the ball changes a game.
  */
-function putInOrder(near: number[], id: number): void {
+export function putInOrder(near: number[], id: number): void {
   let place = near.length
   // Each cell has its parts in this order already, so almost nothing moves here.
   for (; place > 0 && near[place - 1]! > id; place--) near[place] = near[place - 1]!
