@@ -36,8 +36,10 @@ const kept = { ...surface }
  */
 export function hopToward(world: SolverWorld, ball: Ball, nx: number, ny: number, nz: number): number {
   let toward = 0
+  // A shape stands in as a ball now, and could not do that a second time for the curve.
+  if (ball.outline) return 0
   for (const { part: id, corner, speed } of ball.hopsOff) {
-    if (id < 0 || speed === 0) continue
+    if (id < 0 || speed === 0 || world.parts[id]!.mover >= 0) continue
     Object.assign(kept, surface)
     gapToPart(world, world.parts[id]!, ball, corner)
     const { nx: ax, ny: ay, nz: az } = surface

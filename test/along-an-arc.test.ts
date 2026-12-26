@@ -156,6 +156,26 @@ test('a ball hits nothing in a bent channel that is hardly wider, and keeps its 
       }
 })
 
+test('a ball rubs only on the outer wall of a bent channel, on which it presses', () => {
+  for (const [radius, v] of [
+    [60, 5.4],
+    [220, 2],
+  ] as const) {
+    // A little inside of the arcs. It begins without spin, so it slides until it rolls along the outer wall.
+    const far = radius - 3 - R - 0.0005
+    const ball = { at: [far, 0.01, 0], velocity: [0, v, 0] } as const
+    const walls = (radii: readonly number[]): Solid[] =>
+      radii.map((r) => solid(`r${r}`, arc(r, { bottom: -50, top: 100 }), { grip: 0.2, bounce: 0.5 }))
+    const alone = ride(world(walls([radius]), ball, [0, 0, 0]))
+    assert.ok(Math.abs(alone.speed / v - 5 / 7) < 0.005, `${alone.speed} of ${v} m/s are left at one wall`)
+    for (const room of [0.05, 0.1]) {
+      const { hits, speed } = ride(world(walls([radius, radius - 6 - 2 * R - room]), ball, [0, 0, 0]))
+      assert.deepEqual(hits, [], `${radius} mm with ${room} mm of room`)
+      assert.ok(Math.abs(speed / alone.speed - 1) < 0.005, `${speed} m/s with ${room} mm of room, and ${alone.speed} at one wall`)
+    }
+  }
+})
+
 test('two balls that touch while they roll along a bend do not hit each other', () => {
   for (const [radius, v] of [
     [60, 6],

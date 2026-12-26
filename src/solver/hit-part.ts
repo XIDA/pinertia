@@ -77,7 +77,9 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number, corn
 
   // Part of the incoming speed only comes from following the curve. It is no impact.
   const bendSpeed = strength > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, d - ball.radius, rx, ry, rz)
-  const oldCurveSpeed = comesBackWith(world, ball, partId, corner) || (mover ? 0 : hopToward(world, ball, nx, ny, nz))
+  const comesBack = comesBackWith(world, ball, partId, corner)
+  const otherHop = comesBack || mover ? 0 : hopToward(world, ball, nx, ny, nz)
+  const oldCurveSpeed = comesBack || otherHop
   const incoming = Math.min(0, vn + oldCurveSpeed)
   const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
   // In the middle of a tick, the solver holds the true speed of a part. This much of it is still missing now.
@@ -179,12 +181,14 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number, corn
   along.x -= slip.x
   along.y -= slip.y
   along.z -= slip.z
-  ball.rolls = rub(ball, grip * push, radius)
+  // A ball that follows another curve does not press on this side of its channel. Only its hops end here, and they do not rub.
+  const pressing = push - Math.max(0, Math.min(otherHop, -vn)) / ball.inverseMass
+  ball.rolls = rub(ball, grip * pressing, radius)
   if (radius === 0) return
   const brake = brakeUnder(ball, part)
-  if (part.spinBrake > 0 || part.grounds.length > 0) brakeSpin(ball, part, nx, ny, nz, push, ball.rolls ? brake : 0)
+  if (part.spinBrake > 0 || part.grounds.length > 0) brakeSpin(ball, part, nx, ny, nz, pressing, ball.rolls ? brake : 0)
   if (!ball.rolls) return
-  if (brake > 0) brakeRolling(ball, brake * push, grip * push - rubbed.push)
+  if (brake > 0) brakeRolling(ball, brake * pressing, grip * pressing - rubbed.push)
 }
 
 /**
