@@ -18,13 +18,13 @@ A decision may change when there is a better reason than the one beside it. Then
 | The tables run the real engine from `../src`, and use only what the package exports, as a game does. No copy, no recording, and no ball that only looks like physics | The site is there to show the engine. A faked part would make all others worthless |
 | The engine works out each result, when the site is built or in the browser. A typed number needs a test (`test/words.test.ts`), or a measurement that is named here | Numbers grow old, and visitors check them |
 | If something is drawn slower, thicker, or simpler than it is, the page says so | Same reason. The wall station names both of its factors |
-| Coral only for what moves, kicks, or can be pressed, and for the line that belongs to the visitor | It tells without words where to look and what to touch. If everything is coral, nothing is |
+| Coral only for what moves, kicks, or can be pressed, and for the line that belongs to the visitor | It tells without words where to look and what to touch. If everything is coral, nothing is. The lines of the debug drawing are blue, because they must be seen on coral, too |
 | A finger that swipes scrolls the page, wherever it starts. Only an example that somebody has started takes all touches. The tables take only the keys ←, →, A, and D. They take Space only on the first screen, and on a table that has the focus, because everywhere else it scrolls | Nobody may be trapped by a game that they did not ask for |
 | With "reduce motion", nothing moves by itself. One button in the bar stops everything for everybody, and it stays stopped until somebody presses it again | Some people get sick from it |
 | A table plays by itself until somebody touches it, and then it is theirs. No value under a hand changes, and no shot that somebody made is replaced by one that they did not make. While the table plays itself, it says so | The page shows what one can do. It must never look as if the visitor did what the page did |
 | A slow device gets a simpler picture, never another game | The same shot must be the same everywhere |
 | Nothing comes from another server. No cookies, no trackers | Privacy without a banner, and the site works as long as its own server does |
-| Without the engine, the homepage has at most 250 kB after compression in each language, and most of it is Three.js. `npm run check` says how much it is now, and fails above that. The engine has a limit of its own, in `test/size.test.ts`, so neither of the two can hide behind the other. About 80 kB come first, with all words and a drawing of the first table. The rest follows when the browser has time. The letters of Turkish that English does not have come on top, with 30 kB | It has to open on a phone, and the words must be there before the picture. The languages cost about 5 kB in each page: the menu, the links between ten pages, and the part that puts numbers into sentences. Each visitor gets the texts of one language. The lines that the build draws have no point that nobody sees, which saves 12 kB. A new station that does not fit loads its code when the visitor comes near, or takes the place of another one |
+| Without the engine, the homepage has at most 250 kB after compression in each language, and most of it is Three.js. `npm run check` says how much it is now, and fails above that. The engine has a limit of its own, in `test/size.test.ts`, so neither of the two can hide behind the other. The code of all stations below the first one comes only when the visitor is near them, and that of the debug drawing with the first press of its button. Both count apart, with at most 20 kB. About 80 kB come first, with all words and a drawing of the first table. The rest follows when the browser has time. The letters of Turkish that English does not have come on top, with 30 kB | It has to open on a phone, and the words must be there before the picture. The languages cost about 5 kB in each page: the menu, the links between ten pages, and the part that puts numbers into sentences. Each visitor gets the texts of one language. The lines that the build draws have no point that nobody sees, which saves 12 kB. A new station that does not fit loads its code when the visitor comes near, as all below the first one do, or takes the place of another one. All of them share one file with Three.js, because in two pieces it is 4 kB larger |
 | Each word of the homepage stands in `src/locales`, and each language has all of them | A page that is half in English looks broken, and a word in a script is one that nobody translates. The tests find both |
 | Each fact has one source | See [The documentation](#the-documentation) |
 
@@ -48,12 +48,13 @@ A decision may change when there is a better reason than the one beside it. Then
 | `--soft` | `#4a596c` | `#a7b3c2` | Words that come second: hints, legends, the footer |
 | `--rail` | `#7c8a9d` | `#5b6a7d` | What stands still: rails, lanes, the loop, and the track of a slider |
 | `--line` | `#c4cdd8` | `#2f3b49` | Edges |
+| `--debug` | `#1457d9` | `#6fb1ff` | Only the debug drawing: all shapes |
 
 **Type.** Atkinson Hyperlegible Next for words, and its Mono for code, values, and keys. It was made so that similar letters cannot be mixed up, it has a character of its own, and its license is open. It has no letters for Chinese, Japanese, and Korean. Those come from the system of the visitor, because a font for one of them is larger than the whole page. Latin letters and digits stay in our own. Bold is for headings, results, and values. Sizes grow with the window, and on a very large screen the whole page grows.
 
-**Space.** Much paper, few boxes. No feature cards, no pictures of people, no glass, no glow, no gradients. The only icons are the mark of the site, that of GitHub, the word npm, and those of six buttons that everybody knows: languages, pause, light or dark, the code, copy, and three dots for what has no room. Edges are thin lines, and corners are hardly round. The only shadows are those of the tables, because there they say how high something stands.
+**Space.** Much paper, few boxes. No feature cards, no pictures of people, no glass, no glow, no gradients. The only icons are the mark of the site, that of GitHub, the word npm, and those of six buttons that everybody knows: languages, pause, light or dark, the code, copy, and three dots for what has no room. A seventh one is not known, so it is a drawing of what one sees: a ball on the floor, with the arrow of its speed. Edges are thin lines, and corners are hardly round. The only shadows are those of the tables, because there they say how high something stands.
 
-**The bar** is one line at the top of the whole page, in each language and at every width. At its left end stands the mark of the site, which leads back to the top. On the first screen of a phone it is not there, because the logo stands below it. Then come the parts of the page, and a coral line slides to the one that one sees. On the right stand the other pages, then npm and GitHub with the languages and light or dark, and then pause, with a thin line between these three groups, if there is room. Pause acts on the tables, so it stays as long as there are any. After it come only the dots of the menu.
+**The bar** is one line at the top of the whole page, in each language and at every width. At its left end stands the mark of the site, which leads back to the top. On the first screen of a phone it is not there, because the logo stands below it. Then come the parts of the page, and a coral line slides to the one that one sees. On the right stand the other pages, then npm and GitHub with the languages and light or dark, and then the debug drawing and pause, with a thin line between these three groups, if there is room. These two act on the tables, so they stay as long as there are any. After it come only the dots of the menu.
 
 What has no room goes into a menu behind three dots at the very end of the bar. The dots are there only when something is in it. So one always sees that there is more, which a row to move with a finger does not say. A script measures the words, because they have another width in each language. First it makes the letters a little smaller, and only then something goes into the menu. It runs before the browser paints the bar, so nothing in it jumps when the page comes. Each name has room for its bold form from the start, so where all of them have room, none of them moves while one scrolls. Things go into the menu in a fixed order, so the bar never has holes, also if a short name would still fit. On the first screen, the parts of the page go into the menu first and the documentation last, because the first question of a visitor is how to use it. Further down it is the other way around, and the parts around the one that one sees stay longest. Each line does the same as what it stands for, and the languages open in the place of the menu. Without a script there are no dots. Then a narrow window shows only the other pages, in a row that one can move, and the languages beside it. A ball that rolls to the part would be a ball that only looks like physics, and dots at the side would have no names.
 
@@ -112,10 +113,11 @@ Before the stations stands a list of what the engine does. Its heading is only a
 | Start too low, and the ball falls out of the loop | Roads that bend up, and nothing holds the ball | Drags the height of the start | The way is drawn before the ball starts. The page names the height without any loss, too |
 | Most of each frame is left for your game | The steps are cheap, also with many balls | Holds the button to add balls until the engine takes half of a frame, or lets them pile up | The time is measured on the device of the visitor. Only before that, and without a script, the page names the one of the README. The slowest four steps in a row stand beside the mean, and a clock that counts too coarsely gives no number. The try ends by the time and not by a number of balls, and says so |
 | A flipper is plain data | The API is numbers in an object | Drags three numbers in the code | The code on the page is the one of the first station, and the line shows the whole way of the ball until it leaves the table or lies still |
+| Leave out the third number, and it is 2D | The same calls make a 2D world, and a ball does the same in it | Drops balls, and changes between the two worlds while they fall | Both worlds play each ball at the same time, and each place is compared. The page counts them, so the change is no trick of the drawing |
 
-The most surprising claim comes first, and the code comes last, because it leads to the documentation.
+The most surprising claim comes first. The code and 2D come last, because they lead to the documentation.
 
-Each station is built in the same way: a claim as heading, one short paragraph, one main button and a slider, a result in bold, a legend, the table, and its code, which opens below it. The one with many balls has no slider, because its button is held. Only the last one shows its code from the start, because the code is what it is about. Build a new one in plain gray first. If its result does not surprise somebody who sees it for the first time, or if another station proves it already, leave it out. It also needs these:
+Each station is built in the same way: a claim as heading, one short paragraph, one main button and a slider, a result in bold, a legend, the table, and its code, which opens below it. The one with many balls has no slider, because its button is held, and the one in 2D has a switch in its place. Only the last two show their code from the start, because the code is what they are about. Build a new one in plain gray first. If its result does not surprise somebody who sees it for the first time, or if another station proves it already, leave it out. It also needs these:
 
 - **Its place:** a section in `src/components/Home.astro` with the same `id` as its entry in `builders` of `src/table/home.ts`, before the station with the code, and a row in the table above.
 - **Three files:** the rules without a picture (`src/table/loop.ts`), the picture (`src/table/loop-view.ts`), and the controls (`src/table/loop-station.ts`). So a test in Node can play the rules.
@@ -124,10 +126,34 @@ Each station is built in the same way: a claim as heading, one short paragraph, 
 - **A click anywhere on the table does the same as its main button,** and a little of the paper around it counts, too. The button stays, because it says so.
 - **What the show says is short.** The full sentence comes only for what the visitor did.
 - **Its code is the file that runs:** `src/components/Source.astro` cuts it between two marks, so it cannot grow old.
-- **It is built when the visitor comes near**, long work in small pieces, and rests when it is out of sight.
+- **It is built when the visitor comes near**, long work in small pieces, and rests when it is out of sight. All below the first one have their code in files of their own. If that does not come, its lines and its sentence are there.
 - **Its first result and its lines are made at the build**, so it says something true without a script. Only a time cannot come from there, because it belongs to a device. There, the page quotes the README.
 - **A table that can take much time** says so (`isHeavy` in `src/table/clock.ts`), so that nobody makes the pictures of all tables simpler for it. It has a limit for each frame, and ends by itself.
 - **It says only what the ball did.** Its test plays a second time, measures on its own, and compares that with the sentence, over the whole slider.
+
+**The station in 2D** has more decisions than one sees:
+
+- It is seen from the side, with pegs, because that is what a 2D game with balls mostly looks like, and because no other station shows it. A table seen from above would look like the first station, and there a ball in 3D also rolls on its floor, which it does not have in 2D.
+- It starts in 3D and sinks into the paper once, while the balls go on. So one sees that nothing else changes. It does not go back and forth by itself: the switch is there for that. With "reduce motion", it lies flat from the start.
+- In the code, the numbers that go away are struck out and keep their place, so nothing jumps, and one sees what is left out. In 3D they are in the color of what one can press, and a reader for the screen does not say them in 2D.
+- A ball there turns only as a clock does, so it has a hand from its middle to its edge. A white bar through all of a red disc is the sign for "no entry".
+- A ball never starts exactly above the middle of a peg. There, the last digit would decide on which side it falls.
+- The text says that there are two worlds. Else somebody would think that a world can change its kind while it runs.
+- Nowhere does it say that 2D is faster for its two numbers.
+
+## The debug drawing
+
+One button in the bar shows what the engine knows, on all tables at once: first the table with its lines, then only the lines, and then the table again. The lines come from `pinertia/debug`, which any game can use, and the page only draws them.
+
+- **One button, and no window with settings.** Its picture is what one sees now. Its name says it in words, and after a press, so does a note, with the meaning of the arrow, the dot, and the dashed line. The note hangs below the button. In a small window it stands at the lower edge, because at the top it would lie on the table. It goes away as soon as somebody goes on: with a touch, a key, or the wheel. A click goes through it.
+- **The lines lie exactly on the picture,** also between two steps. A test draws 300 frames of each table that fall between steps, and compares the middle of each ball, and also a flipper that goes up. While the table in 2D sinks, its lines sink with it.
+- **One color for all shapes, so one sees them at once.** Lines that stand and lines that move differ in their width. The color of a press is for hits, and ink for speeds and hinges. Each line has an edge in the color of the page, so one sees it on coral and on a shadow. Its width is the same in pixels everywhere, because it is no part of the table.
+- **Little is left out, and nothing is made nicer.** There are no lines for the floor, which is the page itself, and for the high walls that nobody sees and that only keep the balls on their table: they would cross out the words around it. With more than 60 balls, each one gets only one circle, and there are no speeds and no hits. Some letters of the logo look dense, because they are made of many short pieces. That is how they are, and it shows what a curve costs.
+- **At the wall,** the lines show the real 0.1 mm, inside of the picture that is 16 times as thick. That flight is over in a few steps and is shown much slower. So its lines come from a second world with a wall of the same thickness and the ball where one sees it. They have no speed: at 50 m/s, its arrow would be longer than the lane.
+- **The path of a ball, and what it had to hit, stay** in all views, because they are results and not a part of the picture. In the loop, the path lies above the lines, or they would hide it on the ramps.
+- **The words win.** The arrow of a fast ball can be longer than the way to the next button. There it goes under the words.
+- **It goes on when everything stands.** Then one can study it best.
+- The choice stays when somebody goes to another page and back, as pause does. If the code does not come, the note says so.
 
 ## Touch, keys, and readers
 
@@ -203,7 +229,10 @@ The homepage is there in ten languages: English, Spanish, Simplified Chinese, Br
 | A ball that rolls at the wall | It reaches the wall after a few thousandths of a second. In that time, no floor could make it roll. So it slides, and the page says why | Nothing known |
 | The bounce of the flipper as a slider | The ball lies on it already when it goes up, so the bounce hardly changes the shot: 121 to 126 mm on the back wall from 0 to 0.6. Its length does: 212 to 50 mm | A shot where the ball comes flying |
 | Examples in the documentation that start by themselves | They take every touch, so a page full of them could not be scrolled with a finger | A mode without touch in the examples |
-| A seventh station | Each more makes the others weaker, and the page heavier | A proof that no other station gives |
+| A key for the debug drawing | D is a flipper, and any other one would be a secret | Nothing known |
+| A window with a box for each kind of line | One more thing to learn, and all kinds together are readable | A table with so many lines that one cannot read them |
+| An eighth station | Each more makes the others weaker, and the page heavier. The seventh came with the 2D world, which nothing else on the page shows | A proof that no other station gives |
+| Balls on two layers, for the station in 2D | It shows one detail of 2D, and not that a whole game can be made with it. The guide shows it | A game that needs it to be understood |
 | A button that floats over the page and leads back to the top | The bar is there all the time, except in a very low window, and the mark in it does it | Nothing known |
 | All links of the bar in one menu, also where there is room | What one sees is found faster than what one has to open | Nothing known |
 | A line that offers the other language, in place of leading there | One more thing to read and to close, on a page whose first screen is a game | Visitors who are led to a language that they do not want |
@@ -239,6 +268,8 @@ The homepage is there in ten languages: English, Spanish, Simplified Chinese, Br
 
 **The fifth version** gave the bar its menu. Each new part of the page and each language had made it longer, and it had four ways to get smaller, one for each kind of window. Below the first screen of a phone, some of it was not there at all. One rule replaced them all, and it measures.
 
+**The sixth version** added the station in 2D, while the 2D world itself was still being built. Two reviewers attacked the plan first. They kept the place, the heading, and the two worlds at once, and changed the rest: the switch went from the code to the controls, the numbers stay in their place, and the table sinks once and not every few seconds. The debug drawing came with it. The wish was a button like pause that goes through three views. So the engine got an entry that gives lines and draws nothing, and the page is its first user.
+
 The reviews had more than 200 findings, some of them twice. These are the ones that a next change will most likely repeat:
 
 | Fault | Rule |
@@ -257,6 +288,9 @@ The reviews had more than 200 findings, some of them twice. These are the ones t
 | A test said that nobody can win, but its player had stopped to count as one | A player in a test does all that a press on the page does |
 | The flippers lay flat in the first picture, and jumped to their rest | A table is put in its place before it is drawn for the first time, and not only when the browser says that one sees it |
 | The way of a ball bends in the open field, and it looked like a fault of the engine. It rolls, and after a wall its old spin grips the floor. An own calculation, with nothing but sliding and rolling, gave the same way within 0.05 mm in 18 pieces of 6 shots | What is right but surprising needs a sentence beside it |
+| The first sign for the debug drawing was a ball with an arrow to the upper right. That is the sign for male | Look at a new sign as somebody who does not know what it is for |
+| A ball in 2D was a red disc with a white bar through its middle | A sign can also come by chance. Look at each drawing alone, and small |
+| The lines of the debug drawing went to their new place at once, and the picture took a second. The test compared only the middles of the balls, and left out their height | A test that compares two pictures compares all that can be different, and also while one becomes the other |
 | The bar came with other links than half a second later, when its script ran | What a script decides about the first picture runs before it, and until then its place stays empty |
 | In windows that are nearly square, the line under the logo had 10 px. The script had measured the box of the words, which is as wide as the page | Look at sizes between those of a phone, a tablet, and a screen, too |
 | Nobody noticed a win | What the visitor has reached must stay to be seen |

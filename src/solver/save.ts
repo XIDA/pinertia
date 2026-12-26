@@ -103,7 +103,7 @@ const BALL_FIELDS = [
   'nearMaxY',
 ] as const
 const CONTACT_FIELDS = ['ball', 'part', 'other', 'corner', 'lastPush', 'lastRubX', 'lastRubY', 'lastRubZ'] as const
-const HOP_FIELDS = ['part', 'corner', 'speed', 'all', 'nx', 'ny', 'nz'] as const
+const HOP_FIELDS = ['part', 'corner', 'speed', 'age', 'nx', 'ny', 'nz'] as const
 const TURN_FIELDS = ['lastTurnX', 'lastTurnY', 'lastTurnZ'] as const
 
 /** Stands for -0, of which JSON makes 0. The balls would move the same way without it, but a spin of -0 would come back as 0. */
@@ -231,6 +231,7 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
   empty(world.awake)
   saved.movers.forEach((row, id) => {
     const mover = Object.assign(write(world.movers[id]!, MOVER_FIELDS, row), { maxX: -FAR })
+    mover.tight.isRight = false
     boxMover(world, mover, 0)
     wakeMover(world, id)
   })

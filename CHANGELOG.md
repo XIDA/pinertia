@@ -7,6 +7,26 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - **Crowds, for large piles of balls:** `import { crowds } from 'pinertia/crowds'` and `createWorld({ crowds })`. A pile of more than 20 balls that moves is then solved four times in a step: 100 balls that fall into a box take about a third less time, and 200 three quarters less. Without them, nothing changes. See [Large piles of balls](docs/guide.md#large-piles-of-balls).
 - **`debugLines` leaves little garbage in every game.** With more than four kinds of frames of reference in a game (the world, balls, movers), it left up to 230 kB in each picture of a table.
 
+## 0.16.0
+
+`behavior` is 8, so saves and recordings of older versions do not fit any more.
+
+### Repaired in 0.16.0
+
+- **A ball does not stick to a slanting wall any more.** In 0.15.0, a ball that had rolled along an `arc` or through a bend and left it could later come to a slanting wall, stop there, and creep up by 1 to 3 mm in each second, until something else hit it. A player saw a ball that hangs where it should roll down. On one table, it was 1 ball of 15. The engine remembered the last small hop of the ball along the curve without an end, and took the pull of gravity for a part of it. Now it forgets a hop when it must be over, wherever the ball is then. Versions before 0.15.0 do not have this fault.
+- **A ball that rolls slowly up a gentle slope and turns there** rolls down as it should. Before, up to 1 degree, it could creep down with 3 mm/s for half a second, because the engine took it for a ball that swings in one place for ever.
+- `Watch` no longer reports a ball that "turned where nothing is" while it hops along a solid that moves. The solver may push such a ball up to 0.1 mm above that solid. A ball that did not touch the solid just before, or turns more than it did there, is still a fault.
+- Errors whose advice did not fit: `isFree`, `room`, `ahead`, and `fit` with a `layer` in a 3D world, a gravity of two numbers in an object or a `Float32Array`, an object in place of the id of a ball, and a `block` in 3D, which may be a sensor, too.
+- The guide says how much faster than gravity / `drag` the speed of a falling ball reads, and names a limit that was missing: a ball that rolls off the end of a `wall`, a `block`, or an `arc` falls up to half a step too early or too late.
+- The list of what breaks in 0.15.0 had a line for `carry` that TypeScript refuses.
+
+### Faster in 0.16.0
+
+These keep every bit of a game.
+
+- A ball beside moving solids first asks where they are until the next motor tick, and looks only at the parts of those that it can reach. On a PC, a step of 100 balls between 100 flippers takes about an eighth less time.
+- `carry` takes less than half of the time, and `jump` about 40% less, because a plain `{ at, angle }` needs no long check. In a recorded game that carries 27 solids in each step, these calls took longer than the step itself.
+
 ## 0.15.0
 
 A world can be 2D now, a game can draw what the engine knows, and many balls cost less. `behavior` is 7 and the `format` of saves is 3: **saves and recordings of older versions do not fit any more**. Read [What plays in another way](#what-plays-in-another-way-in-0150) before you update a finished game, and [What breaks](#what-breaks-in-0150) for its code.
@@ -60,13 +80,13 @@ const hit: Hit = { what: 'hit', ball: 1, solid: 'post', speed: 1, after: 0, plac
 const ballHit: BallHit = { what: 'ballHit', ball: 1, other: 2, speed: 1, after: 0, place, away }
 ```
 
-**The `velocity` of `carry` and `jump`** is a list of exactly two numbers, or an error. Before, a third number was ignored, and a missing one could give `NaN`. The same goes for the point of `gapTo`, which has three numbers in a 3D world.
+**A `velocity` in the pose for `carry` and `jump`**, as the answer of `where` has it, is a list of exactly two numbers, or an error. Before, a third number was ignored. Nobody reads it, so leave it out in a pose that you write. The point of `gapTo` has exactly three numbers for a solid of a 3D world. Before, a missing one could give `NaN`.
 
 ```js
 // before
 world.carry('claw', { at: [0, 0], angle: 0, velocity: [1, 0, 0] })
 // now
-world.carry('claw', { at: [0, 0], angle: 0, velocity: [1, 0] })
+world.carry('claw', { at: [0, 0], angle: 0 })
 ```
 
 ### Repaired in 0.15.0

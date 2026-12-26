@@ -158,6 +158,7 @@ export function crowdStation(page: Page, tick = ownTick()): Station {
   reset()
   return {
     part: view,
+    game: () => view.game,
     corner: inArea(CROWD_TABLE),
     next: () => {
       // The result of a visitor stays until they start again.

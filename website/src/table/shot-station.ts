@@ -135,6 +135,7 @@ export function shotStation(page: Page): Station {
   if (page.isStill) fan(PRESSES.normal)
   return {
     part: view,
+    game: () => view.game,
     corner: inArea(SHOT_TABLE),
     next: () => {
       // Somebody still holds the flipper. Their shot counts first.

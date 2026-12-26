@@ -135,6 +135,7 @@ export function tapeStation(page: Page, played: Tape): Station {
   Object.assign(view.element, { tabIndex: 0, role: 'group', ariaLabel: words.t('table.tape.label') })
   return {
     part: view,
+    game: () => view.game,
     corner: inArea(TAPE_TABLE),
     next: () => {
       if (isStopped) return

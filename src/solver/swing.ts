@@ -8,8 +8,11 @@ import type { Ball, SolverWorld } from './world.ts'
 /** The ball must stay this near, in meters, for this long, in seconds. */
 const PLACE = 2e-3
 const WATCH_TIME = 0.5
-/** A shorter way than this in that time is not worth the work, and the game takes such a ball for still. */
-const SHORTEST_WAY = 5e-3
+/**
+ * A shorter way than this in that time needs no swing: up a slope to the edge of the place, a turn, and down to its other edge are three times PLACE. And
+ * the game takes such a ball for still.
+ */
+const SHORTEST_WAY = 3.1 * PLACE
 /** A faster ball was just hit. It must keep its speed. */
 const FASTEST = 0.2
 /** What is left of the speed after each step. */

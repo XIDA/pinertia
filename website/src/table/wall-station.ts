@@ -87,6 +87,7 @@ export function wallStation(page: Page): Station {
   resize()
   return {
     part: wall,
+    game: () => wall.game,
     corner: (box) => ({ x: box.left, y: box.bottom, pixels: pixels() }),
     next: () => {
       // The many shots are not ready yet.

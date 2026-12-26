@@ -41,11 +41,11 @@ export function importsOf({ name, text }: SourceFile): string[] {
   )
 }
 
-/** This file and all that it loads, with what those load. For types too, whose imports name the source. */
-export function loadedBy(name: string, all = new Map<string, SourceFile>()): Map<string, SourceFile> {
+/** This file of the package in `root` and all that it loads, with what those load. For types too, whose imports name the source. */
+export function loadedBy(name: string, root = ROOT, all = new Map<string, SourceFile>()): Map<string, SourceFile> {
   if (all.has(name)) return all
-  const file = { name, text: readFileSync(join(ROOT, name), 'utf8') }
+  const file = { name, text: readFileSync(join(root, name), 'utf8') }
   all.set(name, file)
-  for (const from of importsOf(file)) loadedBy(name.endsWith('.d.ts') ? from.replace(/\.ts$/, '.d.ts') : from, all)
+  for (const from of importsOf(file)) loadedBy(name.endsWith('.d.ts') ? from.replace(/\.ts$/, '.d.ts') : from, root, all)
   return all
 }

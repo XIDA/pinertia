@@ -35,6 +35,7 @@ import {
   checkFields,
   checkGrounds,
   checkMover,
+  checkNoLayer,
   checkObject,
   checkPlace,
   checkQuestion,
@@ -426,6 +427,7 @@ export class RunningWorld implements World {
     }
     const { mover, scale } = placed.movement!
     Object.assign(mover, { ox: to.at[0] * M, oy: to.at[1] * M, position: to.angle * scale })
+    mover.tight.isRight = false
     boxMover(this.solver, mover, ROOM)
     this.places.delete(id)
   }
@@ -568,12 +570,12 @@ export class RunningWorld implements World {
   }
 
   isFree(at: XYZ, radius: Mm, ball?: number): boolean {
-    checkQuestion('isFree', at, radius)
+    checkQuestion('isFree', at, radius, ball)
     return this.room(at, radius, ball) >= -NEAR && !this.ballList.inPlace(at, radius, NEAR, ball)
   }
 
   room(at: XYZ, radius: Mm, ball?: number): Mm {
-    checkQuestion('room', at, radius)
+    checkQuestion('room', at, radius, ball)
     const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
     return this.solidList.room(at, (placed) => passes.includes(placed.number) || this.isElsewhere(placed, at[2])) - radius
   }
@@ -590,6 +592,7 @@ export class RunningWorld implements World {
   ahead(from: XYZ, by: XYZ, radius: Mm, ball?: number): Ahead | null {
     const who = 'ahead'
     checkVector(who, 'the start', from)
+    checkNoLayer(who, ball)
     checkVector(who, 'the way', by)
     // Of a layer, the height is no way that somebody goes.
     if (![from, by].flatMap((one) => (this.is2D ? one.slice(0, 2) : one)).every((x) => Math.abs(x) <= FARTHEST))
@@ -603,6 +606,7 @@ export class RunningWorld implements World {
     const who = 'fit'
     checkVector(who, 'the place', at)
     checkRadius(who, radius)
+    checkNoLayer(who, from)
     checkRadius(who, from)
     if (!Array.isArray(except)) no('bad-input', who, '`except` is not a list of solids', "give a list such as ['gate']")
     for (const id of except) this.solidList.get(id)

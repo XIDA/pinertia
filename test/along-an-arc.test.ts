@@ -257,7 +257,7 @@ test('a ball that runs off the end of an arc does not hit it', () => {
 
 test('the curves that a ball follows stand in the order in which they came, as in a game that was loaded', () => {
   const ball = new Ball()
-  const follow = (part: number): void => rememberHop(ball, part, -1, 1, 1)
+  const follow = (part: number): void => rememberHop(ball, part, -1, 1)
   const inUse = (): number[] => ball.hopsOff.map(({ part }) => part).filter((part) => part >= 0)
   follow(1)
   follow(2)

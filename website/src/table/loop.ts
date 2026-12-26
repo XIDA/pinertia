@@ -58,7 +58,7 @@ export interface Try {
 }
 
 /** Chosen, in mm: so far away from the floor, one sees that the ball has left it, and so near, it touches it. A smaller first one would lie in what the side walls do to the ball, so a ball from one height would get around, and one from 1 mm higher would not. */
-const [OFF, NEAR] = [0.35, 0.02]
+const [OFF, NEAR] = [0.7, 0.02]
 /** Slower than this for so many steps, the ball lies still. */
 const [STILL, CALM] = [0.006, 40]
 
@@ -72,9 +72,9 @@ export class LoopTable {
     const { world } = this
     // On the page: from here
     world.gravity = [0, 0, -9.81]
-    const [left, right] = [-300, 2 * MIDDLE + 300]
+    const [left, right] = [-20, 2 * MIDDLE + 20]
     const [back, front] = [5, IN + SHIFT - WIDTH / 2 - ROOM - 5]
-    const pane = (id: string, y: number) => ({ id, shapes: [{ is: 'wall', path: [[left, y], [right, y]], thick: 10, top: 600 }], bounce: 0.2, grip: 0 }) as const
+    const pane = (id: string, y: number) => ({ id, shapes: [{ is: 'wall', path: [[left, y], [right, y]], thick: 10, top: HIGH + 15 }], bounce: 0.2, grip: 0 }) as const
     // The materials are chosen. A small brake lets the ball lie still after a few seconds.
     world.put({ id: 'track', shapes: [ROAD], bounce: 0.3, grip: 0.3, brake: 0.004 })
     world.put({ id: 'floor', shapes: [{ is: 'floor', outline: [[left, front], [right, front], [right, back], [left, back]], z: 0 }], bounce: 0.2, grip: 0.3, brake: 0.05 })
@@ -169,6 +169,6 @@ export function loopWords(height: number, { falls, isAround, other, top }: Try):
   if (isAround) return [{ key: 'table.loop.around', values: { height, speed: exact(top, 2), other: exact(other, 0) } }]
   // It falls through the loop, or back on the side where it came up.
   if (other === 0 || falls > 2 * RADIUS) return [{ key: 'table.loop.falls', values: { height } }]
-  if (falls >= 1) return [{ key: 'table.loop.lands', values: { height, falls: exact(falls, 0) } }]
+  if (falls >= 1.5) return [{ key: 'table.loop.lands', values: { height, falls: exact(falls, 0) } }]
   return [{ key: 'table.loop.almost', values: { height } }]
 }

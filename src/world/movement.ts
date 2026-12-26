@@ -7,7 +7,7 @@ import { barsOf, heightsOf, trianglesOf } from './geometry.ts'
 import type { Axes } from './shapes.ts'
 import { pointsOf } from './pieces.ts'
 import { FAR } from '../solver/constants.ts'
-import { Mover, type Part } from '../solver/world.ts'
+import { Mover, type Part, type Side } from '../solver/world.ts'
 import { awayFrom, cross, dot, lengthOf, plus, times, turned, unit } from '../base/vectors.ts'
 
 const M = 0.001
@@ -136,7 +136,7 @@ function farEndOf(solid: Solid | Sensor, at: XYZ, axis: XYZ): Mm {
 const SPARE = 1e-6
 
 /** The box that its parts need, seen from above: the middle at position 0, from (ox, oy), and half of its sides. If it turns, for all positions. */
-export function boxFromAbove(mover: Mover, parts: readonly Part[]): Pick<Mover, 'midX' | 'midY' | 'halfX' | 'halfY'> {
+export function boxFromAbove(mover: Mover, parts: readonly Part[]): Partial<Mover> {
   const low = [FAR, FAR, FAR]
   const high = [-FAR, -FAR, -FAR]
   let around = 0
@@ -145,13 +145,17 @@ export function boxFromAbove(mover: Mover, parts: readonly Part[]): Pick<Mover, 
     ;[maxX, maxY, maxZ].forEach((value, i) => (high[i] = Math.max(high[i]!, value)))
     around = Math.max(around, lengthOf([Math.max(-minX, maxX), Math.max(-minY, maxY), 0]))
   }
-  const [x, y, z] = low.map((value, i) => [(value + high[i]!) / 2, (high[i]! - value) / 2] as const)
+  const own = low.map((value, i) => ({ middle: (value + high[i]!) / 2, half: (high[i]! - value) / 2 })) as [Side, Side, Side]
+  const [x, y, z] = own
   /** Along a side of the world. (ofX, ofY, ofZ): how much the axes of the mover go along it. */
   const along = (ofX: number, ofY: number, ofZ: number): readonly [number, number] =>
     mover.kind === 'turn'
-      ? [ofZ * z![0], around * lengthOf([ofX, ofY, 0]) + Math.abs(ofZ) * z![1] + SPARE]
-      : [ofX * x![0] + ofY * y![0] + ofZ * z![0], Math.abs(ofX) * x![1] + Math.abs(ofY) * y![1] + Math.abs(ofZ) * z![1] + SPARE]
+      ? [ofZ * z.middle, around * lengthOf([ofX, ofY, 0]) + Math.abs(ofZ) * z.half + SPARE]
+      : [
+          ofX * x.middle + ofY * y.middle + ofZ * z.middle,
+          Math.abs(ofX) * x.half + Math.abs(ofY) * y.half + Math.abs(ofZ) * z.half + SPARE,
+        ]
   const [midX, halfX] = along(mover.xx, mover.yx, mover.zx)
   const [midY, halfY] = along(mover.xy, mover.yy, mover.zy)
-  return { midX, midY, halfX, halfY }
+  return { midX, midY, halfX, halfY, own }
 }

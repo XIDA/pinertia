@@ -22,6 +22,13 @@ import type { Levels } from './pace.ts'
 /** The canvas is higher than the window by this share, half of it on each side, so that a fast scroll shows no empty edge before the next frame. */
 const MORE = 0.3
 
+/** What the camera sees: the tables, and the lines of the debug drawing. */
+const TABLES = 0
+export const LINES = 1
+/** The lines of the debug drawing are drawn in two passes, in this order. What must lie above them comes after both. */
+export const PASSES = [10, 11] as const
+export const ABOVE = 12
+
 /** Letters, what moves or kicks, and everything else. CSS has a color of this name for the top, and another one for the sides. */
 const PAINTS = ['ink', 'coral', 'rail'] as const
 type Paint = (typeof PAINTS)[number]
@@ -52,6 +59,8 @@ export class Stage implements Levels {
   private readonly sun = new DirectionalLight('white', 2.2)
   private readonly floor: Mesh<PlaneGeometry, ShadowMaterial>
   private readonly standing: Standing[] = []
+  /** Hears of each table on the screen, just before it is drawn. */
+  onTable: ((group: Group) => void) | undefined
   private width = 0
   private height = 0
   level = 0
@@ -85,6 +94,19 @@ export class Stage implements Levels {
   add(standing: Standing): void {
     this.standing.push(standing)
     this.scene.add(standing.group)
+  }
+
+  /** Draws the tables, their lines, or both. */
+  see(tables: boolean, lines: boolean): void {
+    const { layers } = this.camera
+    layers.disableAll()
+    if (tables) layers.enable(TABLES)
+    if (lines) layers.enable(LINES)
+  }
+
+  /** Of the canvas, in pixels of the page. */
+  get size(): { readonly width: number; readonly height: number } {
+    return { width: this.width, height: this.height }
   }
 
   /** Takes the colors from the page again, after a change between light and dark. */
@@ -135,6 +157,7 @@ export class Stage implements Levels {
       group.position.set(x, -y, 0)
       group.scale.setScalar(pixels)
       group.visible = y > top - 400 && y - pixels * 1000 < top + height + 400
+      if (group.visible) this.onTable?.(group)
     }
     // A lens that is moved to the side, as in a camera for buildings: it looks straight down, so the page stays exactly as it is.
     const eye = { x: width / 2, y: -(scrollY + innerHeight * (0.5 + LEAN)), z: innerHeight * DISTANCE }

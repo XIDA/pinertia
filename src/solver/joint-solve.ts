@@ -453,7 +453,7 @@ function endHops(world: SolverWorld): boolean {
     contact.wantedSpeed -= hop
     contact.hop = 0
     if (world.parts[contact.part]!.mover >= 0) ball.carrierSpeed = 0
-    if (!isStopped && world.parts[contact.part]!.curved) rememberHop(ball, contact.part, contact.corner, 0, 0)
+    if (!isStopped && world.parts[contact.part]!.curved) rememberHop(ball, contact.part, contact.corner, 0)
     for (const one of world.group) if (isOf(contact.ball, one)) one.paysHops = false
   }
   return didEnd

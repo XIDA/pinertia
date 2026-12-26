@@ -320,6 +320,7 @@ export class Balls {
 
   placeOf(id: number): number {
     const place = this.places.get(id)
+    if (id && typeof id === 'object') no('unknown-id', 'A ball', 'its id is an object', 'use the number that `add` returned')
     if (place === undefined)
       no(
         'unknown-id',

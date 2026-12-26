@@ -96,7 +96,7 @@ test('the game on the tape plays, goes over the ramp, and is the same again in e
   }
 })
 
-test('the game on the tape is worth a look: it meets all bumpers and both flippers, and goes on until the end', () => {
+test('the game on the tape is worth a look: it meets all bumpers and both flippers, goes on until the end, and never loses its ball', () => {
   const tape = new Tape()
   tape.play()
   tape.seek(0)
@@ -106,6 +106,8 @@ test('the game on the tape is worth a look: it meets all bumpers and both flippe
       tape.world.step()
       for (const { solid } of tape.world.hits) met.push({ step: tape.now, solid })
     })
+    // A lost ball comes back with the same shot, so the game would play itself a second time.
+    assert.ok(tape.world.balls[0]!.y > 40, `the ball is lost after ${(tape.now / STEPS_PER_SECOND).toFixed(2)} s: change LAUNCH in src/table/tape.ts`)
   }
   const names = new Set(met.map(({ solid }) => solid))
   for (const name of ['bumper 1', 'bumper 2', 'bumper 3', 'left', 'right']) assert.ok(names.has(name), `it never meets ${name}: change LAUNCH in src/table/tape.ts`)

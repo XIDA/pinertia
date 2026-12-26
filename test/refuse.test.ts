@@ -396,6 +396,41 @@ test('an error of a wrong call names the right one', () => {
   assert.throws(() => physics.place('disc' as never, { at: STILL }), /Ball disc: [^]*Fix: [^]*`jump`/)
 })
 
+test('what looks like a call of a 2D world, or gives an object for a number, is told how to do it', () => {
+  const world = open([])
+  const id = world.add(state([0, 0, 20]))
+  const layer = { layer: 1 } as never
+  const no3D = /3D world has no layers\.\nFix: use only numbers, or open a 2D world with `createWorld\({ is2D: true }\)`\./
+  assert.throws(() => world.isFree([0, 0, 20], 5, layer), no3D)
+  assert.throws(() => world.room([0, 0, 20], 5, layer), no3D)
+  assert.throws(() => world.ahead([0, 0, 90], [1, 0, 0], 5, layer), no3D)
+  assert.throws(() => world.fit([0, 0, 90], 5, layer), no3D)
+  assert.throws(
+    () => world.push(world.ball(id) as never, STILL),
+    /its id is an object\.\nFix: use the number that `add` returned\./,
+  )
+  const gravity =
+    (pull: unknown): (() => World) =>
+    () =>
+      createWorld({ gravity: pull as XYZ })
+  const isTwo = /give a list \[x, y, z\], each up to 1e77, or open a 2D world with/
+  assert.throws(gravity({ x: 0, y: -9.81 }), isTwo)
+  assert.throws(gravity(new Float32Array([0, -9.81])), isTwo)
+  for (const pull of [{ x: 0, y: 0, z: -9.81 }, new Float32Array(3), [1], -9.81, null, '0,1', {}])
+    assert.throws(gravity(pull), /give a list \[x, y, z\], each up to 1e77\.$/)
+  const flatGravity = { x: 0, y: -9.81 } as unknown as [number, number]
+  assert.throws(
+    () => createWorld({ is2D: true, gravity: flatGravity }),
+    /give a list \[x, y\], each up to 1e77: this world is 2D/,
+  )
+})
+
+test('a block that stands still in 3D is told all that a block may be', () => {
+  const block = { is: 'block', corners: box(0, 0, 20, 20), round: 1, top: 30 } as const
+  assert.throws(() => open([solid('it', block)]), /only for the motion 'pushed' and for a sensor/)
+  open([]).put({ id: 'it', sensor: true, shapes: [block] })
+})
+
 /** What an error says to do. */
 const fixOf = (call: () => unknown): string => {
   try {
@@ -491,6 +526,40 @@ test('a solid that finds no room leaves nothing behind that a later hit could sh
       return { start, end: physics.save() }
     })
     assert.deepEqual(games[1], games[0], `${late.id} beside ${there.map(({ id }) => id).join(', ')}`)
+  }
+})
+
+test('`carry` and `jump` take a plain place without a long check, and refuse all others', () => {
+  const physics = open([solid('lift', post(0, 0), { motion: { is: 'carried', at: STILL } })])
+  const wrong: Record<string, unknown> = {
+    'an angle that no copy would have': Object.defineProperty({ at: [1, 0] }, 'angle', { value: 0 }),
+    'a place that no copy would have': Object.defineProperty({ angle: 0 }, 'at', { value: [1, 0] }),
+    'the same with one field more': Object.defineProperty({ at: [1, 0], layer: 1 }, 'angle', { value: 0 }),
+    'fields of another object': Object.create({ at: [1, 0], angle: 0 }),
+    'one field more': { at: [1, 0], angle: 0, layer: 1 },
+    'one wrong name': { at: [1, 0], turn: 0 },
+    'no angle': { at: [1, 0] },
+    'one number': { at: [1], angle: 0 },
+    'three numbers': { at: [1, 0, 0], angle: 0 },
+    'a text as x': { at: ['1', 0], angle: 0 },
+    'a text as y': { at: [1, '0'], angle: 0 },
+    'a text as the angle': { at: [1, 0], angle: '0' },
+    'a hole in place of y': { at: Object.assign(Array(2), [1]), angle: 0 },
+    'x without an end': { at: [Infinity, 0], angle: 0 },
+    'y that is no number': { at: [1, NaN], angle: 0 },
+    'too many turns': { at: [1, 0], angle: 1e12 },
+    'an object in place of a list': { at: { 0: 1, 1: 0, length: 2 }, angle: 0 },
+  }
+  for (const on of [true, false]) {
+    physics.switch('lift', on)
+    const move = (to: unknown): void => physics[on ? 'carry' : 'jump']('lift', to as never)
+    const before = physics.save()
+    for (const [name, to] of Object.entries(wrong)) assert.throws(() => move(to), { code: 'bad-input' }, name)
+    assert.deepEqual(physics.save(), before)
+    move({ at: [1, 0], angle: 0 })
+    move(Object.assign(Object.create(null), { at: [2, 0], angle: 0 }))
+    physics.step()
+    assert.deepEqual(physics.where('lift').at, [2, 0])
   }
 })
 

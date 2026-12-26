@@ -4,6 +4,7 @@ import { Group } from 'three'
 import type { Part } from './clock.ts'
 import { drawn, pointsOf } from './lines.ts'
 import { ballMesh, forget, meshOf } from './mesh.ts'
+import type { Game } from './page.ts'
 import { BACK, isOnTarget, isOver, RADIUS, SHOT_TABLE, ShotTable, TARGET, type FlipperNumbers, type Shot } from './shot.ts'
 import type { Stage } from './stage.ts'
 import type { World } from 'pinertia'
@@ -79,11 +80,21 @@ export class ShotView implements Part {
     this.group.add(this.flipper)
   }
 
-  /** The ball starts, `since` so many seconds after the last frame. */
-  start(since = 0): void {
+  /** The world gets the numbers of the flipper that one sees. */
+  private renew(): void {
     if (this.isOld) this.seen = new ShotTable(this.numbers)
     this.isOld = false
     this.stop()
+  }
+
+  get game(): Game {
+    if (this.isOld) this.renew()
+    return { from: this.play, group: this.group }
+  }
+
+  /** The ball starts, `since` so many seconds after the last frame. */
+  start(since = 0): void {
+    this.renew()
     this.time = 0
     // The browser may tell of it late. Then the ball rolls already.
     this.go(-since)

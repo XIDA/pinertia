@@ -25,8 +25,11 @@ const DEEP = 0.0105
 const LEFT = 0.105
 /** A ball that turns is at most this far from what it touches, in mm. */
 const TOUCHES = 0.05
-/** A flipper that reaches its stop gives its speed to a ball that lies on it. Between two touches, such a ball hops up to this high, in mm. */
+/** Between two touches, a ball that lies on a solid that can move hops up to this high, in mm. The solver solves all balls on such a solid together, also
+ * one that is in the air just now, see `LIES_ON` in solver/motor.ts. And a flipper that reaches its stop gives its speed to such a ball. */
 const LIES = 0.1
+/** Chosen: the hops of a fast ball in a small round wall get so high, in mm. Seen: 0.2 with 3.7 m/s and a radius of 55 mm. */
+const HOPS = 0.3
 /** So long after its last touch, in seconds, the push of a coil may still be made right, see `portionOf`. */
 const MADE_RIGHT = 0.0006
 /** To feel in which direction a surface lies, in mm. */
@@ -280,7 +283,10 @@ export class Watch<W extends World | World2D = World> {
         return gap(place, q.get(solid.id) ?? 0, middles?.get(solid.id)) - ball.radius < most
       }
       const hasReason =
-        near.some(touches) || this.world.balls.some(isAt) || this.isMadeRight(ball, near, turn, most, from.after, trail)
+        near.some(touches) ||
+        this.world.balls.some(isAt) ||
+        near.some((one) => this.hopsOn(ball, one, turn, most, from.after, trail)) ||
+        this.isMadeRight(ball, near, turn, most, from.after, trail)
       if (!hasReason)
         return `ball ${ball.id} turned at ${place
           .slice(0, this.world.gravity.length)
@@ -288,6 +294,46 @@ export class Watch<W extends World | World2D = World> {
           .join(', ')}, where nothing is`
     }
     return undefined
+  }
+
+  /**
+   * Does it only hop on this solid, which can move? Then it is near it now, and since a touch that turned it at least as much, it was never higher than a
+   * hop, and is not after this push. And the solid can only push it away, and rub on it by no more than that.
+   */
+  private hopsOn(
+    { id, radius }: Ball,
+    { solid, gap }: Watched,
+    turn: XYZ,
+    most: number,
+    now: number,
+    trail: readonly MomentInStep[],
+  ): boolean {
+    if (!solid.motion) return false
+    const size = Math.hypot(...turn)
+    // Without time, the speed says nothing.
+    const all = this.twoSteps(id, trail).filter(({ after }, i, list) => i === 0 || after - list[i - 1]!.after > ROUNDED)
+    for (let i = all.length - 1; i > 0; i--) {
+      const { after, balls, q, middles, velocities } = all[i]!
+      const at = balls.get(id)!
+      const far = (point: XYZ): number => gap(point, q.get(solid.id) ?? 0, middles?.get(solid.id))
+      const free = far(at) - radius
+      if (!(free < HOPS)) return false
+      if (after > now + ROUNDED) continue
+      if (after > now - ROUNDED) {
+        if (!(free < LIES)) return false
+        const [straight, side] = along(turn, awayFrom(far, at))
+        if (side > Math.max(0, straight) + most) return false
+      }
+      if (free < TOUCHES && distance(all[i + 1]!.velocities.get(id)!, velocities.get(id)!) >= size) return true
+    }
+    return false
+  }
+
+  /** The moments of the step before and of this one, counted from the start of this one. */
+  private twoSteps(id: number, trail: readonly MomentInStep[]): readonly MomentInStep[] {
+    return [...this.before.map((moment) => ({ ...moment, after: moment.after - STEP })), ...trail].filter(({ balls }) =>
+      balls.has(id),
+    )
   }
 
   /** Did it just leave a flipper with a coil? Then its last push may still be made right: straight to or from the flipper, and by no more than it can be wrong. */
@@ -300,9 +346,7 @@ export class Watch<W extends World | World2D = World> {
     trail: readonly MomentInStep[],
   ): boolean {
     const size = Math.hypot(...turn)
-    const moments = [...this.before.map((moment) => ({ ...moment, after: moment.after - STEP })), ...trail].filter(
-      ({ after, balls }) => after <= now && now - after < MADE_RIGHT && balls.has(id),
-    )
+    const moments = this.twoSteps(id, trail).filter(({ after }) => after <= now && now - after < MADE_RIGHT)
     const speed = Math.max(...moments.map(({ velocities }) => Math.hypot(...velocities.get(id)!)))
     return near.some(({ solid, gap, portion }) => {
       const turning = fastestTurn(moments, solid.id)
@@ -310,12 +354,7 @@ export class Watch<W extends World | World2D = World> {
         const at = balls.get(id)!
         const far = (point: XYZ): number => gap(point, q.get(solid.id) ?? 0)
         if (size > portion(at, speed, turning) + most || far(at) - radius >= TOUCHES) return false
-        const away = at.map((_, axis) => {
-          const [one, other] = [-APART, APART].map((by) => far(at.map((x, i) => (i === axis ? x + by : x)) as unknown as XYZ))
-          return (other! - one!) / (2 * APART)
-        })
-        const straight = turn.reduce((sum, x, i) => sum + x * away[i]!, 0)
-        return Math.hypot(...turn.map((x, i) => x - straight * away[i]!)) <= most + 0.01 * size
+        return along(turn, awayFrom(far, at))[1] <= most + 0.01 * size
       })
     })
   }
@@ -340,6 +379,19 @@ export class Watch<W extends World | World2D = World> {
     }
     return undefined
   }
+}
+
+/** The direction away from a solid, by its distance `far` around this place. */
+const awayFrom = (far: (point: XYZ) => number, at: XYZ): XYZ =>
+  at.map((_, axis) => {
+    const [one, other] = [-APART, APART].map((by) => far(at.map((x, i) => (i === axis ? x + by : x)) as unknown as XYZ))
+    return (other! - one!) / (2 * APART)
+  }) as unknown as XYZ
+
+/** How much of it goes in this direction, and how much across. */
+function along(turn: XYZ, away: XYZ): readonly [straight: number, side: number] {
+  const straight = turn.reduce((sum, x, i) => sum + x * away[i]!, 0)
+  return [straight, Math.hypot(...turn.map((x, i) => x - straight * away[i]!))]
 }
 
 /** Each two balls once. */
