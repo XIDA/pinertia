@@ -137,8 +137,8 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
 }
 
 /**
- * A part that stands still gives a ball no energy, only the speed of a bounce or a hop: the work of its push, for a ball of 1 kg, is the push times that
- * speed. But in a gap that is some thousandths of a millimeter narrower than the ball, two walls push nearly exactly against each other. Then the rounds
+ * Seen from the part, its push gives a ball only the speed of a bounce or a hop: the work of the push, for a ball of 1 kg, is the push times that speed. So
+ * the swing of a flipper is not counted here. But in a gap that is some thousandths of a millimeter narrower than the ball, two walls push nearly exactly against each other. Then the rounds
  * end long before they have taken back too much push, and what is left of it would throw the ball out. So the ball gets slower, until the work is right.
  */
 function takeUnpaid(world: SolverWorld, id: number): void {
@@ -148,7 +148,7 @@ function takeUnpaid(world: SolverWorld, id: number): void {
   let work = 0
   let paid = 0
   for (const contact of world.group) {
-    if (!contact.live || contact.ball !== id || contact.part < 0 || world.parts[contact.part]!.mover >= 0) continue
+    if (!contact.live || contact.ball !== id || contact.part < 0) continue
     const push = contact.push * ball.inverseMass
     work += push * speedAlongNormal(world, contact)
     // Not the speed with which an overlap ends.
@@ -157,6 +157,8 @@ function takeUnpaid(world: SolverWorld, id: number): void {
   if (work - paid < UNPAID) return
   const { vx, vy, vz, wx, wy, wz } = ball
   const now = dot(vx, vy, vz, vx, vy, vz) + (ball.inverseMass / ball.inverseInertia) * dot(wx, wy, wz, wx, wy, wz)
+  // It stands still, and only the part moves.
+  if (now === 0) return
   // Half of what it had without these pushes, seen along its speed. The answer of: share² × now = share × (now - work) + paid.
   const half = (now - work) / 2
   const share = (half + Math.sqrt(half * half + now * paid)) / now
