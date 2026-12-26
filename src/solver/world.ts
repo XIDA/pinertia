@@ -444,6 +444,8 @@ export class Contact {
   nextOfBall: Contact | null = null
   /** Counts in the solve that runs now. */
   live = false
+  /** The share of its wanted speed that closes a small gap, below 0, or parts an overlap, above 0. */
+  closing = 0
   nx = 0
   ny = 0
   nz = 0

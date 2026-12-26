@@ -128,7 +128,8 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
   } else if (contact.wantedSpeed > 0) ball.lastPart = ball.outline ? -1 : contact.part
   if (part.curved && contact.wantedSpeed > 0) rememberHop(ball, contact.part, contact.corner, curveSpeed)
   contact.impulseForSpeed = 1 / (ball.inverseMass + contact.leverNormal * contact.leverNormal * inverseInertia)
-  if (!ball.outline || contact.gap > 0) contact.wantedSpeed += closingSpeed(world, contact.gap)
+  contact.closing = ball.outline && contact.gap <= 0 ? 0 : closingSpeed(world, contact.gap)
+  contact.wantedSpeed += contact.closing
   // A shape never rolls.
   contact.brake = ball.outline ? 0 : brakeUnder(ball, part)
   return true
@@ -172,7 +173,7 @@ function prepareBalls(world: SolverWorld, contact: Contact, ball: Ball, reach: n
   tellBallHit(world, contact.ball, contact.other, contact.nx, contact.ny, contact.nz)
   contact.nest = 0
   contact.brake = 0
-  contact.wantedSpeed = closingSpeed(world, contact.gap)
+  contact.wantedSpeed = contact.closing = closingSpeed(world, contact.gap)
   contact.oldCurveSpeed = contact.slipX = contact.slipY = contact.slipZ = 0
   contact.impulseForSpeed = 1 / (ball.inverseMass + (other.held ? 0 : other.inverseMass))
   return true
@@ -208,9 +209,10 @@ function prepareShape(world: SolverWorld, contact: Contact, ball: Ball, reach: n
   contact.nest = 0
   // This contact can be a used one, from a ball that rolled on a floor with a brake.
   contact.brake = 0
-  contact.wantedSpeed = answer
-  if (ball.outline && other.outline && contact.gap < 0) moveOut(contact, ball, other.held ? null : other, atStepStart)
-  else contact.wantedSpeed += closingSpeed(world, contact.gap)
+  const isMovedOut = ball.outline && other.outline && contact.gap < 0
+  if (isMovedOut) moveOut(contact, ball, other.held ? null : other, atStepStart)
+  contact.closing = isMovedOut ? 0 : closingSpeed(world, contact.gap)
+  contact.wantedSpeed = answer + contact.closing
   contact.oldCurveSpeed = contact.slipX = contact.slipY = contact.slipZ = 0
   contact.impulseForSpeed = 1 / ease
   return true

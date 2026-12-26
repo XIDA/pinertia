@@ -5,6 +5,7 @@ import { STEP } from '../base/limits.ts'
 import { bounceInTurn } from './bounce-in-turn.ts'
 import { brakeInSolve, brakeSpin, turnTo } from './brake.ts'
 import { IN_LINE, TOUCH } from './constants.ts'
+import { pressLimitAt } from './contact-time.ts'
 import { clearLastPush } from './contacts.ts'
 import { brakeOnTable, pushLength } from './forces.ts'
 import { dot, lengthOf } from './math.ts'
@@ -59,6 +60,9 @@ export function solveAtStart(world: SolverWorld): void {
   if (world.stepLength >= SHORTEST_TO_REMEMBER) world.lastPushLength = pushLength(world)
 }
 
+/** So much speed into a surface, in m/s, may a solve leave to the search as rest. */
+const MOST_LEFT_OVER = 2e-3
+
 /** So much work of the walls, in m²/s², is no rounding or an end of the rounds that is good enough. */
 const UNPAID = 1e-5
 
@@ -85,6 +89,7 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
   let isOnCurve = false
   let mayPay = false
   let hasShapes = false
+  let hasOverlap = false
   // At the start of a step, countContacts() has done it.
   if (!atStepStart) for (const contact of contacts) world.balls[contact.ball]!.hops = false
   for (const contact of contacts) {
@@ -114,6 +119,7 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
     isOnCurve ||= ball.hops
     mayPay ||= contact.oldCurveSpeed > 0
     contact.paysHops = false
+    hasOverlap ||= contact.closing > 0
     isCarried ||= isPushedByGame(world, contact)
   }
   if (atStepStart && !inPile) for (const contact of contacts) if (contact.live && hasLeft(world, contact)) contact.live = false
@@ -123,10 +129,11 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
   round.hasShapes = hasShapes
   round.enough = inPile ? enoughForPile(world) : GOOD_ENOUGH
   if (isOnCurve || mayPay) findWhoPaysHops(world, isOnCurve)
-  if (isCarried || isOnCurve) rememberSpeeds(world)
+  if (isCarried || isOnCurve || hasOverlap) rememberSpeeds(world)
   runRounds(world, rounds, atStepStart)
-  // Again without the hop of a ball that something stops, or the part that pushed too hard: it stands still now. So this ends when none is left.
-  while ((isOnCurve && endHops(world)) || (isCarried && stopTooHard(world))) {
+  // Again without the hop of a ball that something stops, the part that pushed too hard, which stands still now, or the overlaps that cannot part. So this
+  // ends when none is left.
+  while ((isOnCurve && endHops(world)) || (isCarried && stopTooHard(world)) || (hasOverlap && leaveOverlaps(world))) {
     takeBack(world)
     forgetAllSettled(world)
     runRounds(world, rounds, atStepStart)
@@ -134,6 +141,25 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
   // In a pile, each ball that gets slower would press on the others.
   if (!inPile) for (const { live, ball } of contacts) if (live) takeUnpaid(world, ball)
   finish(world, atStepStart)
+}
+
+/**
+ * Friction can lock a ball in a narrow wedge: the harder both sides push, the harder they hold it. If it is a little too deep in one of them, no push takes it
+ * out, so the pushes grow in each round. Then the ball still closes faster than the search takes for rest, which would find it there again and again, and it
+ * would be held in each step, with all that leans on it. So the balls of such a jam stay as deep as they are. Returns false if there is none.
+ */
+function leaveOverlaps(world: SolverWorld): boolean {
+  const closesStill = (one: Contact): boolean =>
+    one.live && one.gap < 0 && speedAlongNormal(world, one) < -pressLimitAt(one.gap, MOST_LEFT_OVER)
+  if (round.change < round.enough || !world.group.some(closesStill)) return false
+  let areThere = false
+  for (const contact of world.group) {
+    if (!contact.live || contact.closing <= 0) continue
+    contact.wantedSpeed -= contact.closing
+    contact.closing = 0
+    areThere = true
+  }
+  return areThere
 }
 
 /**
@@ -444,7 +470,7 @@ function finish(world: SolverWorld, atStepStart: boolean): void {
       brakeSpin(world.balls[contact.ball]!, part, contact.nx, contact.ny, contact.nz, contact.push, contact.brake)
   }
   // The search for the next contact would find these contacts again and again, if it saw the speed that is left over.
-  const pressLimit = Math.max(1e-7, Math.min(2e-3, 1.2 * leftOver))
+  const pressLimit = Math.max(1e-7, Math.min(MOST_LEFT_OVER, 1.2 * leftOver))
   for (const contact of world.group) {
     if (!contact.live) continue
     raisePressLimit(world.balls[contact.ball]!, pressLimit)
