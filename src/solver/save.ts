@@ -227,6 +227,7 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
   empty(world.awake)
   saved.movers.forEach((row, id) => {
     const mover = Object.assign(write(world.movers[id]!, MOVER_FIELDS, row), { maxX: -FAR })
+    mover.tight.isRight = false
     boxMover(world, mover, 0)
     wakeMover(world, id)
   })

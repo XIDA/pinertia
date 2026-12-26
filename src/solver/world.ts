@@ -132,6 +132,13 @@ export class Part extends Frame {
 /** turn: around the z axis of the frame. slide: along the x axis. */
 export type MoverKind = 'turn' | 'slide'
 
+/** How far a box goes along one axis. */
+export interface Side {
+  readonly middle: number
+  readonly half: number
+}
+const NO_SIDE: Side = { middle: 0, half: 0 }
+
 /** Something that moves and carries parts: flipper, gate, spinner, lift. It has one way to move, and its middle can go straight as well. */
 export class Mover extends Frame {
   /** Its place in SolverWorld.movers, since wakeMover() was called for it. */
@@ -147,6 +154,10 @@ export class Mover extends Frame {
   midY = 0
   halfX = 0
   halfY = 0
+  /** The box of its parts in its own frame, along x, y, and z. */
+  own: readonly [Side, Side, Side] = [NO_SIDE, NO_SIDE, NO_SIDE]
+  /** Where its parts are until the next motor tick, see tighten() in near-movers.ts. Whatever gives it another speed or place clears `isRight`. */
+  readonly tight = { isRight: false, x: 0, y: 0, halfX: 0, halfY: 0 }
   /** The box that it does not leave, see near-movers.ts. The empty one touches nothing. */
   minX = FAR
   minY = FAR

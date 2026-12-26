@@ -410,6 +410,7 @@ export class RunningWorld implements World {
     }
     const { mover, scale } = placed.movement!
     Object.assign(mover, { ox: to.at[0] * M, oy: to.at[1] * M, position: to.angle * scale })
+    mover.tight.isRight = false
     boxMover(this.solver, mover, ROOM)
     this.places.delete(id)
   }

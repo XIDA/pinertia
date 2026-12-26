@@ -2,6 +2,12 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## Not released yet
+
+Every game, save, and recording of 0.15.0 plays the same, to the last bit.
+
+- A ball beside moving solids first asks where they are until the next motor tick, and looks only at the parts of those that it can reach. On a PC, a step of 100 balls between 100 flippers takes about an eighth less time.
+
 ## 0.15.0
 
 A world can be 2D now, a game can draw what the engine knows, and many balls cost less. `behavior` is 7 and the `format` of saves is 3: **saves and recordings of older versions do not fit any more**. Read [What plays in another way](#what-plays-in-another-way-in-0150) before you update a finished game, and [What breaks](#what-breaks-in-0150) for its code.
