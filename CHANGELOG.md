@@ -5,6 +5,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 ## Not released yet
 
 - **Crowds, for large piles of balls:** `import { crowds } from 'pinertia/crowds'` and `createWorld({ crowds })`. A pile of more than 20 balls that moves is then solved four times in a step: 100 balls that fall into a box take about a third less time, and 200 three quarters less. Without them, nothing changes. See [Large piles of balls](docs/guide.md#large-piles-of-balls).
+- **`debugLines` leaves little garbage in every game.** With more than four kinds of frames of reference in a game (the world, balls, movers), it left up to 230 kB in each picture of a table.
 
 ## 0.15.0
 
