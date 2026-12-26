@@ -30,12 +30,13 @@ import { rich, to } from '../rich.ts'
 import { exact } from '../words.ts'
 import { createWorld } from 'pinertia'
 import { CROWD_TABLE, crowdSolids, FRAME, STEPS } from '../table/crowd.ts'
+import { FLAT_CODE, FLAT_TABLE, FlatTable, flatWords, solidSolids } from '../table/flat.ts'
 import { pathOf, pointsOf, thinned } from '../table/lines.ts'
 import { FAR, fromSide, HEIGHTS, IDEAL, leastHeight, LOOP_AREA, LoopTable, loopWords, ROAD } from '../table/loop.ts'
 import { arrivalWords, atNextFrame, BACK, inMs, LENGTHS, NORMAL, PRESSES, SHOT_START, SHOT_TABLE, shotSolids, ShotTable, shotWords, TARGET } from '../table/shot.ts'
 import { LENGTH, Tape, TAPE_TABLE, tapeSolids } from '../table/tape.ts'
 import { circlesOf, firstSpeed, fly, MANY, RADIUS, slowerIn, SPEEDS, START, THICK, THICKER, wallAt, wordsOf } from '../table/thin.ts'
-import { lineOf as roadLine, STEPS_PER_SECOND, version, type XYZ } from 'pinertia'
+import { lineOf as roadLine, STEPS_PER_SECOND, version, type XY, type XYZ } from 'pinertia'
 
 interface Props {
   tag: Tag
@@ -92,7 +93,18 @@ const circles = Object.entries(circlesOf(flight, wall))
 
 const own = shots.shot(PRESSES.normal)
 const ownLines = lineOf('later', pointsOf(thinned(own.later)), 'later') + lineOf('own', pointsOf(thinned(own.way)), 'own')
-const parts = ['shot', 'wall', 'tape', 'loop', 'balls', 'code', 'get'] as const
+// The same for the table that is 3D or 2D.
+const flat = new FlatTable()
+const falls = new Map<number, XY[]>()
+for (const x of [100, 240, 400]) flat.drop(x)
+while (flat.flat.balls.length > 0) {
+  for (const { id, x, y } of flat.flat.balls) falls.set(id, [...(falls.get(id) ?? []), [x, y]])
+  flat.go(1 / STEPS_PER_SECOND)
+}
+const fallLines = [...falls.values()].map((way) => `<path class="way" d="${pathOf([thinned(way)])}"/>`).join('')
+/** The code in pieces. Each second one is only in 3D. */
+const flatCode = FLAT_CODE.split(/[«»]/)
+const parts = ['shot', 'wall', 'tape', 'loop', 'balls', 'code', 'flat', 'get'] as const
 /** What the engine says of a solid that has no `bounce`. */
 const repair = ((): string => {
   try {
@@ -118,7 +130,7 @@ const features: readonly { readonly what: string; readonly value: string; readon
   // The engine speaks English.
   { what: t('features.errors'), value: t('features.errorsValue', { repair }), to: `${BASE}/guide/errors/`, lang: 'en' },
   { what: t('features.agents'), value: t('features.agentsValue', { size: Math.ceil(Buffer.byteLength(agentText) / 1000) }), to: `${BASE}/start/#for-ai-agents` },
-  { what: t('features.flat'), value: t('features.flatValue'), to: `${BASE}/guide/a-2d-world/` },
+  { what: t('features.flat'), value: t('features.flatValue'), to: '#flat' },
 ]
 const frame = exact(FRAME, 1)
 ---
@@ -407,6 +419,31 @@ world.add({ at: [${SHOT_START.join(', ')}] })
 world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
         <p class="hint" set:html={rich(words, 'code.hint', {}, '#shot')} /></Source>
         <Table id="code-table" label={t('code.table')} area={SHOT_TABLE} solids={shotSolids()} lines={ownLines} />
+      </section>
+
+      <section class="station" id="flat">
+        <div class="words">
+          <h2>{t('flat.title')}</h2>
+          <p>{t('flat.text')}</p>
+        </div>
+        <div class="tries">
+          <div class="needs-stage controls">
+            <div class="buttons">
+              <button type="button" class="button" id="flat-go">{t('flat.go')}</button>
+              <div class="switch" role="radiogroup" aria-label={t('flat.world')}>
+                <label><input type="radio" name="flat" id="flat-3d" autocomplete="off" /><span>{t('flat.solid')}</span></label>
+                <label><input type="radio" name="flat" id="flat-2d" checked autocomplete="off" /><span>{t('bar.flat')}</span></label>
+              </div>
+            </div>
+            <p class="hint">{t('flat.hint')}</p>
+          </div>
+          <p class="result" id="flat-result" aria-live="off">{words.tell(flatWords(flat))}</p>
+        </div>
+        <Source {words} open><pre class="code" tabindex="0"><code>{flatCode.map((piece, i) => i % 2 ? <s aria-hidden="true">{piece}</s> : piece)}</code></pre>
+        <p class="hint" set:html={rich(words, 'flat.only', {}, `${BASE}/guide/a-2d-world/`)} /></Source>
+        <Table id="flat-table" label={t('flat.table')} area={FLAT_TABLE} solids={solidSolids()}>
+          <g class="print" set:html={fallLines} />
+        </Table>
       </section>
 
       <section class="station plainly">

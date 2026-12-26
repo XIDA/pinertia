@@ -16,6 +16,7 @@
     "loop": "Looping",
     "balls": "Billes",
     "code": "Batteur",
+    "flat": "2D",
     "get": "Installer",
     "docs": "Docs",
     "examples": "Exemples",
@@ -145,6 +146,16 @@
     "hint": "La pente, le sol et le couloir viennent avant. Ils sont dans le code des <a>tirs ci-dessus</a>.",
     "table": "Le batteur du code, avec le trajet de son tir."
   },
+  "flat": {
+    "title": "Enlevez le troisième nombre, et c’est de la 2D",
+    "text": "Donnez deux nombres à la gravité, et le monde entier est en 2D : pour les jeux vus de côté, comme celui-ci, ou d’en haut. Les appels restent les mêmes.",
+    "go": "Lâcher une bille",
+    "world": "Le monde que vous voyez",
+    "solid": "3D",
+    "hint": "Ou cliquez sur la table. La bille tombe à la verticale de cet endroit.",
+    "only": "Les troisièmes nombres et « top » n’existent qu’en 3D. Pour en savoir plus, lisez <a>le guide</a>.",
+    "table": "Une table vue de côté, avec des picots et deux bumpers en dessous. Des billes y tombent."
+  },
   "use": {
     "title": "Est-ce fait pour votre jeu ?",
     "this": "Prenez Pinertia si",
@@ -272,6 +283,10 @@
       "halfPile": "{balls} billes entassées prennent plus d’une demi-image sur cet appareil. L’essai s’arrête donc ici.",
       "late": "Avec {balls} billes, le moteur occupe presque entièrement plusieurs images de suite sur cet appareil. L’essai s’arrête donc ici.",
       "latePile": "Avec {balls} billes entassées, le moteur occupe presque entièrement plusieurs images de suite sur cet appareil. L’essai s’arrête donc ici."
+    },
+    "flat": {
+      "first": "Deux mondes jouent chaque bille, l’un en 3D et l’autre en 2D. Après chaque pas, la page compare les deux.",
+      "compared": "Deux mondes jouent chaque bille, l’un en 3D et l’autre en 2D. Positions comparées : {places}, différences : {differ}."
     }
   }
 }

@@ -16,6 +16,7 @@
     "loop": "Looping",
     "balls": "Bolas",
     "code": "Flipper",
+    "flat": "2D",
     "get": "Instalar",
     "docs": "Docs",
     "examples": "Exemplos",
@@ -145,6 +146,16 @@
     "hint": "Antes dele vêm a inclinação, o piso e a canaleta. Eles estão no código das <a>jogadas acima</a>.",
     "table": "O flipper do código, com o caminho da jogada."
   },
+  "flat": {
+    "title": "Tire o terceiro número, e é 2D",
+    "text": "Dê dois números à gravidade, e o mundo inteiro é 2D: para jogos vistos de lado, como este, ou de cima. As chamadas continuam as mesmas.",
+    "go": "Soltar uma bola",
+    "world": "O mundo que você vê",
+    "solid": "3D",
+    "hint": "Ou clique na mesa. A bola cai de cima desse ponto.",
+    "only": "Os terceiros números e “top” só existem em 3D. Há mais no <a>guia</a>.",
+    "table": "Uma mesa vista de lado, com pinos e dois bumpers abaixo deles. As bolas caem por ela."
+  },
   "use": {
     "title": "É para o seu jogo?",
     "this": "Use o Pinertia quando",
@@ -272,6 +283,10 @@
       "halfPile": "{balls} bolas empilhadas ocupam mais de meio quadro neste aparelho. Por isso, o teste termina aqui.",
       "late": "Com {balls} bolas, o motor ocupa quase todo o tempo de vários quadros seguidos neste aparelho. Por isso, o teste termina aqui.",
       "latePile": "Com {balls} bolas empilhadas, o motor ocupa quase todo o tempo de vários quadros seguidos neste aparelho. Por isso, o teste termina aqui."
+    },
+    "flat": {
+      "first": "Dois mundos jogam cada bola, um em 3D e outro em 2D. Depois de cada passo, a página compara os dois.",
+      "compared": "Dois mundos jogam cada bola, um em 3D e outro em 2D. Posições comparadas: {places}, diferenças: {differ}."
     }
   }
 }

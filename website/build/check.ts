@@ -116,20 +116,29 @@ for (const name of globSync('{examples,dist,_astro}/**/*.js', { cwd: OUT }))
 /* What a visitor of the homepage gets, as DESIGN.md counts it: the page with its styles, all of its scripts, and the fonts for its letters. Each language counts for itself. */
 /** The most that a homepage may have without the engine, in kB. Chosen, see DESIGN.md. The engine has a limit of its own in test/size.test.ts, so neither of the two can hide behind the other. */
 const MOST = 250
+/** Scripts that come only when the visitor is near their table, and the most kB of all of them. Chosen. */
+const LATER = ['wall-station', 'tape-station', 'loop-station', 'crowd-station', 'code-station', 'flat-station']
+const MOST_LATER = 20
 /** Letters that are only in the second file of each font. The font files say so themselves. */
 const EXTRA = /[\u0100-\u0130\u0132-\u0151\u0154-\u024f]/
-function sizeOf(home: string): { readonly page: number; readonly scripts: number; readonly fonts: number; readonly extra: number } {
+function sizeOf(home: string): { readonly page: number; readonly scripts: number; readonly fonts: number; readonly extra: number; readonly later: number } {
   const seen = new Set<string>()
-  const parts = { page: gzipSync(home).length, scripts: 0, fonts: 0, extra: 0 }
+  const parts = { page: gzipSync(home).length, scripts: 0, fonts: 0, extra: 0, later: 0 }
+  const waiting = new Set<string>()
+  let script: 'scripts' | 'later' = 'scripts'
   const add = (name: string): void => {
     if (seen.has(name)) return
+    if (script === 'scripts' && LATER.includes(name.split('.')[0]!)) return void waiting.add(name)
     seen.add(name)
     const file = readFileSync(join(OUT, '_astro', name))
     if (name.endsWith('.woff2')) return void (name.includes('-ext-') ? EXTRA.test(home) && (parts.extra += file.length) : (parts.fonts += file.length))
-    parts[name.endsWith('.js') ? 'scripts' : 'page'] += gzipSync(file).length
+    parts[name.endsWith('.js') ? script : 'page'] += gzipSync(file).length
     for (const [, other] of file.toString().matchAll(/([\w.-]+\.(?:js|css|woff2))/g)) if (existsSync(join(OUT, '_astro', other!))) add(other!)
   }
   for (const [, name] of home.matchAll(/\/_astro\/([\w.-]+)/g)) add(name!)
+  script = 'later'
+  for (const name of waiting) add(name)
+  if (waiting.size !== LATER.length) faults.push(`index.html: only ${[...waiting].join(', ') || 'nothing'} comes later, and not ${LATER.join(', ')}`)
   return parts
 }
 if (pages.get('index.html')?.includes('/_astro/')) {
@@ -137,10 +146,11 @@ if (pages.get('index.html')?.includes('/_astro/')) {
   const kB = (bytes: number): number => Math.round(bytes / 1000)
   const engine = await engineKilobytes(ROOT)
   for (const { tag } of LANGUAGES) {
-    const { page, scripts, fonts, extra } = sizeOf(pages.get(fileOfHome(tag)) ?? '')
+    const { page, scripts, fonts, extra, later } = sizeOf(pages.get(fileOfHome(tag)) ?? '')
     const all = kB(page + scripts + fonts)
-    console.log(`The homepage in ${tag} has ${all} kB: ${kB(scripts)} for the scripts, of which the engine is ${engine}, ${kB(fonts)} for the fonts, and ${kB(page)} for the page.${extra ? ` And ${kB(extra)} kB for the letters that English does not have.` : ''}`)
+    console.log(`The homepage in ${tag} has ${all} kB: ${kB(scripts)} for the scripts, of which the engine is ${engine}, ${kB(fonts)} for the fonts, and ${kB(page)} for the page. ${kB(later)} kB come only later.${extra ? ` And ${kB(extra)} kB for the letters that English does not have.` : ''}`)
     if (all - engine > MOST) faults.push(`The homepage in ${tag} has ${all - engine} kB without the engine, and ${MOST} is the most. Fix: make it smaller, or decide it again in DESIGN.md.`)
+    if (kB(later) > MOST_LATER) faults.push(`The scripts that come later have ${kB(later)} kB, and ${MOST_LATER} is the most.`)
   }
 }
 

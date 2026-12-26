@@ -53,5 +53,7 @@ export default defineConfig({
     // The site always runs the engine as it is in this repository.
     resolve: { alias: Object.fromEntries([['pinertia/play', 'play'], ['pinertia/debug', 'debug'], ['pinertia', 'index']].map(([name, file]) => [name, fileURLToPath(new URL(`../src/${file}.ts`, import.meta.url))])) },
     server: { fs: { allow: ['..'] } },
+    // Most parts of the homepage load their code later. Without this, Three.js would be cut in two for them, and that costs 4 kB.
+    environments: { client: { build: { rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /[\\/]three[\\/]/ }] } } } } } },
   },
 })

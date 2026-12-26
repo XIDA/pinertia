@@ -16,6 +16,7 @@
     "loop": "Loop",
     "balls": "Balls",
     "code": "Flipper",
+    "flat": "2D",
     "get": "Get it",
     "docs": "Docs",
     "examples": "Examples",
@@ -145,6 +146,16 @@
     "hint": "The slope, the floor, and the lane come before it. They are in the code of <a>the shots above</a>.",
     "table": "The flipper of the code, with the way of its shot."
   },
+  "flat": {
+    "title": "Leave out the third number, and it is 2D",
+    "text": "Give gravity two numbers, and the whole world is 2D: for games seen from the side, like this one, or from above. The calls stay the same.",
+    "go": "Drop a ball",
+    "world": "The world that you see",
+    "solid": "3D",
+    "hint": "Or click the table. The ball drops from above that place.",
+    "only": "The third numbers and “top” are only in 3D. More about it is in <a>the guide</a>.",
+    "table": "A table seen from the side, with pegs, and two bumpers below them. Balls fall through it."
+  },
   "use": {
     "title": "Is it for your game?",
     "this": "Use Pinertia when",
@@ -272,6 +283,10 @@
       "halfPile": "{balls} balls that pile up take more than half of a frame on this device. So the try ends here.",
       "late": "With {balls} balls, the engine takes almost all of several frames in a row on this device. So the try ends here.",
       "latePile": "With {balls} balls that pile up, the engine takes almost all of several frames in a row on this device. So the try ends here."
+    },
+    "flat": {
+      "first": "Two worlds play each ball, one in 3D and one in 2D. After each step, the page compares both.",
+      "compared": "Two worlds play each ball, one in 3D and one in 2D. {places} positions compared, {differ} differ."
     }
   }
 }

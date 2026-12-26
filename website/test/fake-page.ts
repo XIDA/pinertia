@@ -1,4 +1,5 @@
 // Just enough of a browser to press buttons, swipe, and drag sliders without one. The frames come when the test says so.
+import { MeshPhongMaterial } from 'three'
 import en from '../src/locales/en.json' with { type: 'json' }
 import { Clock } from '../src/table/clock.ts'
 import type { Page, Station } from '../src/table/page.ts'
@@ -38,6 +39,7 @@ export class Fake {
   textContent = ''
   innerHTML = ''
   value = ''
+  checked = false
   ariaLive = ''
   clientWidth = 800
   clientHeight = 130
@@ -59,6 +61,10 @@ export class Fake {
   getAttribute(name: string): string | null {
     return this.names[name] ?? null
   }
+  toggleAttribute(name: string, on: boolean): void {
+    if (on) this.names[name] = ''
+    else delete this.names[name]
+  }
   append(child: Fake): void {
     this.children.push(child)
   }
@@ -69,6 +75,13 @@ export class Fake {
     const [, name] = /data-name="([^"]+)"/.exec(what) ?? []
     if (name) return this.children.find(({ dataset }) => dataset['name'] === name) ?? null
     return (this.found[what] ??= what in this.found ? null : new Fake())
+  }
+  /** Those of its own children with this tag. */
+  querySelectorAll(tag: string): Fake[] {
+    return this.children.filter((one) => one.tag === tag)
+  }
+  contains(other: Fake): boolean {
+    return other === this || this.children.includes(other)
   }
   closest(what: string): Fake | null {
     return what.split(', ').includes(this.tag) ? this : null
@@ -140,7 +153,7 @@ const paint = [{}, {}, {}]
 export function pageWith(make: (page: Page) => Station): { readonly station: Station; readonly page: Page & { isStill: boolean } } {
   elements.clear()
   frames = []
-  const stage = { ball: {}, stripe: {}, paints: { ink: paint, coral: paint, rail: paint }, level: 0, simplest: 1, setLevel() {}, draw() {} } as unknown as Stage
+  const stage = { ball: new MeshPhongMaterial(), stripe: new MeshPhongMaterial(), paints: { ink: paint, coral: paint, rail: paint }, level: 0, simplest: 1, setLevel() {}, draw() {} } as unknown as Stage
   const page = { stage, clock: new Clock(stage), isStill: false, ask() {} }
   const station = make(page)
   page.clock.add(station.part)

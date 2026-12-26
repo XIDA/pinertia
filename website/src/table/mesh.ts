@@ -182,19 +182,19 @@ export function forget(group: Group): void {
   })
 }
 
-/** A ball of the size 1 with a stripe, so that one sees how it turns. */
-export function ballMesh(ball: Material, stripe: Material): Group {
+/** A ball of the size 1 with a stripe, so that one sees how it turns. The stripe leans, so one sees it from above, too. A ball that turns only as a clock does has a hand instead, from its middle to its right edge: a bar through all of it would be the sign for "no entry". */
+export function ballMesh(ball: Material, stripe: Material, isClock = false): Group {
   const group = new Group()
   const [half, turn] = [0.17, Math.PI * 2]
-  for (const [from, size, material] of [
-    [0, Math.PI / 2 - half, ball],
-    [Math.PI / 2 - half, 2 * half, stripe],
-    [Math.PI / 2 + half, Math.PI / 2 - half, ball],
+  const ring = [Math.PI / 2 - half, 2 * half] as const
+  for (const [from, size, material, start, long] of [
+    [0, Math.PI / 2 - half, ball, 0, turn],
+    [Math.PI / 2 + half, Math.PI / 2 - half, ball, 0, turn],
+    ...(isClock ? [[...ring, stripe, turn / 4, turn / 2], [...ring, ball, (3 * turn) / 4, turn / 2]] as const : [[...ring, stripe, 0, turn]] as const),
   ] as const) {
-    const mesh = new Mesh(new SphereGeometry(1, 48, 16, 0, turn, from, size), material)
+    const mesh = new Mesh(new SphereGeometry(1, 48, 16, start, long, from, size), material)
     mesh.castShadow = true
-    // So one sees the stripe from above.
-    mesh.rotation.x = 0.9
+    mesh.rotation.x = isClock ? 0 : 0.9
     group.add(mesh)
   }
   return group

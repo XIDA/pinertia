@@ -1,19 +1,13 @@
 // Brings the homepage to life: one canvas, one clock, and the tables that stand on the page. A table is built when the visitor comes near it.
 import { Clock } from './clock.ts'
-import { codeStation } from './code-station.ts'
-import { crowdStation } from './crowd-station.ts'
 import { firstScreen } from './first-screen.ts'
 import { onKeys } from './keys.ts'
 import { firstGame, sayTimes } from './live.ts'
-import { loopStation } from './loop-station.ts'
-import { LoopTable } from './loop.ts'
 import { Lead } from './lead.ts'
 import { find, isCalm, Slider, type Page, type Station } from './page.ts'
 import { shotStation } from './shot-station.ts'
 import { Stage, type Place } from './stage.ts'
 import { Tape } from './tape.ts'
-import { tapeStation } from './tape-station.ts'
-import { wallStation } from './wall-station.ts'
 import { words } from './words.ts'
 
 const root = document.documentElement
@@ -124,33 +118,38 @@ function start(): void {
   stand(firstScreen(page))
   root.dataset['stage'] = 'on'
 
-  /* The other tables */
+  /* The other tables. The code of all below the first one comes only when the visitor is near. If it does not come, the outlines stay. */
+  const fetch = <Code>(code: Promise<Code>, act: (code: Code) => void): void => void code.then(act, () => {})
   const tape = new Tape()
   const first = firstGame(tape)
   const builders: Readonly<Record<string, (ready: (station: Station) => void) => void>> = {
     shot: (ready) => ready(shotStation(page)),
-    wall: (ready) => ready(wallStation(page)),
+    wall: (ready) => fetch(import('./wall-station.ts'), ({ wallStation }) => ready(wallStation(page))),
     // Its first game takes a moment, so it is played in pieces. The list of features may have done it already.
     tape: (ready) =>
-      clock.work((isLate) => {
-        if (!first(isLate)) return false
-        ready(tapeStation(page, tape))
-        return true
-      }),
+      fetch(import('./tape-station.ts'), ({ tapeStation }) =>
+        clock.work((isLate) => {
+          if (!first(isLate)) return false
+          ready(tapeStation(page, tape))
+          return true
+        }),
+      ),
     // The table in one piece, and its first ball in another one.
-    loop: (ready) => {
-      let table: LoopTable | undefined
-      clock.work(() => {
-        if (!table) {
-          table = new LoopTable()
-          return false
-        }
-        ready(loopStation(page, table))
-        return true
-      })
-    },
-    balls: (ready) => ready(crowdStation(page)),
-    code: (ready) => ready(codeStation(page)),
+    loop: (ready) =>
+      fetch(import('./loop-station.ts'), ({ LoopTable, loopStation }) => {
+        let table: InstanceType<typeof LoopTable> | undefined
+        clock.work(() => {
+          if (!table) {
+            table = new LoopTable()
+            return false
+          }
+          ready(loopStation(page, table))
+          return true
+        })
+      }),
+    balls: (ready) => fetch(import('./crowd-station.ts'), ({ crowdStation }) => ready(crowdStation(page))),
+    code: (ready) => fetch(import('./code-station.ts'), ({ codeStation }) => ready(codeStation(page))),
+    flat: (ready) => fetch(import('./flat-station.ts'), ({ flatStation }) => ready(flatStation(page))),
   }
   const near = new IntersectionObserver(
     (entries) => {

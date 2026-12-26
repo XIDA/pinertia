@@ -10,6 +10,7 @@ const { tapeStation } = await import('../src/table/tape-station.ts')
 const { wallStation } = await import('../src/table/wall-station.ts')
 const { loopStation } = await import('../src/table/loop-station.ts')
 const { crowdStation } = await import('../src/table/crowd-station.ts')
+const { flatStation } = await import('../src/table/flat-station.ts')
 const { LoopTable } = await import('../src/table/loop.ts')
 const { Slider } = await import('../src/table/page.ts')
 const { onKeys } = await import('../src/table/keys.ts')
@@ -451,7 +452,7 @@ test('on the first screen, the space bar moves both flippers, but not from a lin
 
 test('each station plays round after round by itself', () => {
   played.return(known)
-  for (const make of [shotStation, wallStation, codeStation, (page: Page) => tapeStation(page, played), (page: Page) => ((byId('loop-slider').value = '209'), loopStation(page, new LoopTable()))]) {
+  for (const make of [shotStation, wallStation, codeStation, flatStation, (page: Page) => tapeStation(page, played), (page: Page) => ((byId('loop-slider').value = '209'), loopStation(page, new LoopTable()))]) {
     const { station } = pageWith(make)
     const lead = new Lead<Station>({ now: () => now, scrolled: 0, height: 600, isBusy: false, see: () => ({ from: 0, to: 600, high: 600 }), later() {} }, false)
     lead.add(station)

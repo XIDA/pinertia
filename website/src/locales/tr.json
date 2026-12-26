@@ -16,6 +16,7 @@
     "loop": "Çember",
     "balls": "Toplar",
     "code": "Flipper",
+    "flat": "2B",
     "get": "Kurulum",
     "docs": "Belgeler",
     "examples": "Örnekler",
@@ -145,6 +146,16 @@
     "hint": "Ondan önce eğim, zemin ve şerit gelir. Hepsi <a>yukarıdaki atışların</a> kodunda.",
     "table": "Koddaki flipper ve atışının izlediği yol."
   },
+  "flat": {
+    "title": "Üçüncü sayıyı çıkarın, 2B olsun",
+    "text": "Yerçekimine iki sayı verin, tüm dünya 2B olur: bu masa gibi yandan ya da yukarıdan görülen oyunlar için. Çağrılar aynı kalır.",
+    "go": "Bir top bırak",
+    "world": "Gördüğünüz dünya",
+    "solid": "3B",
+    "hint": "Ya da masaya tıklayın. Top o noktanın üstünden düşer.",
+    "only": "Üçüncü sayılar ve koddaki “top” yalnızca 3B dünyada var. Daha fazlası <a>kılavuzda</a>.",
+    "table": "Yandan görülen bir masa: üstte pimler, altta iki bumper. Toplar yukarıdan düşer."
+  },
   "use": {
     "title": "Oyununuza uygun mu?",
     "this": "Şu durumlarda Pinertia kullanın",
@@ -272,6 +283,10 @@
       "halfPile": "Bu cihazda yığılmış {balls} top yarım kareden fazlasını alıyor. Bu yüzden deneme burada bitiyor.",
       "late": "Bu cihazda {balls} topla motor, art arda birkaç karenin neredeyse tamamını alıyor. Bu yüzden deneme burada bitiyor.",
       "latePile": "Bu cihazda yığılmış {balls} topla motor, art arda birkaç karenin neredeyse tamamını alıyor. Bu yüzden deneme burada bitiyor."
+    },
+    "flat": {
+      "first": "Her topu iki dünya oynatır: biri 3B, biri 2B. Her adımdan sonra sayfa ikisini karşılaştırır.",
+      "compared": "Her topu iki dünya oynatır: biri 3B, biri 2B. Karşılaştırılan konum: {places}, fark: {differ}."
     }
   }
 }

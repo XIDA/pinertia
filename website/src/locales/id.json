@@ -16,6 +16,7 @@
     "loop": "Loop",
     "balls": "Bola",
     "code": "Flipper",
+    "flat": "2D",
     "get": "Pasang",
     "docs": "Dokumen",
     "examples": "Contoh",
@@ -145,6 +146,16 @@
     "hint": "Kemiringan, lantai, dan jalur ada sebelumnya. Semuanya ada di kode <a>pukulan di atas</a>.",
     "table": "Flipper dari kode itu, dengan lintasan pukulannya."
   },
+  "flat": {
+    "title": "Hilangkan angka ketiga, dan jadilah 2D",
+    "text": "Beri gravitasi dua angka, dan seluruh dunianya menjadi 2D: untuk game yang dilihat dari samping seperti ini, atau dari atas. Pemanggilannya tetap sama.",
+    "go": "Jatuhkan bola",
+    "world": "Dunia yang Anda lihat",
+    "solid": "3D",
+    "hint": "Atau klik mejanya. Bola jatuh dari atas titik itu.",
+    "only": "Angka ketiga dan “top” hanya ada di 3D. Selengkapnya di <a>panduan</a>.",
+    "table": "Meja yang dilihat dari samping, dengan pasak dan dua bumper di bawahnya. Bola jatuh melewatinya."
+  },
   "use": {
     "title": "Cocokkah untuk game Anda?",
     "this": "Gunakan Pinertia jika",
@@ -271,6 +282,10 @@
       "halfPile": "{balls} bola bertumpuk memakai lebih dari setengah frame di perangkat ini. Jadi percobaan berakhir di sini.",
       "late": "Dengan {balls} bola, mesin memakai hampir seluruh waktu beberapa frame berturut-turut di perangkat ini. Jadi percobaan berakhir di sini.",
       "latePile": "Dengan {balls} bola bertumpuk, mesin memakai hampir seluruh waktu beberapa frame berturut-turut di perangkat ini. Jadi percobaan berakhir di sini."
+    },
+    "flat": {
+      "first": "Dua dunia memainkan setiap bola, satu 3D dan satu 2D. Setelah setiap langkah, halaman ini membandingkan keduanya.",
+      "compared": "Dua dunia memainkan setiap bola, satu 3D dan satu 2D. {places} posisi dibandingkan, {differ} berbeda."
     }
   }
 }

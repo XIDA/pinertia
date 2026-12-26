@@ -16,6 +16,7 @@
     "loop": "Looping",
     "balls": "Kugeln",
     "code": "Flipperfinger",
+    "flat": "2D",
     "get": "Loslegen",
     "docs": "Doku",
     "examples": "Beispiele",
@@ -145,6 +146,16 @@
     "hint": "Davor kommen die Neigung, der Boden und die Bahn. Sie stehen im Code der <a>Schüsse oben</a>.",
     "table": "Der Flipperfinger aus dem Code, mit dem Weg seines Schusses."
   },
+  "flat": {
+    "title": "Lass die dritte Zahl weg, und es ist 2D",
+    "text": "Gib der Schwerkraft zwei Zahlen, und die ganze Welt ist 2D: für Spiele, die man wie dieses von der Seite sieht, oder von oben. Die Aufrufe bleiben gleich.",
+    "go": "Kugel fallen lassen",
+    "world": "Die Welt, die du siehst",
+    "solid": "3D",
+    "hint": "Oder klick auf den Tisch. Dann fällt die Kugel über dieser Stelle herab.",
+    "only": "Die dritten Zahlen und „top“ gibt es nur in 3D. Mehr dazu steht in <a>der Anleitung</a>.",
+    "table": "Ein Tisch von der Seite, mit Stiften und zwei Bumpern darunter. Kugeln fallen hindurch."
+  },
   "use": {
     "title": "Passt Pinertia zu deinem Spiel?",
     "this": "Nimm Pinertia, wenn",
@@ -272,6 +283,10 @@
       "halfPile": "{balls} gestapelte Kugeln brauchen auf diesem Gerät mehr als ein halbes Bild. Darum endet der Versuch hier.",
       "late": "Mit {balls} Kugeln braucht die Engine auf diesem Gerät mehrmals hintereinander fast ein ganzes Bild. Darum endet der Versuch hier.",
       "latePile": "Mit {balls} gestapelten Kugeln braucht die Engine auf diesem Gerät mehrmals hintereinander fast ein ganzes Bild. Darum endet der Versuch hier."
+    },
+    "flat": {
+      "first": "Zwei Welten spielen jede Kugel, eine in 3D und eine in 2D. Nach jedem Schritt vergleicht die Seite beide.",
+      "compared": "Zwei Welten spielen jede Kugel, eine in 3D und eine in 2D. {places} Positionen verglichen, {differ} weichen ab."
     }
   }
 }

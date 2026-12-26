@@ -14,6 +14,7 @@
     "bar.loop": "f2f6a018",
     "bar.balls": "0cd48bab",
     "bar.code": "e578cec9",
+    "bar.flat": "269de770",
     "bar.get": "4028fde3",
     "bar.docs": "7af023c4",
     "bar.examples": "e68ee04d",
@@ -124,6 +125,14 @@
     "code.later": "51829594",
     "code.hint": "bf76a030",
     "code.table": "f70249c3",
+    "flat.title": "ad35d7c2",
+    "flat.text": "9427249d",
+    "flat.go": "341c7921",
+    "flat.world": "2119acbb",
+    "flat.solid": "fcffba98",
+    "flat.hint": "740d9305",
+    "flat.only": "3ccca2fc",
+    "flat.table": "69cfb27d",
     "use.title": "8628f7dd",
     "use.this": "f5559cc1",
     "use.fast": "292ce49c",
@@ -231,6 +240,8 @@
     "table.balls.half": "e788f2a4",
     "table.balls.halfPile": "657872ce",
     "table.balls.late": "48a929f2",
-    "table.balls.latePile": "732dad75"
+    "table.balls.latePile": "732dad75",
+    "table.flat.first": "b846ebae",
+    "table.flat.compared": "f7debe79"
   }
 }
