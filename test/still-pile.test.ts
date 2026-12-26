@@ -40,8 +40,9 @@ for (const seed of [41, 43])
     assert.ok(work < 12, `${work} events and solves in each step`)
   })
 
-test('a press goes on through a heap that was held', () => {
-  const d = dice(6)
+/** How far a press goes in 3 s into a heap of 18 balls, in mm. */
+function press(seed: number): number {
+  const d = dice(seed)
   const world = createWorld()
   world.gravity = [0, -9.81, 0]
   world.put(cup(150))
@@ -52,6 +53,13 @@ test('a press goes on through a heap that was held', () => {
     world.aim('press', Math.min(260, world.moved('press') + 1))
     world.step()
   }
-  // Without its solves, the heap would be held in each step, and the press would stop at 96 mm.
-  assert.ok(world.moved('press') > 180, `it went ${world.moved('press')} mm`)
+  return world.moved('press')
+}
+
+// Any change of the last bits makes another heap, and one alone stops the press anywhere from 20 to 221 mm. The mean of ten was 144 to 176 mm, in 24 tries.
+// Without its solves, a heap would be held in each step, and the press would stop at 96 mm.
+test('a press goes on through heaps that were held', () => {
+  const ways = Array.from({ length: 10 }, (_, seed) => press(seed))
+  const mean = ways.reduce((sum, way) => sum + way) / ways.length
+  assert.ok(mean > 130, `it went ${mean} mm, in the mean of ${ways.map(Math.round)}`)
 })
