@@ -8,14 +8,7 @@ import {
   SAME_MOMENT,
 } from './constants.ts'
 import { endPassing, stops } from './ask-game.ts'
-import {
-  findOverlaps,
-  findOverlapsWithBalls,
-  forgetPushesOfHeldBalls,
-  isThere,
-  rememberContact,
-  settleContacts,
-} from './contacts.ts'
+import { findOverlaps, findOverlapsWithBalls, forgetPushesOfHeldBalls, isThere, rememberContact } from './contacts.ts'
 import { applyForces, finishForces, pullMovers } from './forces.ts'
 import { buildGrid } from './grid.ts'
 import { hitBalls } from './hit-balls.ts'
@@ -30,6 +23,7 @@ import { isSqueezed } from './push-limit.ts'
 import { findNextEvent, finishSearch, listBall, next } from './next-event.ts'
 import { forgetEndedHops } from './hops.ts'
 import { hitShape } from './hit-shape.ts'
+import { settleContacts } from './settle.ts'
 import { standAt, standBack } from './shape-touch.ts'
 import { calmSwinging } from './swing.ts'
 import { recordAllWays, recordTurns } from './ways.ts'
