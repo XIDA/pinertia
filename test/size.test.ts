@@ -12,8 +12,9 @@ import { loadedBy } from './files.ts'
  * fields that got lost. The last 300 are for solids that stand still: a step does not look at them, so one ball among 440 moving solids costs a third.
  * Another 300 halve a step of 100 balls on a disc that turns, because they look at it again only when its speed changed, and make `ahead` and `ball` quick. The
  * last 850 are for the rows and the contacts of balls: with them, 100 balls that roll and hit each other take about a fifth less time, 400 about half, and 1,000 about 60% less.
+ * The last 200 are the door for another way to solve very large piles, see docs/crowds.md. It is closed in all games, and nothing of that way itself is in here.
  */
-const MOST_BYTES = 99_450
+const MOST_BYTES = 99_650
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
