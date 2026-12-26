@@ -131,8 +131,7 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
     forgetAllSettled(world)
     runRounds(world, rounds, atStepStart)
   }
-  // In a pile, each ball that gets slower would press on the others.
-  if (!inPile) for (const { live, ball } of contacts) if (live) takeUnpaid(world, ball)
+  for (const { live, ball } of contacts) if (live) takeUnpaid(world, ball)
   finish(world, atStepStart)
 }
 
