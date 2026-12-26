@@ -1,8 +1,9 @@
 // The boxes around solids save time and garbage. They may never change an answer.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Solid, XY, XYZ } from '../src/index.ts'
+import type { Motion, Solid, XY, XYZ } from '../src/index.ts'
 import { boxAround, leastDistance } from '../src/world/box.ts'
+import { PlacedSolid } from '../src/world/solids.ts'
 import { Watch } from '../src/testing/watch.ts'
 import { gapTo, reference } from '../src/testing/reference.ts'
 import { dice, floor, near, open, R, solid, state, wall } from './support.ts'
@@ -26,6 +27,35 @@ test('no point of a solid is nearer than its box', () => {
       assert.ok(leastDistance(box, at) <= Math.max(0, nearest) + 1e-9, `${id} at ${at.join()}`)
     }
   }
+})
+
+test('no point of a solid that moves is nearer than its box, and for one that turns, at no angle', () => {
+  const d = dice(5)
+  const at: XYZ = [20, 60, 30]
+  const motions: Motion[] = [
+    { is: 'slide', along: [0.6, 0, 0.8] },
+    { is: 'turn', at },
+    { is: 'turn', at, axis: [0.6, 0, 0.8] },
+    { is: 'turn', at, axis: [0, 1, 0] },
+    { is: 'hinge', at, stops: [-60, 200] },
+    { is: 'carried', at },
+  ]
+  for (const one of solids)
+    for (const motion of motions) {
+      const placed = new PlacedSolid({ ...one, motion })
+      let far = 0
+      for (let i = 0; i < 600; i++) {
+        const { mover, scale } = placed.movement!
+        const point: XYZ = [d.between(-700, 700), d.between(-700, 700), d.between(-300, 400)]
+        mover.position = d.between(-200, 200) * scale
+        if (motion.is === 'carried') Object.assign(mover, { ox: d.between(-0.3, 0.3), oy: d.between(-0.3, 0.3) })
+        const least = placed.leastDistance(point)
+        if (motion.is === 'turn') mover.position = d.between(-200, 200) * scale
+        assert.ok(least <= Math.max(0, placed.gap(point)), `${one.id} ${motion.is} at ${point.join()}`)
+        if (least > 0) far++
+      }
+      assert.ok(far > 50, `${one.id} ${motion.is}: the box says too little`)
+    }
 })
 
 test('room and touching are the same as for each solid alone', () => {
