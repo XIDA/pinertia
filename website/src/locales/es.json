@@ -277,7 +277,7 @@
       "around": "Desde {height} mm, la bola da la vuelta entera. Arriba del todo aún lleva {speed} m/s. En la otra rampa solo sube {other} mm, así que a la vuelta se cae.",
       "falls": "Desde {height} mm, la bola va demasiado lenta. Se despega del suelo antes del punto más alto y se cae.",
       "lands": "Desde {height} mm, la bola va un poco lenta. Se despega del suelo antes del punto más alto, se separa hasta {falls} mm y vuelve a caer sobre él.",
-      "almost": "Desde {height} mm, la bola va casi lo bastante rápido. Cerca del punto más alto se separa menos de 1 mm del suelo."
+      "almost": "Desde {height} mm, la bola va casi lo bastante rápido. Cerca del punto más alto se separa menos de {less} mm del suelo."
     },
     "balls": {
       "add": "Añadir 10 bolas",

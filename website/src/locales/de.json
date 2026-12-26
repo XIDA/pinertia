@@ -277,7 +277,7 @@
       "around": "Aus {height} mm kommt die Kugel ganz herum. Ganz oben hat sie noch {speed} m/s. Auf der anderen Rampe kommt sie nur {other} mm hoch, also fällt sie auf dem Rückweg heraus.",
       "falls": "Aus {height} mm ist die Kugel zu langsam. Sie hebt vor dem höchsten Punkt vom Boden ab und fällt.",
       "lands": "Aus {height} mm ist die Kugel etwas zu langsam. Sie hebt vor dem höchsten Punkt vom Boden ab, entfernt sich bis zu {falls} mm und landet wieder darauf.",
-      "almost": "Aus {height} mm ist die Kugel fast schnell genug. Nahe am höchsten Punkt hebt sie weniger als 1 mm vom Boden ab."
+      "almost": "Aus {height} mm ist die Kugel fast schnell genug. Nahe am höchsten Punkt hebt sie weniger als {less} mm vom Boden ab."
     },
     "balls": {
       "add": "10 Kugeln dazu",

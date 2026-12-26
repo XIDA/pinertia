@@ -277,7 +277,7 @@
       "around": "Lâchée de {height} mm de haut, la bille fait le tour. Tout en haut, elle a encore {speed} m/s. Sur l’autre rampe, elle ne monte qu’à {other} mm, elle tombe donc au retour.",
       "falls": "Lâchée de {height} mm de haut, la bille est trop lente. Elle quitte le sol avant le sommet, et tombe.",
       "lands": "Lâchée de {height} mm de haut, la bille est un peu trop lente. Elle quitte le sol avant le sommet, s’en écarte jusqu’à {falls} mm, puis y retombe.",
-      "almost": "Lâchée de {height} mm de haut, la bille est presque assez rapide. Près du sommet, elle s’écarte du sol de moins de 1 mm."
+      "almost": "Lâchée de {height} mm de haut, la bille est presque assez rapide. Près du sommet, elle s’écarte du sol de moins de {less} mm."
     },
     "balls": {
       "add": "Ajouter 10 billes",

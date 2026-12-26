@@ -93,6 +93,8 @@ test('the words and the line are what the ball does', () => {
     } else if (/almost fast enough/.test(words)) {
       seen.almost++
       assert.ok(gap > 0.7 && gap < 1.5 && other > 100, say)
+      const less = numberIn(words, /less than (\d+)\u00a0mm away/)
+      assert.ok(gap < less && gap >= less - 1, `${say} It gets ${gap.toFixed(2)} mm away.`)
     } else if (/lands on it again/.test(words)) {
       seen.lands++
       assert.equal(numberIn(words, /up to (\d+)\u00a0mm away/), Math.round(gap), say)

@@ -276,7 +276,7 @@
       "around": "Dari {height} mm, bola berhasil berputar penuh. Di puncak, kecepatannya masih {speed} m/s. Di ramp yang lain, bola hanya naik {other} mm, jadi jatuh saat kembali.",
       "falls": "Dari {height} mm, bola terlalu lambat. Bola lepas dari lantai sebelum puncak, lalu jatuh.",
       "lands": "Dari {height} mm, bola sedikit terlalu lambat. Bola lepas dari lantai sebelum puncak, menjauh hingga {falls} mm, lalu mendarat lagi di lantai.",
-      "almost": "Dari {height} mm, bola hampir cukup cepat. Di dekat puncak, bola menjauh kurang dari 1 mm dari lantai."
+      "almost": "Dari {height} mm, bola hampir cukup cepat. Di dekat puncak, bola menjauh kurang dari {less} mm dari lantai."
     },
     "balls": {
       "add": "Tambah 10 bola",

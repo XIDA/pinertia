@@ -277,7 +277,7 @@
       "around": "From {height} mm, the ball gets around. At the top, it still has {speed} m/s. On the other ramp, it gets only {other} mm high, so it falls out on its way back.",
       "falls": "From {height} mm, the ball is too slow. It leaves the floor before the top, and falls.",
       "lands": "From {height} mm, the ball is a little too slow. It leaves the floor before the top, gets up to {falls} mm away from it, and lands on it again.",
-      "almost": "From {height} mm, the ball is almost fast enough. Near the top, it gets less than 1 mm away from the floor."
+      "almost": "From {height} mm, the ball is almost fast enough. Near the top, it gets less than {less} mm away from the floor."
     },
     "balls": {
       "add": "Add 10 balls",

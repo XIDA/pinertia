@@ -277,7 +277,7 @@
       "around": "{height} mm yükseklikten başlayan top turu tamamlar. Tepede hızı hâlâ {speed} m/s olur. Öbür rampada yalnızca {other} mm yükselir, bu yüzden dönüşte düşer.",
       "falls": "{height} mm yükseklikten başlayan top çok yavaştır. Tepeden önce zeminden ayrılır ve düşer.",
       "lands": "{height} mm yükseklikten başlayan top biraz yavaştır. Tepeden önce zeminden ayrılır, en çok {falls} mm uzaklaşır ve yeniden zemine iner.",
-      "almost": "{height} mm yükseklikten başlayan top neredeyse yeterince hızlıdır. Tepeye yakın bir yerde zeminden 1 mm bile uzaklaşmaz."
+      "almost": "{height} mm yükseklikten başlayan top neredeyse yeterince hızlıdır. Tepeye yakın bir yerde zeminden {less} mm bile uzaklaşmaz."
     },
     "balls": {
       "add": "10 top ekle",

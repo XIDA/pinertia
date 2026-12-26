@@ -170,5 +170,5 @@ export function loopWords(height: number, { falls, isAround, other, top }: Try):
   // It falls through the loop, or back on the side where it came up.
   if (other === 0 || falls > 2 * RADIUS) return [{ key: 'table.loop.falls', values: { height } }]
   if (falls >= 1.5) return [{ key: 'table.loop.lands', values: { height, falls: exact(falls, 0) } }]
-  return [{ key: 'table.loop.almost', values: { height } }]
+  return [{ key: 'table.loop.almost', values: { height, less: exact(Math.floor(falls) + 1, 0) } }]
 }
