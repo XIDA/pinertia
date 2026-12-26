@@ -10,11 +10,11 @@ import { createWorld } from '../src/index.ts'
 
 /**
  * The most bytes of a step for 4 balls, with some moments in which a flipper presses on them: in the solver, and in the whole engine with the
- * sensors and the game's answers. Each V8 leaves other garbage for the same code. Measured: 3,570 and 6,120 on Node 22, 4,820 and 7,400 on 24, 4,120
+ * sensors and the game's answers. Each V8 leaves other garbage for the same code. Measured: 3,570 and 6,120 on Node 22, 4,470 and 7,060 on 24, 4,120
  * and 6,740 on 25, 4,310 and 6,910 on 26. Two counts of the same code are less than 0.5% apart, and one more object with two numbers in each step is
- * 72 bytes. The old limit for Node 24 was lower, 4,700, only because it was counted in another way: V8 built its functions beside the game.
+ * 72 bytes.
  */
-const MOST_BYTES = { 22: [3_600, 6_180], 24: [4_850, 7_470], 25: [4_150, 6_780], 26: [4_350, 6_980] } as const
+const MOST_BYTES = { 22: [3_600, 6_180], 24: [4_510, 7_120], 25: [4_150, 6_780], 26: [4_350, 6_980] } as const
 const MAJOR = Number(process.versions.node.split('.')[0])
 /**
  * For a look at three lists, after other games have run. Measured: 0 on Node 26. Node 22 and 24 build the function that makes the list of the balls
@@ -26,8 +26,9 @@ const MOST_FOR_A_LOOK = MAJOR < 25 ? 60 : 20
 test('a step leaves almost no garbage', () => {
   assert.ok(MAJOR in MOST_BYTES, `Fix: count on Node ${MAJOR}, and add it to MOST_BYTES.`)
   const [mostInSolver, mostInAll] = MOST_BYTES[MAJOR as keyof typeof MOST_BYTES]
-  // V8 normally builds functions beside the game. Then the load of the computer decides how long the slow ones run, and the count of the same code jumps by 5%.
-  const words = ['--no-warnings', '--no-concurrent-recompilation', join(import.meta.dirname, 'garbage.ts')]
+  // V8 normally builds functions beside the game, and takes its room for new objects by the memory of the computer. Both change how long the slow
+  // functions run, and the count of the same code jumps by 5%.
+  const words = ['--no-warnings', '--single-threaded', '--max-old-space-size=300', join(import.meta.dirname, 'garbage.ts')]
   const [solver, all] = JSON.parse(execFileSync(process.execPath, words, { encoding: 'utf8' })) as [number, number]
   assert.ok(solver > 1000, 'the profile must see the solver')
   assert.ok(

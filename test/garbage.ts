@@ -1,4 +1,4 @@
-// Counts the bytes that a step leaves behind. garbage.test.ts runs it in a process of its own: node --no-concurrent-recompilation test/garbage.ts
+// Counts the bytes that a step leaves behind. garbage.test.ts runs it in a process of its own: node --single-threaded --max-old-space-size=300 test/garbage.ts
 import { Session } from 'node:inspector/promises'
 import type { HeapProfiler } from 'node:inspector'
 import { play, small } from './small-game.ts'
