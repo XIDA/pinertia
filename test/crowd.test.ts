@@ -1,7 +1,7 @@
 // A crowd, a large pile that is solved in a few small steps, must be as safe as the exact way, and must feel like it. See src/solver/crowd.ts.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { World } from '../src/index.ts'
+import { STEPS_PER_SECOND, type World } from '../src/index.ts'
 import { ballsOf, cup, deepest, drops, energyIn, falls, fill, make, membersOf, pressed, run, shaken, shot, solverOf, takeOver, widthFor, type Scene } from './crowd-scenes.ts' // prettier-ignore
 import { box, pushed } from './pushed-shapes.ts'
 import { dice, flipper, floor, R, SLOPE, solid, state, wall } from './support.ts'
@@ -9,6 +9,7 @@ import { dice, flipper, floor, R, SLOPE, solid, state, wall } from './support.ts
 /** Deeper than this, a player sees it. Chosen: a third of a millimeter on the screen of a phone. */
 const MOST_DEEP = 0.0005
 const MOST_DEEP_AT_REST = 0.0001
+const G = 9.81
 
 function mustHaveCrowds(steps: number): void {
   assert.ok(steps > 20, `Only ${steps} steps had a crowd, so this test shows nothing.`)
@@ -386,4 +387,23 @@ test('a ball that is shot into a crowd hits the same ball first as in the exact 
   assert.ok(hit > 0.9 * shots, `only ${hit} shots hit something`)
   // Now 1 of 400. If the crowd takes its hits from left to right and not in the order of time, 20: the ball hits a wrong one, and never comes to the right one.
   assert.ok(missed <= 5, `${missed} of ${hit} shots never touch the ball that they hit first in the exact way`)
+})
+
+test('a crowd does not stop a plate that goes away from it', () => {
+  const world = make(true)
+  world.gravity = [2, -G, 0]
+  world.put(solid('side', wall([[-1500, 0], [0, 0]], 5, -40, 40), { bounce: 0, grip: 0 })) // prettier-ignore
+  world.put(solid('plate', wall([[-1000, -300], [-1000, 300]], 1, -40, 40), { bounce: 0, grip: 0, motion: { is: 'slide', along: [1, 0, 0] } })) // prettier-ignore
+  // A row that presses on it and slides with it.
+  for (let i = 0; i < 26; i++)
+    world.add({ at: [-1001 - R - 0.001 - i * (2 * R + 0.0005), 5 + R + 0.0001, 0], velocity: [1, 0, 0], grip: 0 })
+  let steps = 0
+  for (let step = 1; step <= 60; step++) {
+    const to = (step * 1000) / STEPS_PER_SECOND
+    world.aim('plate', to)
+    world.step()
+    if (membersOf(world) > 0) steps++
+    assert.ok(Math.abs(world.moved('plate') - to) < 1e-6, `After ${step} steps, it is at ${world.moved('plate')}.`)
+  }
+  mustHaveCrowds(steps)
 })

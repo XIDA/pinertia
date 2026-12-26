@@ -668,9 +668,12 @@ function stopJam(
   let didStop = false
   for (const contact of slow) {
     if (contact.push <= 0 || !isPushedByGame(world, contact)) continue
-    const { mover } = world.parts[contact.part]!
-    world.movers[mover]!.slowed = 0
-    blockMover(world, mover)
+    const { mover: id } = world.parts[contact.part]!
+    const mover = world.movers[id]!
+    // One that goes away from the crowd gives it room.
+    if (mover.speed * contact.leverNormal + mover.middleVx * contact.nx + mover.middleVy * contact.ny <= 0) continue
+    mover.slowed = 0
+    blockMover(world, id)
     didStop = true
   }
   return didStop
