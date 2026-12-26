@@ -87,6 +87,23 @@ test('a flipper that holds a ball turns around its new pivot, and to its new sto
   assert.ok(near(back.moved('bat'), -25, 1e-9))
 })
 
+test('a ball that is deep in a wall after a change comes out, also between two walls that stand still', () => {
+  const wedge = (up: number) => [floor(), solid('left', wall([[-20, 0], [-20, 120]])), solid('right', wall([[0, up], [65, 30 + up]], 9))] // prettier-ignore
+  const world = open(wedge(0), SLOPE)
+  world.add(state([0, 40, R]))
+  run(world, 700)
+  for (const up of [0.02, 0.1, 1, 3]) {
+    const next = goOn(world, wedge(up))
+    const room = (): number => {
+      const { x, y, z } = next.balls[0]!
+      return next.room([x, y, z], R)
+    }
+    assert.ok(room() < -0.9 * up * Math.cos(Math.atan(30 / 65)), `it starts ${-room()} mm deep`)
+    run(next, 240)
+    assert.ok(room() > -0.0015, `${up} mm: it is still ${-room()} mm deep`)
+  }
+})
+
 test('a flipper on its way goes on the same way when its stops are the other way round', () => {
   const bat = (stops: readonly [number, number]): Solid => flipper('bat', 0, 0, 1, { stops })
   for (const steps of [1, 2, 3]) {

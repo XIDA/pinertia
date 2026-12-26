@@ -100,14 +100,14 @@ test('a pile of balls of many sizes comes to rest, with about half of the joint 
     ]
   }
   let [own, other] = [0, 0]
-  // How many solves the other engine needs is chance: from 13,000 to 34,000 in nine such games. So one game alone would prove nothing.
-  for (const seed of [7, 8]) {
+  // How many solves the other engine needs is chance: from 13,000 to 34,000 in nine such games. So one game alone would prove nothing, and two needed 30 to 58% of them, by chance.
+  for (const seed of [7, 8, 9, 10]) {
     const [count, fastest, deep] = solves(now, seed)
     assert.ok(fastest < 0.005, `the fastest ball still has ${fastest} m/s`)
     assert.ok(deep > 0 && deep < 0.003, `two balls are ${deep} mm in each other`)
     own += count
     other += solves(exact, seed)[0]
   }
-  // In 12 such games, this one needs 49% of them. The other engine needs fewer since fast bounces come before a solve, and this one as many as before.
+  // In 16 such games, this one needs 45% of them. The other engine needs fewer since fast bounces come before a solve, and this one as many as before.
   assert.ok(own < 0.55 * other, `${own} joint solves, and ${other} if a pile is solved like a few balls`)
 })

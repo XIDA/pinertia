@@ -2,15 +2,14 @@
 // Holding is what keeps the promise that no ball goes through anything, even between two strong flippers.
 
 import { mayPass } from './ask-game.ts'
-import { lengthOf } from './math.ts'
+import { gapToBall, giveContactsAway } from './contacts.ts'
 import { tellBalls, wakeMover } from './near-movers.ts'
-import { gapToPart, meet } from './shape-touch.ts'
-import { passes } from './shape-room.ts'
-import type { Ball, SolverWorld } from './world.ts'
+import { gapToPart } from './shape-touch.ts'
+import type { Ball, Contact, SolverWorld } from './world.ts'
 
 const TOUCHES = 1e-6
 
-/** Holds the ball, every mover that presses on it, and every ball that touches it. */
+/** Holds the ball, every mover that presses on it, and every ball that touches it. But not one that can roll off: held in each step, it would hang there. */
 export function holdBall(world: SolverWorld, ballId: number): void {
   const ball = world.balls[ballId]!
   if (ball.held) return
@@ -18,23 +17,34 @@ export function holdBall(world: SolverWorld, ballId: number): void {
   ball.search = true
   ball.timesHeld++
   world.holds++
+  giveContactsAway(world, ballId)
   for (const contact of world.contacts) {
     if (contact.ball !== ballId && contact.other !== ballId) continue
-    if (contact.part >= 0) {
-      const part = world.parts[contact.part]!
-      if (part.mover < 0 || mayPass(ball, part)) continue
-      if (gapToPart(world, part, ball, contact.corner) < TOUCHES) blockMover(world, part.mover)
+    if (gapNowOf(world, contact) >= TOUCHES) continue
+    if (contact.part < 0) {
+      const otherId = contact.ball === ballId ? contact.other : contact.ball
+      if (!canRollOff(world, otherId)) holdBall(world, otherId)
       continue
     }
-    const otherId = contact.ball === ballId ? contact.other : contact.ball
-    const other = world.balls[otherId]!
-    if (ball.outline || other.outline) {
-      if (!passes(ball, other) && meet(ball, other) < TOUCHES) holdBall(world, otherId)
-      continue
-    }
-    const d = lengthOf(other.x - ball.x, other.y - ball.y, other.z - ball.z)
-    if (d < other.radius + ball.radius + TOUCHES) holdBall(world, otherId)
+    const part = world.parts[contact.part]!
+    if (part.mover >= 0 && !mayPass(ball, part)) blockMover(world, part.mover)
   }
+}
+
+/** It touches one thing. Then nothing keeps it, whatever the friction. */
+function canRollOff(world: SolverWorld, ballId: number): boolean {
+  let things = 0
+  for (const contact of world.contacts) {
+    if ((contact.ball === ballId || contact.other === ballId) && gapNowOf(world, contact) < TOUCHES) things++
+  }
+  return things < 2
+}
+
+const gapNowOf = (world: SolverWorld, contact: Contact): number => {
+  const ball = world.balls[contact.ball]!
+  return contact.part < 0
+    ? gapToBall(ball, world.balls[contact.other]!)
+    : gapToPart(world, world.parts[contact.part]!, ball, contact.corner)
 }
 
 /** The part waits until the next step, because it may not push a held ball. */

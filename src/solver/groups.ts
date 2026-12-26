@@ -94,6 +94,14 @@ export function hasMover(world: SolverWorld, group: readonly Contact[]): boolean
   return false
 }
 
+/** Does something press on these that moves now, or waits because it cannot go on? A part that rests is as good as a wall. */
+export function isPressed(world: SolverWorld, group: readonly Contact[]): boolean {
+  return group.some((contact) => {
+    const mover = moverOf(world, contact)
+    return mover !== null && (mover.waiting || mover.speed !== 0 || mover.middleVx !== 0 || mover.middleVy !== 0)
+  })
+}
+
 export function moverOf({ parts, movers }: SolverWorld, { part }: Contact): Mover | null {
   const id = part < 0 ? -1 : parts[part]!.mover
   return id < 0 ? null : movers[id]!

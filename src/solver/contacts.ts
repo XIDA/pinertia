@@ -11,6 +11,9 @@ import { gapToPart, meet, meeting } from './shape-touch.ts'
 import { surface } from './shapes.ts'
 import { Contact, type Ball, type Part, type SolverWorld } from './world.ts'
 
+/** What a contact has the other way around when its two balls change places. */
+const TURNED = ['nx', 'ny', 'nz', 'lastRubX', 'lastRubY', 'lastRubZ'] as const
+
 /** An overlap up to this size is a rounding error. In a pile, it stays: to push out each last bit took two thirds of the time of a pile that lies still. */
 export const ROUNDING = 1e-6
 /** Rounding at the height of the last layer is far less, and no other place of a solid is so near by chance. */
@@ -21,6 +24,8 @@ export function rememberContact(world: SolverWorld, ball: number, part: number, 
   for (let one = world.balls[ball]!.firstContact; one; one = one.nextOfBall) {
     if (one.part === part && one.other === other && one.corner === corner) return one
   }
+  // The other one can have it, see giveContactsAway().
+  if (other >= 0) for (let one = world.balls[other]!.firstContact; one; one = one.nextOfBall) if (one.other === ball) return one
   const contact = world.spareContacts.pop() ?? new Contact()
   contact.ball = ball
   contact.part = part
@@ -48,6 +53,25 @@ function unchain({ balls }: SolverWorld, contact: Contact): void {
     return
   }
   for (let one = ball.firstContact; one; one = one.nextOfBall) if (one.nextOfBall === contact) one.nextOfBall = contact.nextOfBall
+}
+
+/**
+ * This ball is held from now on. A contact belongs to the ball that can move: only that one is solved with it. Not between a ball and a shape, where the shape
+ * always comes first.
+ */
+export function giveContactsAway(world: SolverWorld, ballId: number): void {
+  const { balls } = world
+  let next: Contact | null
+  for (let one = balls[ballId]!.firstContact; one; one = next) {
+    next = one.nextOfBall
+    const { other } = one
+    if (other < 0 || balls[other]!.held || balls[other]!.outline || balls[ballId]!.outline) continue
+    unchain(world, one)
+    one.ball = other
+    one.other = ballId
+    for (const name of TURNED) one[name] = -one[name]
+    chain(world, one)
+  }
 }
 
 /** These are all contacts of the world from now on. Each ball has a chain of its own, because with many balls, each hit would go through the whole list. */

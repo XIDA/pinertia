@@ -213,9 +213,17 @@ function moveToNext(world: SolverWorld): void {
 
 function handleContact(world: SolverWorld): void {
   const { kind, first, second } = next
-  holdIfBusy(world, first)
-  if (kind === 'balls') holdIfBusy(world, second)
   const ball = world.balls[first]!
+  const wasFree = !ball.held
+  holdIfBusy(world, first)
+  if (kind === 'balls') {
+    holdIfBusy(world, second)
+    // Held just now, it gave its contacts away: the search looks again, and the one that can move comes first.
+    if (wasFree && ball.held) {
+      world.balls[second]!.search = true
+      return
+    }
+  }
   const corner = ball.outline === null || kind === 'balls' ? -1 : kind === 'part' ? ball.partCorner : ball.moverCorner
   ball.search = true
   ball.stepContacts++

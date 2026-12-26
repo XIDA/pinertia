@@ -5,14 +5,15 @@ import { STEP } from '../base/limits.ts'
 import { bounceInTurn } from './bounce-in-turn.ts'
 import { brakeInSolve, brakeSpin, turnTo } from './brake.ts'
 import { IN_LINE, TOUCH } from './constants.ts'
+import { pressLimitAt } from './contact-time.ts'
 import { clearLastPush } from './contacts.ts'
 import { brakeOnTable, pushLength } from './forces.ts'
 import { dot, lengthOf } from './math.ts'
 import { along, keepSpeedOnCurve } from './hit-part.ts'
 import { rememberHop } from './hops.ts'
-import { findGroups, findPiles, groupOf, hasMover, mayHavePile, moverOf } from './groups.ts'
+import { findGroups, findPiles, groupOf, hasMover, isPressed, mayHavePile, moverOf } from './groups.ts'
 import { frictionOf } from './hit-shape.ts'
-import { closingSpeed, prepareContact } from './joint-prepare.ts'
+import { prepareContact } from './joint-prepare.ts'
 import { applyImpulse, impulse } from './joint-push.ts'
 import { LEAP_EVERY, leapAhead } from './leap.ts'
 import { isPushedByGame, rememberSpeeds, stopTooHard, takeBack } from './push-limit.ts'
@@ -59,6 +60,12 @@ export function solveAtStart(world: SolverWorld): void {
   if (world.stepLength >= SHORTEST_TO_REMEMBER) world.lastPushLength = pushLength(world)
 }
 
+/** Deeper than this, in m, nothing comes to rest in a solid. See DEEPEST_REST, which is a little less. */
+const INSIDE = 1e-5
+
+/** So much speed into a surface, in m/s, may a solve leave to the search as rest. */
+const MOST_LEFT_OVER = 2e-3
+
 /** So much work of the walls, in m²/s², is no rounding or an end of the rounds that is good enough. */
 const UNPAID = 1e-5
 
@@ -85,6 +92,8 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
   let isOnCurve = false
   let mayPay = false
   let hasShapes = false
+  let hasOverlap = false
+  let isInside = false
   // At the start of a step, countContacts() has done it.
   if (!atStepStart) for (const contact of contacts) world.balls[contact.ball]!.hops = false
   for (const contact of contacts) {
@@ -114,6 +123,8 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
     isOnCurve ||= ball.hops
     mayPay ||= contact.oldCurveSpeed > 0
     contact.paysHops = false
+    hasOverlap ||= contact.closing > 0
+    isInside ||= contact.gap < -INSIDE
     isCarried ||= isPushedByGame(world, contact)
   }
   if (atStepStart && !inPile) for (const contact of contacts) if (contact.live && hasLeft(world, contact)) contact.live = false
@@ -123,23 +134,46 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
   round.hasShapes = hasShapes
   round.enough = inPile ? enoughForPile(world) : GOOD_ENOUGH
   if (isOnCurve || mayPay) findWhoPaysHops(world, isOnCurve)
-  if (isCarried || isOnCurve) rememberSpeeds(world)
+  // What a changed solid left inside of a wall must come out, however long it takes. And a press needs the room that an overlap gives back.
+  const mayLeave = hasOverlap && !isInside && !isPressed(world, contacts)
+  if (isCarried || isOnCurve || mayLeave) rememberSpeeds(world)
   runRounds(world, rounds, atStepStart)
-  // Again without the hop of a ball that something stops, or the part that pushed too hard: it stands still now. So this ends when none is left.
-  while ((isOnCurve && endHops(world)) || (isCarried && stopTooHard(world))) {
+  // Again without the hop of a ball that something stops, the part that pushed too hard, which stands still now, or the overlaps that cannot part. So this
+  // ends when none is left.
+  while ((isOnCurve && endHops(world)) || (isCarried && stopTooHard(world)) || (mayLeave && leaveOverlaps(world))) {
     takeBack(world)
     forgetAllSettled(world)
     runRounds(world, rounds, atStepStart)
   }
-  // In a pile, each ball that gets slower would press on the others.
+  // Not in a pile: with it, a shot into a crowd left five times as much energy in the balls as the exact way.
   if (!inPile) for (const { live, ball } of contacts) if (live) takeUnpaid(world, ball)
   finish(world, atStepStart)
 }
 
 /**
- * A part that stands still gives a ball no energy, only the speed of a bounce or a hop: the work of its push, for a ball of 1 kg, is the push times that
- * speed. But in a gap that is some thousandths of a millimeter narrower than the ball, two walls push nearly exactly against each other. Then the rounds
- * end long before they have taken back too much push, and what is left of it would throw the ball out. So the ball gets slower, until the work is right.
+ * Friction can lock a ball in a narrow wedge: the harder both sides push, the harder they hold it. If it is a little too deep in one of them, no push takes it
+ * out, so the pushes grow in each round. Then the ball still closes faster than the search takes for rest, which would find it there again and again, and it
+ * would be held in each step, with all that leans on it. So the balls of such a jam stay as deep as they are. Returns false if there is none.
+ */
+function leaveOverlaps(world: SolverWorld): boolean {
+  const closesStill = (one: Contact): boolean =>
+    one.live && one.gap < 0 && speedAlongNormal(world, one) < -pressLimitAt(one.gap, MOST_LEFT_OVER)
+  if (round.change < round.enough || !world.group.some(closesStill)) return false
+  let areThere = false
+  for (const contact of world.group) {
+    if (!contact.live || contact.closing <= 0) continue
+    contact.wantedSpeed -= contact.closing
+    contact.closing = 0
+    areThere = true
+  }
+  return areThere
+}
+
+/**
+ * Seen from the part, its push gives a ball only the speed that the contact wants, of a bounce, a hop, or the end of an overlap: the work of the push, for a
+ * ball of 1 kg, is the push times that speed. So the swing of a flipper is not counted here. But in a gap that is some thousandths of a millimeter
+ * narrower than the ball, two sides push nearly exactly against each other. Then the rounds end long before they have taken back too much push, and what is
+ * left of it would throw the ball out. So the ball gets slower, until the work is right.
  */
 function takeUnpaid(world: SolverWorld, id: number): void {
   const ball = world.balls[id]!
@@ -148,15 +182,16 @@ function takeUnpaid(world: SolverWorld, id: number): void {
   let work = 0
   let paid = 0
   for (const contact of world.group) {
-    if (!contact.live || contact.ball !== id || contact.part < 0 || world.parts[contact.part]!.mover >= 0) continue
+    if (!contact.live || contact.ball !== id || contact.part < 0) continue
     const push = contact.push * ball.inverseMass
     work += push * speedAlongNormal(world, contact)
-    // Not the speed with which an overlap ends.
-    paid += push * Math.max(0, contact.wantedSpeed - closingSpeed(world, contact.gap))
+    paid += push * Math.max(0, contact.wantedSpeed)
   }
   if (work - paid < UNPAID) return
   const { vx, vy, vz, wx, wy, wz } = ball
   const now = dot(vx, vy, vz, vx, vy, vz) + (ball.inverseMass / ball.inverseInertia) * dot(wx, wy, wz, wx, wy, wz)
+  // It stands still, and only the part moves.
+  if (now === 0) return
   // Half of what it had without these pushes, seen along its speed. The answer of: share² × now = share × (now - work) + paid.
   const half = (now - work) / 2
   const share = (half + Math.sqrt(half * half + now * paid)) / now
@@ -444,7 +479,7 @@ function finish(world: SolverWorld, atStepStart: boolean): void {
       brakeSpin(world.balls[contact.ball]!, part, contact.nx, contact.ny, contact.nz, contact.push, contact.brake)
   }
   // The search for the next contact would find these contacts again and again, if it saw the speed that is left over.
-  const pressLimit = Math.max(1e-7, Math.min(2e-3, 1.2 * leftOver))
+  const pressLimit = Math.max(1e-7, Math.min(MOST_LEFT_OVER, 1.2 * leftOver))
   for (const contact of world.group) {
     if (!contact.live) continue
     raisePressLimit(world.balls[contact.ball]!, pressLimit)
