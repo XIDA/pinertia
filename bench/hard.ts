@@ -7,7 +7,7 @@
 // docs/many-balls.md quotes `mean µs` and `1 of 100`.
 // Another world with the same interface: WORLD=path/to/index.ts npm run bench:hard. Then nothing is counted.
 import { execFile } from 'node:child_process'
-import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
@@ -106,11 +106,13 @@ function table(balls: number): HardScene {
   }
 }
 
+/** Another start than `starts.ts` gives. Chosen. */
+const SEED = 3
 /** The balls of an upright box, above each other. `sizes` are radii, and a ball of 13.5 has the mass 1. */
-function drop(world: World, balls: number, width: number, from: number, sizes: readonly number[] = [R]): void {
+function drop(world: World, balls: number, width: number, from: number, sizes: readonly number[] = [R], seed = SEED): void {
   const largest = Math.max(...sizes)
   const d = dice(7)
-  for (const [x, y] of rows(balls, width - 10, [5, from], 2 * largest + 3, 3, largest)) {
+  for (const [x, y] of rows(balls, width - 10, [5, from], 2 * largest + 3, seed, largest)) {
     const radius = d.pick(sizes)
     world.add({ at: [x, y, 0], radius, mass: (radius / R) ** 3 })
   }
@@ -119,14 +121,14 @@ const widthFor = (balls: number): number => 32 * Math.ceil(Math.sqrt(balls)) + 2
 const cup = (width: number): Solid => solid('cup', wall([[0, 6000], [0, 0], [width, 0], [width, 6000]], 5, -40, 40), { bounce: 0.3 }) // prettier-ignore
 
 /** One pile in an upright cup. It falls together first, or it lies already. */
-function upright(balls: number, before: number, sizes?: readonly number[], steps = stepsFor(balls)): HardScene {
+function upright(balls: number, before: number, sizes?: readonly number[], steps = stepsFor(balls), seed?: number): HardScene {
   const width = sizes ? 2.2 * Math.max(...sizes) * Math.ceil(Math.sqrt(balls) * 0.6) : widthFor(balls)
   return {
     before,
     steps,
     build(create) {
       const world = open(create, UPRIGHT, [cup(width)])
-      drop(world, balls, width, 10, sizes)
+      drop(world, balls, width, 10, sizes, seed)
       return world
     },
   }
@@ -261,7 +263,7 @@ const appear: HardScene = {
 }
 
 /** Thirty flippers in rows, all of them pressed in turns, and balls between them. The table grows with the number of balls, and the flippers do not. */
-const flippers = (balls: number): HardScene => ({
+const flippers = (balls: number, seed?: number): HardScene => ({
   before: 60,
   steps: stepsFor(balls),
   build(create) {
@@ -271,7 +273,7 @@ const flippers = (balls: number): HardScene => ({
     )
     const world = open(create, SLOPE, [floor(-20, -20, side + 20, side + 20), solid('room', closed(0, 0, side, side)), ...all])
     let left = balls
-    for (const [x, y] of rows(4 * Math.max(100, balls), side - 40, [20, 40], 38)) {
+    for (const [x, y] of rows(4 * Math.max(100, balls), side - 40, [20, 40], 38, seed)) {
       if (left === 0 || !world.isFree([x, y, R], R)) continue
       world.add(state([x, y, R]))
       left--
@@ -357,11 +359,11 @@ const flipperBall: HardScene = {
 }
 
 /** Groups with any number of balls. */
-const GROUPS: Readonly<Record<string, (balls: number) => HardScene>> = {
-  upright: (balls) => upright(balls, 48, undefined, balls > 200 ? 12 : balls > 100 ? 32 : 240),
+export const GROUPS: Readonly<Record<string, (balls: number, seed?: number) => HardScene>> = {
+  upright: (balls, seed) => upright(balls, 48, undefined, balls > 200 ? 12 : balls > 100 ? 32 : 240, seed),
   level,
   table,
-  lies: (balls) => upright(balls, 720),
+  lies: (balls, seed) => upright(balls, 720, undefined, undefined, seed),
   flippers,
 }
 const COUNTS = [1, 6, 40, 100, 200, 400]
@@ -422,10 +424,12 @@ function replay(
 const AT_ONCE = 3
 
 /** What the counted copy of the engine counts, and the text after which it does. */
-type Counted = Record<'rounds' | 'visits' | 'looks', number>
+export type Counted = Record<'rounds' | 'visits' | 'looks', number>
 const COUNTERS: readonly (readonly [file: string, after: RegExp, what: keyof Counted])[] = [
   ['solver/joint-solve.ts', /\n {4}round\.change = 0\n/, 'rounds'],
-  ['solver/joint-solve.ts', /\nfunction improve\(.*\{\n/, 'visits'],
+  ['solver/joint-solve.ts', /\n(?:export )?function improve\(.*\{\n/, 'visits'],
+  // One look at a contact in a crowd is as much work.
+  ['solver/crowd-solve.ts', /\n {4}visits\+\+\n/, 'visits'],
   ['solver/contact-time.ts', /\nexport function timeToPart\(.*\{\n/, 'looks'],
   ['solver/contact-time.ts', /\nexport function timeToMeet\([^{]*\{\n/, 'looks'],
   ['solver/contact-time-moving.ts', /\nexport function timeToCarried\(.*\{\n/, 'looks'],
@@ -435,7 +439,23 @@ const COUNTERS: readonly (readonly [file: string, after: RegExp, what: keyof Cou
 
 const ROOT = join(import.meta.dirname, '..')
 
-/** Plays once with a copy of the engine that counts. The engine itself counts only what costs nothing. */
+/** A copy of the source in `from` that counts in `globalThis.counted`. The engine itself counts only what costs nothing. */
+export function copyThatCounts(from: string, folder: string): void {
+  cpSync(from, join(folder, 'src'), { recursive: true })
+  for (const [name, after, what] of COUNTERS) {
+    const file = join(folder, 'src', name)
+    // Before 0.17.0, there were no crowds.
+    if (name.includes('crowd') && !existsSync(file)) continue
+    const text = readFileSync(file, 'utf8')
+    if (!after.test(text)) throw new Error(`${name} has no ${after} any more, so nobody counts the ${what}.`)
+    writeFileSync(
+      file,
+      text.replace(after, (found) => `${found};(globalThis as any).counted.${what}++;\n`),
+    )
+  }
+}
+
+/** Plays once with a copy of the engine that counts. */
 async function count(
   scene: HardScene,
   saved: ReturnType<World['save']>,
@@ -444,16 +464,7 @@ async function count(
   const counted: Counted = { rounds: 0, visits: 0, looks: 0 }
   Object.assign(globalThis, { counted })
   try {
-    cpSync(join(ROOT, 'src'), join(folder, 'src'), { recursive: true })
-    for (const [name, after, what] of COUNTERS) {
-      const file = join(folder, 'src', name)
-      const text = readFileSync(file, 'utf8')
-      if (!after.test(text)) throw new Error(`${name} has no ${after} any more, so nobody counts the ${what}.`)
-      writeFileSync(
-        file,
-        text.replace(after, (found) => `${found};(globalThis as any).counted.${what}++;\n`),
-      )
-    }
+    copyThatCounts(join(ROOT, 'src'), folder)
     const { createWorld } = (await import(pathToFileURL(join(folder, 'src/index.ts')).href)) as { createWorld: Create }
     const world = scene.build(createWorld)
     const { solver } = world as unknown as { solver: RunningWorld['solver'] }
