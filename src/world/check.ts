@@ -192,17 +192,19 @@ function isFinite(value: unknown): boolean {
   return value.length > 0
 }
 
-/** Only who gave two numbers may have meant a 2D world. */
-const orIn2D = (v: unknown): string => (Array.isArray(v) && v.length === 2 ? `, or ${FOR_2D}` : '')
+/** Only who gave two numbers may have meant a 2D world, also in an object or in a list of another kind. */
+const orIn2D = (v: unknown): string =>
+  v && typeof v === 'object' && ('length' in v ? v.length === 2 : 'x' in v && !('z' in v)) ? `, or ${FOR_2D}` : ''
 
 export function checkVector(who: string, what: string, v: XYZ, code: ErrorCode = 'bad-input'): void {
-  if (!isVector(v, isNormal)) no(code, who, `${what} is not three normal numbers`, `give x, y, z, each up to 1e77${orIn2D(v)}`)
+  if (!isVector(v, isNormal))
+    no(code, who, `${what} is not three normal numbers`, `give a list [x, y, z], each up to 1e77${orIn2D(v)}`)
 }
 
 /** The same in a 2D world. */
 export function checkPair(who: string, what: string, v: XY, isOne = isNormal, code: ErrorCode = 'bad-input'): void {
   if (!(Array.isArray(v) && v.length === 2 && isOne(v[0]) && isOne(v[1])))
-    no(code, who, `${what} is not two normal numbers`, 'give x, y, each up to 1e77: this world is 2D')
+    no(code, who, `${what} is not two normal numbers`, 'give a list [x, y], each up to 1e77: this world is 2D')
 }
 
 /** In layers, both ways from 0. Chosen: more than a table needs. */
@@ -215,7 +217,8 @@ export function checkLayer(who: string, layer: unknown): void {
 
 /** A pushed solid never leaves its area, so also a pull that nobody can square can be calculated. Only after the step it is clear which one is too much. */
 export function checkPull(id: string, pull: XYZ): void {
-  if (!isVector(pull, Number.isFinite)) no('bad-input', id, 'the pull is not three normal numbers', `give x, y, z${orIn2D(pull)}`)
+  if (!isVector(pull, Number.isFinite))
+    no('bad-input', id, 'the pull is not three normal numbers', `give a list [x, y, z]${orIn2D(pull)}`)
 }
 
 const isVector = (v: XYZ, isOne: (x: unknown) => boolean): boolean =>
@@ -223,16 +226,29 @@ const isVector = (v: XYZ, isOne: (x: unknown) => boolean): boolean =>
 
 /** A text that looks like a number is wrong only because it is a text, and a list only because it is a list. */
 export const shown = (value: unknown): string =>
-  typeof value === 'string' ? `the text "${value}"` : Array.isArray(value) ? LIST : `${value}`
+  typeof value === 'string'
+    ? `the text "${value}"`
+    : Array.isArray(value)
+      ? LIST
+      : value && typeof value === 'object'
+        ? 'an object'
+        : `${value}`
 
 /** A text such as 'false' would count as true. */
 export function checkSwitch(who: string, what: string, on: boolean): void {
   if (typeof on !== 'boolean') no('bad-input', who, `${what} is ${shown(on)}`, 'use true or false')
 }
 
-/** A question about a place: 0 asks for a point. */
-export function checkQuestion(who: string, at: XYZ, radius: Mm): void {
+/** Only a 2D world has layers to ask for. */
+export function checkNoLayer(who: string, given: unknown): void {
+  if (given && typeof given === 'object')
+    no('bad-input', who, 'it got an object, and a 3D world has no layers', `use only numbers, or ${FOR_2D}`)
+}
+
+/** A question about a place: 0 asks for a point. `ball` is the one that asks, if there is one. */
+export function checkQuestion(who: string, at: XYZ, radius: Mm, ball: unknown): void {
   checkVector(who, 'the place', at)
+  checkNoLayer(who, ball)
   if (!isBetween(radius, 0, FARTHEST)) no('bad-input', who, `the radius is ${shown(radius)}`, 'use 0 or more, up to 1e9 mm')
 }
 
@@ -604,7 +620,8 @@ function checkCorners(who: string, { corners, round: r }: Block, ifDent: string 
 
 /** A block of a solid that no ball pushes has only its sides, and no lid. So in 3D, a ball could fall into it from above. */
 function checkBlocks({ id, motion, sensor }: Solid | Sensor, is2D: boolean): void {
-  if (!is2D && !sensor) no('bad-input', id, "a block is only for the motion 'pushed'", "build other solids from the shape 'wall'")
+  if (!is2D && !sensor)
+    no('bad-input', id, "a block is only for the motion 'pushed' and for a sensor", "build other solids from the shape 'wall'")
   if (motion && motion.is !== 'slide')
     no(
       'bad-input',
