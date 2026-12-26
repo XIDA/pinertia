@@ -550,7 +550,7 @@ export interface World {
   } | null
   /** For the whole world. At the start [0, 0, -9.81], as on a level floor. `slope(6.5)` is that of a table that leans by 6.5 degrees. Set all three at once: the list that it gives is frozen. */
   gravity: readonly [Acceleration, Acceleration, Acceleration]
-  /** Air: how fast all balls lose their speed, 0 or more, in 1/s. Normally 0, which is none. A free ball comes `speed / drag` far, and one that falls gets no faster than `gravity / drag`. It does not slow the spin, and nothing 'pushed'. */
+  /** Air: how fast all balls lose their speed, 0 or more, in 1/s. Normally 0, which is none. A free ball comes `speed / drag` far, and one that falls gets no faster than `gravity / drag`. What you read there is higher by half a step of gravity, `gravity / 480`. It does not slow the spin, and nothing 'pushed'. */
   drag: number
   /** The share of the speed toward each other with which two balls leave each other, 0 to 1. It is multiplied by the own `bounce` of both. Normally 0.92, as measured with steel balls. */
   ballBounce: number

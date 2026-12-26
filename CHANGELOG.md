@@ -2,6 +2,15 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## 0.15.1
+
+Not released yet. No game plays in another way, and saves and recordings of 0.15.0 fit.
+
+- `Watch` no longer reports a ball that "turned where nothing is" while it hops along a solid that moves. The solver may push such a ball up to 0.1 mm above that solid. A ball that did not touch the solid just before, or turns more than it did there, is still a fault.
+- Errors whose advice did not fit: `isFree`, `room`, `ahead`, and `fit` with a `layer` in a 3D world, a gravity of two numbers in an object or a `Float32Array`, an object in place of the id of a ball, and a `block` in 3D, which may be a sensor, too.
+- The guide says how much faster than gravity / `drag` the speed of a falling ball reads, and names a limit that was missing: a ball that rolls off the end of a `wall`, a `block`, or an `arc` falls up to half a step too early or too late.
+- The list of what breaks in 0.15.0 had a line for `carry` that TypeScript refuses.
+
 ## 0.15.0
 
 A world can be 2D now, a game can draw what the engine knows, and many balls cost less. `behavior` is 7 and the `format` of saves is 3: **saves and recordings of older versions do not fit any more**. Read [What plays in another way](#what-plays-in-another-way-in-0150) before you update a finished game, and [What breaks](#what-breaks-in-0150) for its code.
@@ -55,13 +64,13 @@ const hit: Hit = { what: 'hit', ball: 1, solid: 'post', speed: 1, after: 0, plac
 const ballHit: BallHit = { what: 'ballHit', ball: 1, other: 2, speed: 1, after: 0, place, away }
 ```
 
-**The `velocity` of `carry` and `jump`** is a list of exactly two numbers, or an error. Before, a third number was ignored, and a missing one could give `NaN`. The same goes for the point of `gapTo`, which has three numbers in a 3D world.
+**A `velocity` in the pose for `carry` and `jump`**, as the answer of `where` has it, is a list of exactly two numbers, or an error. Before, a third number was ignored. Nobody reads it, so leave it out in a pose that you write. The point of `gapTo` has exactly three numbers for a solid of a 3D world. Before, a missing one could give `NaN`.
 
 ```js
 // before
 world.carry('claw', { at: [0, 0], angle: 0, velocity: [1, 0, 0] })
 // now
-world.carry('claw', { at: [0, 0], angle: 0, velocity: [1, 0] })
+world.carry('claw', { at: [0, 0], angle: 0 })
 ```
 
 ### Repaired in 0.15.0

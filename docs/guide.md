@@ -613,7 +613,7 @@ function holeStep() {
 }
 ```
 
-**`world.drag = 0.6`** is air, or the cloth of a table seen from above: each ball loses 0.6 times its speed in each second. That leaves 55% after one second and 30% after two. A free ball with 2 m/s comes 2 / 0.6 = 3.3 m far, and one that falls gets no faster than gravity / `drag`. It does not slow the spin, and nothing `pushed`. In a 3D world, a ball that rolls on a floor feels 5/7 of it, because its spin drives it on. An engine that takes 1% of the speed in each of 60 steps a second has a `drag` of 0.6. For the air of one area or one ball, use `force`.
+**`world.drag = 0.6`** is air, or the cloth of a table seen from above: each ball loses 0.6 times its speed in each second. That leaves 55% after one second and 30% after two. A free ball with 2 m/s comes 2 / 0.6 = 3.3 m far, and one that falls gets no faster than gravity / `drag`. The speed that you read there is higher by half a step of gravity, so by 0.02 m/s with 9.81 m/s²: that is 0.1% with a `drag` of 0.6, and 10% with 50. It does not slow the spin, and nothing `pushed`. In a 3D world, a ball that rolls on a floor feels 5/7 of it, because its spin drives it on. An engine that takes 1% of the speed in each of 60 steps a second has a `drag` of 0.6. For the air of one area or one ball, use `force`.
 
 `force` is asked for each ball that is not held in each step, and its answer in m/s² comes on top of gravity. This is a magnet that catches a ball. Without its `brake`, the ball swings around it for a long time:
 
@@ -1160,6 +1160,7 @@ A world needs no end. Forget it, and JavaScript takes its memory back.
 
 What this version cannot do exactly. The first ones can be met in a normal game:
 
+- **A ball that rolls off the end of a `wall`, a `block`, or an `arc`** begins to fall up to half a step too early or too late. Seen from the side, with 4 m/s and 60 mm above the ground, it lands at 482 to 498 mm, and a throw at 490 mm. Off a wall that rises by 20 degrees, it is up to 10.5 mm wrong. Off a `floor` or a `road`, it falls from the edge on.
 - **A press that comes 0.1 ms later** should move the shot of a flipper by about 0.4 mm, half a meter up the table. It moves it by -1.5 to +2.2 mm, because the coil works in small ticks.
 - **What moves goes through a `pushed` solid**, except a `wall` or an `arc` that keeps its height, see [Moving solids](#moving-solids). `Watch` tells it, also if a fast one goes through between two steps.
 - **A road bends exactly round only up and down.** To a side, it turns at the points of its `path`. A `pushed` solid cannot be where one bends up or down.
