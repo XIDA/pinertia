@@ -163,21 +163,25 @@ test('in a whole picture, debugLines leaves only a few bytes, and some more for 
   for (let i = 0; i < 2; i++) for (const [, draw, pictures] of scenes) draw(pictures)
   for (const [name, draw, pictures] of scenes)
     await all.test(name, async () => {
-      const session = new Session()
-      session.connect()
-      await session.post('HeapProfiler.startSampling', {
-        samplingInterval: 512,
-        includeObjectsCollectedByMajorGC: true,
-        includeObjectsCollectedByMinorGC: true,
-      })
-      const contacts = draw(pictures) / pictures
-      const { profile } = await session.post('HeapProfiler.stopSampling')
-      session.disconnect()
+      let [bytes, contacts, most] = [Infinity, 0, 0]
+      // On a busy PC, V8 sometimes builds a function again in the middle, and one in many measurements shows twice as much. What the code itself leaves is in each of them.
+      for (let i = 0; i < 3 && bytes >= most; i++) {
+        const session = new Session()
+        session.connect()
+        await session.post('HeapProfiler.startSampling', {
+          samplingInterval: 512,
+          includeObjectsCollectedByMajorGC: true,
+          includeObjectsCollectedByMinorGC: true,
+        })
+        contacts = draw(pictures) / pictures
+        most = MOST_FOR_LINES + MOST_FOR_A_CONTACT * contacts
+        const { profile } = await session.post('HeapProfiler.stopSampling')
+        session.disconnect()
+        // Also what the engine leaves when `debugLines` asks it.
+        bytes = Math.min(bytes, bytesUnder(profile.head, ({ url }) => url.endsWith('/src/debug.ts')) / pictures)
+      }
       if (name.startsWith('60')) assert.ok(contacts > 100, `only ${contacts} contacts`)
-      // Also what the engine leaves when `debugLines` asks it.
-      const bytes = bytesUnder(profile.head, ({ url }) => url.endsWith('/src/debug.ts')) / pictures
       assert.ok(bytes > 10, 'the profile must see it')
-      const most = MOST_FOR_LINES + MOST_FOR_A_CONTACT * contacts
       const told = `${bytes.toFixed(0)} bytes in a picture with ${contacts.toFixed(1)} contacts, and ${most.toFixed(0)} are allowed.`
       assert.ok(bytes < most, `${told}\nFix: give no fractions and no new lists to a function, and begin no loop over nothing.`)
     })
