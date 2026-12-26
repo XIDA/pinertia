@@ -10,12 +10,12 @@ import { createWorld } from '../src/index.ts'
 
 /**
  * The most bytes of a step for 4 balls, with some moments in which a flipper presses on them: in the solver, and in the whole engine with the
- * sensors and the game's answers. Each V8 leaves other garbage for the same code. Measured: 4,070 and 6,790 on Node 22, 4,310 and 6,900 on 24, 4,210
- * and 6,820 on 25, 4,090 and 6,740 on 26. The hops of a ball along a curve are up to 100 of them, and Node 22 also builds the solver in another way since
- * then: before, it left 3,570. Two counts of the same code are less than 0.5% apart, and one more object with two numbers in each step is
- * 72 bytes.
+ * sensors and the game's answers. Each V8 leaves other garbage for the same code. Measured, and also in another folder with more memory:
+ * 4,110 and 6,830 on Node 22, 3,315 and 5,910 on 24, 3,200 and 5,780 on 25, 3,140 and 5,730 on 26. Two counts of the same code are less than 1.5% apart, and one
+ * more object with two numbers in each step is 72 bytes. Before the hops of a ball along a curve, Node 22 left 3,560 and 6,110, because it built the solver in
+ * another way, and the others left 45 to 105 bytes more than now.
  */
-const MOST_BYTES = { 22: [4_110, 6_860], 24: [4_350, 6_970], 25: [4_250, 6_890], 26: [4_130, 6_810] } as const
+const MOST_BYTES = { 22: [4_150, 6_890], 24: [3_350, 5_970], 25: [3_235, 5_840], 26: [3_175, 5_790] } as const
 const MAJOR = Number(process.versions.node.split('.')[0])
 /**
  * For a look at three lists, after other games have run. Measured: 0 on Node 26. Node 22 and 24 build the function that makes the list of the balls
@@ -24,17 +24,20 @@ const MAJOR = Number(process.versions.node.split('.')[0])
  */
 const MOST_FOR_A_LOOK = MAJOR < 25 ? 60 : 20
 
-/** What this file prints in a process of its own. V8 takes its room for new objects by the memory of the computer, so this process always has the same. */
-function countedBy(file: string, ...flags: string[]): unknown {
-  const words = ['--no-warnings', '--max-old-space-size=300', ...flags, join(import.meta.dirname, file)]
+/**
+ * What this file prints in a process of its own. V8 builds a function twice, first quickly and then well, and it does so beside the game. The quick one leaves
+ * more garbage, and whether it stays depends on small things: the load and the memory of the computer, even the name of the folder. The count of the same code
+ * jumps by 5% then. So here V8 has no quick one (`maglev`) and does nothing beside the game.
+ */
+function countedBy(file: string): unknown {
+  const words = ['--no-warnings', '--single-threaded', '--no-maglev', join(import.meta.dirname, file)]
   return JSON.parse(execFileSync(process.execPath, words, { encoding: 'utf8' }))
 }
 
 test('a step leaves almost no garbage', () => {
   assert.ok(MAJOR in MOST_BYTES, `Fix: count on Node ${MAJOR}, and add it to MOST_BYTES.`)
   const [mostInSolver, mostInAll] = MOST_BYTES[MAJOR as keyof typeof MOST_BYTES]
-  // V8 normally builds functions beside the game. That changes how long the slow ones run, and the count of the same code jumps by 5%.
-  const [solver, all] = countedBy('garbage.ts', '--single-threaded') as [number, number]
+  const [solver, all] = countedBy('garbage.ts') as [number, number]
   assert.ok(solver > 1000, 'the profile must see the solver')
   assert.ok(
     solver < mostInSolver,
@@ -68,10 +71,10 @@ test('a game that goes through the lists of the world leaves almost no garbage',
 
 /**
  * What `debugLines` leaves in a picture with four steps: what it notes after each step, and the look itself. The first number is for a picture without contacts,
- * the second one for each contact that it shows. Measured on Node 22 to 26: 1,740 to 1,970 for 14 contacts, 260 to 330 for 2, and 6,900 to 7,310 for 120.
- * Here, V8 builds functions beside the game as in a page: with one thread, some calls stay slow, and the count is up to twice as high.
+ * the second one for each contact that it shows. Measured on Node 22 to 26: 260 to 315 for 2 contacts, 1,780 to 2,060
+ * for 14, and 6,900 to 9,510 for 120.
  */
-const [MOST_FOR_LINES, MOST_FOR_A_CONTACT] = [250, 200]
+const [MOST_FOR_LINES, MOST_FOR_A_CONTACT] = [250, 150]
 
 test('in a whole picture, debugLines leaves only a few bytes, and some more for each contact', () => {
   const scenes = countedBy('garbage-of-lines.ts') as [name: string, bytes: number, contacts: number][]
