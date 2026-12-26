@@ -16,7 +16,7 @@ const plain = (id: string, path: readonly XY[], more: Partial<Solid> = {}): Soli
 
 /** Balls at [x, y], with their speed along x. Without gravity. */
 function table(solids: Parameters<typeof open>[0], balls: readonly [x: number, y: number, vx: number][]): World {
-  const world = open(solids, STILL, 4)
+  const world = open(solids, STILL, Math.max(4, balls.length))
   for (const [x, y, vx] of balls) world.add(state([x, y, 0], [vx, 0, 0]))
   return world
 }
@@ -61,14 +61,17 @@ test('a load moves no ball, also after an error in the middle of a step', () => 
 
 test('a step without a ball', () => step(table([], [])))
 
-test('a hit that changes the order from left to right hides no third ball', () => {
-  const kicker = plain('kicker', [[1.5, 80], [1.5, 120]], { kick: 70 }) // prettier-ignore
-  const world = table([kicker], [[0, 0, 48], [60, 0, 36], [62, 100, 0], [32, 100, -4]]) // prettier-ignore
-  step(world)
-  // The last one comes back from the kicker, and gives its speed to the third.
-  near(world.balls[2]!.vx, 67.2)
-  near(world.balls[3]!.vx, 2.8)
-})
+// A faster search may begin to work only when there are many balls, and then four alone show no mistake of it.
+for (const others of [0, 21, 60])
+  test(`a hit that changes the order from left to right hides no third ball, with ${others} balls far away`, () => {
+    const kicker = plain('kicker', [[1.5, 80], [1.5, 120]], { kick: 70 }) // prettier-ignore
+    const far = Array.from({ length: others }, (_, i) => [500 + 45 * i, 500, 0] as [number, number, number])
+    const world = table([kicker], [[0, 0, 48], [60, 0, 36], [62, 100, 0], [32, 100, -4], ...far]) // prettier-ignore
+    step(world)
+    // The last one comes back from the kicker, and gives its speed to the third.
+    near(world.balls[2]!.vx, 67.2)
+    near(world.balls[3]!.vx, 2.8)
+  })
 
 test('a step of another world inside of `decide` hides no wall', () => {
   const other = table([], [[0, 0, 0], [100, 0, 0]]) // prettier-ignore
