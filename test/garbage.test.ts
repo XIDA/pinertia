@@ -11,7 +11,8 @@ import { createWorld } from '../src/index.ts'
 /**
  * The most bytes of a step for 4 balls, with some moments in which a flipper presses on them: in the solver, and in the whole engine with the
  * sensors and the game's answers. Each V8 leaves other garbage for the same code. Measured: 3,570 and 6,120 on Node 22, 4,820 and 7,400 on 24, 4,120
- * and 6,740 on 25, 4,310 and 6,910 on 26. Two counts of the same code are less than 0.5% apart, and one more object with two numbers in each step is 72 bytes.
+ * and 6,740 on 25, 4,310 and 6,910 on 26. Two counts of the same code are less than 0.5% apart, and one more object with two numbers in each step is
+ * 72 bytes. The old limit for Node 24 was lower, 4,700, only because it was counted in another way: V8 built its functions beside the game.
  */
 const MOST_BYTES = { 22: [3_600, 6_180], 24: [4_850, 7_470], 25: [4_150, 6_780], 26: [4_350, 6_980] } as const
 const MAJOR = Number(process.versions.node.split('.')[0])
