@@ -71,8 +71,11 @@ function play(page: string, hasFlipper: boolean, keys: readonly string[] = [' ',
   const [drawn, wasUp, isUp, scrolls] = run(pageWith(keys) + whole)
     .trim()
     .split(' ')
-  if (hasFlipper) assert.equal(wasUp, 'true', 'the flipper went up')
-  assert.equal(isUp, 'false', 'no flipper stays up when the window has lost the focus')
+  // On the other pages, only a ball draws lines at this height.
+  if (hasFlipper) {
+    assert.equal(wasUp, 'true', 'the flipper went up')
+    assert.equal(isUp, 'false', 'no flipper stays up when the window has lost the focus')
+  }
   assert.ok(Number(drawn) >= 200, `it drew ${drawn} times`)
   const used = keys.filter((key) => (key === ' ' ? /' '|Space: \[/.test(whole) : whole.includes(key.length > 1 ? key : `Key${key.toUpperCase()}`))).length
   assert.equal(keys.length - Number(scrolls), used, 'each key that it uses is kept from scrolling the page')
