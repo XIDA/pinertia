@@ -1,7 +1,7 @@
 // Piles for the tests of crowds, each to play with crowds and without, and what a pile must keep to.
-import { createWorld, type World } from '../src/index.ts'
-import { Crowds } from '../src/solver/crowd.ts'
-import { crowdsIn, type Ball, type SolverWorld } from '../src/solver/world.ts'
+import { createWorld, type SavedWorld, type World } from '../src/index.ts'
+import { crowds } from '../src/crowds.ts'
+import type { Ball, SolverWorld } from '../src/solver/world.ts'
 import type { RunningWorld } from '../src/world/running-world.ts'
 import { dice, floor, flipper, R, SLOPE, solid, state, wall } from './support.ts'
 
@@ -9,15 +9,15 @@ export const solverOf = (world: World): SolverWorld => (world as RunningWorld)['
 export const ballsOf = (world: World): Ball[] => solverOf(world).balls.filter(({ active }) => active)
 export const membersOf = (world: World): number => ballsOf(world).filter(({ wasInCrowd }) => wasInCrowd).length
 
-/** An empty world, with crowds or without, whatever the other tests of this run have. */
+/** An empty world, with crowds or without, also if crowds-on.ts gives them to all others. */
 export function make(withCrowds: boolean, maxBalls = 1000): World {
-  const before = crowdsIn.make
-  crowdsIn.make = withCrowds ? () => new Crowds() : null
-  try {
-    return createWorld({ maxBalls })
-  } finally {
-    crowdsIn.make = before
-  }
+  return createWorld({ maxBalls, crowds: withCrowds ? crowds : undefined })
+}
+
+/** The state of a world in one of the other kind, to compare the two ways from the same moment. A game cannot do that: `load` refuses it. */
+export function takeOver(to: World, from: SavedWorld, withCrowds: boolean): void {
+  const { crowds: _, ...saved } = from
+  to.load(withCrowds ? { ...saved, crowds: true } : saved)
 }
 
 /** A game that can be played again from its start. `play` is called before each step. */

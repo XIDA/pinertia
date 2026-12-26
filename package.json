@@ -33,6 +33,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./crowds": {
+      "types": "./dist/crowds.d.ts",
+      "default": "./dist/crowds.js"
+    },
     "./debug": {
       "types": "./dist/debug.d.ts",
       "default": "./dist/debug.js"
@@ -49,7 +53,6 @@
   "files": [
     "dist/**/*.js",
     "!dist/base/{api,api-2d,units}.js",
-    "!dist/solver/crowd*.js",
     "dist/*.d.ts",
     "dist/base/{api,api-2d,errors,limits,slope,units,version}.d.ts",
     "dist/testing/{inside-step,reference,stuck,watch}.d.ts",

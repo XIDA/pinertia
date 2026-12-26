@@ -2,6 +2,10 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## Not released yet
+
+- **Crowds, for large piles of balls:** `import { crowds } from 'pinertia/crowds'` and `createWorld({ crowds })`. A pile of more than 20 balls that moves is then solved four times in a step: 100 balls that fall into a box take about a third less time, and 200 three quarters less. Without them, nothing changes. See [Large piles of balls](docs/guide.md#large-piles-of-balls).
+
 ## 0.15.0
 
 A world can be 2D now, a game can draw what the engine knows, and many balls cost less. `behavior` is 7 and the `format` of saves is 3: **saves and recordings of older versions do not fit any more**. Read [What plays in another way](#what-plays-in-another-way-in-0150) before you update a finished game, and [What breaks](#what-breaks-in-0150) for its code.

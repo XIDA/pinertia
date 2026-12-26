@@ -322,6 +322,7 @@ test('each public name and each field has a comment in the source, which is the 
       look(`src/${from}`, (name) => list === '*' || new RegExp(`\\b${name}\\b`).test(list!))
   look('src/play.ts', () => true)
   look('src/debug.ts', () => true)
+  look('src/crowds.ts', () => true)
   for (const name of ['createWorld', 'World.step', 'Motion.tipSpeed', 'Mm', 'limits.restSpeed', 'ErrorCode', 'Play.go', 'Watch.step']) assert.ok(names.includes(name), `it looks at ${name}`)
   assert.deepEqual(missing, [], 'Fix: write a /** comment */ above each of them.')
 })

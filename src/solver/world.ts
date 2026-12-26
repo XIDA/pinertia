@@ -2,6 +2,7 @@
 // Balls, parts, and movers are named by their place in the lists of SolverWorld ("id"). -1 means "none".
 
 import { REST_SPEED, STEP } from '../base/limits.ts'
+import type { CrowdWay } from '../base/api.ts'
 import type { XY } from '../base/units.ts'
 import { BALL_BOUNCE, BALL_FRICTION, FAR } from './constants.ts'
 import { Meetings } from './meetings.ts'
@@ -532,11 +533,13 @@ export interface CrowdSolver {
   settle(world: SolverWorld): void
 }
 
-/** A world that is made while `make` is set gets crowds. Only tests and measurements set it. */
-export const crowdsIn: { make: (() => CrowdSolver) | null } = { make: null }
+/** What `pinertia/crowds` really gives. The game sees only that it is there, and so the main entry holds nothing of it. */
+export interface CrowdMaker extends CrowdWay {
+  make(): CrowdSolver
+}
 
 export class SolverWorld {
-  readonly crowds = crowdsIn.make ? crowdsIn.make() : null
+  readonly crowds: CrowdSolver | null
   parts: Part[] = []
   movers: Mover[] = []
   /**
@@ -619,4 +622,8 @@ export class SolverWorld {
   wayNumbers = 0
   /** For tests: called whenever the balls have moved, also in the middle of a step. */
   onMoved: (() => void) | null = null
+
+  constructor(crowds: CrowdSolver | null = null) {
+    this.crowds = crowds
+  }
 }

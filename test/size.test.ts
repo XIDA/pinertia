@@ -20,10 +20,10 @@ import { loadedBy } from './files.ts'
  * fifth less time, 400 about half, and 1,000 about 60% less. Another 300 are for the push of a flipper that ends where the ball rolls over its edge, and 60
  * brake no ball that a push holds. Another 1,100 are the hops of hops.ts: a ball that follows a curve on a table, in a narrow channel, or beside another ball is
  * not heard as a hit. The last 400 let a ball fall from the moment in which it rolls off an edge. Another 250 are for the boxes of what
- * moves: without them, one sensor that turns makes each ball ask all sensors in each step. The last 200 are the door for another way to
- * solve very large piles, see docs/crowds.md. It is closed in all games, and nothing of that way itself is in here.
+ * moves: without them, one sensor that turns makes each ball ask all sensors in each step. The last 550 are the door for `crowds`: the
+ * option with its check, the save that says it, and the places in a step that ask for them. Nothing of the crowds themselves is in here.
  */
-const MOST_BYTES = 108_760
+const MOST_BYTES = 109_150
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
@@ -45,6 +45,17 @@ test(`the entry for a game that draws adds less than ${MOST_OF_PLAY} bytes`, () 
   const own = [...loadedBy('dist/play.js').values()].filter(({ name }) => !main.has(name))
   const size = gzipSync(own.map(({ text }) => text).join('\n')).length
   assert.ok(size > 500 && size <= MOST_OF_PLAY, `It has ${size} bytes.`)
+})
+
+/** Of `pinertia/crowds` alone, beside the main entry. Most games never load it. */
+const MOST_OF_CROWDS = 10_650
+
+test(`the entry for large piles adds less than ${MOST_OF_CROWDS} bytes`, () => {
+  const main = loadedBy('dist/index.js')
+  assert.ok(![...main.keys()].some((name) => name.includes('crowd')), 'the main entry holds nothing of it')
+  const own = [...loadedBy('dist/crowds.js').values()].filter(({ name }) => !main.has(name))
+  const size = gzipSync(own.map(({ text }) => text).join('\n')).length
+  assert.ok(size > 500 && size <= MOST_OF_CROWDS, `It has ${size} bytes.`)
 })
 
 /**

@@ -84,7 +84,7 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
     }
     balls[place] = rowOfBall(now)
   }
-  const { through, world } = saved.engine
+  const { through, crowd, world } = saved.engine
   const isKept = ([id]: readonly [string, ...unknown[]]): boolean => goesOn.has(id)
   return {
     solids: own.solids,
@@ -94,6 +94,7 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
       balls,
       passing: balls.map((_, i) => passing[i] ?? []),
       ...(through && { through: balls.map((_, i) => through[i] ?? []) }),
+      ...(crowd && { crowd }),
       contacts: [],
     },
     balls: saved.balls,

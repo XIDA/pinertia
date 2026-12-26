@@ -1,7 +1,7 @@
 // A crowd: a pile that is so large that exact moments cost too much. The step goes from event to event, and in a pile each touch would solve the whole pile
 // again. A crowd is solved only a few times in a step, for all that will meet until the next time. Nothing between its own balls is an event. What it
 // does not foresee still is: a ball from outside, a wall, and a mover. So a ball that hits a crowd, or that a flipper shoots out of it, comes at its exact moment.
-// The main entry does not load this file. It is only used if something puts it into `crowdsIn`, see world.ts.
+// The main entry does not load this file. A game gets it from `pinertia/crowds`.
 
 import { stops } from './ask-game.ts'
 import { FAR, REMEMBER } from './constants.ts'

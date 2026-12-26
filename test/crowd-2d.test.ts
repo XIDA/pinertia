@@ -2,8 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Shape2D, Solid2D, World, World2D, XY } from '../src/index.ts'
-import { Crowds } from '../src/solver/crowd.ts'
-import { crowdsIn } from '../src/solver/world.ts'
+import { crowds } from '../src/crowds.ts'
 import type { RunningWorld } from '../src/world/running-world.ts'
 import { deepest, membersOf } from './crowd-scenes.ts'
 import { box } from './pushed-shapes.ts'
@@ -14,16 +13,6 @@ import { Twins } from './twin-worlds.ts'
 const MOST_DEEP = 0.0005
 /** A 2D world has the engine of a 3D world inside. */
 const engineOf = (world: World2D): World => (world as unknown as { world: RunningWorld }).world
-
-function twinsWithCrowds(gravity: XY): Twins {
-  const before = crowdsIn.make
-  crowdsIn.make = () => new Crowds()
-  try {
-    return new Twins(gravity)
-  } finally {
-    crowdsIn.make = before
-  }
-}
 
 const line = (path: readonly XY[], thick = 10): Shape2D => ({ is: 'wall', path, thick })
 const make = (id: string, shapes: readonly Shape2D[], more: Partial<Solid2D> = {}): Solid2D => ({
@@ -78,7 +67,7 @@ const SCENES: Record<string, Scene> = {
 for (const [name, { gravity, solids, steps, members, hasShots, play }] of Object.entries(SCENES)) {
   /** `count`: so many balls on each of these layers. */
   const start = (layers: readonly number[]): Twins => {
-    const twins = twinsWithCrowds(gravity)
+    const twins = new Twins(gravity, { crowds })
     for (const solid of solids) assert.ok(twins.put(solid))
     for (const layer of layers) {
       const d = dice(7)
@@ -118,7 +107,7 @@ test(
   () => {
     const scene = Object.values(SCENES)[0]!
     const start = (layers: readonly number[]): Twins => {
-      const twins = twinsWithCrowds(scene.gravity)
+      const twins = new Twins(scene.gravity, { crowds })
       for (const solid of scene.solids) twins.put(solid)
       for (const layer of layers)
         for (let i = 0; i < 64; i++)

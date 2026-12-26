@@ -4,6 +4,7 @@ import type {
   Answer,
   BallSize,
   BallState,
+  CrowdWay,
   Crossing,
   Hit,
   LoadOptions,
@@ -69,7 +70,7 @@ import { boxMover, ROOM, wakeMover } from '../solver/near-movers.ts'
 import { loadGame, saveGame } from '../solver/save.ts'
 import { meeting } from '../solver/shape-touch.ts'
 import { step } from '../solver/step.ts'
-import { SolverWorld, type Mover, type Part } from '../solver/world.ts'
+import { SolverWorld, type CrowdMaker, type CrowdSolver, type Mover, type Part } from '../solver/world.ts'
 import { dot, lengthOf, plus, times } from '../base/vectors.ts'
 
 const M = 0.001
@@ -78,6 +79,18 @@ const TOUCHING: Mm = 0.5
 
 /** The form of `SavedWorld`. */
 const FORMAT = 3
+
+/** Only the real thing and of this version, or the two would count in different ways. */
+function crowdSolverOf(crowds: CrowdWay): CrowdSolver {
+  const { version: own, make } = (crowds ?? {}) as Partial<CrowdMaker>
+  if (own === version && make) return make()
+  return no(
+    'bad-input',
+    'A world',
+    own ? `its \`crowds\` are of version ${own}, and this is ${version}` : `its \`crowds\` is ${shown(crowds)}`,
+    'give the one that `pinertia/crowds` exports, in the same version',
+  )
+}
 
 /** What a goal may ask for: a little more than the limit, because sums are not exact. */
 const MOST_SPEED: Speed = limits.solidSpeed * 1.001
@@ -128,7 +141,8 @@ export class RunningWorld implements World {
   freed: World['freed'] = []
   private ownForce: World['force'] = null
   private seenGravity: XYZ = Object.freeze([0, 0, 0] as const)
-  private readonly solver = new SolverWorld()
+  private readonly crowds: CrowdWay | undefined
+  private readonly solver: SolverWorld
   private readonly show: ((ball: Ball) => Shown) | undefined
   private readonly solidList: Solids
   private readonly ballList: Balls
@@ -162,10 +176,12 @@ export class RunningWorld implements World {
   constructor(options: WorldOptions, show?: (ball: Ball) => Shown) {
     this.show = show
     checkObject('A world', '"createWorld"', options)
-    const { maxBalls = Infinity, gravity, ...others } = options
+    const { maxBalls = Infinity, gravity, crowds, ...others } = options
     checkFields('A world', 'createWorld', others)
     if (!(typeof maxBalls === 'number' && maxBalls >= 1))
       no('bad-input', 'A world', `it has room for ${maxBalls} balls`, 'use 1 or more for `maxBalls`, or leave it out')
+    this.crowds = crowds
+    this.solver = new SolverWorld(crowds === undefined ? null : crowdSolverOf(crowds))
     this.solidList = new Solids(this.solver)
     this.ballList = new Balls(this.solver, maxBalls, show)
     this.pushed = new Pushed(this.solver, this.solidList)
@@ -658,7 +674,13 @@ export class RunningWorld implements World {
   save(): SavedWorld {
     this.mayChange('save')
     this.isWhole()
-    return { behavior, format: FORMAT, ...(this.is2D ? { is2D: true } : {}), data: this.now() }
+    return {
+      behavior,
+      format: FORMAT,
+      ...(this.is2D ? { is2D: true } : {}),
+      ...(this.crowds && { crowds: true }),
+      data: this.now(),
+    }
   }
 
   private now(): Saved {
@@ -695,6 +717,17 @@ export class RunningWorld implements World {
     if (!saved.is2D !== !this.is2D) {
       const [own, other] = this.is2D ? ['2D', '3D'] : ['3D', '2D']
       no('wrong-save', who, `it is from a ${other} world, and this one is ${own}`, 'load it into a world of its own kind')
+    }
+    if (saved.crowds !== undefined && saved.crowds !== true)
+      no('wrong-save', who, `its \`crowds\` is ${shown(saved.crowds)}`, 'load it as `save` gave it')
+    if (!saved.crowds !== !this.crowds) {
+      const [own, other] = this.crowds ? ['with', 'without'] : ['without', 'with']
+      no(
+        'wrong-save',
+        who,
+        `it is from a world ${other} \`crowds\`, and this one is ${own} them`,
+        `load it into a world ${other} them: \`createWorld(${this.crowds ? '' : '{ crowds }'})\``,
+      )
     }
     if (saved.format !== FORMAT)
       no(
@@ -744,7 +777,7 @@ export class RunningWorld implements World {
 
   private loadChanged(saved: SavedWorld, data: Saved, changed: readonly string[]): void {
     // First in another world, because this one must stay as it is if something does not fit.
-    const trial = new RunningWorld({ maxBalls: this.ballList.most }, this.show)
+    const trial = new RunningWorld({ maxBalls: this.ballList.most, crowds: this.crowds }, this.show)
     for (const { solid } of this.solidList.all) trial.enter(new PlacedSolid(solid))
     trial.load({ ...saved, data: carryOver(data, this.now(), this.solidList) })
     trial.checkChanged(changed)

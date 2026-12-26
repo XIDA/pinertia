@@ -22,7 +22,7 @@ export const ERROR_CODES = [
   'bad-answer',
   /** An earlier error stopped a step in the middle, and only `load` helps. */
   'unfinished-step',
-  /** The save is broken, or belongs to other solids or to another `behavior`. */
+  /** The save is broken, or belongs to other solids, to another `behavior`, or to a world that differs in `crowds` or `is2D`. */
   'wrong-save',
   /** A number got lost inside of the engine. */
   'lost-number',

@@ -1,14 +1,13 @@
 # Crowds
 
-**No game uses this yet.** It is a trial in this repository: switched off, not in the package, and not on the website.
-
 A crowd is a pile of more than 20 balls. Today's way finds the exact moment of each touch, and in a pile each touch solves the
 whole pile again: 100 balls that fall into a tray meet 20,000 times in 5 seconds. A crowd is solved only four times in a step, for
 everything that will meet until the next time.
 
-**It is switched off.** No game can switch it on, the main entry does not load it, and the package does not hold it. Tests and
-measurements put it into `crowdsIn`, see [world.ts](../src/solver/world.ts). `node --import ./test/crowds-on.ts --test <files>`
-plays any test with crowds.
+**Only a game that asks for them has crowds:** `createWorld({ crowds })`, with `crowds` from `pinertia/crowds`. The
+[guide](guide.md#large-piles-of-balls) says when that pays. The main entry loads nothing of it, and a world without them plays the
+same bits as if they did not exist. A save says whether its world had them, and `load` refuses one of the other kind.
+`node --import ./test/crowds-on.ts --test <files>` plays any test with crowds.
 
 ## How it works
 

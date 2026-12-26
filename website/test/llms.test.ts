@@ -15,5 +15,6 @@ test('llms.txt has the description, the install, and every public name as they a
 test('llms.txt is short', () => {
   // About 3,000 tokens. Chosen: a longer one belongs into the guide. Of these, 400 letters are for the 2D world, 200 for `drag`, `events`, and the
   // shots of a flipper, and 700 for `debugLines`: it is an entry of its own, and half of them are its three names, which this file must have.
-  assert.ok(text.length < 13_300, `${text.length} characters`)
+  // Another 300 are for `crowds`, also an entry of its own.
+  assert.ok(text.length < 13_600, `${text.length} characters`)
 })

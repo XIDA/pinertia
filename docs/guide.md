@@ -634,6 +634,36 @@ world.force = null
 
 `force` belongs to your game, so a save does not hold it. Use the same one when you load.
 
+### Large piles of balls
+
+Each touch has its exact moment, also in a pile, and each one solves the whole pile again. So 100 balls that fall into a box cost much more than 100 balls that fly. For such a game there are **crowds**: a pile of more than 20 balls that moves is then solved four times in a step, and not at each touch. A game asks for them when it opens the world:
+
+```js
+import { crowds } from 'pinertia/crowds'
+
+const pit = createWorld({ gravity: [0, -9.81], crowds })
+```
+
+| What moves in one pile | Time with crowds |
+| --- | --- |
+| Up to 20 balls | the same, and to the last bit |
+| 40 balls that flippers shake | 10 to 20% less |
+| 100 balls that fall into a box | about a third less, and the slowest steps half as long |
+| 200 balls that fall into a box | about three quarters less |
+| 100 balls spread over 30 flippers, in many small piles | **10% more** |
+
+So take them if often 40 or more balls move in one pile. A game with a few balls, or with many that are spread, leaves them out: it then also loads 10 kB less. Measured on a PC, not on a phone.
+
+What else to know:
+
+- **The game plays in another way** as soon as a crowd forms: balls are about 0.02 mm deep in each other for a moment, and up to 0.25 mm if a high pile falls hard, in place of 0.01 mm, and the order of two hits at nearly the same time can differ. No ball goes through a wall, because what a pile meets from outside keeps its exact moment.
+- **Two crowds at the same time change each other's last digits**, also far apart. A game with the same calls still has the same bits on each device. But what happens in one box is not the same as if the other box were empty.
+- A pile that lies still, or that has a gate, a `pushed` solid, a held ball, or a ball with more than 20 times the mass of another one in it, keeps the exact way, and costs as much as without crowds.
+- **A save fits only a world of the same kind.** `load` throws `wrong-save` if only one of the two has crowds. A recording needs the same, too.
+- Take `crowds` from the same version as `createWorld`. A page without a bundler adds `"pinertia/crowds": "./node_modules/pinertia/dist/crowds.js"` to its import map.
+
+How it works, and all measurements: [Crowds](https://github.com/XIDA/pinertia/blob/main/docs/crowds.md).
+
 ## Ask the world
 
 These calls change nothing. They also work inside of `decide` and `force`.
@@ -925,7 +955,7 @@ try {
 | `change-in-step` | `decide` or `force` called something that changes the world | Remember it, and do it after `step` |
 | `bad-answer` | `decide` or `force` gave an answer that does not work | Answer as the types say. A speed is 0 or more |
 | `unfinished-step` | An earlier error in `decide` or `force` stopped a step in the middle | Load a save, or start with a new world |
-| `wrong-save` | The save is broken, or belongs to other solids or another `behavior` | Put the solids of the save, or load with `{ solidsMayDiffer: true }`, and use the version that saved it |
+| `wrong-save` | The save is broken, or belongs to other solids, to another `behavior`, or to a world with `crowds` and this one has none | Put the solids of the save, or load with `{ solidsMayDiffer: true }`, use the version that saved it, and open the world with the same options |
 | `lost-number` | A place or speed is not a number any more | If you pulled a solid extremely hard, pull less. Otherwise it is our fault: please report it with a save from before the step |
 
 ## See what the engine knows
@@ -1168,7 +1198,7 @@ What this version cannot do exactly. The first ones can be met in a normal game:
 - **The same solids in another order**, or the whole table turned by 90 degrees, play another game after a while: hits at the same moment then come in another order, and a round post is 0.001 mm longer in x than in y.
 - **A ball with a `force`** moves with the speed at the end of the step, so after a second with 1 m/s² it is 2 mm too far. With gravity, its place is exact.
 - **A ball that touches something** shows its speed without the last half step of gravity: up to 0.0023 m/s on a slope of 6.5 degrees. Its place is exact. If you take away what it lies on, it falls faster by as much.
-- **Many balls that come to rest in a pile** cost much time. 40 of them that fall into a box take about 1 ms of a frame (four steps) on a PC, and the slowest 1 of 100 frames 2 to 4 ms.
+- **Many balls that come to rest in a pile** cost much time. 40 of them that fall into a box take about 1 ms of a frame (four steps) on a PC, and the slowest 1 of 100 frames 2 to 4 ms. If a game has larger piles, see [Large piles of balls](#large-piles-of-balls).
 
 And these need a scene that is made for them:
 

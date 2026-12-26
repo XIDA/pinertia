@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { World } from '../src/index.ts'
-import { ballsOf, cup, deepest, drops, energyIn, falls, fill, make, membersOf, pressed, run, shaken, shot, solverOf, widthFor, type Scene } from './crowd-scenes.ts' // prettier-ignore
+import { ballsOf, cup, deepest, drops, energyIn, falls, fill, make, membersOf, pressed, run, shaken, shot, solverOf, takeOver, widthFor, type Scene } from './crowd-scenes.ts' // prettier-ignore
 import { box, pushed } from './pushed-shapes.ts'
 import { dice, flipper, floor, R, SLOPE, solid, state, wall } from './support.ts'
 
@@ -289,7 +289,7 @@ test('a hit goes on through balls that touch, and the game hears it', () => {
     if (silent.length === 0) continue
     jumps += silent.length
     // A flipper lifts what lies on it, and tells no hit or only a slow one: a single ball gets up to 1 m/s in a step from it. Then the exact way is as silent.
-    exact.load(saved)
+    takeOver(exact, saved, false)
     run(scene, exact, step, step + 1)
     const heard = toldIn(exact, FAST)
     for (const { id, vx, vy } of silent)
@@ -322,7 +322,7 @@ test('a crowd tells the first touches that the exact way tells', () => {
       scene.play!(world, step)
       const old = touching(world)
       // Both play each step from the same state.
-      exact.load(world.save())
+      takeOver(exact, world.save(), false)
       world.step()
       exact.step()
       if (membersOf(world) > 0) crowds++
@@ -359,12 +359,12 @@ test('a crowd takes the hits of a shot in the order of time', () => {
   const exact = pile.build(false)
   for (let shot = 0; shot < 60; shot++) {
     const d = dice(shot)
-    world.load(saved)
+    takeOver(world, saved, true)
     world.add({ at: [d.between(25, width - 25), top + 40, 0], velocity: [d.between(-6, 6), -10, 0], radius: R, mass: 1 })
     let open: string[] = []
     for (let step = 0; step < 16; step++) {
       const old = touching(world)
-      exact.load(world.save())
+      takeOver(exact, world.save(), false)
       world.step()
       exact.step()
       if (membersOf(world) > 0) crowds++
