@@ -28,6 +28,21 @@ The balls roll on a table that leans, and hit each other and the walls.
 | 300 | 7,063 (9,952) | 3,767 (5,325) | 2,503 (3,376) |
 | 1,000 | 28,488 (45,040) | 19,672 (29,208) | 8,473 (14,439) |
 
+## In 2D
+
+The same room with the same balls, all three in one run of `node bench/many-2d.ts`. All balls get a push of up to 1 m/s four times in a second. The room grows with the number of balls.
+
+| Balls | 3D, on a floor | 2D, from above | 2D, from the side |
+|---|---|---|---|
+| 1 | 8.3 (29) | 4.4 (17) | 6.3 (19) |
+| 6 | 14.1 (34) | 4.3 (11) | 7.0 (30) |
+| 40 | 47.8 (81) | 23.0 (44) | 65.1 (204) |
+| 100 | 94.8 (135) | 41.0 (70) | 1,188 (4,822) |
+| 300 | 360 (517) | 204 (295) | 25,826 (60,677) |
+| 1,000 | 3,040 (4,376) | 1,582 (2,325) | not measured |
+
+From above, a step takes about half the time, because no ball touches a floor. From the side, all balls fall on one heap, and each push shakes it. So this is a pile, and it costs as much as one in 3D.
+
 ## In a pile
 
 A pile that lies still, only the mean:
