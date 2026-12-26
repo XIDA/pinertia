@@ -273,3 +273,27 @@ function nearest(a: Ball, b: Ball, time: number): number {
   const at = Math.max(0, Math.min(time, -dot(way, speed) / (dot(speed, speed) || 1)))
   return Math.hypot(...way.map((n, i) => n + at * speed[i]!)) - a.radius - b.radius
 }
+
+test('a hit goes on through many columns within one step, and no ball goes through one that it has just woken', () => {
+  // Each solve moves only the next column, and what it hits is on no list yet. Five tries reach five of them.
+  for (const speed of [24, 40, 60])
+    for (const gap of [3.1, 3.5, 4.2])
+      for (const slip of [0, 0.3]) {
+        const world = make(true)
+        world.gravity = [0, 0, 0]
+        world.ballBounce = 1
+        const radius = 2
+        for (let k = 0; k < 12; k++) {
+          // All drift a little, because what rests is no crowd. In the second step, the fast column arrives.
+          const x = k === 0 ? (-1.4 * speed * 1000) / STEPS_IN_A_SECOND : 2 * radius + (k - 1) * (2 * radius + gap)
+          column(world, { radius, at: [x, k % 2 ? slip * radius : 0, 0], velocity: [k ? 0 : speed, 0.5, 0], lies: Math.PI / 2 })
+        }
+        let crowd = 0
+        for (let i = 0; i < 4; i++) {
+          const deepest = deepestCrossing(world)
+          assert.ok(deepest < DEEP, `${deepest} deep in step ${i} with ${speed} m/s, ${gap} mm apart, and ${slip} beside`)
+          crowd = Math.max(crowd, membersOf(world))
+        }
+        assert.equal(crowd, 252, 'they are crowds')
+      }
+})
