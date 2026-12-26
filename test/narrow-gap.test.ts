@@ -7,8 +7,11 @@ import type { RunningWorld } from '../src/world/running-world.ts'
 import { dice, flipper, floor, isPut, open, R, SLOPE, solid, STEP, wall } from './support.ts'
 
 const GAPS = process.env['LONG'] ? 5000 : 500
-/** So much energy may come back, in J/kg: a tenth of a millimeter of height. A ball that was pressed into the gap comes back out of the walls slowly. */
-const ROOM = 1e-3
+/**
+ * So much energy may come back, in J/kg: 0.2 mm of height. A ball that was pressed into the gap comes back out of the walls slowly, along the wedge: up to
+ * 0.5 mm up the table. The most in 10,000 gaps was 0.0014. A throw had up to 0.01.
+ */
+const ROOM = 2e-3
 
 type Dice = ReturnType<typeof dice>
 const materialOf = (d: Dice) => ({ bounce: d.pick([0, 0.3, 0.6]), grip: d.pick([0, 0.2, 0.8]) })

@@ -12,7 +12,7 @@ import { along, keepSpeedOnCurve } from './hit-part.ts'
 import { rememberHop } from './hops.ts'
 import { findGroups, findPiles, groupOf, hasMover, mayHavePile, moverOf } from './groups.ts'
 import { frictionOf } from './hit-shape.ts'
-import { closingSpeed, prepareContact } from './joint-prepare.ts'
+import { prepareContact } from './joint-prepare.ts'
 import { applyImpulse, impulse } from './joint-push.ts'
 import { LEAP_EVERY, leapAhead } from './leap.ts'
 import { isPushedByGame, rememberSpeeds, stopTooHard, takeBack } from './push-limit.ts'
@@ -137,9 +137,10 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
 }
 
 /**
- * Seen from the part, its push gives a ball only the speed of a bounce or a hop: the work of the push, for a ball of 1 kg, is the push times that speed. So
- * the swing of a flipper is not counted here. But in a gap that is some thousandths of a millimeter narrower than the ball, two walls push nearly exactly against each other. Then the rounds
- * end long before they have taken back too much push, and what is left of it would throw the ball out. So the ball gets slower, until the work is right.
+ * Seen from the part, its push gives a ball only the speed that the contact wants, of a bounce, a hop, or the end of an overlap: the work of the push, for a
+ * ball of 1 kg, is the push times that speed. So the swing of a flipper is not counted here. But in a gap that is some thousandths of a millimeter
+ * narrower than the ball, two sides push nearly exactly against each other. Then the rounds end long before they have taken back too much push, and what is
+ * left of it would throw the ball out. So the ball gets slower, until the work is right.
  */
 function takeUnpaid(world: SolverWorld, id: number): void {
   const ball = world.balls[id]!
@@ -151,8 +152,7 @@ function takeUnpaid(world: SolverWorld, id: number): void {
     if (!contact.live || contact.ball !== id || contact.part < 0) continue
     const push = contact.push * ball.inverseMass
     work += push * speedAlongNormal(world, contact)
-    // Not the speed with which an overlap ends.
-    paid += push * Math.max(0, contact.wantedSpeed - closingSpeed(world, contact.gap))
+    paid += push * Math.max(0, contact.wantedSpeed)
   }
   if (work - paid < UNPAID) return
   const { vx, vy, vz, wx, wy, wz } = ball
