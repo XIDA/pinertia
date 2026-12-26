@@ -100,8 +100,10 @@ function timeToLeave(world: SolverWorld, owner: number, ball: Ball): number {
   for (let time = 0; speed * timeLeft > 0;) {
     const way = wayToLeave(world, owner, ball, time)
     if (way <= 0) return time
-    time += Math.max(way, SHORTEST_LOOK) / speed
-    if (time >= timeLeft) break
+    const next = time + Math.max(way, SHORTEST_LOOK) / speed
+    // Not only `next >= timeLeft`: a ball can be so fast that this goes no farther, or is no number.
+    if (!(next > time && next < timeLeft)) break
+    time = next
   }
   return FAR
 }
