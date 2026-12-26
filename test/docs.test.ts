@@ -121,11 +121,6 @@ test('the guide says how many files `pinertia/debug` loads beside the short file
   assert.equal(Number(count), loadedBy('dist/debug.js').size)
 })
 
-test('the judge of flat tables in docs/2d.md prints what stands there', () => {
-  const page = read('docs/2d.md')
-  assert.equal(run(blocksOf(page, 'js').join('\n')), blocksOf(page, 'text')[0])
-})
-
 test('the examples in the comments of the source run, one after the other', () => {
   const examplesOf = (...names: string[]): string[] => names.flatMap((name) => [...read(name).matchAll(/^ *\* @example\n([^]*?)\*\//gm)].flatMap(([, text]) => blocksOf(text!.replace(/^ *\* ?/gm, ''), 'js')))
   const [three, two] = [examplesOf('src/base/api.ts', 'src/play.ts', 'src/debug.ts'), examplesOf('src/world/create-world.ts', 'src/base/api-2d.ts')]

@@ -25,6 +25,8 @@ interface Row {
   readonly more?: (shapes: (path: readonly XY[], thick: Mm) => Shape[]) => readonly (Solid | Sensor)[]
   readonly gravity?: XYZ
   readonly hasAir?: boolean
+  /** The same air as a number of the world. Versions before 0.15.0 do not have it, and get no number in this row. */
+  readonly hasDrag?: boolean
   readonly reads?: boolean
   readonly presses?: boolean
   /** The balls take another way than in the first row. In all others, their way is the same to the last bit, and this is checked. */
@@ -59,6 +61,7 @@ const ROWS: readonly Row[] = [
   { title: 'a second layer', heights: [0, 200] },
   { title: 'reads world.balls', reads: true },
   { title: 'force as air', hasAir: true, isOther: true },
+  { title: 'world.drag as air', hasDrag: true, isOther: true },
   { title: '2 flippers at rest', more: () => FLIPPERS, isOther: true },
   { title: '2 flippers that play', more: () => FLIPPERS, presses: true, isOther: true },
   { title: '40 small sensors', more: lanes },
@@ -68,7 +71,11 @@ const ROWS: readonly Row[] = [
   { title: 'on a floor', reach: 200, more: () => [solid('floor', { is: 'floor', z: -RADIUS, outline: [[-50, -50], [WIDTH + 50, -50], [WIDTH + 50, LENGTH + 50], [-50, LENGTH + 50]] })], gravity: [0, 1, -9.81], isOther: true }, // prettier-ignore
 ]
 
-function build(create: Create, { reach = 2, heights = [0], more, gravity = [0, 1, 0], hasAir }: Row, balls: number): World {
+function build(
+  create: Create,
+  { reach = 2, heights = [0], more, gravity = [0, 1, 0], hasAir, hasDrag }: Row,
+  balls: number,
+): World {
   const shapes = (path: readonly XY[], thick: Mm): Shape[] =>
     heights.map((height) => ({ is: 'wall', path, thick, bottom: height - reach, top: height + reach }))
   const world = create()
@@ -77,6 +84,7 @@ function build(create: Create, { reach = 2, heights = [0], more, gravity = [0, 1
   for (let i = 0; i < 40; i++) world.put(solid(`post${i}`, shapes([[50 + (i % 5) * 100, 100 + Math.floor(i / 5) * 100]], 20), { bounce: 0.8 })) // prettier-ignore
   for (const one of more?.(shapes) ?? []) world.put(one)
   if (hasAir) world.force = ({ vx, vy }) => [-0.3 * vx, -0.3 * vy, 0]
+  if (hasDrag) world.drag = 0.3
   for (let i = 0; i < balls; i++) world.add({ at: [25 + (i % 10) * 50, 50 + Math.floor(i / 10) * 100, 0], radius: RADIUS })
   return world
 }
@@ -95,7 +103,9 @@ let read = 0
 for (const [balls, turns] of TURNS) {
   console.log(balls === 1 ? '1 ball' : `${balls} balls`)
   const runs = ROWS.flatMap((row) =>
-    engines.map(({ create }) => ({ row, create, world: build(create, row, balls), times: [] as number[], speeds: dice(balls) })),
+    engines
+      .filter(({ create }) => !row.hasDrag || 'drag' in create())
+      .map(({ create }) => ({ row, create, world: build(create, row, balls), times: [] as number[], speeds: dice(balls) })),
   )
   for (let round = 0; round < WARM + turns; round++)
     // Each turn begins with another one, so none always comes after the same.
@@ -113,7 +123,10 @@ for (const [balls, turns] of TURNS) {
     }
   for (const row of ROWS) {
     const own = runs.filter((run) => run.row === row)
-    console.log(`  ${row.title.padEnd(28)}${own.map(({ times }) => at(times, 0.5).toFixed(2).padStart(9)).join('')}`)
+    const told = engines
+      .map(({ create }) => own.find((run) => run.create === create)?.times)
+      .map((times) => (times ? at(times, 0.5).toFixed(2) : '').padStart(9))
+    console.log(`  ${row.title.padEnd(28)}${told.join('')}`)
     for (const { world } of own)
       for (const { id, x, y } of world.balls)
         if (!(x > 0 && x < WIDTH && y > 0 && y < LENGTH)) throw new Error(`"${row.title}": ball ${id} left the table.`)
