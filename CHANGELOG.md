@@ -10,6 +10,13 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 - **A ball does not stick to a slanting wall any more.** In 0.15.0, a ball that had rolled along an `arc` or through a bend and left it could later come to a slanting wall, stop there, and creep up by 1 to 3 mm in each second, until something else hit it. A player saw a ball that hangs where it should roll down. On one table, it was 1 ball of 15. The engine remembered the last small hop of the ball along the curve without an end, and took the pull of gravity for a part of it. Now it forgets a hop when it must be over, wherever the ball is then. Versions before 0.15.0 do not have this fault.
 
+### Faster in 0.16.0
+
+These keep every bit of a game.
+
+- A ball beside moving solids first asks where they are until the next motor tick, and looks only at the parts of those that it can reach. On a PC, a step of 100 balls between 100 flippers takes about an eighth less time.
+- `carry` takes less than half of the time, and `jump` about 40% less, because a plain `{ at, angle }` needs no long check. In a recorded game that carries 27 solids in each step, these calls took longer than the step itself.
+
 ## 0.15.0
 
 A world can be 2D now, a game can draw what the engine knows, and many balls cost less. `behavior` is 7 and the `format` of saves is 3: **saves and recordings of older versions do not fit any more**. Read [What plays in another way](#what-plays-in-another-way-in-0150) before you update a finished game, and [What breaks](#what-breaks-in-0150) for its code.

@@ -9,7 +9,7 @@ import { goesThrough, isThere } from './contacts.ts'
 import { findNearParts } from './grid.ts'
 import { FREE, GONE, KEPT } from './meetings.ts'
 import { standsStill } from './moving.ts'
-import { isOutOfReach, listMovers } from './near-movers.ts'
+import { listMovers, tighten } from './near-movers.ts'
 import { passes } from './shape-room.ts'
 import { found, timeOfPair, timeToPartFrom } from './shape-time.ts'
 import { ROW, Row, UNKNOWN, type Ball, type SolverWorld } from './world.ts'
@@ -39,12 +39,14 @@ export function listBall({ balls, there, rows }: SolverWorld, at: number, id: nu
 export function findNextEvent(world: SolverWorld): void {
   setNext(world.nextMotorTick, 'tick', -1, -1)
   findNextStop(world)
-  if (world.isNewTick)
+  if (world.isNewTick) {
+    for (const mover of world.awake) mover.tight.isRight = false
     for (const id of world.there) {
       const ball = world.balls[id]!
       // A held ball has no way, so its list may be of another place.
       if (ball.nearMovers.length > 0 || ball.held || ball.passing.length > 0) ball.searchCarried = true
     }
+  }
   world.isNewTick = false
   for (let start = 0; start < world.there.length; start += 1 << ROW) {
     if (next.time <= world.now) return
@@ -227,11 +229,15 @@ function searchCarriedParts(world: SolverWorld, ball: Ball): void {
   if (ball.boxesSeen !== world.boxesOfMovers) listMovers(world, ball)
   const near = ball.held ? null : ball.nearMovers
   const { length } = near ?? world.movers
+  const { x, y } = ball
+  const reachX = ball.radius + Math.abs(ball.vx) * best
+  const reachY = ball.radius + Math.abs(ball.vy) * best
   for (let i = 0; i < length; i++) {
     const mover = world.movers[near ? near[i]! : i]!
     if (ball.held && standsStill(mover)) continue
-    // The only one near is most often the flipper that carries the ball, and there the question costs more than it saves.
-    if (length > 1 && isOutOfReach(mover, ball, best)) continue
+    const { tight } = mover
+    if (!tight.isRight) tighten(world, mover)
+    if (Math.abs(tight.x - x) > tight.halfX + reachX || Math.abs(tight.y - y) > tight.halfY + reachY) continue
     if (!ball.outline) lookAtMover(mover, ball, best)
     for (let n = 0; n < mover.parts.length; n++) {
       const id = mover.parts[n]!

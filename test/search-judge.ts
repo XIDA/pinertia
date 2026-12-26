@@ -154,6 +154,9 @@ function judgeLists(world: SolverWorld, say: (fault: string) => void): void {
             const atY = mover.oy + mover.xy * x + mover.yy * y + mover.zy * z
             const out = Math.max(mover.minX - atX, atX - mover.maxX, mover.minY - atY, atY - mover.maxY)
             if (!(out < 1e-9)) say(`mover ${id}: a corner of its parts is ${out * 1000} mm out of its box`)
+            const { isRight, x: middleX, y: middleY, halfX, halfY } = mover.tight
+            const outNow = isRight ? Math.max(Math.abs(atX - middleX) - halfX, Math.abs(atY - middleY) - halfY) : 0
+            if (!(outNow < 1e-9)) say(`mover ${id}: a corner of its parts is ${outNow * 1000} mm out of its tight box`)
           }
   })
   for (const id of there) {

@@ -10,6 +10,8 @@ node bench/hard.ts level-300,lies-6    # any number of balls
 node bench/many-2d.ts
 ```
 
+What makes many balls cheap costs one ball a little: with a pause before each frame, as in a real game, its step takes 1 to 2% longer than in 0.14.0. That was measured on its own, with both versions in turns.
+
 ## Spread out
 
 The balls roll on a level floor in a room, and hit each other and the walls. All of them get a push four times in a second. The room grows with the number of balls. These are the scenes `level`.

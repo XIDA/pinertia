@@ -494,6 +494,40 @@ test('a solid that finds no room leaves nothing behind that a later hit could sh
   }
 })
 
+test('`carry` and `jump` take a plain place without a long check, and refuse all others', () => {
+  const physics = open([solid('lift', post(0, 0), { motion: { is: 'carried', at: STILL } })])
+  const wrong: Record<string, unknown> = {
+    'an angle that no copy would have': Object.defineProperty({ at: [1, 0] }, 'angle', { value: 0 }),
+    'a place that no copy would have': Object.defineProperty({ angle: 0 }, 'at', { value: [1, 0] }),
+    'the same with one field more': Object.defineProperty({ at: [1, 0], layer: 1 }, 'angle', { value: 0 }),
+    'fields of another object': Object.create({ at: [1, 0], angle: 0 }),
+    'one field more': { at: [1, 0], angle: 0, layer: 1 },
+    'one wrong name': { at: [1, 0], turn: 0 },
+    'no angle': { at: [1, 0] },
+    'one number': { at: [1], angle: 0 },
+    'three numbers': { at: [1, 0, 0], angle: 0 },
+    'a text as x': { at: ['1', 0], angle: 0 },
+    'a text as y': { at: [1, '0'], angle: 0 },
+    'a text as the angle': { at: [1, 0], angle: '0' },
+    'a hole in place of y': { at: Object.assign(Array(2), [1]), angle: 0 },
+    'x without an end': { at: [Infinity, 0], angle: 0 },
+    'y that is no number': { at: [1, NaN], angle: 0 },
+    'too many turns': { at: [1, 0], angle: 1e12 },
+    'an object in place of a list': { at: { 0: 1, 1: 0, length: 2 }, angle: 0 },
+  }
+  for (const on of [true, false]) {
+    physics.switch('lift', on)
+    const move = (to: unknown): void => physics[on ? 'carry' : 'jump']('lift', to as never)
+    const before = physics.save()
+    for (const [name, to] of Object.entries(wrong)) assert.throws(() => move(to), { code: 'bad-input' }, name)
+    assert.deepEqual(physics.save(), before)
+    move({ at: [1, 0], angle: 0 })
+    move(Object.assign(Object.create(null), { at: [2, 0], angle: 0 }))
+    physics.step()
+    assert.deepEqual(physics.where('lift').at, [2, 0])
+  }
+})
+
 test('a field that comes from a class is refused, because a copy would lose it without a word', () => {
   const physics = open([it])
   const id = physics.add({ at: [0, 0, 20] })

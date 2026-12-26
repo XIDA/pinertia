@@ -311,6 +311,42 @@ test('something that goes far in one step hits the ball on its way, in each dire
   }
 })
 
+test('a solid that stood still when a ball looked at it, and starts in the middle of a step, hits the ball in that step', () => {
+  /** The first ball rests beside the solid. In one step, `start` lets the solid go. Returns the speed of the ball after it. */
+  const speedFrom = (
+    solids: readonly Solid[],
+    balls: Parameters<typeof table>[1],
+    start: (world: World) => void,
+    before = (_: World): void => {},
+  ): number => {
+    const world = table(solids, [[0, 300, 0], ...balls.slice(1)])
+    before(world)
+    for (let i = 0; i < 60; i++) step(world)
+    const [[x, y]] = balls as [[number, number, number]]
+    world.place(1, state([x, y, 15]))
+    for (let i = 0; i < 3; i++) step(world)
+    const { solver } = world as RunningWorld as unknown as { solver: SolverWorld }
+    assert.ok(solver.movers[0]!.tight.isRight, 'the ball has looked at it')
+    start(world)
+    step(world)
+    return Math.hypot(world.balls[0]!.vx, world.balls[0]!.vy)
+  }
+  const seesaw = plain('seesaw', [[-60, 0], [60, 0]], { motion: { is: 'hinge', at: [0, 0, 0], tipMass: 0.1, tipBrake: 0 } }) // prettier-ignore
+  // The motor of another flipper already runs, so the hit begins no new motor tick, in which all balls look anyway.
+  const byABall = speedFrom([seesaw, flipper('other', 0, -300, 1)], [[50, 19.5, 0], [-50, 60, 0]], (world) => {
+    world.power('other', true)
+    world.place(2, state([-50, 60, 0], [0, -20, 0]))
+  }) // prettier-ignore
+  /** Beside the flipper of 25 degrees, above it or below it, 40 mm from its axis. */
+  const beside = (turn: 1 | -1, side: 1 | -1): [number, number, number] => {
+    const [cos, sin] = [Math.cos((25 * Math.PI) / 180), Math.sin((25 * Math.PI) / 180) * turn]
+    return [40 * cos - side * 22.51 * sin, 40 * sin + side * 22.51 * cos, 0]
+  }
+  const up = speedFrom([flipper('bat', 0, 0, 1)], [beside(-1, 1)], (world) => world.power('bat', true, 0.001))
+  const down = speedFrom([flipper('bat', 0, 0, 1)], [beside(1, -1)], (world) => world.power('bat', false, 0.001), (world) => world.power('bat', true)) // prettier-ignore
+  for (const speed of [byABall, up, down]) assert.ok(speed > 0, `${byABall}, ${up}, and ${down} m/s`)
+})
+
 test('a jammed ball that was put somewhere else sees the movers there', () => {
   const press = plain('press', [[300, -40], [300, 40]], { motion: { is: 'slide', along: [-1, 0, 0] } }) // prettier-ignore
   const world = table([press, flipper('bat', 300, 200, -1)], [[-300, 0, 0]])
