@@ -4,7 +4,7 @@
 import type { World } from '../src/index.ts'
 import type { RunningWorld } from '../src/world/running-world.ts'
 import { endPassing, stops } from '../src/solver/ask-game.ts'
-import { timeToPart } from '../src/solver/contact-time.ts'
+import { DEEPEST_REST, timeToPart } from '../src/solver/contact-time.ts'
 import { timeToCarried } from '../src/solver/contact-time-moving.ts'
 import { goesThrough, isThere } from '../src/solver/contacts.ts'
 import { FAR } from '../src/solver/constants.ts'
@@ -15,6 +15,7 @@ import { next, timeToShape, timeUntilMeeting } from '../src/solver/next-event.ts
 import { grownBy, toCorners } from '../src/solver/outline.ts'
 import { roomBetween } from '../src/solver/shape-overlap.ts'
 import { timeToPartFrom, toBody } from '../src/solver/shape-time.ts'
+import { surface } from '../src/solver/shapes.ts'
 import type { Ball, Part, SolverWorld } from '../src/solver/world.ts'
 
 /** In seconds. Two searches from two places find the same hit at nearly the same moment. */
@@ -97,7 +98,14 @@ function judge(world: SolverWorld, say: (fault: string) => void): void {
       const it = world.parts[part]!
       return ball.outline ? roomBetween(world, ball, it) : gapNow(world, it, ball.x, ball.y, ball.z, ball.radius)
     }
-    const fixed = { time: ball.partTime, part: ball.partHit, until: world.stepLength, rest: ball.pressLimit }
+    // A ball that only rests on a hollow bend flies straight on there. By design, the solver finds the bend again when the ball is DEEPEST_REST in it.
+    const mayBeIn = (part: number): number => {
+      const { kind, side } = world.parts[part]!
+      if (ball.outline || kind !== 'cylinder' || side !== 'hollow' || ball.pressLimit <= 1e-6) return 0
+      gapTo(part)
+      return -(ball.vx * surface.nx + ball.vy * surface.ny + ball.vz * surface.nz) <= ball.pressLimit ? DEEPEST_REST : 0
+    }
+    const fixed = { time: ball.partTime, part: ball.partHit, until: world.stepLength, rest: ball.pressLimit, mayBeIn }
     compare(world, `ball ${id} and its fixed part`, fixed, fixedParts(world, ball), gapTo, say)
     // One that hits a fixed part right now looks for the carried ones after that.
     if (ball.searchCarried || (!isWhole && next.kind === 'part' && next.first === id)) continue
@@ -237,6 +245,8 @@ interface Known extends Found {
   until: number
   /** Slower than this into something counts as resting, in m/s. */
   rest: number
+  /** The ball may get so deep into this part before the solver looks again, in m. */
+  mayBeIn?: (part: number) => number
 }
 
 /** `gapTo`: the room between the ball and this part, where both are now. */
@@ -251,7 +261,7 @@ function compare(
   const end = Math.min(known.time, known.until)
   if (real.time < end - SAME_TIME) {
     // One that lies on something may already be a little in it.
-    const first = goTo(world, real.time, () => gapTo(real.part))
+    const [first, most] = goTo(world, real.time, () => [gapTo(real.part), known.mayBeIn?.(real.part) ?? 0] as const)
     let deepest = Infinity
     for (let i = 1; i <= LOOKS; i++) {
       const moment = real.time + ((end - real.time) * i) / LOOKS
@@ -260,7 +270,7 @@ function compare(
         goTo(world, moment, () => gapTo(real.part)),
       )
     }
-    if (deepest < Math.min(first, 0) - SAME_PLACE - known.rest * (end - real.time))
+    if (deepest < Math.min(first, -most) - SAME_PLACE - known.rest * (end - real.time))
       say(`${who}: it meets ${real.part} at ${real.time}, and the solver knows ${known.time}, ${deepest * 1000} mm deep`)
   } else if (known.part >= 0 && end < Math.min(real.time, known.until) - SAME_TIME) {
     const gap = goTo(world, end, () => gapTo(known.part))
