@@ -1,6 +1,6 @@
 // The hardest scenes for the engine: many balls, piles, and much that moves. How long does a step take, how much work is in it, and how does it grow?
-// npm run bench:hard [-- scene,scene | group] [json] : a group is the first word of a name, such as `upright`. All of them take one to
-// one and a half minutes. Scenes with many balls have few steps, and there `1 of 100` is the second slowest one.
+// npm run bench:hard [-- scene,scene | group] : a group is the first word of a name, such as `upright`, and takes any number of balls: `level-1000`.
+// All of them take one to one and a half minutes. Scenes with many balls have few steps, and there `1 of 100` is the second slowest one.
 // Trust the counted work more than the times: it is the same in each run, also on a busy computer. Each scene runs in a process of its own. Of all
 // plays of a step only the shortest time counts. Three scenes run at once, or one with ALONE=1, for a quiet computer.
 // `noise` says how far the middle step of the odd plays is from that of the even ones.
@@ -14,7 +14,7 @@ import type { Shape, Solid, World, XY, XYZ } from '../src/index.ts'
 import type { RunningWorld } from '../src/world/running-world.ts'
 import { box, pushed } from '../test/pushed-shapes.ts'
 import { dice, flipper, floor, post, R, SLOPE, sensor, solid, state, wall } from '../test/support.ts'
-import { at, Bits, pictures, timeOf } from './play.ts'
+import { at, Bits, timeOf } from './play.ts'
 import type { Create } from './scenes.ts'
 
 export interface HardScene {
@@ -71,7 +71,10 @@ function level(balls: number): HardScene {
     before: 60,
     steps: stepsFor(balls),
     build(create) {
-      const world = open(create, LEVEL, [floor(-20, -20, side + 20, side + 20), solid('room', closed(0, 0, side, side), { bounce: 0.8 })])
+      const world = open(create, LEVEL, [
+        floor(-20, -20, side + 20, side + 20),
+        solid('room', closed(0, 0, side, side), { bounce: 0.8 }),
+      ])
       for (const [x, y] of rows(balls, side - 20, [10, 10], 65)) world.add(state([x, y, R]))
       return world
     },
@@ -91,7 +94,11 @@ function table(balls: number): HardScene {
         const x = 40 + ((i * 97) % (wide - 80))
         return solid(`bumper${i}`, post(x, 60 + ((i * 61) % 180), 20), { ...RUBBER, kick: 1 })
       })
-      const world = open(create, SLOPE, [floor(-20, -20, wide + 20, high + 20), solid('room', closed(0, 0, wide, high)), ...bumpers])
+      const world = open(create, SLOPE, [
+        floor(-20, -20, wide + 20, high + 20),
+        solid('room', closed(0, 0, wide, high)),
+        ...bumpers,
+      ])
       for (const [x, y] of rows(balls, wide - 20, [10, 290], 34)) world.add(state([x, y, R]))
       return world
     },
@@ -171,7 +178,9 @@ const disc: HardScene = {
     const world = open(create, LEVEL, [
       { ...floor(-400, -400, 400, 400), shapes: [{ is: 'floor', z: -5, outline: box(-400, -400, 400, 400) }] },
       solid('ring', { is: 'arc', at: [0, 0], radius: 280, start: 0, sweep: 360, thick: 10, bottom: 0, top: 60 }),
-      solid('disc', [{ is: 'floor', z: 0, outline }, bar(110, 0), bar(-55, 95), bar(-55, -95)], { motion: { is: 'turn', at: [0, 0, 0] } }),
+      solid('disc', [{ is: 'floor', z: 0, outline }, bar(110, 0), bar(-55, 95), bar(-55, -95)], {
+        motion: { is: 'turn', at: [0, 0, 0] },
+      }),
     ])
     let left = 100
     for (const [x, y] of rows(400, 560, [-280, -280], 36)) {
@@ -190,7 +199,9 @@ const blocks: HardScene = {
   steps: 240,
   build(create) {
     const within = box(12, 12, 488, 488)
-    const solids = Array.from({ length: 36 }, (_, i) =>
+    const solids = Array.from(
+      { length: 36 },
+      (_, i) =>
       pushed(`block${i}`, [60 + (i % 6) * 76, 60 + Math.floor(i / 6) * 76], i % 2 ? box(-15, -10, 15, 10) : [[0, 0]], { r: i % 2 ? 6 : 18, mass: 0.8, brake: 0.1, within }), // prettier-ignore
     )
     const world = open(create, LEVEL, [floor(-20, -20, 520, 520), solid('room', closed(0, 0, 500, 500)), ...solids])
@@ -248,15 +259,18 @@ const appear: HardScene = {
   },
 }
 
-/** Thirty flippers in rows, all of them pressed in turns, and balls between them. */
-const flippers: HardScene = {
+/** Thirty flippers in rows, all of them pressed in turns, and balls between them. The table grows with the number of balls, and the flippers do not. */
+const flippers = (balls: number): HardScene => ({
   before: 60,
-  steps: 240,
+  steps: stepsFor(balls),
   build(create) {
-    const all = Array.from({ length: 30 }, (_, i) => flipper(`flipper${i}`, 60 + (i % 5) * 150 + (i % 2) * 80, 80 + Math.floor(i / 5) * 120, i % 2 ? -1 : 1))
-    const world = open(create, SLOPE, [floor(-20, -20, 820, 820), solid('room', closed(0, 0, 800, 800)), ...all])
-    let left = 100
-    for (const [x, y] of rows(400, 760, [20, 40], 38)) {
+    const side = Math.max(800, 57 * Math.ceil(Math.sqrt(balls)))
+    const all = Array.from({ length: 30 }, (_, i) =>
+      flipper(`flipper${i}`, 60 + (i % 5) * 150 + (i % 2) * 80, 80 + Math.floor(i / 5) * 120, i % 2 ? -1 : 1),
+    )
+    const world = open(create, SLOPE, [floor(-20, -20, side + 20, side + 20), solid('room', closed(0, 0, side, side)), ...all])
+    let left = balls
+    for (const [x, y] of rows(4 * Math.max(100, balls), side - 40, [20, 40], 38)) {
       if (left === 0 || !world.isFree([x, y, R], R)) continue
       world.add(state([x, y, R]))
       left--
@@ -266,7 +280,7 @@ const flippers: HardScene = {
   play(world, step) {
     for (let i = 0; i < 30; i++) if ((step + i * 7 + 480) % 48 === 0) world.power(`flipper${i}`, (step + i * 7 + 480) % 96 === 0)
   },
-}
+})
 
 /** A hundred sensors, and balls that roll through them. */
 const sensors: HardScene = {
@@ -283,7 +297,9 @@ const long: HardScene = {
   before: 60,
   steps: 240,
   build(create) {
-    const posts = Array.from({ length: 400 }, (_, i) => solid(`post${i}`, post(60 + (i % 5) * 95, 60 + Math.floor(i / 5) * 98, 8), { bounce: 0.7 }))
+    const posts = Array.from({ length: 400 }, (_, i) =>
+      solid(`post${i}`, post(60 + (i % 5) * 95, 60 + Math.floor(i / 5) * 98, 8), { bounce: 0.7 }),
+    )
     const world = open(create, SLOPE, [floor(-20, -20, 520, 8020), solid('room', closed(0, 0, 500, 8000)), ...posts])
     for (let i = 0; i < 40; i++) world.add(state([110 + (i % 4) * 95, 500 + i * 180, R], [0.5, 2, 0]))
     return world
@@ -308,7 +324,10 @@ const jumps: HardScene = {
     stir(world, step, 60, 2)
     for (let i = 0; i < 60; i++) {
       const angle = ((step + i * 5) * Math.PI) / 60
-      const to = { at: [40 + (i % 10) * 52 + 8 * Math.cos(angle), 60 + Math.floor(i / 10) * 90 + 8 * Math.sin(angle)], angle: 0 } as const
+      const to = {
+        at: [40 + (i % 10) * 52 + 8 * Math.cos(angle), 60 + Math.floor(i / 10) * 90 + 8 * Math.sin(angle)],
+        angle: 0,
+      } as const
       // It may only jump while it is off. If a ball is there now, it stays off until the next step.
       world.switch(`bar${i}`, false)
       world.jump(`bar${i}`, to)
@@ -336,24 +355,29 @@ const flipperBall: HardScene = {
   },
 }
 
+/** Groups with any number of balls. */
+const GROUPS: Readonly<Record<string, (balls: number) => HardScene>> = {
+  upright: (balls) => upright(balls, 48, undefined, balls > 200 ? 12 : balls > 100 ? 32 : 240),
+  level,
+  table,
+  lies: (balls) => upright(balls, 720),
+  flippers,
+}
 const COUNTS = [1, 6, 40, 100, 200, 400]
-const each = (name: string, make: (balls: number) => HardScene): [string, HardScene][] =>
-  COUNTS.map((balls) => [`${name}-${balls}`, make(balls)])
+const each = (name: string, counts: readonly number[]): [string, HardScene][] =>
+  counts.map((balls) => [`${name}-${balls}`, GROUPS[name]!(balls)])
 
 export const hard = new Map<string, HardScene>([
-  // The longest one comes first, so that nobody waits for it at the end.
-  ['upright-400', upright(400, 48, undefined, 12)],
-  ['upright-200', upright(200, 48, undefined, 32)],
-  ...each('upright', (balls) => upright(balls, 48)).slice(0, 4),
-  ...each('level', level),
-  ...each('table', table),
-  ['lies-100', upright(100, 720)],
-  ['lies-200', upright(200, 720)],
+  // The longest ones come first, so that nobody waits for them at the end.
+  ...each('upright', COUNTS.toReversed()),
+  ...each('level', COUNTS),
+  ...each('table', COUNTS),
+  ...each('lies', [100, 200]),
+  ...each('flippers', [100]),
   ['sizes-100', upright(100, 48, [5, 8, 13.5, 20, 30], 60)],
   ['heavy', heavy],
   ['flipper-pile', flipperPile],
   ['flipper-ball', flipperBall],
-  ['flippers', flippers],
   ['disc', disc],
   ['blocks', blocks],
   ['opens', opens],
@@ -362,6 +386,13 @@ export const hard = new Map<string, HardScene>([
   ['long', long],
   ['jumps', jumps],
 ])
+
+function sceneOf(name: string): HardScene {
+  const [group = '', balls] = name.split('-')
+  const scene = hard.get(name) ?? (Number(balls) > 0 ? GROUPS[group]?.(Number(balls)) : undefined)
+  if (!scene) throw new Error(`There is no scene "${name}". Use: ${[...hard.keys()].join(', ')}`)
+  return scene
+}
 
 /** After each load, a ball lists again what is near. So the first steps do not count. */
 const LEAD_IN = 4
@@ -404,7 +435,10 @@ const COUNTERS: readonly (readonly [file: string, after: RegExp, what: keyof Cou
 const ROOT = join(import.meta.dirname, '..')
 
 /** Plays once with a copy of the engine that counts. The engine itself counts only what costs nothing. */
-async function count(scene: HardScene, saved: ReturnType<World['save']>): Promise<{ work: Record<string, number>; bits: number }> {
+async function count(
+  scene: HardScene,
+  saved: ReturnType<World['save']>,
+): Promise<{ work: Record<string, number>; bits: number }> {
   const folder = join(ROOT, 'bench/versions', `counted-${process.pid}`)
   const counted: Counted = { rounds: 0, visits: 0, looks: 0 }
   Object.assign(globalThis, { counted })
@@ -414,7 +448,10 @@ async function count(scene: HardScene, saved: ReturnType<World['save']>): Promis
       const file = join(folder, 'src', name)
       const text = readFileSync(file, 'utf8')
       if (!after.test(text)) throw new Error(`${name} has no ${after} any more, so nobody counts the ${what}.`)
-      writeFileSync(file, text.replace(after, (found) => `${found};(globalThis as any).counted.${what}++;\n`))
+      writeFileSync(
+        file,
+        text.replace(after, (found) => `${found};(globalThis as any).counted.${what}++;\n`),
+      )
     }
     const { createWorld } = (await import(pathToFileURL(join(folder, 'src/index.ts')).href)) as { createWorld: Create }
     const world = scene.build(createWorld)
@@ -464,18 +501,14 @@ const isEnough = (plays: number, time: number): boolean =>
   time > LONG ? plays >= 2 : plays >= LEAST_PLAYS && (time > LASTS || plays >= MOST_PLAYS)
 
 async function measure(name: string): Promise<Record<string, number | string>> {
-  const scene = hard.get(name)!
+  const scene = sceneOf(name)
   const own = process.env['WORLD']
   const { createWorld } = (await import(own ? pathToFileURL(resolve(own)).href : '../src/index.ts')) as { createWorld: Create }
-  globalThis.gc!()
-  const empty = process.memoryUsage().heapUsed
   const world = scene.build(createWorld)
   for (let step = -scene.before; step < 0; step++) {
     scene.play?.(world, step)
     world.step()
   }
-  globalThis.gc!()
-  const memory = process.memoryUsage().heapUsed - empty
   const saved = world.save()
 
   const bits = new Bits()
@@ -492,7 +525,6 @@ async function measure(name: string): Promise<Record<string, number | string>> {
   }
   const [odd, even] = both as [number[], number[]]
   const times = odd.map((time, step) => Math.min(time, even[step]!))
-  const frames = pictures(times)
   const balls = world.balls.length
   const garbage = garbageOf(scene, world, saved)
   const counted = own ? null : await count(scene, saved)
@@ -503,13 +535,9 @@ async function measure(name: string): Promise<Record<string, number | string>> {
     ...counted?.work,
     middle: at(times, 0.5),
     slow: at(times, 0.99),
-    frame: at(frames, 0.5),
-    slowFrame: at(frames, 0.99),
     noise: 100 * Math.abs(at(odd, 0.5) / at(even, 0.5) - 1),
     calls: at(calls, 0.5),
-    slowCalls: at(calls, 0.99),
     garbage: garbage / 1000,
-    memory: memory / 1000,
   }
 }
 
@@ -523,42 +551,36 @@ const COLUMNS: readonly (readonly [key: string, title: string, digits: number])[
   ['looks', 'looks', 0],
   ['middle', 'step µs', 1],
   ['slow', '1 of 100', 0],
-  ['frame', 'frame µs', 0],
-  ['slowFrame', '1 of 100', 0],
   ['noise', 'noise %', 0],
   ['calls', 'calls µs', 1],
   ['garbage', 'kB a step', 1],
-  ['memory', 'kB world', 0],
 ]
 
-async function main([chosen = '', how = '']: readonly string[]): Promise<void> {
-  if (chosen === '--one') return console.log(JSON.stringify(await measure(how)))
-  {
-    const isJson = chosen === 'json' || how === 'json'
-    const wanted = chosen === 'json' || chosen === '' ? [...hard.keys()] : chosen.split(',')
-    const names = wanted.flatMap((one) => (hard.has(one) ? [one] : [...hard.keys()].filter((name) => name.startsWith(`${one}-`))))
-    if (names.length === 0) throw new Error(`There is no scene "${chosen}". Use: ${[...hard.keys()].join(', ')}`)
-    const line = (cells: readonly string[]): void => console.log(cells.map((cell, i) => (i ? cell.padStart(10) : cell.padEnd(13))).join(''))
-    if (!isJson) line(['scene', ...COLUMNS.map(([, title]) => title)])
-    const run = promisify(execFile)
-    const rows: string[] = []
-    let [next, shown] = [0, 0]
-    const show = (text: string): void => {
-      const row = JSON.parse(text) as Record<string, number>
-      if (isJson) console.log(text)
-      else line([String(row['name']), ...COLUMNS.map(([key, , digits]) => row[key]?.toFixed(digits) ?? '-')])
-    }
-    // Each lane takes the next scene when its last one has ended, and the table keeps the order of the names.
-    const lane = async (): Promise<void> => {
-      while (next < names.length) {
-        const i = next++
-        const { stdout } = await run(process.execPath, ['--expose-gc', import.meta.filename, '--one', names[i]!], { cwd: ROOT })
-        rows[i] = stdout.trim()
-        while (rows[shown]) show(rows[shown++]!)
-      }
-    }
-    await Promise.all(Array.from({ length: process.env['ALONE'] ? 1 : AT_ONCE }, lane))
+async function main([chosen = '', name = '']: readonly string[]): Promise<void> {
+  if (chosen === '--one') return console.log(JSON.stringify(await measure(name)))
+  const inGroup = (group: string): string[] => [...hard.keys()].filter((one) => one.startsWith(`${group}-`))
+  const names = chosen ? chosen.split(',').flatMap((one) => (one in GROUPS ? inGroup(one) : [one])) : [...hard.keys()]
+  for (const one of names) sceneOf(one)
+  const line = (cells: readonly string[]): void =>
+    console.log(cells.map((cell, i) => (i ? cell.padStart(10) : cell.padEnd(14))).join(''))
+  line(['scene', ...COLUMNS.map(([, title]) => title)])
+  const run = promisify(execFile)
+  const rows: string[] = []
+  let [next, shown] = [0, 0]
+  const show = (text: string): void => {
+    const row = JSON.parse(text) as Record<string, number>
+    line([String(row['name']), ...COLUMNS.map(([key, , digits]) => row[key]?.toFixed(digits) ?? '-')])
   }
+  // Each lane takes the next scene when its last one has ended, and the table keeps the order of the names.
+  const lane = async (): Promise<void> => {
+    while (next < names.length) {
+      const i = next++
+      const { stdout } = await run(process.execPath, ['--expose-gc', import.meta.filename, '--one', names[i]!], { cwd: ROOT })
+      rows[i] = stdout.trim()
+      while (rows[shown]) show(rows[shown++]!)
+    }
+  }
+  await Promise.all(Array.from({ length: process.env['ALONE'] ? 1 : AT_ONCE }, lane))
 }
 
 if (process.argv[1] === import.meta.filename) await main(process.argv.slice(2))

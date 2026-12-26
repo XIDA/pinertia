@@ -1,13 +1,13 @@
 // The solids of a world: their parts in the solver, their names, and how far away they are.
 import type { Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
-import { boxAround, leastDistance, type Box } from './box.ts'
+import { boxAround, boxOfTurn, leastDistance, type Box } from './box.ts'
 import { copyOfSolid } from './copy.ts'
 import { distancesTo, distanceTo, type DistanceTo } from './distance.ts'
 import { around, heightsOf, isGround, type Block } from './geometry.ts'
 import { limits } from '../base/limits.ts'
 import { no } from '../base/errors.ts'
-import { boxFromAbove, movementOf, seenBy, type Movement } from './movement.ts'
+import { boxFromAbove, movementOf, seenBy, UP, type Movement } from './movement.ts'
 import { partsOf, WORLD_AXES } from './shapes.ts'
 import { minus, plus } from '../base/vectors.ts'
 import { FAR } from '../solver/constants.ts'
@@ -74,15 +74,16 @@ export class PlacedSolid {
   private ownMark: number | null = null
   private ownBars: readonly DistanceTo[] | null = null
   private readonly distance: DistanceTo
-  /** Null for a solid that moves. */
-  private readonly box: Box | null
+  /** Around its shapes, as they are written. For a 'turn', around all of its angles. */
+  private readonly box: Box
 
   constructor(solid: Solid | Sensor) {
     this.solid = solid
     const { motion } = solid
     this.movement = motion && motion.is !== 'pushed' ? movementOf(solid, motion, limits.solidSpeed) : null
     this.distance = distanceTo(solid.shapes)
-    this.box = solid.motion ? null : boxAround(solid.shapes)
+    const box = boxAround(solid.shapes)
+    this.box = motion?.is === 'turn' ? boxOfTurn(box, motion.at, motion.axis ?? UP) : box
   }
 
   /** For all that has parts or a body in the solver: a sensor has none. */
@@ -127,9 +128,11 @@ export class PlacedSolid {
   isFar(point: XYZ, distance: Mm): boolean {
     return this.leastDistance(point) > distance
   }
-  /** Its surface is at least so far away. A solid that moves says nothing. */
+  /** Its surface is at least so far away, where it stands now. For a 'turn', this is also true at every other angle. */
   leastDistance(point: XYZ): Mm {
-    return this.box === null ? -Infinity : leastDistance(this.box, point) - ROUNDING
+    const { motion } = this.solid
+    const seen = !motion || motion.is === 'turn' ? point : seenBy(motion, point, this.q, this.middle)
+    return leastDistance(this.box, seen) - ROUNDING
   }
   /** The straight pieces of its walls, and its blocks, each one without a dent. None for a solid that moves. Only for a sensor, whose blocks have no dent. */
   get bars(): readonly DistanceTo[] {

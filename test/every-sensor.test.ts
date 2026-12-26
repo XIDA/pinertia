@@ -7,7 +7,7 @@ import { cross, lengthOf, minus } from '../src/base/vectors.ts'
 import type { Balls } from '../src/world/balls.ts'
 import { crossings, EDGE, type Bend, type MovingSensor } from '../src/world/crossings.ts'
 import type { SavedSensors, Sensors } from '../src/world/sensors.ts'
-import type { Solids } from '../src/world/solids.ts'
+import { PlacedSolid, type Solids } from '../src/world/solids.ts'
 import type { SolverWorld } from '../src/solver/world.ts'
 import { box, pushed } from './pushed-shapes.ts'
 import { crossed, dice, flipper, floor, open, post, R, sensor, solid, state, STEP, wall } from './support.ts'
@@ -132,13 +132,14 @@ function randomShapes(d: Dice, [x, y]: XY): Shape[] {
   ])()
 }
 
-function randomSensor(d: Dice, id: string): Sensor {
+/** `moving`: the share of sensors that move. */
+function randomSensor(d: Dice, id: string, moving: number): Sensor {
   const at: XY = [d.between(-150, 150), d.between(50, 550)]
   const shapes = d.next() < 0.2 ? [...randomShapes(d, at), ...randomShapes(d, at)] : randomShapes(d, at)
   const slide: Motion = { is: 'slide', along: d.pick<XYZ>([[1, 0, 0], [0, 0, 1]]) } // prettier-ignore
   const turn: Motion = { is: 'turn', at: [...at, d.pick([0, 500])], axis: d.pick<XYZ>([[0, 0, 1], [0, 1, 0], [0.6, 0, 0.8]]) } // prettier-ignore
   const motion = shapes.some(({ is }) => is === 'block') ? slide : d.pick([slide, turn])
-  return sensor(id, shapes, d.next() < 0.1 ? { motion } : {})
+  return sensor(id, shapes, d.next() < moving ? { motion } : {})
 }
 
 /** A place for a ball where it is inside by a little, by much, or lies at the edge. Null if there is none on this line. */
@@ -155,7 +156,7 @@ function atEdge(d: Dice, world: World): XYZ | null {
   return low!
 }
 
-function play(seed: number, seen: Seen): void {
+function play(seed: number, seen: Seen, moving = 0.1): void {
   const d = dice(seed)
   const room = solid('room', wall([...box(-200, 0, 200, 600), [-200, 0]], 5, 0, 80), { bounce: 0.9 })
   const world = open([floor(), room, solid('post', post(0, 300, 20)), flipper('bat', -40, 120, 1)], [0, 0, -9.81], 9)
@@ -171,7 +172,7 @@ function play(seed: number, seen: Seen): void {
     if (world.balls.length < 9 && world.isFree(at, R)) world.add(state(at, speedOf()))
   }
   // Some games begin without any sensor.
-  if (d.next() < 0.8) for (const id of IDS) world.put(randomSensor(d, id))
+  if (d.next() < 0.8) for (const id of IDS) world.put(randomSensor(d, id, moving))
   for (let i = 0; i < 6; i++) add(place())
   let save = world.save()
   for (let i = 0; i < STEPS; i++) {
@@ -179,7 +180,7 @@ function play(seed: number, seen: Seen): void {
     const id = d.pick(IDS)
     const isThere = world.solids.some((one) => one.id === id)
     const some = world.balls.length > 0 ? d.pick(world.balls) : null
-    if (what < 0.02) world.put(randomSensor(d, id))
+    if (what < 0.02) world.put(randomSensor(d, id, moving))
     else if (what < 0.03 && isThere) world.remove(id)
     else if (what < 0.05 && isThere) world.switch(id, d.next() < 0.6)
     else if (what < 0.06) save = world.save()
@@ -201,8 +202,9 @@ function play(seed: number, seen: Seen): void {
         if (d.next() < 0.6 && world.isFree(at, some.radius)) world.add({ ...state(at, speedOf()), radius: some.radius })
       }
     }
-    for (const { id: moving, motion } of world.solids)
-      if (motion?.is === 'slide' || motion?.is === 'turn') world.aim(moving, world.moved(moving) + d.pick([0, 0, 1, -2]))
+    for (const { id: one, motion } of world.solids)
+      if (motion?.is === 'slide' || motion?.is === 'turn')
+        world.aim(one, world.moved(one) + d.pick([0, 0, 1, -2, ...(moving > 0.5 ? [4, -4, motion.is === 'slide' ? 45 : 0] : [])]))
     world.step()
   }
 }
@@ -216,6 +218,74 @@ test('a ball that is far from a sensor or deep in it is not asked, and nothing i
       throw new Error(`Seed ${seed}: ${(error as Error).message}`, { cause: error })
     }
   assert.ok(seen.events > 20 * GAMES && seen.stays > 100 * GAMES && seen.bends > 5 * GAMES, JSON.stringify(seen))
+})
+
+test('nothing is missed where most sensors slide or turn, fast ones too', () => {
+  const seen: Seen = { events: 0, stays: 0, bends: 0 }
+  for (let seed = 0; seed < GAMES; seed++)
+    try {
+      play(seed + 100_000, seen, 0.8)
+    } catch (error) {
+      throw new Error(`Seed ${seed}: ${(error as Error).message}`, { cause: error })
+    }
+  assert.ok(seen.events > 20 * GAMES, JSON.stringify(seen))
+})
+
+test('a ball that a turning or sliding sensor just reaches, or misses by a hair, is seen as by the plain search', () => {
+  const [touches, misses] = [new Set<string>(), new Set<string>()]
+  const motions: readonly [name: string, motion: Motion, by: number][] = [
+    ['turn', { is: 'turn', at: [0, 0, 0] }, 7],
+    ['lying axis', { is: 'turn', at: [0, 0, R], axis: [0, 1, 0] }, 7],
+    ['leaning axis', { is: 'turn', at: [0, 0, R], axis: [0, -0.6, 0.8] }, 7],
+    ['slide', { is: 'slide', along: [1, 0, 0] }, 3],
+  ]
+  for (const [name, motion, by] of motions) {
+    const slides = motion.is === 'slide'
+    const blade = sensor('blade', wall([[-60, 0], [60, 0]], 2, 0, 27), { motion }) // prettier-ignore
+    const placed = new PlacedSolid(blade)
+    // Where the blade comes by after a part of a turn, or at the end of 30 mm.
+    const [y, z] = name === 'turn' ? [1, 0] : name === 'leaning axis' ? [0.8, 0.6] : [0, 0]
+    const placeAt = (far: number): XYZ => [y === 0 ? far : 0, y * far, R + z * far]
+    let [low, high] = [50, 150]
+    for (let k = 0; k < 30; k++) {
+      const far = (low + high) / 2
+      let nearest = Infinity
+      for (let q = 0; q <= (slides ? 30 : 360); q += 0.25) nearest = Math.min(nearest, placed.gap(placeAt(far), q))
+      if (nearest > EDGE) high = far
+      else low = far
+    }
+    for (let i = -30; i <= 30; i++) {
+      // Another sensor far away, so that the ball must say to it, too, how far it is.
+      const world = open([blade, sensor('far', post(300, 0, 5))], [0, 0, 0])
+      const seen: Seen = { events: 0, stays: 0, bends: 0 }
+      compare(world, seen)
+      world.add(state(placeAt(low + i / 1000)))
+      for (let step = 0; step < 60; step++) {
+        const q = world.moved('blade')
+        world.aim('blade', slides ? Math.min(30, q + by) : q + by)
+        world.step()
+      }
+      ;(seen.events > 0 ? touches : misses).add(name)
+    }
+  }
+  assert.deepEqual([touches.size, misses.size], [motions.length, motions.length])
+})
+
+test('a sensor that turns does not make a ball far away ask all sensors in each step', () => {
+  const blade = sensor('blade', wall([[-30, 0], [30, 0]], 2), { motion: { is: 'turn', at: [0, 0, 0] } }) // prettier-ignore
+  const world = open([blade, ...IDS.map((id, i) => sensor(id, post(i * 60, -100, 5)))])
+  let asked = 0
+  for (const placed of (world as unknown as Inner).solidList.sensors) {
+    const least = placed.leastDistance.bind(placed)
+    placed.leastDistance = (point) => (asked++, least(point))
+  }
+  world.add(state([0, 300, R], [1, 0, 0]))
+  for (let i = 0; i < 24; i++) {
+    world.aim('blade', world.moved('blade') + 3)
+    world.step()
+  }
+  // It flies 100 mm, and nothing is nearer.
+  assert.equal(asked, 1 + IDS.length)
 })
 
 test('a ball that stops just before the border, on it, or behind it is seen in that step', () => {
