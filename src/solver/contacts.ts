@@ -52,6 +52,15 @@ function chain({ balls }: SolverWorld, contact: Contact): void {
   ball.firstContact = contact
 }
 
+function unchain({ balls }: SolverWorld, contact: Contact): void {
+  const ball = balls[contact.ball]!
+  if (ball.firstContact === contact) {
+    ball.firstContact = contact.nextOfBall
+    return
+  }
+  for (let one = ball.firstContact; one; one = one.nextOfBall) if (one.nextOfBall === contact) one.nextOfBall = contact.nextOfBall
+}
+
 /** These are all contacts of the world from now on. Each ball has a chain of its own, because with many balls, each hit would go through the whole list. */
 export function listContacts(world: SolverWorld, contacts: Contact[]): void {
   world.contacts = contacts
@@ -66,11 +75,13 @@ export function keepContacts(world: SolverWorld, stays: (world: SolverWorld, con
   for (let i = 0; i < contacts.length; i++) {
     const contact = contacts[i]!
     if (stays(world, contact)) contacts[kept++] = contact
-    else world.spareContacts.push(contact)
+    else {
+      unchain(world, contact)
+      world.spareContacts.push(contact)
+    }
   }
-  if (kept === contacts.length) return
-  contacts.length = kept
-  listContacts(world, contacts)
+  // Not `length = kept`, see empty().
+  while (contacts.length > kept) contacts.pop()
 }
 
 export function clearLastPush(contact: Contact): void {
@@ -251,6 +262,9 @@ function pushOut(world: SolverWorld, contact: Contact): boolean {
   return true
 }
 
+/** Something threw it up, or it is much faster than a fall. */
+const isNoFall = (pull: number, out: number, longest: number): boolean => pull >= 0 || out > NO_JUMP || out < pull * longest
+
 /**
  * The ball rolled off the edge of a floor or a road in this step. Until its end, the solver took it as if it still lay there, so gravity would begin to
  * pull it half a step after that, wherever in the step the edge was. Now it gets the speed of a fall that began at the edge.
@@ -258,16 +272,20 @@ function pushOut(world: SolverWorld, contact: Contact): boolean {
 function fallOff(world: SolverWorld, ballId: number, part: Part): void {
   if (part.kind !== 'triangle' || part.mover >= 0) return
   const ball = world.balls[ballId]!
+  const pullUp = dot(ball.ax, ball.ay, ball.az, part.zx, part.zy, part.zz)
+  const outUp = dot(ball.vx, ball.vy, ball.vz, part.zx, part.zy, part.zz)
+  const longest = 2 * world.stepLength
+  // Nearly each bounce ends here, before anything has to be measured.
+  if (isNoFall(pullUp, outUp, longest) && isNoFall(-pullUp, -outUp, longest)) return
   const far = gapNow(world, part, ball.x, ball.y, ball.z, 0)
   const above = far * dot(surface.nx, surface.ny, surface.nz, part.zx, part.zy, part.zz)
   const side = above < 0 ? -1 : 1
   const nx = side * part.zx
   const ny = side * part.zy
   const nz = side * part.zz
-  const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
-  const out = dot(ball.vx, ball.vy, ball.vz, nx, ny, nz)
-  // Something threw it up, or it is much faster than a fall.
-  if (pull >= 0 || out > NO_JUMP || out < 2 * pull * world.stepLength) return
+  const pull = side * pullUp
+  const out = side * outUp
+  if (isNoFall(pull, out, longest)) return
   // From the edge to the ball, along the floor.
   const x = far * surface.nx - above * part.zx
   const y = far * surface.ny - above * part.zy
@@ -293,11 +311,14 @@ function liesOnSomething(world: SolverWorld, ballId: number): boolean {
         : gapOfPart(world, ball, contact)) < REMEMBER
     )
       return true
-  findPartsAround(world, ball, ball.radius + REMEMBER)
-  return ball.near.some((id) => {
+  const reach = ball.radius + REMEMBER
+  findPartsAround(world, ball, reach)
+  for (const id of ball.near) {
     const part = world.parts[id]!
-    return stops(ball, part) && gapNow(world, part, ball.x, ball.y, ball.z, ball.radius) < REMEMBER && surface.onPart
-  })
+    if (isFar(ball, part, reach) || !stops(ball, part)) continue
+    if (gapNow(world, part, ball.x, ball.y, ball.z, ball.radius) < REMEMBER && surface.onPart) return true
+  }
+  return false
 }
 
 /** How far may the ball go along (nx, ny, nz) before it can touch a moving part? */
