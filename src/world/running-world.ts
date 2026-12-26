@@ -15,17 +15,20 @@ import type {
   PoseNow,
   SavedWorld,
   Sensor,
+  Shape,
   Solid,
   PushedHit,
   WorldOptions,
 } from '../base/api.ts'
 import type { Mm, Seconds, Speed, XYZ } from '../base/units.ts'
+import { heightsOf, type Wall } from './geometry.ts'
 import { lookAhead } from './ahead.ts'
 import { BallHits } from './ball-hits.ts'
-import { Balls, STEEL_RADIUS } from './balls.ts'
+import { Balls, STEEL_RADIUS, type Shown } from './balls.ts'
 import {
   checkBall,
   checkBallHits,
+  checkDrag,
   checkBends,
   checkChange,
   checkFields,
@@ -41,15 +44,17 @@ import {
   checkPull,
   checkVector,
   FARTHEST,
+  keepsItsKind,
+  shown,
 } from './check.ts'
-import { checkSaved } from './check-save.ts'
+import { checkLayers, checkSaved } from './check-save.ts'
 import { copyOfSolid, withExactDirection } from './copy.ts'
 import { placeToGrow } from './growing.ts'
 import { Sensors } from './sensors.ts'
 import { LettingGo } from './letting-go.ts'
 import { limits, REST_SPEED, STEP, STEPS_PER_SECOND } from '../base/limits.ts'
 import { isNormal } from '../base/math.ts'
-import { behavior } from '../base/version.ts'
+import { behavior, version } from '../base/version.ts'
 import { no } from '../base/errors.ts'
 import type { Movement } from './movement.ts'
 import { Pushed, SAME_SIDE } from './pushed.ts'
@@ -72,10 +77,15 @@ const M = 0.001
 const TOUCHING: Mm = 0.5
 
 /** The form of `SavedWorld`. */
-const FORMAT = 2
+const FORMAT = 3
 
 /** What a goal may ask for: a little more than the limit, because sums are not exact. */
 const MOST_SPEED: Speed = limits.solidSpeed * 1.001
+/** The largest way of a step in three digits, for an error. Rounded up, it may be too much again, and half a percent less never is. */
+function atMost(way: number): number {
+  const near = Number(way.toPrecision(3))
+  return near * limits.solidSpeed <= way * MOST_SPEED ? near : Number((way * 0.995).toPrecision(3))
+}
 const ELSEWHERE = 'put one of the two somewhere else before you load'
 const FIX_NUMBERS = 'load the save from before this step, and report it: this is a fault of the engine'
 
@@ -102,16 +112,24 @@ function oncePerSide(hits: Hit[]): Hit[] {
 /** In most steps there is nothing to sort, and to ask for it takes longer than to look. */
 const sorted = <T>(list: T[], order: (a: T, b: T) => number): T[] => (list.length < 2 ? list : list.sort(order))
 
+/** By time, and at the same moment in the order of these lists. */
+function inOne(...[hits, crossings, ballHits, pushedHits]: readonly World['events'][]): World['events'] {
+  // Most steps have none, or one kind of them.
+  return sorted([...hits!, ...crossings!, ...ballHits!, ...pushedHits!], byAfter)
+}
+
 export class RunningWorld implements World {
   hits: readonly Hit[] = []
   crossings: readonly Crossing[] = []
   pushedHits: readonly PushedHit[] = []
   ballHits: World['ballHits'] = []
+  private allEvents: World['events'] | null = null
   strained: World['strained'] = null
   freed: World['freed'] = []
   private ownForce: World['force'] = null
   private seenGravity: XYZ = Object.freeze([0, 0, 0] as const)
   private readonly solver = new SolverWorld()
+  private readonly show: ((ball: Ball) => Shown) | undefined
   private readonly solidList: Solids
   private readonly ballList: Balls
   private readonly pushed: Pushed
@@ -135,15 +153,21 @@ export class RunningWorld implements World {
   private isInStep = false
   /** Time in this step before the piece that the solver runs now. */
   private before: Seconds = 0
+  /** For `debugLines`, which reads these fields from another file. */
+  protected readonly version = version
+  /** Only while somebody asks for `debugLines`: it looks at each step, and forgets the time before a load. */
+  private notes: { add(isNew?: boolean): void } | null = null
 
-  constructor(options: WorldOptions) {
+  /** `show`: only for the inside of a 2D world, what its game sees of a ball. */
+  constructor(options: WorldOptions, show?: (ball: Ball) => Shown) {
+    this.show = show
     checkObject('A world', '"createWorld"', options)
-    const { maxBalls = Infinity, ...others } = options
+    const { maxBalls = Infinity, gravity, ...others } = options
     checkFields('A world', 'createWorld', others)
     if (!(typeof maxBalls === 'number' && maxBalls >= 1))
       no('bad-input', 'A world', `it has room for ${maxBalls} balls`, 'use 1 or more for `maxBalls`, or leave it out')
     this.solidList = new Solids(this.solver)
-    this.ballList = new Balls(this.solver, maxBalls)
+    this.ballList = new Balls(this.solver, maxBalls, show)
     this.pushed = new Pushed(this.solver, this.solidList)
     this.sensors = new Sensors(this.solver, this.solidList, this.ballList)
     this.metBalls = new BallHits(this.ballList, TOUCHING)
@@ -157,6 +181,15 @@ export class RunningWorld implements World {
       return NORMAL_BOUNCE
     }
     this.solver.onMeet = (first, second, arrives) => this.meet(first, second, arrives)
+    if (gravity !== undefined) this.gravity = gravity
+  }
+
+  /** For a game, this is a 3D world. Only inside of a `RunningWorld2D`, it is true. */
+  get is2D(): false {
+    return !!this.show as false
+  }
+  set is2D(_: false) {
+    keepsItsKind()
   }
 
   /** Two things met, and at least one of them is pushed. `meeting` points from the second to the first one. */
@@ -176,8 +209,11 @@ export class RunningWorld implements World {
     return solid.decide || solid.kick || arrives > REST_SPEED ? this.decide(solid, ball, arrives, [x, y, z]) : NORMAL_BOUNCE
   }
 
+  get events(): World['events'] {
+    return (this.allEvents ??= inOne(this.hits, this.crossings, this.ballHits, this.pushedHits))
+  }
   get balls(): readonly Ball[] {
-    return this.ballList.forGame()
+    return this.ballList.forGame() as readonly Ball[]
   }
   get solids(): readonly (Solid | Sensor)[] {
     return this.solidList.forGame
@@ -195,6 +231,14 @@ export class RunningWorld implements World {
     checkVector('gravity', 'it', gravity)
     const [gravityX, gravityY, gravityZ] = gravity
     Object.assign(this.solver, { gravityX, gravityY, gravityZ })
+  }
+  get drag(): number {
+    return this.solver.drag
+  }
+  set drag(drag: number) {
+    this.mayChange('drag')
+    checkDrag(drag)
+    this.solver.drag = drag
   }
   get force(): World['force'] {
     return this.ownForce
@@ -224,7 +268,7 @@ export class RunningWorld implements World {
 
   put(given: Solid | Sensor): void {
     this.mayChange('put')
-    checkSolid(given)
+    checkSolid(given, this.is2D)
     const solid = withExactDirection(copyOfSolid(given))
     const others = [...this.solidList.all].map((placed) => placed.solid).filter(({ id }) => id !== solid.id)
     checkGrounds(solid, others)
@@ -311,7 +355,7 @@ export class RunningWorld implements World {
         'too-fast',
         id,
         `it would move at ${speed.toFixed(1)} m/s to reach ${q} in one step`,
-        `stay below ${solidSpeed} m/s: aim at most ${most.toPrecision(3)} ${unit} farther in each step. Always start from \`moved\`, because it waits for a ball in its way`,
+        `stay below ${solidSpeed} m/s: aim at most ${atMost(most)} ${unit} farther in each step. Always start from \`moved\`, because it waits for a ball in its way`,
       )
     }
     this.goals.set(id, q)
@@ -333,7 +377,7 @@ export class RunningWorld implements World {
         'too-fast',
         id,
         `its farthest point would move at up to ${speed.toFixed(1)} m/s to be at ${to.at.map((side) => side.toFixed(1)).join(', ')} and ${to.angle.toFixed(1)} degrees in one step`,
-        `stay below ${solidSpeed} m/s: in one step ${(most / M).toFixed(0)} mm without a turn, or ${(most / lever / scale).toFixed(1)} degrees without a way, and less with both. Always start from \`where\`, because it waits for a ball in its way`,
+        `stay below ${solidSpeed} m/s: in one step ${(most / M).toFixed(0)} mm without a turn, or ${atMost(most / lever / scale)} degrees without a way, and less with both. Always start from \`where\`, because it waits for a ball in its way`,
       )
     }
     this.places.set(id, { at: [to.at[0], to.at[1]], angle })
@@ -403,7 +447,7 @@ export class RunningWorld implements World {
 
   ball(id: number): Ball | null {
     if (typeof id !== 'number') no('bad-input', `Ball ${id}`, 'its id is no number', 'use the number that `add` returned')
-    return this.ballList.one(id)
+    return this.ballList.one(id) as Ball | null
   }
 
   add(ball: NewBall): number {
@@ -445,21 +489,34 @@ export class RunningWorld implements World {
   }
 
   change(ball: number, to: BallSize & OwnValues): boolean {
+    return this.changeAt(ball, to)
+  }
+
+  /** `z`: the height of another layer, to which the ball goes together with all other changes, see RunningWorld2D. */
+  private changeAt(ball: number, to: BallSize & OwnValues, z?: Mm): boolean {
     this.mayChange('change')
     checkChange(`Ball ${ball}`, to)
     const now = this.ballList.get(ball)
-    if (to.radius !== undefined || to.mass !== undefined) {
-      const { radius = now.radius, mass = now.mass } = to
-      let at: XYZ | null = [now.x, now.y, now.z]
-      if (radius > now.radius) {
-        if (this.ballList.passedBy(ball).length > 0) return false
-        at = this.roomToGrow(at, now.radius, radius, () => false)
-        if (!at || this.ballList.inPlace(at, radius, NEAR, ball)) return false
-      }
-      this.ballList.resize(ball, radius, mass, at)
-    }
+    const { radius = now.radius, mass = now.mass, tag = now.tag, ignores = now.ignores } = to
+    const rises = z !== undefined && z !== now.z
+    const from: XYZ = [now.x, now.y, rises ? z : now.z]
+    if (rises && this.room(from, Math.min(radius, now.radius), ball) < -NEAR) return false
+    const at = this.placeFor(ball, now, radius, from)
+    if (!at) return false
+    // On another layer it goes through whom it will ignore, and here through whom it ignores now.
+    const isNear = rises || radius > now.radius
+    if (isNear && this.ballList.inPlace(at, radius, NEAR, rises ? { tag, ignores } : ball)) return false
+    if (rises) this.ballList.rise(ball, z)
+    if (to.radius !== undefined || to.mass !== undefined) this.ballList.resize(ball, radius, mass, at)
     this.ballList.setOwn(ball, to)
     return true
+  }
+
+  /** Where a ball with this new radius can be if it was here, or null. Other balls do not count. */
+  private placeFor(ball: number, now: Ball, radius: Mm, at: XYZ): XYZ | null {
+    if (!(radius > now.radius)) return at
+    if (this.ballList.passedBy(ball).length > 0) return null
+    return this.roomToGrow(at, now.radius, radius, () => false)
   }
 
   /** `at` itself if it is free, or the nearest free place for a ball that grows there. Balls do not count. */
@@ -502,14 +559,24 @@ export class RunningWorld implements World {
   room(at: XYZ, radius: Mm, ball?: number): Mm {
     checkQuestion('room', at, radius)
     const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
-    return this.solidList.room(at, ({ number }) => passes.includes(number)) - radius
+    return this.solidList.room(at, (placed) => passes.includes(placed.number) || this.isElsewhere(placed, at[2])) - radius
+  }
+
+  /** Is it only on other layers of a 2D world than this height? Far above or below, it would still count as near something. */
+  private isElsewhere({ solid }: PlacedSolid, z: Mm): boolean {
+    const isAt = (shape: Shape): boolean => {
+      const [low, high] = heightsOf(shape as Wall)
+      return low < z && z < high
+    }
+    return this.is2D && !solid.shapes.some(isAt)
   }
 
   ahead(from: XYZ, by: XYZ, radius: Mm, ball?: number): Ahead | null {
     const who = 'ahead'
     checkVector(who, 'the start', from)
     checkVector(who, 'the way', by)
-    if (![...from, ...by].every((x) => Math.abs(x) <= FARTHEST))
+    // Of a layer, the height is no way that somebody goes.
+    if (![from, by].flatMap((one) => (this.is2D ? one.slice(0, 2) : one)).every((x) => Math.abs(x) <= FARTHEST))
       no('bad-input', who, 'it is farther than 1,000 km', 'lengths are in mm')
     checkRadius(who, radius)
     const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
@@ -580,16 +647,18 @@ export class RunningWorld implements World {
       this.pushed.hits(),
       (a, b) => a.after - b.after || compare(a.solid, b.solid) || compare(a.other, b.other),
     )
+    this.allEvents = null
     this.ballList.look()
     this.checkNumbers()
     this.pushed.finish()
     this.isInStep = false
+    this.notes?.add()
   }
 
   save(): SavedWorld {
     this.mayChange('save')
     this.isWhole()
-    return { behavior, format: FORMAT, data: this.now() }
+    return { behavior, format: FORMAT, ...(this.is2D ? { is2D: true } : {}), data: this.now() }
   }
 
   private now(): Saved {
@@ -621,15 +690,22 @@ export class RunningWorld implements World {
         'load it with the version that saved it',
       )
     }
+    if (saved.is2D !== undefined && saved.is2D !== true)
+      no('wrong-save', who, `its \`is2D\` is ${shown(saved.is2D)}`, 'load it as `save` gave it')
+    if (!saved.is2D !== !this.is2D) {
+      const [own, other] = this.is2D ? ['2D', '3D'] : ['3D', '2D']
+      no('wrong-save', who, `it is from a ${other} world, and this one is ${own}`, 'load it into a world of its own kind')
+    }
     if (saved.format !== FORMAT)
       no(
         'wrong-save',
         who,
-        `it has the format ${saved.format}, and this is format ${FORMAT}`,
+        `its format is ${shown(saved.format)}, and this is format ${FORMAT}`,
         'load it with the version that saved it',
       )
     const data = (saved.data ?? {}) as Saved
     checkSaved(data)
+    if (this.is2D) checkLayers(data)
     this.ballList.checkCount(who, data.balls.names, 0)
     const changed = this.solidList.changed(data.solids)
     if (changed.size > 0) {
@@ -656,17 +732,19 @@ export class RunningWorld implements World {
     this.crossings = []
     this.pushedHits = []
     this.ballHits = []
+    this.allEvents = null
     this.freed = []
     this.strained = null
     this.waited.clear()
     this.ballList.load(data.balls)
     this.pulls = true
     this.isInStep = false
+    this.notes?.add(true)
   }
 
   private loadChanged(saved: SavedWorld, data: Saved, changed: readonly string[]): void {
     // First in another world, because this one must stay as it is if something does not fit.
-    const trial = new RunningWorld({ maxBalls: this.ballList.most })
+    const trial = new RunningWorld({ maxBalls: this.ballList.most }, this.show)
     for (const { solid } of this.solidList.all) trial.enter(new PlacedSolid(solid))
     trial.load({ ...saved, data: carryOver(data, this.now(), this.solidList) })
     trial.checkChanged(changed)
@@ -752,8 +830,8 @@ export class RunningWorld implements World {
   private applyForce(): void {
     if (!this.force && !this.pulls) return
     this.pulls = this.force !== null
-    for (const ball of this.ballList.seen) {
-      const pull = ball.held || !this.force ? null : this.ask('The world', 'force', () => this.force!(ball))
+    for (const ball of this.ballList.shown) {
+      const pull = ball.held || !this.force ? null : this.ask('The world', 'force', () => this.force!(ball as Ball))
       if (pull !== null) checkVector('force', `its answer for ball ${ball.id}`, pull, 'bad-answer')
       this.ballList.pull(ball.id, pull ?? [0, 0, 0])
     }
@@ -842,6 +920,7 @@ export class RunningWorld implements World {
   private decide(solid: Solid, place: number, speed: number, away: XYZ): number {
     const ball = this.ballList.at(place)
     const hit: Hit = {
+      what: 'hit',
       ball: ball.id,
       solid: solid.id,
       speed,
@@ -857,7 +936,7 @@ export class RunningWorld implements World {
     if (answer !== 'pass' && answer !== 'bounce' && !(isNormal(answer) && answer >= 0))
       no('bad-answer', solid.id, `decide answered ${answer}`, "answer 'bounce', 'pass', or a speed from 0 on in m/s")
     // A ball that lies there can be kicked away. An answer that leaves it at rest comes in each step, and is as silent as the touch.
-    if (answer === 'pass') this.newCrossings.push({ what: 'pass', ...hit })
+    if (answer === 'pass') this.newCrossings.push({ ...hit, what: 'pass' })
     else if (speed > REST_SPEED || out > REST_SPEED) this.newHits.push(hit)
     return out
   }
@@ -922,7 +1001,7 @@ export class RunningWorld implements World {
         no(
           'place-taken',
           who,
-          `it cannot be at ${at.join(', ')}, because ball ${other.id} is there`,
+          `it cannot be at ${this.told(at)}, because ball ${other.id} is there`,
           'wait until the place is free, see `isFree`',
         )
       return
@@ -934,9 +1013,14 @@ export class RunningWorld implements World {
     no(
       'place-taken',
       who,
-      `it cannot be at ${at.join(', ')}, because ${name!.solid.id} is there`,
+      `it cannot be at ${this.told(at)}, because ${name!.solid.id} is there`,
       'choose a free place, see `room`',
     )
+  }
+
+  /** A place in an error. */
+  private told(at: XYZ): string {
+    return at.slice(0, this.is2D ? 2 : 3).join(', ')
   }
 }
 
@@ -948,8 +1032,6 @@ function kicked(kick: Solid['kick'], speed: Speed): Answer {
 }
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
-const byAfter = (a: Press, b: Press): number => a.after - b.after
-const byTime = (a: Hit, b: Hit): number => a.after - b.after || compare(a.solid, b.solid) || a.ball - b.ball
-
-/** Opens an empty world, with the gravity of a level floor. A wrong name such as `world.ballbounce = 0.9` is an error, and no new field that nobody reads. */
-export const createWorld = (options: WorldOptions = {}): World => Object.preventExtensions(new RunningWorld(options))
+const byAfter = (a: Pick<Press, 'after'>, b: Pick<Press, 'after'>): number => a.after - b.after
+type OfBall = Pick<Hit, 'after' | 'solid' | 'ball'>
+const byTime = (a: OfBall, b: OfBall): number => a.after - b.after || compare(a.solid, b.solid) || a.ball - b.ball

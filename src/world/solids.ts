@@ -1,16 +1,17 @@
 // The solids of a world: their parts in the solver, their names, and how far away they are.
-import type { Sensor, Solid } from '../base/api.ts'
+import type { Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
-import { boxAround, leastDistance, type Box } from './box.ts'
+import { boxAround, boxOfTurn, leastDistance, type Box } from './box.ts'
 import { copyOfSolid } from './copy.ts'
 import { distancesTo, distanceTo, type DistanceTo } from './distance.ts'
 import { around, heightsOf, isGround, type Block } from './geometry.ts'
 import { limits } from '../base/limits.ts'
 import { no } from '../base/errors.ts'
-import { boxFromAbove, movementOf, seenBy, type Movement } from './movement.ts'
+import { boxFromAbove, movementOf, seenBy, UP, type Movement } from './movement.ts'
 import { partsOf, WORLD_AXES } from './shapes.ts'
 import { minus, plus } from '../base/vectors.ts'
 import { FAR } from '../solver/constants.ts'
+import { forgetHops } from '../solver/hops.ts'
 import { boxMover, wakeMover } from '../solver/near-movers.ts'
 import { keepContacts } from '../solver/contacts.ts'
 import { Mover, NO_GROUNDS, Part, type Ball, type Ground, type SolverWorld } from '../solver/world.ts'
@@ -47,6 +48,9 @@ export interface SavedSolids {
 /** The same for the same solid. */
 const markOf = ([, mark, motion, , , partIds]: SavedSolid): string => `${mark} ${motion} ${partIds.length}`
 
+/** Its pieces have no dent, in a sensor. */
+const isStraight = ({ is }: Shape): boolean => is === 'wall' || is === 'block'
+
 const offPart = (): Part => Object.assign(new Part(), { role: 'off' })
 const offMover = (): Mover => Object.assign(new Mover(), { drivenByCode: true })
 
@@ -70,15 +74,16 @@ export class PlacedSolid {
   private ownMark: number | null = null
   private ownBars: readonly DistanceTo[] | null = null
   private readonly distance: DistanceTo
-  /** Null for a solid that moves. */
-  private readonly box: Box | null
+  /** Around its shapes, as they are written. For a 'turn', around all of its angles. */
+  private readonly box: Box
 
   constructor(solid: Solid | Sensor) {
     this.solid = solid
     const { motion } = solid
     this.movement = motion && motion.is !== 'pushed' ? movementOf(solid, motion, limits.solidSpeed) : null
     this.distance = distanceTo(solid.shapes)
-    this.box = solid.motion ? null : boxAround(solid.shapes)
+    const box = boxAround(solid.shapes)
+    this.box = motion?.is === 'turn' ? boxOfTurn(box, motion.at, motion.axis ?? UP) : box
   }
 
   /** For all that has parts or a body in the solver: a sensor has none. */
@@ -123,17 +128,23 @@ export class PlacedSolid {
   isFar(point: XYZ, distance: Mm): boolean {
     return this.leastDistance(point) > distance
   }
-  /** Its surface is at least so far away. A solid that moves says nothing. */
+  /** Its surface is at least so far away, where it stands now. For a 'turn', this is also true at every other angle. */
   leastDistance(point: XYZ): Mm {
-    return this.box === null ? -Infinity : leastDistance(this.box, point) - ROUNDING
+    const { motion } = this.solid
+    const seen = !motion || motion.is === 'turn' ? point : seenBy(motion, point, this.q, this.middle)
+    return leastDistance(this.box, seen) - ROUNDING
   }
-  /** The straight pieces of its walls, each one without a dent. None for a solid that moves. */
+  /** The straight pieces of its walls, and its blocks, each one without a dent. None for a solid that moves. Only for a sensor, whose blocks have no dent. */
   get bars(): readonly DistanceTo[] {
-    return (this.ownBars ??= this.solid.motion ? [] : distancesTo(this.solid.shapes.filter(({ is }) => is === 'wall')))
+    return (this.ownBars ??= this.solid.motion ? [] : distancesTo(this.solid.shapes.filter(isStraight)))
   }
   /** From a point to its surface. Below 0 is inside. */
   gap(point: XYZ, q = this.q): Mm {
     return this.distance(seenBy(this.solid.motion, point, q, this.middle))
+  }
+  /** Is this place inside of one that is filled? Its sides are parts, and from there they would look like walls around the place. */
+  isFilledAt(point: XYZ): boolean {
+    return this.solid.shapes.some(({ is }) => is === 'block') && this.gap(point) < 0
   }
   /** The same as `gap` for points that are at most `reach` away from this one, as the solid stands now. */
   gapNear(point: XYZ, reach: Mm): DistanceTo {
@@ -144,11 +155,11 @@ export class PlacedSolid {
     return (there) => near.reduce((nearest, gap) => Math.min(nearest, gap(there)), Infinity)
   }
   /**
-   * True only if the whole straight way between two places is nearer than this gap, or farther away if not `isInside`. A piece of a wall has no dent, so on a straight way the
+   * Only for a sensor. True only if the whole straight way between two places is nearer than this gap, or farther away if not `isInside`. A piece of a wall has no dent, so on a straight way the
    * distance to it has none either: it is nowhere larger than at the worse end, and nowhere below a line that touches it at an end.
    */
   stays(isInside: boolean, from: XYZ, to: XYZ, gap: Mm): boolean {
-    if (this.solid.shapes.some(({ is }) => is !== 'wall')) return false
+    if (!this.solid.shapes.every(isStraight)) return false
     const way = minus(to, from)
     const pieces = this.gaps().map(
       (distance) =>
@@ -324,7 +335,8 @@ export class Solids {
     keepContacts(world, (_, { part }) => !gone.has(part))
     for (const ball of world.balls) {
       ball.passing = ball.passing.filter((owner) => owner !== placed.number)
-      if (gone.has(ball.curvePart)) ball.curvePart = -1
+      forgetHops(ball, (part) => gone.has(part))
+      if (gone.has(ball.lastPart)) ball.lastPart = -1
       if (gone.has(ball.carrierPart)) ball.carrierPart = -1
     }
   }

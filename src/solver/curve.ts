@@ -2,9 +2,9 @@
 // There the ball needs a steady push. Between two contacts it flies straight, so it follows the curve in a row of short straight
 // pieces. It leaves each piece's start with a small outgoing speed, and arrives at the next one with the same speed inward.
 
-import { FINEST_MOTOR_TICK, LONGEST_BEND_ANGLE, LONGEST_BEND_TIME } from './constants.ts'
+import { FINEST_MOTOR_TICK, LONGEST_BEND_ANGLE, LONGEST_BEND_TIME, TOUCH } from './constants.ts'
 import { clamp, dot } from './math.ts'
-import { distanceNow, lever } from './moving.ts'
+import { distanceNow, lever, turnToTip } from './moving.ts'
 import { alongZ, surface } from './shapes.ts'
 import type { Ball, Mover, Part, SolverWorld } from './world.ts'
 
@@ -62,7 +62,8 @@ export function outgoingSpeed(
           ? Math.max(0, stillToCome(world, mover) * dot(lever.x, lever.y, lever.z, surface.nx, surface.ny, surface.nz))
           : 0
         const push = 0.5 * bendingOfTurn * (world.nextMotorTick - world.now) + faster
-        if (bendingOfTurn < 0) return Math.max(push, -Math.sqrt(-2 * bendingOfTurn * Math.max(0, gap)))
+        // Up to TOUCH, the search already takes the gap for a touch. Any speed into it would be the same touch at the same moment again, until the ball is held.
+        if (bendingOfTurn < 0) return Math.max(push, -Math.sqrt(-2 * bendingOfTurn * Math.max(0, gap - TOUCH)))
         // The error of a tick is a tiny way. Without the last part, these would add up until the ball no longer lies on the part.
         // A flipper that hardly turns lifts nothing.
         return Math.min(push, MOST_TURN_PUSH) + Math.min(push, (RIDES_AT - Math.max(0, gap)) / (2 * FINEST_MOTOR_TICK))
@@ -113,6 +114,22 @@ export function outgoingSpeed(
   return push
 }
 
+/**
+ * Seconds until the ball rolls over the edge from the straight side of a flipper to a round end. `toTip` is the way to that end at the tip. Call it
+ * after outgoingSpeed().
+ */
+export function timeToRoundEnd(mover: Mover, part: Part, toTip: number): number {
+  const { nx, ny, nz } = surface
+  const { vx, vy, vz } = middle
+  turnToTip(mover, part)
+  const tilt = dot(surface.nx, surface.ny, surface.nz, nx, ny, nz)
+  const forward = dot(surface.nx, surface.ny, surface.nz, vx, vy, vz)
+  Object.assign(surface, { nx, ny, nz })
+  const straight = Math.sqrt(1 - tilt * tilt)
+  const speed = (forward - tilt * dot(vx, vy, vz, nx, ny, nz)) / straight
+  return speed > 0 ? toTip / speed : (toTip - part.length * straight) / speed
+}
+
 /** The square of the speed of `middle` around the axis of a flipper. */
 function speedAcross(part: Part): number {
   const { vx, vy, vz } = middle
@@ -120,10 +137,6 @@ function speedAcross(part: Part): number {
   const up = alongZ(part, vx, vy, vz)
   return vx * vx + vy * vy + vz * vz - out * out - up * up
 }
-
-/** The next bend of a road goes on where the last one ended, so what the ball followed there is no impact here. `last` is the part that it followed. */
-export const goesOnFrom = (world: SolverWorld, last: number, part: number): boolean =>
-  last === part || (last >= 0 && world.parts[part]!.halfAngle > 0 && world.parts[last]!.halfAngle > 0)
 
 /** A faster ball hops higher than TOUCH anyway. */
 const MOST_HOP_SPEED = 1e-3

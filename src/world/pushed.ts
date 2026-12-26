@@ -7,7 +7,9 @@ import { heightsOf, type Block } from './geometry.ts'
 import { BALL_KG } from './movement.ts'
 import { NEAR, type PlacedSolid, type SavedSolids, type Solids } from './solids.ts'
 import { forgetContactsOf, meetAnew } from '../solver/contacts.ts'
+import { forgetHops } from '../solver/hops.ts'
 import { largestShare, lossOf } from '../base/rubber.ts'
+import { levelWith } from '../solver/obstacle.ts'
 import { cornersOf, growsLike, type Outline } from '../solver/outline.ts'
 import { passes } from '../solver/shape-room.ts'
 import { roomBetween } from '../solver/shape-overlap.ts'
@@ -132,7 +134,21 @@ export class Pushed {
     const { body, parts } = a.body ? { body: a.body, parts: b.partIds } : { body: b.body!, parts: a.partIds }
     // Only a 'carried' solid lets one pass, see letting-go.ts.
     if (body.passing.includes((a.body ? b : a).number)) return false
-    return parts.some((id) => roomBetween(this.world, body, this.world.parts[id]!) < -NEAR * M)
+    return (
+      parts.some((id) => roomBetween(this.world, body, this.world.parts[id]!) < -NEAR * M) ||
+      this.isFilledAround(body, a.body ? b : a)
+    )
+  }
+
+  /** A filled solid has parts only along its outline. So if none of them is in the way, one corner tells if the whole shape is inside. */
+  private isFilledAround({ x, y, outline }: Ball, placed: PlacedSolid): boolean {
+    const { xs, ys } = outline!
+    return placed.solid.shapes.some((shape) => {
+      if (shape.is !== 'block') return false
+      const [low, high] = heightsOf(shape)
+      const level = levelWith(outline!, low * M, high * M)
+      return !Number.isNaN(level) && placed.isFilledAt(times([x + xs[0]!, y + ys[0]!, level], 1 / M))
+    })
   }
 
   private isFar(a: Ball, b: Ball): boolean {
@@ -218,7 +234,7 @@ export class Pushed {
     const isJammed = ({ body }: PlacedSolid): boolean => body !== null && isSqueezed(body) && this.jammed.includes(body)
     const heard = this.pairs.filter(({ solid, other }) => !isJammed(solid) && !isJammed(other))
     return heard.flatMap(({ solid: a, other: b, speed, at, place, away }): PushedHit[] => {
-      const told = { speed, after: at, place }
+      const told = { what: 'pushedHit' as const, speed, after: at, place }
       return [
         { ...told, solid: a.solid.id, other: b.solid.id, otherTag: b.solid.tag ?? '', away },
         { ...told, solid: b.solid.id, other: a.solid.id, otherTag: a.solid.tag ?? '', away: times(away, -1) },
@@ -258,7 +274,7 @@ export class Pushed {
     for (const [id, , , , , partIds] of solids.solids)
       this.solids.get(id).partIds.forEach((own, i) => parts.set(partIds[i]!, this.world.parts[own]!))
     for (const { id, place } of pushed) {
-      const { outline, mass, radius } = this.solids.get(id).body!
+      const { outline, mass, radius, z } = this.solids.get(id).body!
       const saved = ballIn(engine.balls[place]!)
       const fits = (part: number, corner: number): boolean => {
         const touched = parts.get(part)
@@ -267,13 +283,14 @@ export class Pushed {
       if (
         !isNearly(saved.mass, mass) ||
         !isNearly(saved.radius, radius) ||
+        saved.z !== z ||
         saved.inverseMass !== 1 / saved.mass ||
         saved.inverseInertia !== 0 ||
-        !fits(saved.curvePart, saved.curveCorner) ||
+        !(engine.hops?.[place] ?? []).every(([part, corner]) => fits(part as number, corner as number)) ||
         !fits(saved.carrierPart, saved.carrierCorner) ||
         !engine.contacts.every(([ball, part, , corner]) => ball !== place || fits(part as number, corner as number))
       )
-        noSave(`the size or a touch of ${id} does not fit its outline`)
+        noSave(`the size, the height, or a touch of ${id} does not fit its outline`)
     }
   }
 
@@ -298,7 +315,8 @@ export class Pushed {
   private forget(placed: PlacedSolid): void {
     const { body, number } = placed
     forgetContactsOf(this.world, this.placeOf(placed))
-    Object.assign(body!, { curvePart: -1, carrierPart: -1, passing: [] })
+    Object.assign(body!, { carrierPart: -1, passing: [] })
+    forgetHops(body!)
     for (const ball of this.world.balls) if (passes(ball, body!)) ball.passing = ball.passing.filter((owner) => owner !== number)
   }
 }

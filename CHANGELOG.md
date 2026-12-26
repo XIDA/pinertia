@@ -2,19 +2,105 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
-## Not released yet
+## 0.15.0
 
-`behavior` is 7: saves and recordings of older versions do not fit any more. Only games with moving solids play in another way: when a ball touches one, the last digits of the balls can differ, and such digits can grow with the hits that follow.
+A world can be 2D now, a game can draw what the engine knows, and many balls cost less. `behavior` is 7 and the `format` of saves is 3: **saves and recordings of older versions do not fit any more**. Read [What plays in another way](#what-plays-in-another-way-in-0150) before you update a finished game, and [What breaks](#what-breaks-in-0150) for its code.
 
-- Many balls on or beside a moving solid cost less: they look at it again only when its speed changed, and not each time that one of them touches it. On a PC, a step of 100 balls on a disc that turns takes about half the time.
-- Many balls that roll and hit each other cost less, because a hit changes nothing any more for those far away. On a PC, a step of 100 of them takes about a fifth less time, one of 400 about half as long, and one of 1,000 about 60% less.
-- Many hits between balls in one step cost less: a new one does not copy the list of all others any more.
-- `ball(id)` after a change, such as `place`, finds this ball without a list of all. With 1,000 balls on a PC, the two calls take 36 microseconds in place of 243.
-- `ahead` looks only at the solids near the way. Among 100 solids on a PC, a call takes about 6 microseconds in place of 35, and among 1,000, about 21 in place of 347.
+### New in 0.15.0
+
+- **A 2D world**, for games seen from above or from the side: `createWorld({ gravity: [0, -9.81] })` or `createWorld({ is2D: true })`. The calls are the same, and each place, speed, and direction has two numbers in place of three. `layer` says what lies above something else. A solid that stands still or slides may be a filled `block`, also with dents, and also if its outline crosses itself. A third number, a `top`, or a `floor` is an error that says what to do. `Play`, `Watch`, `Stuck`, `gapTo`, and `insideStep` take both kinds of world, and `world.is2D` tells which it is. See [A 2D world](docs/guide.md#a-2d-world).
+- **See what the engine knows:** `debugLines(play)` from the new entry `pinertia/debug` gives the lines of all solids, axes, balls, speeds, contacts, and hits, for a game to draw over itself. It works in 3D and in 2D, only reads, and a game without it loads nothing of it. See [See what the engine knows](docs/guide.md#see-what-the-engine-knows).
+- **`world.drag`** is air for all balls, in 1/s: with 0.6, a ball loses 0.6 times its speed in each second. It costs almost nothing, much less than the same as a `force`. It is in the save.
+- **`world.events`** has everything that a step tells in one list by time, for rules in which the order counts. Each event tells its kind in `what`: `'hit'`, `'enter'`, `'leave'`, `'pass'`, `'ballHit'`, or `'pushedHit'`. The four lists are still there, and their events have `what`, too.
+- **`createWorld` takes the `gravity`:** `createWorld({ gravity: slope(6.5) })`.
+- **A hit in `ballHits` has `away`**, as the other hits do: the direction from `other` to `ball`.
+- **A sensor may be a `block`:** one shape covers a whole area. Before, it took walls side by side.
+- The guide has a recipe for one sound and one count for each shot of a flipper, see [Moving solids](docs/guide.md#moving-solids).
+
+### What plays in another way in 0.15.0
+
+All other games play as in 0.14.0, to the last digit or nearly so: when a ball touches a moving solid, the last digits can differ, and they can grow with the hits that follow.
+
+| Where | What one hears or sees |
+| --- | --- |
+| A ball runs along an `arc` or through a bent channel while it lies on a table or a road | **It is silent.** Before, one half circle could give up to 44 hits of as much as 0.7 m/s that nobody had made. A game that hid them, for example with a pause between two sounds or with a least `speed`, may not need that any more. A real hit on the way is heard with its speed |
+| Two balls that touch roll along a bend | They are silent, too |
+| A ball rolls through a bent channel that is hardly wider than it | It keeps its speed. Before, it lost up to 90% in one half circle |
+| A ball jumps off a ramp or rolls over the edge of a floor | It lands where a throw ends. Before, half of the balls landed more than 1.3 mm beside that place, and the worst 11 mm |
+| A flipper shoots a ball that rolls over the edge to its round end | It leaves a little faster, because the flipper pushes it until it is there. A shot from rest, from slow rolling, or out of the air is as before |
+| A `push` in each step holds a ball in the air, under a ceiling, or on a steep slope | It stays there. Before, it sank by 70 mm in four seconds |
+| `change` gives a ball between upright walls a larger `radius` | It only goes to the side. Without room there, the answer is `false`, and nothing changes. Before, it could come out on the other side of a wall |
+
+### What breaks in 0.15.0
+
+**Saves and recordings.** `load` refuses those of older versions with `wrong-save`: play the moment again with this version, and save it anew. A game that keeps saves of its players looks first whether one fits:
+
+```js
+// before
+world.load(saved)
+// now
+import { behavior } from 'pinertia'
+if (saved.behavior === behavior) world.load(saved)
+else startNewGame()
+```
+
+**Events that a game or a test makes by itself**, in TypeScript: `what` belongs to each event, and `away` to a hit between two balls. Events that come from the world have both.
+
+```ts
+// before
+const hit: Hit = { ball: 1, solid: 'post', speed: 1, after: 0, place, away }
+const ballHit: BallHit = { ball: 1, other: 2, speed: 1, after: 0, place }
+// now
+const hit: Hit = { what: 'hit', ball: 1, solid: 'post', speed: 1, after: 0, place, away }
+const ballHit: BallHit = { what: 'ballHit', ball: 1, other: 2, speed: 1, after: 0, place, away }
+```
+
+**The `velocity` of `carry` and `jump`** is a list of exactly two numbers, or an error. Before, a third number was ignored, and a missing one could give `NaN`. The same goes for the point of `gapTo`, which has three numbers in a 3D world.
+
+```js
+// before
+world.carry('claw', { at: [0, 0], angle: 0, velocity: [1, 0, 0] })
+// now
+world.carry('claw', { at: [0, 0], angle: 0, velocity: [1, 0] })
+```
+
+### Repaired in 0.15.0
+
+- The way of a ball along an `arc` is more exact: compared with steps 16 times as short, half of the balls are less than 0.08% wrong, and before 0.48%. A ball follows a curve in small hops, and each touch of the table made the engine forget with how much speed it hops.
+- A ball that bounces along an `arc` gets slower with each hit. Before, it could go on with the same small bounce in each step, and each was heard.
+- A ball that rolls from a straight wall into an `arc` of the same solid follows it at once. Before, it got up to 0.4 mm deep into the `arc` and was thrown back.
+- The end of an `arc` that points to the left is no bump of a thousandth of a millimeter any more, which a ball could hit.
+- A ball that rolls off the end of a road or the edge of a floor falls from that moment on, wherever in a step it is. Before, the fall began always half a step after the end of that step.
+- A flipper that moves pushes a ball until it runs over the edge to its round end. Before, the push ended up to half a millisecond too early, so some balls left it by more than 0.12 m/s too slowly.
+- A ball that rolls off the round end of a flipper is never held there. Before, it stood still for a step in one of 4,000 random games, and lost most of its speed.
+- A ball that a `push` in each step holds in its place is not braked any more. The engine took it for a ball that swings in a hollow, and calmed it. Now it calms only a ball that touches something.
+- `Watch` knows how far a flipper reaches whose `thickEnd` is larger than its `thick`. Before, it could miss a ball in its tip. And it looks at a ball beside an upright flipper only when it is near, however high the flipper is.
+- A corner on a slanted straight side of a `block` or a level `floor` is no dent any more. Before, rounding could make one of it, and the solid was refused.
+- Errors whose advice did not work: the largest way of a step in `too-fast` is rounded down, a direction of length 0 is not to be divided by it, `gapTo` without a solid says how to call it, and a radius of more than 1,000 km gets this limit as an answer, and not "use more than 0". If several fields are missing, the error names all of them at once.
+- Four examples of the guide held a ball for ever, and do so no longer: the one-way gate was level at a side wall, the grass braked more than the table leans, the crate was level at its upper side, and a ball from the ramp could lie on top of some walls of the whole table. The guide also says exactly how to close the space under a ramp, and how to put solids into a new world without `place-taken` before `load`.
+
+### Faster in 0.15.0
+
+All numbers are from a PC. [What many balls cost](https://github.com/XIDA/pinertia/blob/main/docs/many-balls.md) has more of them.
+
+- **Many balls that roll and hit each other:** a step of 100 takes about a fifth less time, one of 400 about half as long, and one of 1,000 about 60% less, because a hit changes nothing any more for those far away.
+- **Many balls on or beside a moving solid:** 100 balls on a disc that turns take about half the time.
+- **A sensor that turns or slides** does not make all other sensors dear any more. Before, each ball asked all of them in each step as soon as one of them moved.
+- **Many hits between balls in one step:** a new one does not copy the list of all others any more.
+- **`ball(id)` after a change**, such as `place`, finds this ball without a list of all. With 1,000 balls, the two calls take 36 microseconds in place of 243.
+- **`ahead`** looks only at the solids near the way. Among 100 solids, a call takes about 6 microseconds in place of 35, and among 1,000, about 21 in place of 347.
+
+### Known limits of 0.15.0
+
+The guide has [the whole list](docs/guide.md#known-limits). New in it:
+
+- In a bent channel exactly as wide as the ball, rounding wedges the ball, and it stops. With 0.01 mm of room, it rolls through, but with a `grip` of 1 it can lose up to a quarter of its speed in half a circle. From 0.1 mm on, the channel is like its outer wall alone.
+- Two touching balls that roll from a straight wall into a bend one behind the other can tap each other there once, with up to 0.56 m/s.
+- Hundreds of balls on one heap are still too slow for a game, in 3D and in 2D.
 
 ## 0.14.0
 
-`behavior` is 6: saves and recordings of older versions do not fit any more. Most games play the same as in 0.13.0, to the last digit. Four kinds play in another way: with `pushed` solids, with piles of more than six balls that jam, with a ball that rolls over a corner of a wall less than 25 degrees out of line (with the full 9.81 m/s², its speed there changes by less than 0.005 m/s), and those in which one of the repairs below counts, from that moment on, such as a solid that goes back after a squeeze, a refused `put`, or another mass of a ball that touches something. Beside an `arc` that slides or turns, the last digits can differ, too: in 3 of 1400 games with a fast one.
+`behavior` is 6: saves and recordings of older versions do not fit any more. Most games play the same as in 0.13.0, to the last digit. Four kinds play in another way: with `pushed` solids, with piles of more than six balls that jam, with a ball that rolls over a corner of a wall, and those in which one of the repairs below counts, from that moment on, such as a solid that goes back after a squeeze, a refused `put`, or another mass of a ball that touches something. Of the corners, all outer ones count, and also a point on a straight side. Of the inner ones, only those less than 25 degrees out of line do: with the full 9.81 m/s², the speed changes there by less than 0.005 m/s. Beside an `arc` that slides or turns, the last digits can differ, too: in 3 of 1400 games with a fast one.
 
 - Two `pushed` solids that were pressed together do not creep apart any more some seconds later. Before, one of two rows of crates did so after a press. And none stays deeper than 0.008 mm in another one or in a wall: they come apart without a speed, however strong their brakes are.
 - Many flippers, gates, and other moving solids cost less: a ball looks only at those beside its way. On a PC, a step of 100 balls between 30 flippers takes about a third of the time.
@@ -26,7 +112,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 **Repaired**
 
-- A slow ball got speed from nothing where a wall has a corner on a straight side: 0.05 m/s became 0.13 in 40 seconds with a corner in every mm. A ball laid down beside such a corner rolled off, and a small fast one could be kicked there by a wall with a `kick`. Now it only feels the side. At the end of a wall, nothing has changed. Over an outer corner, a ball goes another way by less than 0.003 mm.
+- A slow ball got speed from nothing where a wall has a corner on a straight side: 0.05 m/s became 0.13 in 40 seconds with a corner in every mm. A ball laid down beside such a corner rolled off, and a small fast one could be kicked there by a wall with a `kick`. Now it only feels the side. At the end of a wall, nothing has changed. Right after an outer corner, a ball is up to 0.004 mm away from its old way for each m/s of its speed, so 0.001 mm at 0.3 m/s and 0.04 mm at 10 m/s, and from there on, the two ways go apart.
 - In a bowl made of many straight sides, a ball climbed by up to 1.9 mm in a minute. The side that it had just left still carried a part of its weight.
 - In a bowl made of straight sides, a small swing over the lowest corner grew: with 90 sides for a half circle of 300 mm, from 0.3 to more than 2 mm to a side in a minute. A ball that rolled over a corner inside of a step kept a part of the speed of the old slope, too much or too little by up to half a step of the difference. Now it has the same speed at whatever moment it passes the corner.
 - A `put` that is refused with `place-taken` leaves nothing behind. Before, the parts of later solids got other numbers, and a ball that met two solids at the same moment could hear the other one.

@@ -152,11 +152,8 @@ export const crossed = (physics: World, steps: number, before?: (step: number) =
   collect(physics, steps, () => physics.crossings, before)
 
 /** Hits and crossings of the last step together, by time. */
-export const happened = ({
-  hits,
-  crossings,
-}: World): readonly (Omit<Crossing, 'what'> & { readonly what: 'hit' | Crossing['what'] })[] =>
-  [...hits.map((hit) => ({ what: 'hit' as const, ...hit })), ...crossings].sort((a, b) => a.after - b.after)
+export const happened = ({ hits, crossings }: World): readonly (Hit | Crossing)[] =>
+  [...hits, ...crossings].sort((a, b) => a.after - b.after)
 
 /** Runs until the ball hits something, at most `most` steps. */
 export function runToHit(physics: World, most = 60, before?: () => void): Hit | undefined {

@@ -102,7 +102,7 @@ export function readyScene(ring?: (physics: World) => void, share?: number): Sce
 
 /** Everything that a game can see after a step. */
 export const seenNow = (physics: World): unknown => {
-  const { balls, hits, crossings, pushedHits, ballHits, strained, freed, gravity, ballBounce, ballGrip } = physics
+  const { balls, hits, crossings, pushedHits, ballHits, events, strained, freed, gravity, drag, ballBounce, ballGrip } = physics
   const moving = ['slide', 'turn', 'carried', 'spare', 'bat'].map((id) => tried(() => [physics.moved(id), physics.blocked(id)]))
   const places = ['carried', 'spare', 'crate', 'slider', 'off'].map((id) => tried(() => physics.where(id)))
   return structuredClone({
@@ -111,9 +111,11 @@ export const seenNow = (physics: World): unknown => {
     crossings,
     pushedHits,
     ballHits,
+    events,
     strained,
     freed,
     gravity,
+    drag,
     ballBounce,
     ballGrip,
     moving,
@@ -161,16 +163,20 @@ const NEW = state(at(300, 300), [0, FAST, 0])
 
 /** At least one for each name in the interface. A name with a word behind it is another case of the same method. */
 export const cases: Record<string, Case> = {
+  is2D: { reads: ({ is2D }) => is2D },
   balls: { reads: ({ balls }) => balls },
   solids: { reads: ({ solids }) => solids.map(({ id, shapes }) => ({ id, shapes })) },
   hits: { reads: ({ hits }) => hits, onlyFirst: true },
   crossings: { reads: ({ crossings }) => crossings, onlyFirst: true },
   pushedHits: { reads: ({ pushedHits }) => pushedHits, onlyFirst: true },
   ballHits: { reads: ({ ballHits }) => ballHits, onlyFirst: true },
+  events: { reads: ({ events }) => events, onlyFirst: true },
   strained: { reads: ({ strained }) => strained, onlyFirst: true },
   freed: { reads: ({ freed }) => freed, onlyFirst: true },
   gravity: { reads: ({ gravity }) => gravity },
   'gravity, set': { next: (physics) => void (physics.gravity = [0, -3, 0]) },
+  drag: { reads: ({ drag }) => drag },
+  'drag, set': { next: (physics) => void (physics.drag = 2) },
   ballBounce: { reads: ({ ballBounce }) => ballBounce },
   'ballBounce, set': { now: (physics) => void (physics.ballBounce = 0.9) },
   ballGrip: { reads: ({ ballGrip }) => ballGrip },

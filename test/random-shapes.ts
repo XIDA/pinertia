@@ -39,11 +39,14 @@ function randomWall(d: Dice, r: number, from: number, to: number, height: () => 
     path.push(out(path.at(-1)!, angle, d.between(1, 90)))
   }
   const end = path.length > 1 && d.next() < 0.4 ? { thickEnd: 2 * d.between(0.5, 25) } : {}
+  const rEnd = end.thickEnd === undefined ? r : end.thickEnd / 2
   const spot = (): XYZ => {
     const i = Math.floor(d.next() * Math.max(1, path.length - 1))
     const [a, b, share] = [path[i]!, path[Math.min(path.length - 1, i + 1)]!, d.pick([0, 1, d.next(), d.next()])]
     const middle: XY = [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share]
-    return [...out(middle, d.between(0, 6.28), d.pick([r, d.next() * r])), height()]
+    // Only the last piece gets thinner or thicker.
+    const here = i >= path.length - 2 ? r + (rEnd - r) * share : r
+    return [...out(middle, d.between(0, 6.28), d.pick([here, d.next() * here])), height()]
   }
   return { shape: { is: 'wall', path, thick: 2 * r, bottom: from, top: to, ...end }, spot }
 }

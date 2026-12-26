@@ -3,11 +3,14 @@ import { canUse } from '../base/math.ts'
 import { sizeOf } from './balls.ts'
 import type { Saved } from './saved.ts'
 import type { Ball } from '../solver/world.ts'
-import { ballIn, checkGame, noSave } from '../solver/save.ts'
+import { ballIn, checkGame, isLevel, noSave } from '../solver/save.ts'
+import { FARTHEST, MOST_LAYERS } from './check.ts'
+import { heightOf, layerAt } from './solid-2d.ts'
 
 /** One value of the type that is meant. A list with one of them is a list of any length, and one with more has exactly these. */
 type Form = string | number | boolean | readonly Form[] | { readonly [name: string]: Form }
 
+const M = 0.001
 const LIST: Form = [0]
 /** The names of balls may be null, and the solver knows its own part, so these two only have to be there. */
 const FORM: Readonly<Record<keyof Saved, Form>> = {
@@ -59,6 +62,17 @@ const isEach = (places: readonly number[], length = places.length): boolean =>
 function hasSize({ radius, mass, inverseMass, inverseInertia }: Ball): boolean {
   const right = sizeOf(radius, mass)
   return radius > 0 && mass > 0 && inverseMass === right.inverseMass && inverseInertia === right.inverseInertia
+}
+
+/** After `checkSaved`, for a 2D world: each ball and each pushed solid is on a layer, and nothing moves or turns it out of its plane. */
+export function checkLayers({ engine }: Saved): void {
+  const isOnLayer = (z: number): boolean => {
+    const layer = layerAt(z / M)
+    return Math.abs(layer) <= MOST_LAYERS && heightOf(layer) * M === z
+  }
+  const isGood = ({ z, radius }: Ball): boolean => isOnLayer(z) && radius / M <= FARTHEST
+  if (!isLevel(engine) || !engine.balls.every((row) => isGood(ballIn(row))))
+    noSave('one of its balls is on no layer, or leaves its own one')
 }
 
 /** Whether the solids are those of the world is another question, see `Solids.changed`. */
@@ -123,13 +137,14 @@ export function checkSaved(saved: Saved): void {
   const carried = new Set(movers.flatMap(([, , , , , partIds]) => partIds))
   fits(
     'contacts',
-    engine.contacts.every(([ball, part, other]) => {
+    (engine.hops ?? []).flat().every(([part]) => part !== -1 && partAt(part as number)) &&
+      engine.contacts.every(([ball, part, other]) => {
       const isBall = (place: unknown): boolean => isPlace(place as number, engine.balls.length)
       return isBall(ball) && (other === -1 ? part !== -1 && partAt(part as number) : part === -1 && isBall(other))
     }) &&
       engine.balls.map(ballIn).every(
-        ({ curvePart, carrierPart, squeezedBy }) =>
-          partAt(curvePart) &&
+        ({ lastPart, carrierPart, squeezedBy }) =>
+          partAt(lastPart) &&
           (carrierPart === -1 || carried.has(carrierPart)) &&
           (squeezedBy === -1 || isPlace(squeezedBy, engine.movers.length)),
       ),

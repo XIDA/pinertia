@@ -5,9 +5,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { ERROR_CODES } from '../src/base/errors.ts'
-import { createWorld } from '../src/index.ts'
+import { createWorld, type Solid2D } from '../src/index.ts'
 import { floor, open, post, solid } from './support.ts'
-import { ROOT } from './files.ts'
+import { loadedBy, ROOT } from './files.ts'
 
 /** Where `pinertia` is found: this package, or an empty project in which its packed file is installed. */
 const PROJECT = process.env['PINERTIA_PROJECT'] ?? ROOT
@@ -71,8 +71,11 @@ function play(page: string, hasFlipper: boolean, keys: readonly string[] = [' ',
   const [drawn, wasUp, isUp, scrolls] = run(pageWith(keys) + whole)
     .trim()
     .split(' ')
-  if (hasFlipper) assert.equal(wasUp, 'true', 'the flipper went up')
-  assert.equal(isUp, 'false', 'no flipper stays up when the window has lost the focus')
+  // On the other pages, only a ball draws lines at this height.
+  if (hasFlipper) {
+    assert.equal(wasUp, 'true', 'the flipper went up')
+    assert.equal(isUp, 'false', 'no flipper stays up when the window has lost the focus')
+  }
   assert.ok(Number(drawn) >= 200, `it drew ${drawn} times`)
   const used = keys.filter((key) => (key === ' ' ? /' '|Space: \[/.test(whole) : whole.includes(key.length > 1 ? key : `Key${key.toUpperCase()}`))).length
   assert.equal(keys.length - Number(scrolls), used, 'each key that it uses is kept from scrolling the page')
@@ -91,16 +94,50 @@ test('all code of the guide is one program that runs', () => {
   run(blocks.join('\n'))
 })
 
-test('the judge of flat tables in docs/2d.md prints what stands there', () => {
-  const page = read('docs/2d.md')
-  assert.equal(run(blocksOf(page, 'js').join('\n')), blocksOf(page, 'text')[0])
+test('the two pages of the guide that draw what the engine knows play, and draw each line', () => {
+  const pages = blocksOf(read('docs/guide.md'), 'html')
+  assert.equal(pages.length, 2)
+  const [flat, deep] = pages.map((page) => scriptOf(page.replace(/import \* as THREE from 'three'/, ''), ''))
+  const all = '{ const list = debugLines(play), points = list.flatMap((one) => [...one.points]), kinds = new Set(list.map(({ kind }) => kind))'
+  /** What it prints after the 200 frames of the page. */
+  const after = (page: string, code: string): string[] => run(`${pageWith([' '])}\n${page}\nsetTimeout(() => ${all}\nconsole.log(${code}) })`).trim().split('\n').at(-1)!.split(' ') // prettier-ignore
+
+  const own = `let ends = []\n${flat!.replace('pen.clearRect', 'ends = [], pen.clearRect').replace('pen.lineTo(', 'ends.push(points[i], points[i + 1]), ends.push(')}`
+  const [isSame, kinds, isElsewhere] = after(own, `ends.join() === points.join(), kinds.size, Math.abs(world.ball(ball).y - 500) > 1`)
+  assert.deepEqual([isSame, isElsewhere], ['true', 'true'], 'it draws all lines, and the ball moves')
+  assert.ok(Number(kinds) >= 5, `it draws only ${kinds} kinds`)
+
+  // As much of Three.js as this page hands its lines to.
+  const three = `const THREE = new Proxy({
+    LineSegments: class { constructor(geometry) { this.geometry = geometry } },
+    BufferGeometry: class { attributes = {}; dispose() {} setAttribute(name, own) { this.attributes[name] = own } setDrawRange(from, count) { this.count = count } },
+    BufferAttribute: class { constructor(array) { this.array = array } },
+    Color: class { set(color) { this.color = color } toArray(array, at) { array.fill(this.color, at, at + 3) } },
+  }, { get: (own, name) => own[name] ?? anything })\n`
+  const [areSame, areColored, count] = after(three + deep!, `lines.geometry.attributes.position.array.slice(0, points.length).join() === points.join(),
+    lines.geometry.attributes.color.array.slice(0, points.length).every((one) => Object.values(COLORS).includes(one)), lines.geometry.count * 3 - points.length`)
+  assert.deepEqual([areSame, areColored, count], ['true', 'true', '0'])
+})
+
+test('the guide says how many files `pinertia/debug` loads beside the short file', () => {
+  const [, count] = /the browser then loads (\d+) more files/.exec(read('docs/guide.md'))!
+  assert.equal(Number(count), loadedBy('dist/debug.js').size)
 })
 
 test('the examples in the comments of the source run, one after the other', () => {
-  const examples = ['src/base/api.ts', 'src/play.ts'].flatMap((name) => [...read(name).matchAll(/^ *\* @example\n([^]*?)\*\//gm)].flatMap(([, text]) => blocksOf(text!.replace(/^ *\* ?/gm, ''), 'js')))
-  assert.ok(examples.length > 3 && examples.length <= 6, 'only what a reader needs most')
-  run(["import { createWorld } from 'pinertia'", "import { Play } from 'pinertia/play'", 'const world = createWorld()', 'const play = new Play(world)', ...examples].join('\n'))
+  const examplesOf = (...names: string[]): string[] => names.flatMap((name) => [...read(name).matchAll(/^ *\* @example\n([^]*?)\*\//gm)].flatMap(([, text]) => blocksOf(text!.replace(/^ *\* ?/gm, ''), 'js')))
+  const [three, two] = [examplesOf('src/base/api.ts', 'src/play.ts', 'src/debug.ts'), examplesOf('src/world/create-world.ts', 'src/base/api-2d.ts')]
+  assert.ok(three.length > 3 && three.length <= 6, 'only what a reader needs most')
+  assert.equal(two.length, 3, 'how a 2D world opens, and what is new in it')
+  run(["import { createWorld } from 'pinertia'", "import { Play } from 'pinertia/play'", "import { debugLines } from 'pinertia/debug'", 'const world = createWorld()', 'const play = new Play(world)', ...three].join('\n'))
+  run(["import { createWorld, slope } from 'pinertia'", 'const world = createWorld({ is2D: true })', ...two].join('\n'))
 })
+
+/** The errors that the comments of a file name, as "call code". */
+const throwsIn = (name: string): string[] =>
+  [...read(name).matchAll(/@throws ([^]*?)\n {3}\*(?:\/| @)[^]*?\n {2}(\w+)\(/g)].flatMap(([, words, call]) =>
+    [...words!.matchAll(/`([\w-]+)`/g)].filter(([, code]) => (ERROR_CODES as readonly string[]).includes(code!)).map(([, code]) => `${call} ${code}`),
+  )
 
 test('each error that a comment names is the one that a game gets', () => {
   const at = (x: number, more = {}) => solid('post', post(x, 0), more)
@@ -121,11 +158,23 @@ test('each error that a comment names is the one that a game gets', () => {
     'load too-many-balls': load(open([floor(), at(300)])),
     'load place-taken': load(open([floor(), at(0)], [0, 0, 0], 2), { solidsMayDiffer: true }),
   }
-  const named = [...read('src/base/api.ts').matchAll(/@throws ([^]*?)\n {3}\*(?:\/| @)[^]*?\n {2}(\w+)\(/g)].flatMap(([, words, call]) =>
-    [...words!.matchAll(/`([\w-]+)`/g)].filter(([, code]) => (ERROR_CODES as readonly string[]).includes(code!)).map(([, code]) => `${call} ${code}`),
-  )
-  assert.deepEqual(named.toSorted(), Object.keys(cases).toSorted(), 'Fix: give each error of a comment a case here.')
+  assert.deepEqual(throwsIn('src/base/api.ts').toSorted(), Object.keys(cases).toSorted(), 'Fix: give each error of a comment a case here.')
   for (const [name, act] of Object.entries(cases)) assert.throws(act, { code: name.split(' ')[1] }, name)
+})
+
+test('and so is each one that a comment of the 2D world names', () => {
+  const at = (x: number, bounce = 0.5): Solid2D => ({ id: `post ${x}`, shapes: [{ is: 'wall', path: [[x, 0]], thick: 20 }], bounce, grip: 0.2 })
+  const flat = createWorld({ is2D: true, maxBalls: 2 })
+  flat.put(at(300))
+  for (const x of [0, 100]) flat.add({ at: [x, 0] })
+  const cases: Record<string, () => unknown> = {
+    'put place-taken': () => flat.put(at(0)),
+    'put bad-input': () => flat.put(at(400, -1)),
+    'add place-taken': () => (flat.remove(1), flat.add({ at: [300, 0] })),
+    'add too-many-balls': () => flat.add({ at: [200, 0] }),
+  }
+  assert.deepEqual(throwsIn('src/base/api-2d.ts').toSorted(), Object.keys(cases).toSorted())
+  for (const name of ['put place-taken', 'put bad-input', 'add too-many-balls', 'add place-taken']) assert.throws(cases[name]!, { code: name.split(' ')[1] }, name)
 })
 
 test('the table of llms.txt runs', () => {
@@ -189,7 +238,7 @@ test('the keys and fingers of the examples hold a flipper until the last one let
 
 test('the space bar moves both flippers in each example that has two', () => {
   const pages = readdirSync(join(ROOT, 'examples')).filter((name) => name.endsWith('.html') && read(`examples/${name}`).includes("ArrowLeft: 'left'"))
-  assert.equal(pages.length, 3)
+  assert.equal(pages.length, 4)
   for (const name of pages) assert.ok(read(`examples/${name}`).includes("Space: ['left', 'right']"), name)
 })
 
@@ -213,7 +262,7 @@ test('the two pictures of the table have the same table and game', () => {
 })
 
 test('no link inside of the repository leads nowhere', () => {
-  const pages = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/guide.md', 'docs/2d.md', 'docs/crowds.md', 'llms.txt']
+  const pages = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/guide.md', 'docs/2d.md', 'docs/crowds.md', 'docs/many-balls.md', 'llms.txt']
   /** As GitHub names a heading. */
   const anchorsOf = (page: string): string[] =>
     [...read(page).matchAll(/^#+ (.+)$/gm)].map(([, title]) =>
@@ -249,6 +298,8 @@ test('each public name and each field has a comment in the source, which is the 
   const look = (file: string, isPublic: (name: string) => boolean): void => {
     const lines = read(file).split('\n')
     const needsComment = (line: number, name: string): void => {
+      // The body below the signatures of a function with several of them. No editor shows it.
+      if (names.includes(name) && lines[line]!.endsWith('{')) return
       names.push(name)
       if (!lines[line - 1]!.endsWith('*/')) missing.push(`${file}:${line + 1} ${name}`)
     }
@@ -270,6 +321,7 @@ test('each public name and each field has a comment in the source, which is the 
     for (const [, list, from] of read(entry).matchAll(/^export (?:type )?(\*|\{[^}]+\}) from '\.\/(.+)'/gm))
       look(`src/${from}`, (name) => list === '*' || new RegExp(`\\b${name}\\b`).test(list!))
   look('src/play.ts', () => true)
+  look('src/debug.ts', () => true)
   for (const name of ['createWorld', 'World.step', 'Motion.tipSpeed', 'Mm', 'limits.restSpeed', 'ErrorCode', 'Play.go', 'Watch.step']) assert.ok(names.includes(name), `it looks at ${name}`)
   assert.deepEqual(missing, [], 'Fix: write a /** comment */ above each of them.')
 })

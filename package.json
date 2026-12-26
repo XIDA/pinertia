@@ -1,6 +1,6 @@
 {
   "name": "pinertia",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Open-source 3D and 2D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.",
   "keywords": [
     "physics",
@@ -33,6 +33,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./debug": {
+      "types": "./dist/debug.d.ts",
+      "default": "./dist/debug.js"
+    },
     "./play": {
       "types": "./dist/play.d.ts",
       "default": "./dist/play.js"
@@ -44,12 +48,12 @@
   },
   "files": [
     "dist/**/*.js",
-    "!dist/base/{api,units}.js",
+    "!dist/base/{api,api-2d,units}.js",
     "!dist/solver/crowd*.js",
     "dist/*.d.ts",
-    "dist/base/{api,errors,limits,slope,units,version}.d.ts",
+    "dist/base/{api,api-2d,errors,limits,slope,units,version}.d.ts",
     "dist/testing/{inside-step,reference,stuck,watch}.d.ts",
-    "dist/world/{line-of,running-world}.d.ts",
+    "dist/world/{create-world,line-of}.d.ts",
     "CHANGELOG.md",
     "docs/guide.md",
     "llms.txt"
@@ -63,6 +67,7 @@
     "test:long": "npm run build && node --env-file=test/long.env --test \"test/*.test.ts\"",
     "bench": "node bench/compare.ts",
     "bench:pair": "node bench/pair.ts",
+    "bench:hard": "node bench/hard.ts",
     "bench:browser": "node bench/browser.ts",
     "bench:shots": "node bench/shots.ts",
     "version": "node tools/version.ts",

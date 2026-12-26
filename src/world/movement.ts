@@ -132,7 +132,7 @@ function farEndOf(solid: Solid | Sensor, at: XYZ, axis: XYZ): Mm {
   return Math.max(...farthest)
 }
 
-/** More than rounding can move a corner, in meters. */
+/** Chosen, in meters: more than rounding can move a corner. */
 const SPARE = 1e-6
 
 /** The box that its parts need, seen from above: the middle at position 0, from (ox, oy), and half of its sides. If it turns, for all positions. */

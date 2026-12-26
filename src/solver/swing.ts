@@ -15,15 +15,20 @@ const FASTEST = 0.2
 /** What is left of the speed after each step. */
 const LEFT = 0.9
 
-/** Call it once in each step, before the forces. */
+/**
+ * Call it at the end of each step, before the game can push the ball. A push that holds a ball in the air or under a ceiling is a speed at the start of
+ * each step, and gravity takes it again: that would look like a swing, and to calm it would take a part of the push.
+ */
 export function calmSwinging({ stepLength }: SolverWorld, ball: Ball): void {
+  if (!ball.active || ball.outline) return
   const speed = lengthOf(ball.vx, ball.vy, ball.vz)
+  if (ball.touched) ball.swingsOnIt = true
   ball.swingWay += speed * stepLength
   ball.swingTime += stepLength
   if (lengthOf(ball.x - ball.swingX, ball.y - ball.swingY, ball.z - ball.swingZ) > PLACE) {
     watchAnew(ball)
   } else if (ball.swingTime >= WATCH_TIME) {
-    ball.swings = ball.swingWay > SHORTEST_WAY
+    ball.swings = ball.swingsOnIt && ball.swingWay > SHORTEST_WAY
     watchFromHere(ball)
   }
   if (!ball.swings || speed > FASTEST) return
@@ -47,4 +52,5 @@ function watchFromHere(ball: Ball): void {
   ball.swingZ = ball.z
   ball.swingWay = 0
   ball.swingTime = 0
+  ball.swingsOnIt = false
 }

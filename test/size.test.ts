@@ -5,21 +5,30 @@ import { gzipSync } from 'node:zlib'
 import { loadedBy } from './files.ts'
 
 /**
- * Bytes after gzip, of all files together, as they are published. A bundler that shortens the names makes it about a quarter smaller. The last 1,500 are
- * for piles of balls that cost nothing in a game with one to six, whose own short ways are worth about 500 bytes, and for wide sensors. Another 900 are
- * for near-movers.ts: with it, 100 balls between 30 flippers need a third of the time. Another 200 keep pressed
- * solids from creeping apart, 500 a ball from getting speed at the corners of a wall or of a bowl, and 300 are for faults of a squeeze, of a refused `put`, and of
- * fields that got lost. The last 300 are for solids that stand still: a step does not look at them, so one ball among 440 moving solids costs a third.
- * Another 300 halve a step of 100 balls on a disc that turns, because they look at it again only when its speed changed, and make `ahead` and `ball` quick. The
- * last 850 are for the rows and the contacts of balls: with them, 100 balls that roll and hit each other take about a fifth less time, 400 about half, and 1,000 about 60% less.
- * The last 200 are the door for another way to solve very large piles, see docs/crowds.md. It is closed in all games, and nothing of that way itself is in here.
+ * Bytes after gzip, of all files together, as they are published. A bundler that shortens the names makes it about a quarter smaller. The last 1,500 are for
+ * piles of balls that cost nothing in a game with one to six, whose own short ways are worth about 500 bytes, and for wide sensors. Another 900 are for
+ * near-movers.ts: with it, 100 balls between 30 flippers need a third of the time. Another 200 keep pressed solids from creeping apart. Another 1,300 are for
+ * a filled `block` with dents, which no ball and no pushed solid gets into: without it, a game builds such a body from walls, and a ball that starts inside
+ * is caught there. Another 500 keep a ball from getting speed at the corners of a wall or of a bowl, and 300 are for faults of a squeeze, of a refused `put`,
+ * and of fields that got lost. Another 4,900 are for the 2D world, and a bundler that shortens the names makes 3,150 of them: calls that take and give two numbers,
+ * errors that never speak of a height, and layers. Without it, each game with a view from above or from the side writes heights that mean nothing.
+ * Another 250 let a ball that changes its layer go on along what is on both, where a bend would hear a hit. Another 300 are for `drag` and `events`: air as a
+ * `force` costs a step most of its time, and a game that sorts the lists by itself counts what comes after a hole. Another 300 are for solids that stand still: a
+ * step does not look at them, so one ball among 440 moving solids costs a third. Another 100 keep a ball that grows between upright walls beside
+ * them, and name all missing fields at once. Another 300 halve a step of 100 balls on a disc that turns, because they look at it again only when its speed changed,
+ * and make `ahead` and `ball` quick. The last 850 are for the rows and the contacts of balls: with them, 100 balls that roll and hit each other take about a
+ * fifth less time, 400 about half, and 1,000 about 60% less. Another 300 are for the push of a flipper that ends where the ball rolls over its edge, and 60
+ * brake no ball that a push holds. Another 1,100 are the hops of hops.ts: a ball that follows a curve on a table, in a narrow channel, or beside another ball is
+ * not heard as a hit. The last 400 let a ball fall from the moment in which it rolls off an edge. Another 250 are for the boxes of what
+ * moves: without them, one sensor that turns makes each ball ask all sensors in each step. The last 200 are the door for another way to
+ * solve very large piles, see docs/crowds.md. It is closed in all games, and nothing of that way itself is in here.
  */
-const MOST_BYTES = 99_650
+const MOST_BYTES = 108_760
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
   assert.ok(!files.some(({ name }) => name.includes('testing')), 'the help for tests is not in the main entry')
-  assert.ok(!files.some(({ name }) => name.includes('play')), 'what helps to draw is not in the main entry')
+  assert.ok(!files.some(({ name }) => /play|debug/.test(name)), 'what helps to draw is not in the main entry')
   const size = gzipSync(files.map(({ text }) => text).join('\n')).length
   assert.ok(size > 1000, 'the files were found')
   assert.ok(
@@ -28,12 +37,28 @@ test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   )
 })
 
-/** Of `pinertia/play` alone, beside the main entry. The last 50 take back the time of a call that failed. */
-const MOST_OF_PLAY = 1_750
+/** Of `pinertia/play` alone, beside the main entry. The last 100 are for a 2D world, whose balls turn by one angle, and 50 take back the time of a call that failed. */
+const MOST_OF_PLAY = 1_850
 
 test(`the entry for a game that draws adds less than ${MOST_OF_PLAY} bytes`, () => {
   const main = loadedBy('dist/index.js')
   const own = [...loadedBy('dist/play.js').values()].filter(({ name }) => !main.has(name))
   const size = gzipSync(own.map(({ text }) => text).join('\n')).length
   assert.ok(size > 500 && size <= MOST_OF_PLAY, `It has ${size} bytes.`)
+})
+
+/**
+ * Of `pinertia/debug` alone, beside the main entry. A bundler that shortens the names makes 4,500 of them. About 500 are for leaving almost no garbage, 500 for hits
+ * that no picture would show, 550 for contacts, 250 of them for those that the engine has not in its list yet, 250 for axes with their stops, 200 for balls that turn, and 150 for the sentence about files of two versions.
+ */
+const MOST_OF_DEBUG = 5_900
+
+test(`the entry that shows what the engine knows adds less than ${MOST_OF_DEBUG} bytes, and nothing of \`Play\``, () => {
+  const main = loadedBy('dist/index.js')
+  const all = [...loadedBy('dist/debug.js').values()]
+  assert.ok(!all.some(({ name }) => name.includes('play')))
+  const own = all.filter(({ name }) => !main.has(name))
+  assert.deepEqual(own.map(({ name }) => name), ['dist/debug.js']) // prettier-ignore
+  const size = gzipSync(own.map(({ text }) => text).join('\n')).length
+  assert.ok(size > 500 && size <= MOST_OF_DEBUG, `It has ${size} bytes.`)
 })

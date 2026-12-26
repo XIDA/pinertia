@@ -27,7 +27,7 @@ class Way {
   readonly start: [x: number, y: number, z: number] = [0.5, 0.5, 0.5]
   readonly end: [x: number, y: number, z: number] = [0.5, 0.5, 0.5]
   length = 0
-  /** Until the ball has gone so far from its start, it cannot go into or out of any sensor. 0 or less: nobody knows. */
+  /** Until the ball has gone so far from its start, it cannot go into or out of any sensor that stands still or turns. 0 or less: nobody knows. */
   free = 0
   /** So this piece is too short to reach one. */
   isFar = false
@@ -68,9 +68,14 @@ export class Sensors {
     if (this.solids.sensors.length === 0) return
     if (this.changes !== this.solids.changes) this.lookAgain()
     const ways = this.measureWays()
+    // A sensor that slides comes nearer, as if the ball went as far to it.
+    let slid = 0
+    for (const { solid, q, start } of this.solids.movingSensors)
+      if (solid.motion!.is === 'slide') slid = Math.max(slid, Math.abs(q - start))
     let far = 0
     for (let k = 0; k < ways; k++) {
       const way = this.now[k]!
+      way.length += slid
       way.isFar = way.free > way.length + 2 * EDGE
       if (way.isFar) far++
       else way.free = Infinity

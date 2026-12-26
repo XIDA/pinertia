@@ -2,6 +2,7 @@
 // Balls, parts, and movers are named by their place in the lists of SolverWorld ("id"). -1 means "none".
 
 import { REST_SPEED, STEP } from '../base/limits.ts'
+import type { XY } from '../base/units.ts'
 import { BALL_BOUNCE, BALL_FRICTION, FAR } from './constants.ts'
 import { Meetings } from './meetings.ts'
 import type { Outline } from './outline.ts'
@@ -43,6 +44,13 @@ export interface Ground {
 export const NO_GROUNDS: readonly Ground[] = []
 
 const NO_NEIGHBORS: Part['beside'] = []
+
+/** What a filled solid covers in the world while its mover is at 0. */
+export interface Area {
+  readonly corners: readonly XY[]
+  readonly low: number
+  readonly high: number
+}
 
 /** One simple shape. shapes.ts explains the sizes that each kind uses; the others stay 0. */
 export class Part extends Frame {
@@ -113,6 +121,9 @@ export class Part extends Frame {
   /** It lies between these heights along the z axis of its mover, and stays there while it turns. Exact, unlike the box. */
   layerLow = 0
   layerHigh = 0
+
+  /** Of each side of a filled solid: its area. A ball that may pass is not out while it is in there. */
+  filled: Area | null = null
 
   /** Used by the grid, so that a part in several cells is listed once. */
   lastSearch = 0
@@ -213,6 +224,20 @@ export class Row {
   first = UNKNOWN
 }
 const NO_ROW = new Row()
+
+/**
+ * One curved part, the corner of a shape that follows it, and the outgoing speed of the last piece and its direction. Part -1: free for the next curve.
+ * all: that speed together with what a bounce gave. The ball flies as high as this.
+ */
+export class Hop {
+  part = -1
+  corner = -1
+  speed = 0
+  all = 0
+  nx = 0
+  ny = 0
+  nz = 0
+}
 
 export class Ball {
   active = true
@@ -319,10 +344,10 @@ export class Ball {
   /** Slower than this into a surface counts as resting on it. */
   pressLimit = 0
 
-  /** The curved fixed part that the ball follows, and the outgoing speed of the last piece. */
-  curvePart = -1
-  curveSpeed = 0
-  curveCorner = -1
+  /** The curved parts that the ball follows, see hops.ts. */
+  readonly hopsOff: Hop[] = []
+  /** The fixed part that it touched last, or -1 if it also lies on others. */
+  lastPart = -1
   /**
    * The carried part that the ball touched last, and the outgoing speed that its turning needed. Above 0, the ball hops off and comes back just as
    * fast. Below 0, it only closes a gap, and the shorter the tick, the faster. That is no hop: counted as one, a ball that flies away from a falling
@@ -341,6 +366,8 @@ export class Ball {
   restX = 0
   restY = 0
   restZ = 0
+  /** Does `rest` count that the ball gets to a round end of the flipper before the tick ends, and its push ends there? */
+  pushEnds = false
 
   /** Contacts at the same moment, see CONTACTS_BEFORE_HOLD. */
   momentTime = 0
@@ -374,6 +401,8 @@ export class Ball {
   swingY = 0
   swingZ = 0
   swingWay = 0
+  /** Has it touched anything in this time? In the air, only the game can hold it. */
+  swingsOnIt = false
   swingTime = 0
 
   /** Speed at its last row in SolverWorld.ways. */
@@ -533,6 +562,8 @@ export class SolverWorld {
   gravityX = 0
   gravityY = 0
   gravityZ = -9.81
+  /** In 1/s, for all balls, see applyForces(). */
+  drag = 0
   /** Slower impacts do not bounce. */
   noBounceSpeed = REST_SPEED
   ballBounce = BALL_BOUNCE

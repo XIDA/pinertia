@@ -60,7 +60,7 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
 
   const balls = saved.engine.balls.map((row) => {
     const ball = ballIn(row)
-    return rowOfBall(Object.assign(ball, { curvePart: -1, carrierPart: -1, squeezedBy: -1, justPlaced: !ball.parked }))
+    return rowOfBall(Object.assign(ball, { lastPart: -1, carrierPart: -1, squeezedBy: -1, justPlaced: !ball.parked }))
   })
   // A pushed solid has a place between the balls.
   const pushed = saved.pushed.filter(({ id }) => goesOn.has(id))

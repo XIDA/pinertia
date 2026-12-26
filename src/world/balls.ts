@@ -5,7 +5,8 @@ import { endWhoIsApart, ignoreEachOther, updateWhoGoesThrough, type Leaving, typ
 import { BALL_KG } from './movement.ts'
 import { no } from '../base/errors.ts'
 import { letPass } from '../solver/ask-game.ts'
-import { clearLastPush, findOverlapsWithBalls, forgetContactsOf, meetAnew } from '../solver/contacts.ts'
+import { clearLastPush, findOverlapsWithBalls, forgetContactsOf, meetAnew, riseTo } from '../solver/contacts.ts'
+import { forgetHops } from '../solver/hops.ts'
 import { emptyPlace, takePlace } from '../solver/places.ts'
 import { watchAnew } from '../solver/swing.ts'
 import type { Ball as SolverBall, SolverWorld } from '../solver/world.ts'
@@ -51,12 +52,18 @@ function gravityOf(gravity: XYZ | null): Pick<SolverBall, 'ownGravity' | 'gravit
   return { ownGravity: gravity !== null, gravityX, gravityY, gravityZ }
 }
 
+/** What the engine may read of a ball that the game sees. In a 2D world, that one has no height. */
+export type Shown = Pick<Ball, 'id' | 'held'>
+
+const NOBODY: readonly number[] = []
+
 /** The solver has a place for each ball, see places.ts. A place without a name is empty, or a shape has it. */
 export class Balls {
-  private list: readonly Ball[] = []
-  private given: readonly Ball[] = []
-  private isOld = false
+  private list: readonly Ball[] | null = null
+  private shownList: readonly Shown[] | null = null
+  private given: readonly Shown[] = []
   private readonly world: SolverWorld
+  private readonly show: ((ball: Ball) => Shown) | undefined
   readonly most: number
   private names: (Names | null)[] = []
   /** The place of each id in `names`. */
@@ -64,30 +71,36 @@ export class Balls {
   private leaving: readonly Leaving[] = []
   private nextId = 1
 
-  constructor(world: SolverWorld, most: number) {
+  /** `show` makes what the game sees of a ball, if that is not all of it. */
+  constructor(world: SolverWorld, most: number, show?: (ball: Ball) => Shown) {
     this.world = world
     this.most = most
+    this.show = show
   }
 
-  /** All balls as they are now, for the engine. A game gets `forGame`. */
+  /** All balls as they are now, for the engine. A game gets `shown`, or `forGame`. */
   get seen(): readonly Ball[] {
-    if (this.isOld) this.makeList()
-    return this.list
+    return (this.list ??= this.makeList())
+  }
+  /** The same balls, each one as the game sees it. */
+  get shown(): readonly Shown[] {
+    return this.show ? (this.shownList ??= this.makeList(this.show)) : this.seen
   }
 
   /** One of them as it is now, or null. With many balls, a game that asks after each change does not pay for a list of all. */
-  one(id: number): Ball | null {
+  one(id: number): Shown | null {
     const place = this.places.get(id)
-    if (this.isOld && place !== undefined && this.names.length > FEW) return Object.freeze(this.at(place))
-    return this.seen.find((ball) => ball.id === id) ?? null
+    const isMade = this.show ? this.shownList : this.list
+    if (!isMade && place !== undefined && this.names.length > FEW) return this.shownAt(place, this.show)
+    return this.shown.find((ball) => ball.id === id) ?? null
   }
 
   /**
-   * The same balls in a list that the engine never reads. If a game changed that list, the next question gets a new one. It is not frozen,
+   * `shown` in a list that the engine never reads. If a game changed that list, the next question gets a new one. It is not frozen,
    * because a loop over a frozen list makes garbage. The balls in it are frozen.
    */
-  forGame(): readonly Ball[] {
-    const now = this.seen
+  forGame(): readonly Shown[] {
+    const now = this.shown
     let isRight = this.given.length === now.length
     for (let i = 0; isRight && i < now.length; i++) isRight = this.given[i] === now[i]
     if (!isRight) this.given = now.slice()
@@ -96,7 +109,7 @@ export class Balls {
 
   /** The new list is only made if somebody asks, because a game draws only some of the steps. Say it also before the game may ask in the middle of a step. A question may not change a bit. */
   haveMoved(): void {
-    this.isOld = true
+    this.list = this.shownList = null
   }
 
   /** An error if there is no room for `more` than these. */
@@ -184,6 +197,14 @@ export class Balls {
     this.look()
   }
 
+  /** To another layer of a 2D world. All other digits stay. */
+  rise(id: number, z: Mm): void {
+    const place = this.placeOf(id)
+    riseTo(this.world, place, z * M)
+    this.inSolver(place).justPlaced = !this.names[place]!.held
+    this.look()
+  }
+
   /** The force on a ball in the next step, as an acceleration in m/s². */
   pull(id: number, [x, y, z]: XYZ): void {
     const ball = this.world.balls[this.placeOf(id)]!
@@ -259,15 +280,16 @@ export class Balls {
   }
 
   /** The balls that are squeezed: the solver holds them, or a part that the game leads may not push harder. A ball that a part holds is none of them. */
-  jammed(): number[] {
-    const ids: number[] = []
+  jammed(): readonly number[] {
+    // Asked in each step, and most steps have none: a new list each time would be garbage.
+    let ids: number[] | null = null
     for (let place = 0; place < this.names.length; place++) {
       const { held, squeezedBy } = this.world.balls[place]!
       if (!held && squeezedBy < 0) continue
       const names = this.names[place]!
-      if (names && !names.held) ids.push(names.id)
+      if (names && !names.held) (ids ??= []).push(names.id)
     }
-    return ids
+    return ids ?? NOBODY
   }
 
   /** Numbers of the solids that this ball passes now. */
@@ -332,11 +354,18 @@ export class Balls {
   }
 
   /** A game with a `force`, or one that draws each step, needs a new list each time. With `flatMap`, that took almost twice as long. */
-  private makeList(): void {
-    const list: Ball[] = []
-    for (let place = 0; place < this.names.length; place++) if (this.names[place]) list.push(Object.freeze(this.at(place)))
-    this.list = list
-    this.isOld = false
+  private makeList(): Ball[]
+  private makeList(show: (ball: Ball) => Shown): Shown[]
+  private makeList(show?: (ball: Ball) => Shown): Shown[] {
+    const list: Shown[] = []
+    for (let place = 0; place < this.names.length; place++) if (this.names[place]) list.push(this.shownAt(place, show))
+
+    return list
+  }
+
+  private shownAt(place: number, show?: (ball: Ball) => Shown): Shown {
+    const ball = this.at(place)
+    return Object.freeze(show ? show(ball) : ball)
   }
 
   save(): SavedBalls {
@@ -359,7 +388,8 @@ export class Balls {
   }
 
   private forgetContacts(place: number): void {
-    Object.assign(this.world.balls[place]!, { curvePart: -1, carrierPart: -1, held: false })
+    const ball = Object.assign(this.world.balls[place]!, { lastPart: -1, carrierPart: -1, held: false })
+    forgetHops(ball)
     for (const contact of this.world.contacts) if (contact.ball === place || contact.other === place) clearLastPush(contact)
   }
 }

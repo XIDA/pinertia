@@ -12,7 +12,7 @@ import { awayAt, FINE, leftOf, stopsOf, wayAt } from './pieces.ts'
 const LEAST_OFF: Mm = 1e-4
 
 /**
- * The finished line of a road, to draw it or to go on where it ends: points along the middle of its floor, from its start to its end. Straight lines between them, also between the edges and between the upper
+ * The finished line of a road, which only a 3D world has, to draw it or to go on where it ends: points along the middle of its floor, from its start to its end. Straight lines between them, also between the edges and between the upper
  * ends of the walls, are nowhere farther than `off` from the road on which the balls roll. The last point is where the next road starts.
  */
 export function lineOf(road: Road, off: Mm = FINE): RoadPoint[] {

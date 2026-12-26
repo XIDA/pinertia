@@ -1,15 +1,14 @@
 // Turns the shapes of a solid (mm, degrees) into the simple parts of the solver (meters, radians).
 // Every surface needs its faces, its edges, and its ends. A ball gets in where one is missing: shapes.test.ts looks for it.
 import type { Shape, Solid } from '../base/api.ts'
-import type { Mm, XYZ } from '../base/units.ts'
+import type { Mm, XY, XYZ } from '../base/units.ts'
 import { cos, sin } from '../base/math.ts'
 import { barsOf, endsOf, heightsOf, trianglesOf, type Arc, type Bar } from './geometry.ts'
 import { largestShare, lossOf } from '../base/rubber.ts'
 import { joinSeams, threes } from './seams.ts'
 import { sidesOf, type Sizes, type Spec } from './pieces.ts'
-import { no } from '../base/errors.ts'
 import { measurePart } from '../solver/bounds.ts'
-import { Part } from '../solver/world.ts'
+import { Part, type Area } from '../solver/world.ts'
 import { dot, minus, times, unit } from '../base/vectors.ts'
 
 const M = 0.001
@@ -67,18 +66,21 @@ function addShape(shape: Shape, add: Add): void {
   if (shape.is === 'wall') for (const bar of barsOf(shape)) addBar(bar, heightsOf(shape), add)
   else if (shape.is === 'arc') addArc(shape, add)
   else if (shape.is === 'road' && shape.pieces) for (const spec of new Set(sidesOf(shape).flat())) add(...spec)
-  else if (shape.is === 'block')
-    no('bad-input', 'A block', "only a solid with the motion 'pushed' has one", "use the shape 'wall'")
-  else for (const [a, b, c] of trianglesOf(shape)) add('triangle', a, times(minus(b, a), M), times(minus(c, a), M), UP)
+  // Its sides stop every ball, so nothing gets inside. They know the whole area, for a ball that may pass.
+  else if (shape.is === 'block') {
+    const [low, high] = heightsOf(shape)
+    const filled: Area = { corners: shape.corners.map(([x, y]): XY => [x * M, y * M]), low: low * M, high: high * M }
+    for (const bar of barsOf(shape)) addBar(bar, [low, high], add, { filled })
+  } else for (const [a, b, c] of trianglesOf(shape)) add('triangle', a, times(minus(b, a), M), times(minus(c, a), M), UP)
 }
 
 /** The solver knows this body with its flat top and bottom and all its edges. */
-function addBar({ a, b, rA, rB }: Bar, [low, high]: readonly [Mm, Mm], add: Add): void {
+function addBar({ a, b, rA, rB }: Bar, [low, high]: readonly [Mm, Mm], add: Add, more: Sizes = {}): void {
   const way: XYZ = [b[0] - a[0], b[1] - a[1], 0]
   const length = Math.sqrt(dot(way, way))
   const x: XYZ = length ? unit(way) : [1, 0, 0]
   const sizes = { radius: rA * M, tipRadius: rB * M, length: Math.max(length, POST_LENGTH) * M, halfZ: ((high - low) / 2) * M }
-  add('flipper', [a[0], a[1], (low + high) / 2], x, [-x[1], x[0], 0], UP, sizes)
+  add('flipper', [a[0], a[1], (low + high) / 2], x, [-x[1], x[0], 0], UP, { ...sizes, ...more })
 }
 
 function addArc(arc: Arc, add: Add): void {
@@ -98,5 +100,11 @@ function addArc(arc: Arc, add: Add): void {
     add('ring', [...at, z], x, y, UP, { innerRadius: inner, outerRadius: outer, cosHalfAngle })
     for (const edge of [inner, outer]) add('wire', [...at, z], x, y, UP, { radius: edge, cosHalfAngle, curved: true })
   }
-  for (const end of endsOf(arc)) addBar({ a: end, b: end, rA: r, rB: r }, heights, add)
+  // The length of these posts goes into the arc. Toward the ball that comes along it, even a thousandth of a millimeter is a bump that it hits.
+  endsOf(arc).forEach((end, i) => {
+    const angle = i === 0 ? start : start + sweep
+    const into = i === 0 ? POST_LENGTH : -POST_LENGTH
+    const next: XY = [end[0] - into * sin(angle), end[1] + into * cos(angle)]
+    addBar({ a: end, b: next, rA: r, rB: r }, heights, add)
+  })
 }

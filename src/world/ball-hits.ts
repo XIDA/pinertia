@@ -3,7 +3,7 @@ import type { BallHit } from '../base/api.ts'
 import type { Mm, Seconds, XYZ } from '../base/units.ts'
 import type { Balls } from './balls.ts'
 import { EmptyList } from '../base/empty-list.ts'
-import { lengthOf, plus } from '../base/vectors.ts'
+import { lengthOf, plus, times } from '../base/vectors.ts'
 
 export class BallHits {
   private readonly balls: Balls
@@ -23,13 +23,16 @@ export class BallHits {
 
   /** Two places of the solver met with this speed. `away` points from the second one to the first. */
   add(first: number, second: number, speed: number, at: Seconds, away: XYZ): void {
-    const [ball, other] = [this.balls.idAt(first), this.balls.idAt(second)]
-    const pair = pairOf(ball, other)
+    const [a, b] = [this.balls.idAt(first), this.balls.idAt(second)]
+    const pair = pairOf(a, b)
     const known = this.found.get(pair)
     if (known && !(speed > known.speed)) return
     const { x, y, z, radius } = this.balls.at(first)
     const place = plus([x, y, z], away, -radius)
-    this.found.set(pair, { ball: Math.min(ball, other), other: Math.max(ball, other), speed, after: at, place })
+    // A new ball takes the place of one that is gone, so the second place can have the smaller id.
+    const isFirst = a < b
+    const [ball, other] = isFirst ? [a, b] : [b, a]
+    this.found.set(pair, { what: 'ballHit', ball, other, speed, after: at, place, away: isFirst ? away : times(away, -1) })
   }
 
   /** The pairs that touch now and of which one ball is squeezed. If it still is after the step, they met nothing new. */

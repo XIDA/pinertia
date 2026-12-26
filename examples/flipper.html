@@ -28,8 +28,7 @@
       { id: 'right', x: 90, side: -1 },
     ]
 
-    const world = createWorld()
-    world.gravity = slope(6.5)
+    const world = createWorld({ gravity: slope(6.5) })
     world.put({
       id: 'floor',
       shapes: [{ is: 'floor', outline: [[-260, 0], [260, 0], [260, 820], [-260, 820]], z: 0 }],

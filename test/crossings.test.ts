@@ -21,7 +21,7 @@ test('a ball that passes a gate and a sensor, and bounces from a wall, is in the
   // Its lower edge is at -1, and the ball has a radius of 13.5.
   assert.ok(near(pass!.after, (20 - 1 - 13.5) / 24000, 1e-9) && near(pass!.speed, 24, 1e-9) && near(pass!.place[1], -1, 1e-9))
   assert.deepEqual([pass, enter, leave].map((one) => Math.round(one!.away[1])), [-1, -1, 1]) // prettier-ignore
-  assert.ok(!('what' in physics.hits[0]!) && !('passed' in physics.hits[0]!))
+  assert.equal(physics.hits[0]!.what, 'hit')
   const saved = physics.save()
   physics.step()
   physics.load(saved)

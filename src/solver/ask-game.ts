@@ -2,6 +2,7 @@
 // A ball that may pass is free of all parts with the same owner until it has left all of them.
 
 import { no } from '../base/errors.ts'
+import { isInside } from '../base/math.ts'
 import { FAR } from './constants.ts'
 import { impact } from './impact.ts'
 import { lengthOf } from './math.ts'
@@ -9,7 +10,7 @@ import { distanceNow, lever, leverAt } from './moving.ts'
 import { surface } from './shapes.ts'
 import { toBody } from './shape-time.ts'
 import { meeting } from './shape-touch.ts'
-import type { Ball, Part, SolverWorld } from './world.ts'
+import type { Area, Ball, Part, SolverWorld } from './world.ts'
 
 /** Answers of SolverWorld.onHit. Any number from 0 on is the exact speed with which the ball leaves. */
 export const NORMAL_BOUNCE = -1
@@ -124,7 +125,7 @@ function fastestPart(world: SolverWorld, owner: number, ball: Ball, way: number)
 
 /**
  * The ball is still in or at the parts of this owner after `time`, and must go at least so far to leave them. 0: it has left them.
- * Also between the two sides of a round wall it has not.
+ * Also between the two sides of a round wall, or inside of a filled solid, it has not.
  */
 function wayToLeave(world: SolverWorld, owner: number, ball: Ball, time: number): number {
   const flown = ball.held ? 0 : time
@@ -132,9 +133,10 @@ function wayToLeave(world: SolverWorld, owner: number, ball: Ball, time: number)
   const y = ball.y + ball.vy * flown
   const z = ball.z + ball.vz * flown
   let way = 0
+  let asked: Area | null = null
   for (const part of world.partsOf[owner] ?? NO_PARTS) {
     if (part.role !== 'solid') continue
-    const { side } = part
+    const { side, filled } = part
     // A round wall is made of two parts, its inner and its outer side. Each one only sees balls on its own side.
     // As 'solid', it sees both: above 0 is farther from the axis than this side.
     if (part.kind === 'cylinder') part.side = 'solid'
@@ -143,6 +145,9 @@ function wayToLeave(world: SolverWorld, owner: number, ball: Ball, time: number)
     if (!surface.onPart) continue
     // The outer side alone knows the whole wall. An owner may have several round walls, and the space between two of them is free.
     if (side === 'outside' && d < 0 && d > part.innerRadius - part.radius) way = Math.max(way, ball.radius)
+    // Its sides follow each other, and all of them have the same area. To ask for each side would cost the square of the corners.
+    if (filled !== null && filled !== asked && isInFilled(world, part, filled, x, y, z, time)) way = Math.max(way, ball.radius)
+    asked = filled
     const away = part.kind === 'cylinder' && side !== 'solid' ? Math.abs(d) : d
     way = Math.max(way, ball.radius + HAS_LEFT - away)
   }
@@ -152,6 +157,15 @@ function wayToLeave(world: SolverWorld, owner: number, ball: Ball, time: number)
     way = Math.max(way, ball.radius + HAS_LEFT - toBody(other, x - other.vx * moves, y - other.vy * moves, z))
   }
   return way
+}
+
+/** Is this place in the area of a filled solid after `time`? Such a solid stands still or slides, so its area never turns. */
+function isInFilled(world: SolverWorld, part: Part, area: Area, x: number, y: number, z: number, time: number): boolean {
+  if (z < area.low || z > area.high) return false
+  if (part.mover < 0) return isInside(area.corners, x, y)
+  const { xx, xy, position, speed, waiting } = world.movers[part.mover]!
+  const way = waiting ? position : position + speed * time
+  return isInside(area.corners, x - xx * way, y - xy * way)
 }
 
 /** The distance from this place to the part, when its mover went on like now for `time`. */

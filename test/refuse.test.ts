@@ -141,6 +141,14 @@ test('rubber that is just inside of its limits is taken', () => {
       physics.put(change({ id: `${slow} ${fast}`, bounce: { slow: slow / 100, fast } }))
 })
 
+test('the repair of rubber that gives back too little is taken', () => {
+  for (const slow of [0.501, 0.5, 0.3337, 0.9999, 1, 0.0123]) {
+    const least = Number(/here ([\d.]+\d)/.exec(fixOf(() => open().put(change({ bounce: { slow, fast: slow / 10 } }))))![1])
+    open().put(change({ bounce: { slow, fast: least } }))
+    assert.ok(least < slow / 5 + 0.0011, `${least} is much more than a fifth of ${slow}`)
+  }
+})
+
 test('a wrong call stops with a repair', () => {
   const arm = solid('arm', wall([[200, 0], [300, 0]]), { motion: { is: 'turn', at: [200, 0, 0] } }) // prettier-ignore
   const lift = solid('lift', post(-200, 0), { motion: { is: 'carried', at: [-200, 0, 0] } })
@@ -214,6 +222,12 @@ test('a wrong call stops with a repair', () => {
   }
   for (const [name, call] of Object.entries(calls)) assert.throws(call, /^PinertiaError: [^\n]+\.\nFix: .+\.$/, name)
   assert.throws(() => physics.add({ ...state(STILL), radius: 0 }), /radius[\s\S]*Fix:/)
+  // One that is too large needs another repair than 0.
+  assert.throws(
+    () => physics.add({ ...state(STILL), radius: 2e9 }),
+    /A new ball: the radius is 2000000000\.\nFix: use more than 0, up to 1e9 mm/,
+  )
+  assert.throws(() => physics.room(STILL, 2e9), /Fix: use 0 or more, up to 1e9 mm/)
   // "It is 0.5, use a share from 0 to 1" would not say what is wrong.
   assert.throws(calls['text for two balls']!, /it is the text "0\.5"/)
   assert.throws(calls['free place for a text']!, /the radius is the text "2"/)
@@ -348,7 +362,7 @@ test('an error about a wrong name lists all names that the types have', () => {
     [() => physics.put({ ...it, ...(wrong as object) }), fieldsOf<Solid>({ ...solidFields, bounce: true, grip: true, kick: true, decide: true })],
     [() => physics.put({ ...eye({}), ...(wrong as object) }), fieldsOf<Sensor>(solidFields)],
     [() => physics.load(physics.save(), wrong), fieldsOf<LoadOptions>({ solidsMayDiffer: true })],
-    [() => createWorld(wrong), fieldsOf<WorldOptions>({ maxBalls: true })],
+    [() => createWorld(wrong), fieldsOf<WorldOptions>({ maxBalls: true, gravity: true, is2D: true })],
   ] // prettier-ignore
   for (const [call, fields] of cases) assert.deepEqual(named(call), fields)
 })
@@ -380,6 +394,54 @@ test('an error of a wrong call names the right one', () => {
   assert.throws(() => physics.where('disc'), /Fix: ask `moved`/)
   assert.throws(() => physics.aim('bat', 5), /Fix: [^]*`power` for 'hinge'/)
   assert.throws(() => physics.place('disc' as never, { at: STILL }), /Ball disc: [^]*Fix: [^]*`jump`/)
+})
+
+/** What an error says to do. */
+const fixOf = (call: () => unknown): string => {
+  try {
+    call()
+  } catch (error) {
+    return (error as Error).message.split('\nFix: ')[1]!
+  }
+  return assert.fail('it was no error')
+}
+
+test('who follows a repair is not refused again', () => {
+  // The largest way of a step, in three digits: also where its last one would be rounded up.
+  for (const length of [74, 75, 76, 77, 78, 79, 300, 1234, 9]) {
+    const bar = wall([[0, 0], [length, 0]], 10) // prettier-ignore
+    const world = open([
+      solid('disc', bar, { motion: { is: 'turn', at: [0, 0, 0] } }),
+      solid('cart', bar, { motion: { is: 'carried', at: [0, 0, 0] } }),
+      solid('door', bar, { motion: { is: 'slide', along: [1, 0, 0] } }),
+    ])
+    const disc = Number(/at most ([\d.]+) degrees/.exec(fixOf(() => world.aim('disc', 5000)))![1])
+    world.aim('disc', disc)
+    assert.throws(() => world.aim('disc', disc * 1.02), { code: 'too-fast' }, 'and it is not much less than it could be')
+    const [, way, turn] = /step ([\d.]+) mm without a turn, or ([\d.]+) degrees/.exec(fixOf(() => world.carry('cart', { at: [9000, 0], angle: 0 })))! // prettier-ignore
+    world.carry('cart', { at: [0, 0], angle: Number(turn) })
+    world.carry('cart', { at: [Number(way), 0], angle: 0 })
+    const slide = /at most ([\d.]+) mm/.exec(fixOf(() => world.aim('door', 500)))![1]
+    assert.equal(slide, '50')
+    world.aim('door', 50)
+  }
+  const along = (way: readonly number[]) => () => createWorld({ is2D: way.length === 2 } as WorldOptions).put({ id: 'it', shapes: [{ is: 'wall', path: [[0, 0]], thick: 9, ...(way.length === 3 && { top: 9 }) }], motion: { is: 'slide', along: way }, bounce: 1, grip: 0 } as never) // prettier-ignore
+  for (const way of [[0, 0], [0, 0, 0]]) assert.match(fixOf(along(way)), /give .*direction/) // prettier-ignore
+  for (const way of [[3, 4], [3, 4, 0]]) assert.match(fixOf(along(way)), /divide it by its length/) // prettier-ignore
+})
+
+test('a layer in a pose is told as what it is, in both kinds of world', () => {
+  for (const is2D of [true, false]) {
+    const world = createWorld({ is2D } as WorldOptions)
+    const zero = (is2D ? [0, 0] : [0, 0, 0]) as never
+    world.put({ id: 'bat', shapes: [{ is: 'wall', path: [[0, 0]], thick: 9, ...(!is2D && { top: 9 }) }], motion: { is: 'carried', at: zero }, bounce: 1, grip: 0 } as never) // prettier-ignore
+    world.switch('bat', false)
+    for (const call of ['carry', 'jump'] as const) {
+      const fix = fixOf(() => world[call]('bat', { at: [5, 0], angle: 0, layer: 1 } as never))
+      assert.match(fix, /leave it out/)
+      assert.doesNotMatch(fix, /open a 2D world/)
+    }
+  }
 })
 
 test('undefined is the same as a field that is left out', () => {
@@ -461,4 +523,30 @@ test('an answer that is missing stops the step, and is no bounce', () => {
   const physics = open([wrong])
   physics.add(state([50, 90, 20], [0, -3, 0]))
   assert.throws(() => run(physics, 30), /it: decide answered undefined/)
+})
+
+test('an error about a radius that is too large names the limit', () => {
+  const physics = open([], STILL, 3)
+  const id = physics.add(state(STILL))
+  const calls: Record<string, () => unknown> = {
+    add: () => physics.add({ at: [100, 0, 0], radius: 2e9 }),
+    change: () => physics.change(id, { radius: 2e9 }),
+    isFree: () => physics.isFree([0, 0, 0], 2e9),
+    room: () => physics.room([0, 0, 0], 2e9),
+    ahead: () => physics.ahead([0, 0, 0], [1, 0, 0], 2e9),
+    fit: () => physics.fit([0, 0, 0], 2e9),
+  }
+  for (const [name, call] of Object.entries(calls))
+    assert.throws(call, /the radius is 2000000000[^]*Fix: use .*up to 1e9 mm/, name)
+})
+
+test('an error names all fields that are missing, and no other one', () => {
+  const physics = open()
+  const shapes = [post(0, 0)]
+  const cases: [unknown, RegExp][] = [
+    [{ id: 'post', shapes }, /"solid" needs bounce, grip\.\nFix: add bounce, grip\./],
+    [{ id: 'post', shapes, bounce: 0 }, /"solid" needs grip\.\nFix: add grip\./],
+    [solid('post', { is: 'arc', at: [0, 0], top: 9 } as never), /"arc" needs radius, start, sweep, thick\./],
+  ]
+  for (const [given, message] of cases) assert.throws(() => physics.put(given as never), message)
 })

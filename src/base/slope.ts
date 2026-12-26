@@ -7,7 +7,8 @@ import type { Acceleration, Degrees } from './units.ts'
 export const EARTH: Acceleration = 9.81
 
 /**
- * The gravity of a table that leans by so many degrees toward the player, for `world.gravity`. A pinball table has about 6.5, and 0 is a level floor.
+ * The gravity of a table that leans by so many degrees toward the player, for a 3D world. A pinball table has about 6.5, and 0 is a level floor. In 2D there is no floor on
+ * which a ball rolls, so take its second number for a ball that slides, and 5/7 of that for one that rolls: `[0, -0.79]` for 6.5 degrees.
  * It has the same bits in every browser, which `Math.sin` does not promise.
  */
 export function slope(degrees: Degrees): readonly [Acceleration, Acceleration, Acceleration] {

@@ -2,7 +2,8 @@
 import type { Shape } from '../base/api.ts'
 import type { Mm, XYZ } from '../base/units.ts'
 import { cos, isInside, sin } from '../base/math.ts'
-import { barsOf, endsOf, heightsOf, trianglesOf, type Arc, type Bar, type PieceRoad, type Triangle } from './geometry.ts'
+import { barsOf, endsOf, hasDent, heightsOf, trianglesOf } from './geometry.ts'
+import type { Arc, Bar, Block, PieceRoad, Triangle, Wall } from './geometry.ts'
 import { partOf } from './shapes.ts'
 import { sidesOf } from './pieces.ts'
 import { distanceTo as toPart, surface } from '../solver/shapes.ts'
@@ -19,22 +20,27 @@ export function distanceTo(shapes: readonly Shape[]): DistanceTo {
   return (point) => all.reduce((nearest, distance) => Math.min(nearest, distance(point)), Infinity)
 }
 
-/** The same shapes in pieces, for a search that must see more than the nearest side. A piece has no dent, except for an arc, whose ends count twice. */
+/** The same shapes in pieces, for a search that must see more than the nearest side. A piece has no dent, except for an arc and a block with dents, whose ends and sides count twice. */
 export function distancesTo(shapes: readonly Shape[]): DistanceTo[] {
   return shapes.flatMap((shape): DistanceTo[] => {
     if (shape.is === 'road' && shape.pieces) return distancesToPieces(shape)
     if (shape.is === 'road' || shape.is === 'floor')
       return trianglesOf(shape).map((triangle) => (point) => toTriangle(point, triangle))
     const bars = shape.is === 'wall' ? barsOf(shape) : shape.is === 'arc' ? roundEndsOf(shape) : []
-    if (shape.is === 'block') return [distanceToShape(shape)]
-    const [low, high] = heightsOf(shape)
-    const upright = bars.map(
-      (bar): DistanceTo =>
-        ([x, y, z]) =>
-          standing(flatToBar(x, y, bar), z, low, high),
-    )
-    return shape.is === 'wall' ? upright : [distanceToShape(shape), ...upright]
+    if (shape.is === 'block')
+      return hasDent(shape) ? [distanceToShape(shape), ...uprights(shape, barsOf(shape))] : [distanceToShape(shape)]
+    return shape.is === 'wall' ? uprights(shape, bars) : [distanceToShape(shape), ...uprights(shape, bars)]
   })
+}
+
+/** Each of these as a body of its own, as high as the shape. */
+function uprights(shape: Wall | Arc | Block, bars: readonly Bar[]): DistanceTo[] {
+  const [low, high] = heightsOf(shape)
+  return bars.map(
+    (bar) =>
+      ([x, y, z]) =>
+        standing(flatToBar(x, y, bar), z, low, high),
+  )
 }
 
 const M = 0.001

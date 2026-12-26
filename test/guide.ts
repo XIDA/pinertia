@@ -14,10 +14,18 @@ export const partOf = (title: string): string =>
 /** The piece of code that has this text in it. */
 export const pieceWith = (text: string): string => blocksOf(guide).find((code) => code.includes(text))!
 
+/** All code of the guide: one program. */
+export const wholeCode = blocksOf(guide).join('\n')
+
 /** Runs the code, and gives what it names. */
 export async function read<T>(code: string, ...names: string[]): Promise<T> {
-  const engine = new URL('../src/index.ts', import.meta.url).href
-  const head = `import { createWorld, slope, STEPS_PER_SECOND } from '${engine}'\nconst console = { log() {} }\n`
+  const from = (name: string): string => `from '${new URL(`../src/${name}.ts`, import.meta.url).href}'`
+  const head = `import { behavior, createWorld, lineOf, PinertiaError, slope, STEPS_PER_SECOND, version } ${from('index')}
+import { debugLines } ${from('debug')}
+import { Play } ${from('play')}
+import { Stuck, Watch } ${from('testing')}
+const console = { log() {} }
+`
   const text = head + code.replace(/^import .*\n/gm, '') + `\nexport { ${names.join(', ')} }`
   return (await import(`data:text/javascript,${encodeURIComponent(text)}`)) as T
 }

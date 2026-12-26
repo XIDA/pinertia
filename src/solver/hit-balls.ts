@@ -1,5 +1,6 @@
 // Two balls hit each other: bounce, friction, and spin. A held ball does not give way.
 
+import { hopToward } from './hops.ts'
 import { bouncedSpeed, correctionNow, restSpeedOf } from './impact.ts'
 import { dot, lengthOf } from './math.ts'
 import type { Ball, SolverWorld } from './world.ts'
@@ -12,9 +13,13 @@ export function tellBallHit(world: SolverWorld, firstId: number, secondId: numbe
   const movesB = b.held ? 0 : 1
   const vn = dot(a.vx * movesA - b.vx * movesB, a.vy * movesA - b.vy * movesB, a.vz * movesA - b.vz * movesB, nx, ny, nz)
   if (vn >= 0) return
-  const speed = -(vn + correctionNow(world, pullBetween(a, b, nx, ny, nz), 0))
+  const speed = -(vn + hopTogether(world, a, b, nx, ny, nz) + correctionNow(world, pullBetween(a, b, nx, ny, nz), 0))
   if (speed > restSpeedOf(world, pressedTogether(a, b, nx, ny, nz))) world.onBallHit(firstId, secondId, speed, nx, ny, nz)
 }
+
+/** So much of their speed toward each other is only a hop of one of them along a curve. */
+const hopTogether = (world: SolverWorld, a: Ball, b: Ball, nx: number, ny: number, nz: number): number =>
+  (a.held ? 0 : hopToward(world, a, nx, ny, nz)) + (b.held ? 0 : hopToward(world, b, -nx, -ny, -nz))
 
 /** How strongly the two are pulled apart. A held one does not move, so what pulled it before does not count. */
 export function pullBetween(a: Ball, b: Ball, nx: number, ny: number, nz: number): number {
@@ -64,8 +69,9 @@ export function hitBalls(world: SolverWorld, firstId: number, secondId: number):
   const pull = pullBetween(a, b, nx, ny, nz)
   tellBallHit(world, firstId, secondId, nx, ny, nz)
   const restSpeed = restSpeedOf(world, pressedTogether(a, b, nx, ny, nz))
+  const incoming = Math.min(0, vn + hopTogether(world, a, b, nx, ny, nz))
   const push =
-    (bouncedSpeed(restSpeed, vn, correctionNow(world, pull, 0), world.ballBounce, 0, a.bounce * b.bounce, 0) - vn) /
+    (bouncedSpeed(restSpeed, incoming, correctionNow(world, pull, 0), world.ballBounce, 0, a.bounce * b.bounce, 0) - vn) /
     (massA + massB)
   a.vx += push * massA * nx
   a.vy += push * massA * ny

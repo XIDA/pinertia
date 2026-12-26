@@ -54,11 +54,13 @@ export function timeToMeet(
 
 /** Time until the ball of `flight` touches the part, or NO_CONTACT if not within its `most` seconds. */
 export function timeToPart(part: Part): number {
-  if (part.halfAngle > 0) return timeToBend(part)
-  if (part.kind === 'ring') return timeToRing(part)
-  if (part.kind === 'cylinder') return timeToCylinder(part)
+  if (part.kind === 'cylinder') {
+    const time = timeToCylinder(part)
+    return time === NO_CONTACT && part.side === 'hollow' && part.cosHalfAngle > -1 ? timeIntoAngle(part, true) : time
+  }
+  if (part.kind === 'ring' && part.rise === 0) return timeToRing(part)
   if (lengthOf(flight.vx, flight.vy, flight.vz) < NOT_MOVING) return NO_CONTACT
-  if (part.kind === 'wire') return timeToWire(part)
+  if (part.kind === 'wire' || part.kind === 'ring') return timeToWire(part)
   if (part.kind === 'triangle' && staysOnOneSide(part)) return NO_CONTACT
   return timeToRounded(part)
 }
@@ -139,7 +141,7 @@ function timeToCylinder(part: Part): number {
 /**
  * The ball may touch a hollow part only when its middle comes into the angle of the part, and then it is already in it by a hair. The way to the
  * wall alone never finds that. This happens at a pocket that is as wide as the ball, which touches it everywhere at once. And it happens where
- * a ball rolls `ontoBend`: the floor before it goes on into the bend without a kink, and nobody else would look, because the seam is no obstacle.
+ * a ball rolls `ontoBend`: the floor or the wall before it goes on into the bend without a kink, and nobody else would look, because the seam is no obstacle.
  */
 function timeIntoAngle(part: Part, ontoBend: boolean): number {
   const { x, y, z, vx, vy, vz, radius, most } = flight
@@ -178,16 +180,6 @@ function timeIntoAngle(part: Part, ontoBend: boolean): number {
     if (isAtWall && isOnPart(part, x + vx * t, y + vy * t, z + vz * t)) first = t
   }
   return first
-}
-
-/** The parts of a bend of a road: its floor, its walls, and its edges. */
-function timeToBend(part: Part): number {
-  if (part.kind === 'cylinder') {
-    const time = timeToCylinder(part)
-    return time === NO_CONTACT && part.side === 'hollow' ? timeIntoAngle(part, true) : time
-  }
-  if (part.kind === 'ring' && part.rise === 0) return timeToRing(part)
-  return lengthOf(flight.vx, flight.vy, flight.vz) < NOT_MOVING ? NO_CONTACT : timeToWire(part)
 }
 
 /** Parts without hollows. The surface can only fall away from the ball, so "gap / speed" never passes the contact. */

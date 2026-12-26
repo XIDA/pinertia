@@ -1,75 +1,49 @@
 // The solver must leave almost no garbage: a phone stops the game for a moment to collect it.
 // V8 makes an object of almost every fraction that is given to a function or comes back from it. See `flight` in flight.ts.
 import assert from 'node:assert/strict'
-import { Session } from 'node:inspector/promises'
+import { execFileSync } from 'node:child_process'
+import { join } from 'node:path'
 import test from 'node:test'
-import type { HeapProfiler } from 'node:inspector'
-import { play, small } from './small-game.ts'
+import { garbageOf } from './garbage.ts'
 import { R } from './support.ts'
-import { createWorld, STEPS_PER_SECOND } from '../src/index.ts'
+import { createWorld } from '../src/index.ts'
 
-/** An older V8 leaves other garbage for the same code, and on Node 24 how much is chance: from 3,680 to 4,450 bytes in the solver. */
-const IS_OLD_V8 = Number(process.versions.node.split('.')[0]) < 25
-/** For 4 balls, with some moments in which a flipper presses on them. Measured: up to 3,570 on Node 22, 4,450 on Node 24, and 4,230 on Node 25 and 26. */
-const MOST_BYTES = IS_OLD_V8 ? 4_700 : 4_400
-/** The same for the whole engine, with the sensors and the game's answers. Measured: up to 6,050, 7,080, and 6,770. */
-const MOST_IN_ALL = IS_OLD_V8 ? 7_400 : 7_000
+/**
+ * The most bytes of a step for 4 balls, with some moments in which a flipper presses on them: in the solver, and in the whole engine with the
+ * sensors and the game's answers. Each V8 leaves other garbage for the same code. Measured, and also in another folder with more memory:
+ * 4,110 and 6,830 on Node 22, 3,315 and 5,910 on 24, 3,200 and 5,780 on 25, 3,140 and 5,730 on 26. Two counts of the same code are less than 1.5% apart, and one
+ * more object with two numbers in each step is 72 bytes. Before the hops of a ball along a curve, Node 22 left 3,560 and 6,110, because it built the solver in
+ * another way, and the others left 45 to 105 bytes more than now.
+ */
+const MOST_BYTES = { 22: [4_150, 6_890], 24: [3_350, 5_970], 25: [3_235, 5_840], 26: [3_175, 5_790] } as const
+const MAJOR = Number(process.versions.node.split('.')[0])
 /**
  * For a look at three lists, after other games have run. Measured: 0 on Node 26. Node 22 and 24 build the function that makes the list of the balls
  * into the loop of the game, and then one iterator of 48 bytes is left. The new list itself leaves much more, so a game does not notice it. With
  * frozen lists, it is 48 on Node 26 and 88 on the others.
  */
-const MOST_FOR_A_LOOK = IS_OLD_V8 ? 60 : 20
-/**
- * V8 sometimes builds the game's answer (`decide` in running-world.ts) into this function, and then counts the garbage of both here. That depends
- * on how busy the computer is.
- */
-const NOT_COUNTED = 'askGame'
-/**
- * How often a ball lies on a flipper is chance, and it makes most of the garbage: one play of 40 seconds leaves from 4,400 to 12,000 bytes in each
- * step, whatever the solver does. So the test counts many plays that begin a little differently, 10 seconds of each. 24 plays were too few: a repair
- * that leaves no more garbage in 432 plays left 5% more in those.
- */
-const PLAYS = 72
-/** V8 leaves more garbage until it has built all functions, and how long that takes is chance. So these plays before are not counted. */
-const WARM_UP = 150
-const STEPS = 10 * STEPS_PER_SECOND
+const MOST_FOR_A_LOOK = MAJOR < 25 ? 60 : 20
 
-function playMany(plays: number): void {
-  for (let i = 0; i < plays; i++) {
-    const physics = small()
-    physics.place(1, { at: [-200, 650, R], velocity: [0.8 + i * 0.01, 0.4, 0] })
-    play(physics, 0, STEPS, () => {})
-  }
+/**
+ * What this file prints in a process of its own. V8 builds a function twice, first quickly and then well, and it does so beside the game. The quick one leaves
+ * more garbage, and whether it stays depends on small things: the load and the memory of the computer, even the name of the folder. The count of the same code
+ * jumps by 5% then. So here V8 has no quick one (`maglev`) and does nothing beside the game.
+ */
+function countedBy(file: string): unknown {
+  const words = ['--no-warnings', '--single-threaded', '--no-maglev', join(import.meta.dirname, file)]
+  return JSON.parse(execFileSync(process.execPath, words, { encoding: 'utf8' }))
 }
 
-type Frame = HeapProfiler.SamplingHeapProfileNode['callFrame']
-function bytesOf(node: HeapProfiler.SamplingHeapProfileNode, counts: (frame: Frame) => boolean): number {
-  const own = counts(node.callFrame) ? node.selfSize : 0
-  return node.children.reduce((sum, child) => sum + bytesOf(child, counts), own)
-}
-
-test(`a step leaves less than ${MOST_BYTES} bytes in the solver, and ${MOST_IN_ALL} in the whole engine`, async () => {
-  playMany(WARM_UP)
-  const session = new Session()
-  session.connect()
-  await session.post('HeapProfiler.startSampling', {
-    samplingInterval: 1024,
-    includeObjectsCollectedByMajorGC: true,
-    includeObjectsCollectedByMinorGC: true,
-  })
-  playMany(PLAYS)
-  const { profile } = await session.post('HeapProfiler.stopSampling')
-  session.disconnect()
-  const isSolver = ({ url, functionName }: Frame): boolean => url.includes('/src/solver/') && functionName !== NOT_COUNTED
-  const bytes = bytesOf(profile.head, isSolver) / (PLAYS * STEPS)
-  const all = bytesOf(profile.head, ({ url }) => url.includes('/src/')) / (PLAYS * STEPS)
-  assert.ok(bytes > 1000, 'the profile must see the solver')
+test('a step leaves almost no garbage', () => {
+  assert.ok(MAJOR in MOST_BYTES, `Fix: count on Node ${MAJOR}, and add it to MOST_BYTES.`)
+  const [mostInSolver, mostInAll] = MOST_BYTES[MAJOR as keyof typeof MOST_BYTES]
+  const [solver, all] = countedBy('garbage.ts') as [number, number]
+  assert.ok(solver > 1000, 'the profile must see the solver')
   assert.ok(
-    bytes < MOST_BYTES,
-    `${bytes.toFixed(0)} bytes in each step.\nFix: give a shared object to the function, not many numbers.`,
+    solver < mostInSolver,
+    `${solver.toFixed(0)} bytes in the solver in each step.\nFix: give a shared object to the function, not many numbers.`,
   )
-  assert.ok(all < MOST_IN_ALL, `${all.toFixed(0)} bytes in each step.\nFix: make objects only for what the game hears of.`)
+  assert.ok(all < mostInAll, `${all.toFixed(0)} bytes in each step.\nFix: make objects only for what the game hears of.`)
 })
 
 test('a game that goes through the lists of the world leaves almost no garbage', async () => {
@@ -86,20 +60,30 @@ test('a game that goes through the lists of the world leaves almost no garbage',
   const looks = 200_000
   world.step()
   lookAround(looks)
-  const session = new Session()
-  session.connect()
-  await session.post('HeapProfiler.startSampling', {
-    samplingInterval: 1024,
-    includeObjectsCollectedByMajorGC: true,
-    includeObjectsCollectedByMinorGC: true,
-  })
-  lookAround(looks)
-  const { profile } = await session.post('HeapProfiler.stopSampling')
-  session.disconnect()
+  const bytesOf = await garbageOf(() => lookAround(looks))
   assert.ok(sum > 0)
-  const bytes = bytesOf(profile.head, ({ functionName }) => functionName === lookAround.name) / looks
+  const bytes = bytesOf(({ functionName }) => functionName === lookAround.name) / looks
   assert.ok(
     bytes < MOST_FOR_A_LOOK,
     `${bytes.toFixed(0)} bytes for each look.\nFix: do not freeze a list that a game goes through.`,
   )
+})
+
+/**
+ * What `debugLines` leaves in a picture with four steps: what it notes after each step, and the look itself. The first number is for a picture without contacts,
+ * the second one for each contact that it shows. Measured on Node 22 to 26: 260 to 315 for 2 contacts, 1,780 to 2,060
+ * for 14, and 6,900 to 9,510 for 120.
+ */
+const [MOST_FOR_LINES, MOST_FOR_A_CONTACT] = [250, 150]
+
+test('in a whole picture, debugLines leaves only a few bytes, and some more for each contact', () => {
+  const scenes = countedBy('garbage-of-lines.ts') as [name: string, bytes: number, contacts: number][]
+  assert.equal(scenes.length, 5)
+  for (const [name, bytes, contacts] of scenes) {
+    if (name.startsWith('60')) assert.ok(contacts > 100, `only ${contacts} contacts`)
+    assert.ok(bytes > 10, 'the profile must see it')
+    const most = MOST_FOR_LINES + MOST_FOR_A_CONTACT * contacts
+    const told = `${name}: ${bytes.toFixed(0)} bytes in a picture with ${contacts.toFixed(1)} contacts, and ${most.toFixed(0)} are allowed.`
+    assert.ok(bytes < most, `${told}\nFix: give no fractions and no new lists to a function, and begin no loop over nothing.`)
+  }
 })

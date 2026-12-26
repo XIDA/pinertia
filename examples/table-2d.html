@@ -1,0 +1,171 @@
+<!doctype html>
+<!-- A tiny complete table in a 2D world, seen from above: a bridge over the bumpers, a gate, and an island. The arrow keys, A and D, Space for both, or a touch on a half of the screen move the flippers. Space or a touch also shoots the ball. -->
+<html lang="en">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Pinertia: a tiny 2D table</title>
+  <style>
+    html, body { height: 100%; margin: 0; background: #10151c; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: none; }
+    /* In the empty middle of the table, also on a narrow screen. A touch goes through it. */
+    p { position: fixed; top: 70%; left: 0; right: 0; width: min(58vw, 44vh); margin: 0 auto; text-align: center; color: #7c8aa0; font: 18px sans-serif; pointer-events: none; }
+  </style>
+  <canvas width="480" height="800"></canvas>
+  <p></p>
+  <script type="importmap">
+    { "imports": { "pinertia": "../dist/pinertia.min.js", "pinertia/play": "../dist/pinertia.min.js" } }
+  </script>
+  <script type="module">
+    import { createWorld } from 'pinertia'
+    import { Play } from 'pinertia/play'
+    import { controls } from './controls.js'
+
+    // The table. x points right and y down, as on the canvas, and 1 px is 1 mm. So all angles go clockwise.
+    const steel = { bounce: 0.5, grip: 0.2 }
+    const wall = (path, thick = 10) => ({ is: 'wall', path, thick })
+    const flipper = (id, x, side) => ({
+      id,
+      shapes: [{ is: 'wall', path: [[x, 704], [x + 62 * side, 704]], thick: 18, thickEnd: 12 }],
+      motion: { is: 'hinge', at: [x, 704], stops: [25 * side, -25 * side], tipSpeed: { up: 5 } },
+      bounce: { slow: 0.6, fast: 0.4 },
+      grip: 0.4,
+    })
+    const bumper = (id, x, y) => ({ id, shapes: [wall([[x, y]], 48)], ...steel, kick: 1.5, layer: 0 })
+    /** One rail of the bridge, so far from its middle: up on the right, around, and down on the left. */
+    const rail = (radius) => [
+      wall([[220 + radius, 400], [220 + radius, 240]], 4),
+      { is: 'arc', at: [220, 240], radius, start: 180, sweep: 180, thick: 4 },
+      wall([[220 - radius, 240], [220 - radius, 460]], 4),
+    ]
+    const solids = [
+      // Without a layer, it is on all of them.
+      {
+        id: 'walls',
+        shapes: [
+          wall([[129, 694], [20, 620], [20, 240]]),
+          { is: 'arc', at: [240, 240], radius: 220, start: 180, sweep: 180, thick: 10 },
+          wall([[460, 240], [460, 740], [420, 740], [420, 300]]), // the lane in which a new ball waits
+          wall([[420, 620], [311, 694]]),
+        ],
+        ...steel,
+      },
+      { id: 'nose', shapes: [wall([[145, 40], [165, 85]])], ...steel, layer: 0 }, // here a new ball falls to the bumpers
+      // Open for a ball that comes up the lane, and closed when it comes back.
+      { id: 'gate', shapes: [wall([[420, 300], [460, 250]], 4)], bounce: 0.3, grip: 0.2, decide: ({ away }) => (away[1] > 0 ? 'pass' : 'bounce') },
+      bumper('bumper 1', 140, 240),
+      bumper('bumper 2', 300, 240),
+      bumper('bumper 3', 220, 350),
+      // Filled, with a dent that looks down, so that no ball comes to rest in it.
+      { id: 'island', shapes: [{ is: 'block', corners: [[220, 430], [275, 480], [275, 505], [220, 470], [165, 505], [165, 480]], round: 4 }], ...steel, layer: 0 },
+      { id: 'bridge', shapes: [...rail(148), ...rail(192)], ...steel, layer: 1 },
+      { id: 'end 1', shapes: [wall([[372, 385], [408, 385]])], sensor: true, layer: [0, 1] },
+      { id: 'end 2', shapes: [wall([[32, 445], [68, 445]])], sensor: true, layer: [0, 1] },
+      { id: 'top', shapes: [wall([[220, 52], [220, 88]])], sensor: true, layer: 1 },
+      flipper('left', 140, 1),
+      flipper('right', 300, -1),
+      { id: 'drain', shapes: [wall([[20, 785], [410, 785]], 20)], sensor: true },
+    ]
+    const world = createWorld({ gravity: [0, 0.79] }) // as a ball rolls on a table that leans by 6.5 degrees
+    for (const solid of solids) world.put(solid)
+
+    // The game: three balls, 100 points for each bumper, 500 for the bridge, and a new ball after the drain.
+    const start = { at: [440, 720], layer: 0 }
+    const ball = world.add(start)
+    let score = 0
+    let ballsLeft = 3
+
+    function rules(step) {
+      step()
+      for (const { solid } of world.hits) if (solid.startsWith('bumper')) score += 100
+      for (const { what, solid, away } of world.crossings) {
+        // Both ends look down. So who leaves one upward is on the bridge, and who leaves it downward is under it, also if a slow ball rolls back.
+        // `change` returns false for a ball that does not fit between the rails. It goes on under the bridge.
+        if (what === 'leave' && solid.startsWith('end')) world.change(ball, { layer: away[1] < 0 ? 1 : 0 })
+        if (what === 'enter' && solid === 'top') score += 500
+        if (what !== 'enter' || solid !== 'drain') continue
+        ballsLeft--
+        world.place(ball, start)
+      }
+    }
+
+    function launch() {
+      const { x, y } = world.balls[0]
+      if (x < 425 || y < 700) return // it is not in the lane
+      if (ballsLeft === 0) [score, ballsLeft] = [0, 3]
+      world.push(ball, [0, -1.27 - Math.random() * 0.29])
+    }
+
+    // The controls.
+    const play = new Play(world)
+    let last = performance.now()
+    /** Seconds since the last frame. After a pause, the game goes on without a rush. */
+    const since = (time) => Math.min((time - last) / 1000, 0.1)
+    const press = (id, on, event) => world.power(id, on, play.after(since(event.timeStamp))) // it keeps its exact time
+    const canvas = document.querySelector('canvas')
+    controls(canvas, { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: ['left', 'right'] }, press)
+    // A touch and the space bar also shoot the ball that waits in the lane.
+    canvas.addEventListener('pointerdown', launch)
+    addEventListener('keydown', (event) => event.key === ' ' && !event.repeat && launch())
+
+    // The picture. It draws the same shapes that the engine has.
+    const pen = canvas.getContext('2d')
+    pen.lineCap = pen.lineJoin = 'round'
+    const text = document.querySelector('p')
+    const DEGREE = Math.PI / 180
+
+    function drawShape({ is, path, corners, round, at, radius, start, sweep, thick }) {
+      const isPost = is === 'wall' && path.length === 1 // a canvas draws no line of one point, so it gets a thick ring
+      pen.beginPath()
+      if (isPost) pen.arc(...path[0], thick / 4, 0, 2 * Math.PI)
+      else if (is === 'arc') pen.arc(...at, radius, start * DEGREE, (start + sweep) * DEGREE)
+      else for (const [x, y] of path ?? corners) pen.lineTo(x, y)
+      if (is === 'block') {
+        pen.closePath()
+        pen.fill()
+      }
+      pen.lineWidth = isPost ? thick / 2 : (thick ?? 2 * round)
+      pen.stroke()
+    }
+
+    function drawSolid({ id, shapes, motion, sensor }) {
+      if (sensor) return
+      pen.save()
+      pen.strokeStyle = pen.fillStyle = motion || id.startsWith('bumper') ? '#ff6b4a' : id === 'bridge' ? '#4ac3ff' : '#7d8ca0'
+      if (motion) {
+        // Turned around its axis by so many degrees from how its shapes are given.
+        pen.translate(...motion.at)
+        pen.rotate(play.moved(id) * DEGREE)
+        pen.translate(-motion.at[0], -motion.at[1])
+      }
+      shapes.forEach(drawShape)
+      pen.restore()
+    }
+
+    function drawBall() {
+      const { at, turned } = play.ball(ball)
+      pen.beginPath()
+      pen.arc(...at, 13.5, turned, turned + 2 * Math.PI)
+      pen.fillStyle = '#f1f4f8'
+      pen.fill()
+      pen.lineTo(...at) // a line from its edge to its middle, so that one can see how it turns
+      pen.lineWidth = 2
+      pen.strokeStyle = '#7d8ca0'
+      pen.stroke()
+    }
+
+    requestAnimationFrame(function frame(now) {
+      play.go(since(now), rules)
+      last = now
+      pen.clearRect(0, 0, 480, 800)
+      // What lies below comes first.
+      const { layer } = world.ball(ball)
+      const bridge = solids.find(({ id }) => id === 'bridge')
+      for (const solid of solids) if (solid !== bridge) drawSolid(solid)
+      if (layer === 0) drawBall()
+      drawSolid(bridge)
+      if (layer === 1) drawBall()
+      text.textContent = ballsLeft > 0 ? `${score} points, ball ${4 - ballsLeft} of 3` : `${score} points. Space or a touch starts again`
+      requestAnimationFrame(frame)
+    })
+  </script>
+</html>

@@ -5,8 +5,8 @@ import { codeOf, sources, type SourceFile } from './files.ts'
 
 /** The standard (ECMA-262) gives these one exact result. All others, such as `sin` and `hypot`, are "implementation-approximated" there. */
 const EXACT = ['PI', 'abs', 'ceil', 'floor', 'fround', 'imul', 'max', 'min', 'round', 'sign', 'sqrt']
-/** It only judges a world and never changes one, so it may use any math. */
-const JUDGE = 'src/testing/'
+/** They only look at a world and never change one, so they may use any math: the judge, and the lines to draw. */
+const LOOKS = /^src\/(testing\/|debug\.ts$)/
 
 /** `**` is approximated, too. Under another name or by a text, nobody could tell which function it is. */
 function inexactIn({ name, text }: SourceFile): string[] {
@@ -19,7 +19,7 @@ function inexactIn({ name, text }: SourceFile): string[] {
 }
 
 test('the engine uses only math that has the same bits everywhere', () => {
-  const engine = sources().filter(({ name }) => !name.startsWith(JUDGE))
+  const engine = sources().filter(({ name }) => !LOOKS.test(name))
   assert.ok(engine.length > 50, 'the files were found')
   assert.deepEqual(engine.flatMap(inexactIn), [], 'Fix: use src/base/math.ts, src/solver/math.ts, or a square root.')
 })

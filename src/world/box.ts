@@ -1,6 +1,7 @@
 // A box around the shapes of a solid. The exact distance is slow, and nobody needs it for a solid that is far away.
 import type { Shape } from '../base/api.ts'
 import type { Mm, XYZ } from '../base/units.ts'
+import { lengthOf } from '../base/vectors.ts'
 import { barsOf, heightsOf, trianglesOf } from './geometry.ts'
 import { FINE, pointsOf } from './pieces.ts'
 
@@ -14,6 +15,15 @@ export const boxAround = (shapes: readonly Shape[]): Box => boxOf(shapes.flatMap
 export function boxOf(corners: readonly XYZ[]): Box {
   const side = (pick: (...values: number[]) => number): XYZ => [0, 1, 2].map((i) => corners.reduce((far, corner) => pick(far, corner[i]!), corners[0]![i]!)) as unknown as XYZ // prettier-ignore
   return { low: side(Math.min), high: side(Math.max) }
+}
+
+/** Holds what is in the box at each angle around this axis. */
+export function boxOfTurn({ low, high }: Box, at: XYZ, axis: XYZ): Box {
+  const [x, y, z] = at.map((middle, i) => Math.max(middle - low[i]!, high[i]! - middle)) as [number, number, number]
+  const isUpright = axis[0] === 0 && axis[1] === 0
+  const r = lengthOf([x, y, isUpright ? 0 : z])
+  const [bottom, top] = isUpright ? [low[2], high[2]] : [at[2] - r, at[2] + r]
+  return { low: [at[0] - r, at[1] - r, bottom], high: [at[0] + r, at[1] + r, top] }
 }
 
 /** Nothing in the box is nearer than this. It takes the farthest of the three directions, without a root, because most steps ask it for balls and sensors. */

@@ -111,6 +111,10 @@ It is repaired: the longest one took 2.7 s and now 1.7.
   So the reason is still open.
 - **One test in `test/piles.test.ts`** asks that each touch over 0.1 m/s is told. Neither way keeps that in all games: without
   crowds, 6 of 22 seeds break it, and with them 9. It passes or fails by chance.
+- **Two crowds at once change each other's last digits,** also far apart or on two layers of a 2D world, because all crowds are
+  solved together: the rounds end when both are settled, and a hit in one solves both. A ball outside of a crowd feels nothing of
+  it. In the exact way, a pile far away changes no digit. Each crowd would need its own lists and its own next tick, and two
+  crowds that meet would have to become one. `test/crowd-2d.test.ts` holds this as `todo`.
 - **Not measured:** a phone and a browser.
 
 ## Only a small exact part around a gate
