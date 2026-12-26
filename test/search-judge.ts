@@ -171,9 +171,13 @@ function judgeLists(world: SolverWorld, say: (fault: string) => void): void {
 function judgeContacts({ balls, contacts }: SolverWorld, say: (fault: string) => void): void {
   balls.forEach((ball, id) => {
     const own = new Set(contacts.filter((contact) => contact.ball === id))
-    let count = 0
-    for (let one = ball.firstContact; one && count <= own.size; one = one.nextOfBall) if (own.has(one)) count++
+    let [count, others] = [0, 0]
+    for (let one = ball.firstContact; one && count + others <= own.size; one = one.nextOfBall) {
+      if (own.has(one)) count++
+      else others++
+    }
     if (count !== own.size) say(`ball ${id} has ${own.size} contacts, and ${count} of them are in its chain`)
+    if (others > 0) say(`the chain of ball ${id} has a contact that is not in the list any more`)
     const names = new Set([...own].map(({ part, other, corner }) => `${part} ${other} ${corner}`))
     if (names.size !== own.size) say(`ball ${id} has a contact twice`)
   })
