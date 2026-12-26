@@ -17,6 +17,7 @@ export const API_PAGES: readonly ApiPage[] = [
     names: [
       'createWorld',
       'WorldOptions',
+      'CrowdWay',
       'slope',
       'STEPS_PER_SECOND',
       'limits',
@@ -120,6 +121,13 @@ export const API_PAGES: readonly ApiPage[] = [
     description: 'debugLines gives the lines of all that the engine knows: solids, axes, balls, contacts, and hits, for a game to draw.',
     words: 'An entry of its own, to look at a table while you build it. See [See what the engine knows](%BASE%/guide/see-what-the-engine-knows/).',
     names: ['debugLines', 'DebugItem', 'DebugKind'],
+  },
+  {
+    path: 'api/crowds',
+    title: 'pinertia/crowds',
+    description: 'crowds gives a world with large piles of balls a way to solve them that costs less.',
+    words: 'An entry of its own, for a game with 40 or more balls in one pile. See [Large piles of balls](%BASE%/guide/balls/#large-piles-of-balls).',
+    names: ['crowds'],
   },
   {
     path: 'api/testing',

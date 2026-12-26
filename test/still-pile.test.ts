@@ -1,4 +1,4 @@
-// A pile that lies still must be cheap, however uneven its balls are. Counted, not timed. The scenes were found by random search.
+// A pile that lies still must be cheap, however uneven its balls are. Counted, not timed.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createWorld, type World, type XY } from '../src/index.ts'
@@ -16,9 +16,19 @@ function run(world: World, seconds: number): void {
   for (let i = 0; i < seconds * 240; i++) world.step()
 }
 
-// In 41, a ball jumps between the others for ever. In 43, two heavy ones are wedged, so all were held in each step, after 24 solves for nothing.
-for (const seed of [41, 43])
-  test(`28 balls of very different sizes cost little when they lie, variant ${seed}`, () => {
+/** Among them are 41 and 43, in which a pile once cost 100 in each step for ever, and 29, which does so again if that fault comes back. */
+const [FIRST, SCENES] = [24, process.env['LONG'] ? 390 : 30]
+/**
+ * Events and solves in each step of a pile that lies, on average over the scenes. Each scene alone is chance: most are from 1 to 15, and one in 390, not among
+ * the first 30, stays at 60 because a ball jumps between the others for ever. Measured: 2.6 in 390 scenes, before and
+ * after fast balls began to bounce in the middle of a pile, and in the first 30 of them 2.6 before and 3.1 after. With the fault that held a wedged pile in each step
+ * after 24 solves for nothing, 4.2.
+ */
+const MOST_WORK = 3.6
+
+test('28 balls of very different sizes cost little when they lie', () => {
+  let sum = 0
+  for (let seed = FIRST; seed < FIRST + SCENES; seed++) {
     const d = dice(seed)
     const world = createWorld()
     world.gravity = [0, -9.81, 0]
@@ -36,9 +46,10 @@ for (const seed of [41, 43])
     const solver = solverOf(world)
     const before = solver.events + solver.jointSolves
     run(world, 1)
-    const work = (solver.events + solver.jointSolves - before) / 240
-    assert.ok(work < 12, `${work} events and solves in each step`)
-  })
+    sum += (solver.events + solver.jointSolves - before) / 240
+  }
+  assert.ok(sum / SCENES < MOST_WORK, `${sum / SCENES} events and solves in each step`)
+})
 
 /** How far a press goes in 3 s into a heap of 18 balls, in mm. */
 function press(seed: number): number {

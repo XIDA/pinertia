@@ -487,6 +487,8 @@ export interface SavedWorld {
   readonly format: number
   /** Only in the save of a 2D world, and only such a world takes it. */
   readonly is2D?: true
+  /** Only in the save of a world with `crowds`, and only such a world takes it. */
+  readonly crowds?: true
   /** Only for `load`. JSON can hold it. */
   readonly data: unknown
 }
@@ -503,6 +505,12 @@ export interface LoadOptions {
   readonly solidsMayDiffer?: boolean
 }
 
+/** What `pinertia/crowds` gives, for `createWorld`. */
+export interface CrowdWay {
+  /** The version of the package that it belongs to. A world takes only its own one. */
+  readonly version: string
+}
+
 /** What `createWorld` takes. */
 export interface WorldOptions {
   /** 1 or more. One ball more is an error. Normally there is no limit. */
@@ -511,6 +519,11 @@ export interface WorldOptions {
   readonly gravity?: readonly [Acceleration, Acceleration, Acceleration] | undefined
   /** True opens a 2D world, see `World2D`. */
   readonly is2D?: false
+  /**
+   * `crowds` from `pinertia/crowds`: a pile of more than 20 balls costs less, and plays in another way. Without it, each touch has its exact moment, also in
+   * a pile. It never changes, and a save fits only a world that has the same.
+   */
+  readonly crowds?: CrowdWay | undefined
 }
 
 /** Balls, solids, and what happens between them. */

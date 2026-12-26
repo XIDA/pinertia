@@ -25,8 +25,11 @@ import { loadedBy } from './files.ts'
  * that name the right way out of a layer in 3D and of a gravity with two numbers.
  * Another 100 make the steps cheaper in which a ball hits something or leaves an edge: 2% of the time of one ball.
  * Another 240 keep a ball in a gap that is a hair too narrow from being thrown out.
+ * Another 550 are the door for `crowds`: the option with its check, the save that says it, and the places in a step that ask for them. Nothing of the crowds themselves
+ * is in here. Another 850 let what closes fast bounce before it is solved together: without it, one solve took up to three quarters of the energy of a ball that hits a
+ * pile.
  */
-const MOST_BYTES = 109_700
+const MOST_BYTES = 111_200
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
@@ -50,11 +53,22 @@ test(`the entry for a game that draws adds less than ${MOST_OF_PLAY} bytes`, () 
   assert.ok(size > 500 && size <= MOST_OF_PLAY, `It has ${size} bytes.`)
 })
 
+/** Of `pinertia/crowds` alone, beside the main entry. Most games never load it. */
+const MOST_OF_CROWDS = 10_650
+
+test(`the entry for large piles adds less than ${MOST_OF_CROWDS} bytes`, () => {
+  const main = loadedBy('dist/index.js')
+  assert.ok(![...main.keys()].some((name) => name.includes('crowd')), 'the main entry holds nothing of it')
+  const own = [...loadedBy('dist/crowds.js').values()].filter(({ name }) => !main.has(name))
+  const size = gzipSync(own.map(({ text }) => text).join('\n')).length
+  assert.ok(size > 500 && size <= MOST_OF_CROWDS, `It has ${size} bytes.`)
+})
+
 /**
- * Of `pinertia/debug` alone, beside the main entry. A bundler that shortens the names makes 4,500 of them. About 500 are for leaving almost no garbage, 500 for hits
+ * Of `pinertia/debug` alone, beside the main entry. A bundler that shortens the names makes 4,500 of them. About 520 are for leaving almost no garbage, 500 for hits
  * that no picture would show, 550 for contacts, 250 of them for those that the engine has not in its list yet, 250 for axes with their stops, 200 for balls that turn, and 150 for the sentence about files of two versions.
  */
-const MOST_OF_DEBUG = 5_900
+const MOST_OF_DEBUG = 5_920
 
 test(`the entry that shows what the engine knows adds less than ${MOST_OF_DEBUG} bytes, and nothing of \`Play\``, () => {
   const main = loadedBy('dist/index.js')

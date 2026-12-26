@@ -4,19 +4,24 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## Next
 
-`behavior` is 9, so saves and recordings of older versions do not fit any more.
+`behavior` is 9, so saves and recordings of older versions do not fit any more. With more than one ball, a game goes another way from the moment on when a ball hits a second one that touches something else at that moment. In 100 random games of 10 seconds with 2 balls, 5 did, and with 6 balls, 47.
 
 ### Repaired
 
+- **A shot into a pile keeps more of its speed.** Where several things touch, all contacts are solved together, and that solve has no bounce. It took about 40% of the energy of a fast ball that hit a pile. Now all that closes fast there bounces first, the fastest first, as when each hit comes alone, and only the rest is solved together. A ball of 10 m/s that hits 60 lying balls leaves 11.6% of its energy in them after 3 steps in place of 9.0%, and the highest ball jumps 100 mm in place of 72. Stiff springs, which press all balls at the same time as steel does, say 24% and 182 mm. So a pile is still duller than steel.
+- These hits are in `world.hits` and `world.ballHits` too, and ask a `kick` or `decide`. A shot into a pile of 100 tells about 35 to 50% more of them.
+- A step of a shot into a pile of 100 takes about 15 to 25% more time, because more balls move. One to six balls cost the same.
 - **A ball is not thrown out of a gap that is a hair narrower than itself any more.** Two walls that left it 0.004 to 0.02 mm too little room, as where a lane is as wide as the ball, first held it and then threw it up by up to 10 mm. Of random gaps up to 0.3 mm too narrow, 1 of 50 did it, in all versions so far. Now the push of a part that stands still never gives a ball more energy than a bounce does, also if up to five other balls lean on it. In a pile of eight, the most that was left of 800 gaps is 0.24 mm, and it was 1.8 mm.
 
 ### New
 
+- **Crowds, for large piles of balls:** `import { crowds } from 'pinertia/crowds'` and `createWorld({ crowds })`. A pile of more than 20 balls that moves is then solved four times in a step: 100 balls that fall into a box take about a third less time, and 200 three quarters less. Without them, nothing changes. See [Large piles of balls](docs/guide.md#large-piles-of-balls).
 - `Watch` tells a ball that gets energy from nothing, as one that a corner throws out or that creeps up a wall.
 
 ### Faster
 
 - A ball that rolls or hits something where no curve is costs less, and one that leaves an edge, too.
+- **`debugLines` leaves little garbage in every game.** With more than four kinds of frames of reference in a game (the world, balls, movers), it left up to 230 kB each time a table was drawn.
 - A step leaves about 100 bytes less behind.
 
 ## 0.16.0

@@ -264,7 +264,7 @@ test('the two pictures of the table have the same table and game', () => {
 })
 
 test('no link inside of the repository leads nowhere', () => {
-  const pages = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/guide.md', 'docs/2d.md', 'docs/many-balls.md', 'llms.txt']
+  const pages = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/guide.md', 'docs/2d.md', 'docs/crowds.md', 'docs/many-balls.md', 'llms.txt']
   /** As GitHub names a heading. */
   const anchorsOf = (page: string): string[] =>
     [...read(page).matchAll(/^#+ (.+)$/gm)].map(([, title]) =>
@@ -324,6 +324,7 @@ test('each public name and each field has a comment in the source, which is the 
       look(`src/${from}`, (name) => list === '*' || new RegExp(`\\b${name}\\b`).test(list!))
   look('src/play.ts', () => true)
   look('src/debug.ts', () => true)
+  look('src/crowds.ts', () => true)
   for (const name of ['createWorld', 'World.step', 'Motion.tipSpeed', 'Mm', 'limits.restSpeed', 'ErrorCode', 'Play.go', 'Watch.step']) assert.ok(names.includes(name), `it looks at ${name}`)
   assert.deepEqual(missing, [], 'Fix: write a /** comment */ above each of them.')
 })

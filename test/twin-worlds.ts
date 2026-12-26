@@ -18,6 +18,7 @@ import type {
   XY,
   XYZ,
 } from '../src/index.ts'
+import type { CrowdWay } from '../src/index.ts'
 import type { RunningWorld } from '../src/world/running-world.ts'
 import { Watch } from '../src/testing.ts'
 import { box } from './pushed-shapes.ts'
@@ -71,9 +72,9 @@ const eventByHand = <T extends object>(event: T): object => {
 export class Twins {
   readonly flat: World2D
   readonly hand: World
-  constructor(gravity: XY) {
-    this.flat = createWorld({ gravity })
-    this.hand = createWorld({ gravity: up(gravity) })
+  constructor(gravity: XY, more: { readonly crowds?: CrowdWay } = {}) {
+    this.flat = createWorld({ gravity, ...more })
+    this.hand = createWorld({ gravity: up(gravity), ...more })
   }
 
   /** What `call` gives, or the kind of its error, which must be the same in both. */

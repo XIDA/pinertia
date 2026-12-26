@@ -2,6 +2,7 @@
 // Balls, parts, and movers are named by their place in the lists of SolverWorld ("id"). -1 means "none".
 
 import { REST_SPEED, STEP } from '../base/limits.ts'
+import type { CrowdWay } from '../base/api.ts'
 import type { XY } from '../base/units.ts'
 import { BALL_BOUNCE, BALL_FRICTION, FAR } from './constants.ts'
 import { Meetings } from './meetings.ts'
@@ -340,6 +341,9 @@ export class Ball {
   readonly line = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, since: 0 }
   /** In this step, it belongs to a pile, see groups.ts. */
   inPile = false
+  /** In this step, it belongs to a crowd, see crowd.ts. And did it in the last one? */
+  inCrowd = false
+  wasInCrowd = false
 
   /** Next contact with a fixed part and with a carried part. Hit -1: the search gave up early, move there and look again. */
   partTime = 0
@@ -527,7 +531,26 @@ export class Groups {
   readonly all: Contact[][] = []
 }
 
+/** What solves very large piles in another way, see crowd.ts. Without it, a step finds the exact moment of each touch, also in a pile. */
+export interface CrowdSolver {
+  /** When tick() is due next. FAR if there is no crowd in this step. */
+  readonly nextTick: number
+  /** All that is in the world and in no crowd. Two balls in a crowd are never searched for a meeting. */
+  readonly outside: readonly number[]
+  start(world: SolverWorld): void
+  tick(world: SolverWorld): void
+  motorPushed(world: SolverWorld): void
+  hit(world: SolverWorld, id: number, other: number): void
+  settle(world: SolverWorld): void
+}
+
+/** What `pinertia/crowds` really gives. The game sees only that it is there, and so the main entry holds nothing of it. */
+export interface CrowdMaker extends CrowdWay {
+  make(): CrowdSolver
+}
+
 export class SolverWorld {
+  readonly crowds: CrowdSolver | null
   parts: Part[] = []
   movers: Mover[] = []
   /**
@@ -610,4 +633,8 @@ export class SolverWorld {
   wayNumbers = 0
   /** For tests: called whenever the balls have moved, also in the middle of a step. */
   onMoved: (() => void) | null = null
+
+  constructor(crowds: CrowdSolver | null = null) {
+    this.crowds = crowds
+  }
 }

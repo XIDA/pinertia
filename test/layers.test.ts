@@ -5,8 +5,8 @@ import { test } from 'node:test'
 import { importsOf, sources, type SourceFile } from './files.ts'
 
 /** The lowest one first. */
-const LAYERS = ['src/base/', 'src/solver/', 'src/world/', 'src/index.ts', 'src/play.ts', 'src/debug.ts', 'src/testing/', 'src/testing.ts'] // prettier-ignore
-const ENTRIES = ['src/index.ts', 'src/play.ts', 'src/debug.ts', 'src/testing.ts']
+const LAYERS = ['src/base/', 'src/solver/', 'src/world/', 'src/index.ts', 'src/play.ts', 'src/debug.ts', 'src/crowds.ts', 'src/testing/', 'src/testing.ts'] // prettier-ignore
+const ENTRIES = ['src/index.ts', 'src/play.ts', 'src/debug.ts', 'src/crowds.ts', 'src/testing.ts']
 /** An entry may only know the types of another one, or a game would load both. */
 const TYPES = /^import type .* from '\.\/play\.ts'$/gm
 const layerOf = (name: string): number => LAYERS.findIndex((layer) => name.startsWith(layer))

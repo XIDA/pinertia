@@ -63,7 +63,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   change: 'radius? mass? gravity? bounce? grip? ignores? tag?',
   place: 'at velocity? spin?',
   ball: 'at velocity? spin? radius? mass? tag? gravity? bounce? grip? ignores?',
-  createWorld: 'maxBalls? gravity? is2D?',
+  createWorld: 'maxBalls? gravity? is2D? crowds?',
   load: 'solidsMayDiffer?',
   pose: 'at angle velocity?',
   asking: 'layer? ball?',

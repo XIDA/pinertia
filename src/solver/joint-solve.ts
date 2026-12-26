@@ -2,6 +2,7 @@
 // One contact alone would push the ball into the next one. So all of them are solved together, round after round, without bounce.
 
 import { STEP } from '../base/limits.ts'
+import { bounceInTurn } from './bounce-in-turn.ts'
 import { brakeInSolve, brakeSpin, turnTo } from './brake.ts'
 import { IN_LINE, TOUCH } from './constants.ts'
 import { clearLastPush } from './contacts.ts'
@@ -42,7 +43,7 @@ const SHORTEST_TO_REMEMBER = STEP / 2
  * The most that a speed changed in this round, the visits of contacts in all rounds so far, the change that ends them, how much of the last pushes is
  * the first guess, and whether the table brakes a shape. Shared, like `impulse`.
  */
-const round = { change: 0, visits: 0, enough: GOOD_ENOUGH, share: 1, hasShapes: false }
+export const round = { change: 0, visits: 0, enough: GOOD_ENOUGH, share: 1, hasShapes: false }
 
 /** Solves all groups at the start of a step. */
 export function solveAtStart(world: SolverWorld): void {
@@ -64,6 +65,7 @@ const UNPAID = 1e-5
 /** Solves the group of this ball in the middle of a step. Returns false if nothing in it can carry a ball. */
 export function solveAround(world: SolverWorld, ball: number, rounds: number): boolean {
   const group = groupOf(world, ball)
+  bounceInTurn(world, group)
   solve(world, group, rounds, false)
   return hasMover(world, group)
 }
@@ -313,7 +315,7 @@ function startWithLastPush(world: SolverWorld, contact: Contact): void {
 }
 
 /** One contact gets its wanted speed. */
-function improve(world: SolverWorld, contact: Contact): void {
+export function improve(world: SolverWorld, contact: Contact): void {
   const ball = world.balls[contact.ball]!
   const { nx, ny, nz } = contact
   let rx = ball.vx

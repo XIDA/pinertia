@@ -40,17 +40,19 @@ const ENOUGH_FOR = 32
 
 /** Moves the game on by `time` seconds, for example 1 / 240. */
 export function step(world: SolverWorld, time: number): void {
+  const { crowds } = world
   startStep(world, time)
   let eventsLeft = mostEvents(world)
   for (;;) {
     if (world.nextMotorTick <= world.now) startMotorTick(world)
+    if (crowds && crowds.nextTick <= world.now) crowds.tick(world)
     if (world.recordWays) recordTurns(world)
     findNextEvent(world)
     moveToNext(world)
     world.onMoved?.()
     if (next.kind === 'tick') {
       if (world.now >= time - 1e-15) break
-      world.now = Math.max(world.now, world.nextMotorTick)
+      world.now = Math.max(world.now, next.time)
       continue
     }
     // Only a first hit on a fixed part changes nothing but its own ball.
@@ -69,6 +71,7 @@ export function step(world: SolverWorld, time: number): void {
   if (calmHeldBalls(world)) forgetPushesOfHeldBalls(world)
   world.time += time
   settleContacts(world)
+  crowds?.settle(world)
   world.now = time
   world.lastLength = time
   if (world.recordWays) recordAllWays(world)
@@ -124,6 +127,7 @@ function startStep(world: SolverWorld, time: number): void {
     mover.workBefore = mover.fastest = 0
   }
   pullMovers(world)
+  world.crowds?.start(world)
   if (world.recordWays) {
     world.wayNumbers = 0
     recordAllWays(world)
@@ -138,6 +142,7 @@ function startMotorTick(world: SolverWorld): void {
   world.nextMotorTick = nextTick < world.stepLength - 1e-9 ? nextTick : world.stepLength
   for (const mover of world.awake) if (!mover.waiting) runMotor(world, mover.id, world.nextMotorTick - world.now)
   world.isNewTick = true
+  if (works) world.crowds?.motorPushed(world)
   if (world.now === 0 && world.contacts.length > 0) {
     solveAtStart(world)
     wakeMotors(world)
@@ -156,6 +161,7 @@ function pushCarried(world: SolverWorld): void {
     const ball = world.balls[id]!
     if (!ball.active || ball.held || ball.carrierPart < 0 || ball.leftCarrier || ball.touchTime === world.time + world.now)
       continue
+    if (ball.inCrowd) continue
     const part = world.parts[ball.carrierPart]!
     const mover = world.movers[part.mover]!
     if (mover.atStop || mover.pushOn === 0 || mover.waiting || !stops(ball, part)) continue
@@ -223,7 +229,10 @@ function handleContact(world: SolverWorld): void {
     world.balls[second]!.search = true
     world.balls[second]!.stepContacts++
   } else if (second < 0) return // the search gave up early: only look again from here
-  rememberContact(world, first, kind === 'balls' ? -1 : second, kind === 'balls' ? second : -1, corner).live = false
+  // A crowd keeps its own contacts, and all of it is solved at its next tick.
+  const isInCrowd = ball.inCrowd || (kind === 'balls' && world.balls[second]!.inCrowd)
+  if (!isInCrowd)
+    rememberContact(world, first, kind === 'balls' ? -1 : second, kind === 'balls' ? second : -1, corner).live = false
   ball.touched = true
   if (kind === 'balls') world.balls[second]!.touched = true
   countContactAtThisMoment(world, ball)
@@ -241,8 +250,7 @@ function handleContact(world: SolverWorld): void {
     const limit = pressLimitAfter(ball.momentContacts)
     ball.pressLimit = limit
     if (kind === 'balls') world.balls[second]!.pressLimit = Math.max(world.balls[second]!.pressLimit, limit)
-    solveNow(world, first, ball.momentContacts < 6 ? 20 : 60)
-    return
+    if (!isInCrowd) return solveNow(world, first, ball.momentContacts < 6 ? 20 : 60)
   }
   impact.bounced = false
   const speed = moverId < 0 ? 0 : world.movers[moverId]!.speed
@@ -253,6 +261,7 @@ function handleContact(world: SolverWorld): void {
     tellBalls(world, moverId, speed)
     wakeMotors(world)
   }
+  if (isInCrowd) return world.crowds?.hit(world, first, kind === 'balls' ? second : -1)
   if (impact.bounced || ++ball.momentRests < RESTS_BEFORE_JOINT_SOLVE) return
   solveNow(world, first, 20)
 }

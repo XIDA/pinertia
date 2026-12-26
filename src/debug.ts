@@ -192,13 +192,15 @@ function bring(own: readonly number[], to: Float32Array, frame: Frame): void {
   const c = Math.cos(pen.angle) * size
   const s = Math.sin(pen.angle) * size
   const isFlat = to.length * 3 === own.length * 2
+  // Once for all points. A frame is of the world, of a ball, or of a mover, and after more than four forms of them V8 leaves garbage each time that one is read.
+  const { xx, xy, xz, yx, yy, yz, zx, zy, zz } = frame
   for (let i = 0, k = 0; i < own.length; i += 3) {
     const a = own[i]! * c - own[i + 1]! * s
     const b = own[i]! * s + own[i + 1]! * c
     const h = own[i + 2]! * size
-    to[k++] = x + frame.xx * a + frame.yx * b + frame.zx * h
-    to[k++] = y + frame.xy * a + frame.yy * b + frame.zy * h
-    if (!isFlat) to[k++] = z + frame.xz * a + frame.yz * b + frame.zz * h
+    to[k++] = x + xx * a + yx * b + zx * h
+    to[k++] = y + xy * a + yy * b + zy * h
+    if (!isFlat) to[k++] = z + xz * a + yz * b + zz * h
   }
 }
 const WORLD = new Frame()
