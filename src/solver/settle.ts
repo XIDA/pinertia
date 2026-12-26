@@ -3,7 +3,7 @@
 import { stops } from './ask-game.ts'
 import { REMEMBER } from './constants.ts'
 import { NO_CONTACT, timeToMeet, timeToPart } from './contact-time.ts'
-import { gapOfPart, gapToBall, goesThrough, isFar, isThere, keepContacts, ROUNDING } from './contacts.ts'
+import { gapOfPart, gapToBall, goesThrough, isFar, isLeft, isThere, keepContacts, ROUNDING } from './contacts.ts'
 import { fallOff } from './fall-off.ts'
 import { flight, lookAlong } from './flight.ts'
 import { findPartsAround } from './grid.ts'
@@ -49,8 +49,10 @@ function pushOut(world: SolverWorld, contact: Contact): boolean {
   }
   const rest = way - pushBall(world, contact.ball, nx, ny, nz, way)
   // It may stand at a wall, or in a row that does. No speed parts what a crowd has left, so then the other one goes.
-  if (rest > 0 && ball.leftDeep && contact.other >= 0 && canGo(world.balls[contact.other]!))
-    pushBall(world, contact.other, -nx, -ny, -nz, rest)
+  if (rest > 0 && contact.other >= 0) {
+    const other = world.balls[contact.other]!
+    if (isLeft(ball, other) && canGo(other)) pushBall(world, contact.other, -nx, -ny, -nz, rest)
+  }
   return true
 }
 

@@ -178,3 +178,23 @@ test('a save around the end of a crowd goes on with the same bits', () => {
   }
   assert.ok(ends >= 4, `${ends} crowds ended`)
 })
+
+test('of two balls that a crowd has left in each other, the one with room goes, whichever of them is marked and whichever came first', () => {
+  for (const isFirst of [true, false])
+    for (const marked of [0, 1]) {
+      const world = make(true)
+      world.gravity = [0, 0, 0]
+      world.put(solid('wall', wall([[-100, -5], [100, -5]], 5, -60, 60))) // prettier-ignore
+      // One touches the wall. The other one touches it, and is then moved 0.009 mm into it.
+      const places = [13.5, 40.5]
+      const [low, high] = (isFirst ? places : places.toReversed()).map((y) => world.add({ at: [0, y, 0] }))
+      const balls = ballsOf(world)
+      balls[isFirst ? 1 : 0]!.y -= 0.009e-3
+      balls[marked]!.leftDeep = true
+      for (let step = 0; step < 240; step++) world.step()
+      const apart = Math.abs(world.ball(low!)!.y - world.ball(high!)!.y)
+      // From a thousandth of a millimeter on, they count as apart.
+      assert.ok(apart > 27 - 0.001, `${isFirst}, ${marked}: ${27 - apart} mm are left`)
+      assert.ok(balls.every(({ vy }) => vy === 0), `${isFirst}, ${marked}: a ball got speed`) // prettier-ignore
+    }
+})

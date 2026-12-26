@@ -5,7 +5,7 @@ import { askGame, askMeeting, NORMAL_BOUNCE, PASS, stops } from './ask-game.ts'
 import { brakeUnder } from './brake.ts'
 import { REMEMBER, TOUCH } from './constants.ts'
 import { DEEPEST_REST } from './contact-time.ts'
-import { isThere } from './contacts.ts'
+import { isLeft, isThere } from './contacts.ts'
 import { letHopEnd, onCurve, outgoingSpeed, slip, slipFromTurn } from './curve.ts'
 import { pressedTogether, pullBetween, tellBallHit } from './hit-balls.ts'
 import { easeOf, letThrough } from './hit-shape.ts'
@@ -128,12 +128,12 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
   } else if (contact.wantedSpeed > 0) ball.lastPart = ball.outline ? -1 : contact.part
   if (part.curved && contact.wantedSpeed > 0) rememberHop(ball, contact.part, contact.corner, curveSpeed)
   contact.impulseForSpeed = 1 / (ball.inverseMass + contact.leverNormal * contact.leverNormal * inverseInertia)
-  const isLeft = ball.leftDeep && part.mover < 0
-  contact.closing = isLeft
-    ? speedOfLeft(world, contact, ball)
-    : ball.outline && contact.gap <= 0
-      ? 0
-      : closingSpeed(world, contact.gap)
+  contact.closing =
+    ball.leftDeep && part.mover < 0
+      ? speedOfLeft(world, contact, ball)
+      : ball.outline && contact.gap <= 0
+        ? 0
+        : closingSpeed(world, contact.gap)
   contact.wantedSpeed += contact.closing
   // A shape never rolls.
   contact.brake = ball.outline ? 0 : brakeUnder(ball, part)
@@ -178,8 +178,9 @@ function prepareBalls(world: SolverWorld, contact: Contact, ball: Ball, reach: n
   tellBallHit(world, contact.ball, contact.other, contact.nx, contact.ny, contact.nz)
   contact.nest = 0
   contact.brake = 0
-  const isLeft = ball.leftDeep || other.leftDeep
-  contact.wantedSpeed = contact.closing = isLeft ? speedOfLeft(world, contact, ball) : closingSpeed(world, contact.gap)
+  contact.wantedSpeed = contact.closing = isLeft(ball, other)
+    ? speedOfLeft(world, contact, ball)
+    : closingSpeed(world, contact.gap)
   contact.oldCurveSpeed = contact.slipX = contact.slipY = contact.slipZ = 0
   contact.impulseForSpeed = 1 / (ball.inverseMass + (other.held ? 0 : other.inverseMass))
   return true

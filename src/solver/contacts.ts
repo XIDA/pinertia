@@ -251,6 +251,9 @@ export function gapToBall(ball: Ball, other: Ball): number {
 export const isFar = ({ x, y, z }: Ball, { minX, maxX, minY, maxY, minZ, maxZ }: Part, reach: number): boolean =>
   minX > x + reach || maxX < x - reach || minY > y + reach || maxY < y - reach || minZ > z + reach || maxZ < z - reach
 
+/** Has a crowd left one of these two a little in something? Then no speed parts them, only the end of a step does, and either one may go. */
+export const isLeft = (ball: Ball, other: Ball): boolean => ball.leftDeep || other.leftDeep
+
 /** All that findOverlaps() asks. It keeps its room. */
 const around: number[] = []
 
