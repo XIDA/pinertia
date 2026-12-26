@@ -820,7 +820,7 @@ screen.ball(one).y // more than 400: it went over the street
 - **A ball keeps its speed and its spin** when `change` gives it another layer, and it goes on along a wall that is on both.
 - **A question** asks on the layer of the ball that it names, or on layer 0. For another one, give an object: `isFree(at, radius, { layer: 1 })`, and also `{ layer: 1, ball }`. `fit` has no ball, and takes `{ layer: 1, from: 5 }`.
 - **The shapes** are `wall`, `arc`, and `block`. A `block` is filled here, for islands and walls of any form, and nothing starts inside of it. One that stands still or slides may have dents, and its outline may cross itself, as real drawings do: all that it goes around is filled, so a star has no hole. One that is `pushed`, or a sensor, has no dents. A solid that turns or is `carried` takes no block: build it from walls. A block that slides pushes balls and crates, as walls do. A closed outline made of thin walls is hollow: `isFree` says true in it, and a ball that starts there never comes out.
-- **What needs a height is not there**, and an error says so: `floor`, `road`, `bottom`, `top`, `axis`, `hang`, and `spinBrake`. Everything turns around the axis that points out of the picture, so a spinner over a lane, whose axis lies level, is a sensor here that your game counts and draws. Neither is the `brake` of something `pushed`, because it slides on nothing. Slow it with `pull`, against its `velocity` in `where`. The `brake` of a solid slows a ball that rolls along it, as on the ground in a view from the side.
+- **What needs a height is not there**, and an error says so: `floor`, `road`, `bottom`, `top`, `axis`, `hang`, and `spinBrake`. Everything turns around the axis that points out of the screen, so a spinner over a lane, whose axis lies level, is a sensor here that your game counts and draws. Neither is the `brake` of something `pushed`, because it slides on nothing. Slow it with `pull`, against its `velocity` in `where`. The `brake` of a solid slows a ball that rolls along it, as on the ground in a view from the side.
 - **A ball of another size** needs its own mass, because `mass` is 1 without it: `mass: (radius / 13.5) ** 3` is the same steel. The smallest radius is 0.5 mm. If `change` gives a ball twice the radius, its edge keeps its speed, so it turns half as fast.
 - **A sensor asks for the middle of a ball**, not for its edge. Make it larger by one radius if the edge shall count.
 - **Without gravity**, seen from above, a ball never stops by itself: nothing presses it on the table. `screen.drag = 0.3` slows all balls, as air does.
@@ -928,7 +928,7 @@ try {
 
 ## See what the engine knows
 
-`pinertia/debug` gives you lines to draw over your picture: the edges of all solids as the engine has them, the axes of those that move, each ball with its speed, and where something touches or was hit. So you see at once that a picture stands 5 mm beside its wall, or how far a flipper goes. It is an entry of its own, so a game without it loads nothing of it. This is a whole page in 2D:
+`pinertia/debug` gives you lines to draw over your game: the edges of all solids as the engine has them, the axes of those that move, each ball with its speed, and where something touches or was hit. So you see at once that a picture stands 5 mm beside its wall, or how far a flipper goes. It is an entry of its own, so a game without it loads nothing of it. This is a whole page in 2D:
 
 ```html
 <!doctype html>
@@ -1091,7 +1091,7 @@ Each entry of the list is one solid, ball, contact, or hit. `solid` and `ball` a
 | `contact` | Where a ball or something `pushed` touches something now, 10 mm long, toward the ball, or without one, toward its `solid`. A held ball has one only with what presses on it |
 | `hit` | A hit of the last 0.25 s, 20 mm long for each m/s. As `away` of its event, it goes from its place away from what was hit |
 
-- **Give it your `Play`**, and the lines stand where your picture does. If you give it the world, they stand where everything is after its last step.
+- **Give it your `Play`**, and the lines stand where you draw everything else. If you give it the world, they stand where everything is after its last step.
 - **Call it once after you have built the table.** The first call makes the lines of all solids, and takes much longer than the next ones. What stands still is made only once: `moves` is false, and its `points` stay the same until you `put` this solid again, also after `load` and in a new `Play`.
 - **The list and all that is in it are used again.** They are valid until the next call for the same `Play` or world, also if it asks for other kinds. So draw or copy them at once, and do not ask twice for two lists, see below.
 - **Two solids that hit each other give one line**, and not two as in `pushedHits`. Its `solid` is the `pushed` one, and the line goes toward it, away from the other one. If both are `pushed`, `solid` is the one whose id is sorted first.
@@ -1117,7 +1117,7 @@ const onlyBalls = lines.filter(({ kind }) => kind === 'ball')
 console.log(onlySolids.length, onlyBalls.length)
 ```
 
-In a 2D world, `layer` is the layer of a ball or the layers of a solid. Without it, the solid is on all of them. So this is what a ball on layer 1 meets, for a picture with only one layer or with a color for each:
+In a 2D world, `layer` is the layer of a ball or the layers of a solid. Without it, the solid is on all of them. So this is what a ball on layer 1 meets, for a view with only one layer or with a color for each:
 
 ```js
 const onLayer = (layer) => debugLines(screen).filter((one) => one.layer === undefined || [one.layer].flat().includes(layer))
