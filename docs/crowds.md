@@ -18,8 +18,8 @@ plays any test with crowds.
   rounds cannot move these. Flippers and what the game moves are no problem.
 - [crowd-lists.ts](../src/solver/crowd-lists.ts) lists the pairs that may meet, and the walls and movers nearby.
 - [crowd-solve.ts](../src/solver/crowd-solve.ts) solves them in four parts: it moves apart what is inside of each other, without a
-  speed. It lets fast pairs bounce one after the other. It solves all contacts together in rounds, in which nothing bounces. It
-  tells the game each touch.
+  speed. It lets fast pairs bounce one after the other, in the order of time. It solves all contacts together in rounds, in which
+  nothing bounces. It tells the game each touch.
 - What comes from outside is still an event at its exact moment: a ball that hits the crowd, a wall, a mover. So no ball goes
   through a wall.
 
@@ -30,14 +30,18 @@ its count. `node --test test/crowd.test.ts` holds the limits.
 
 | Scene                                                             | Visits | Time | Slowest 1 of 100 steps |
 | ----------------------------------------------------------------- | ------ | ---- | ---------------------- |
-| 100 equal balls fall into an upright tray (3 games)               | -43%   | -50% | 14.5 to 3.0 ms         |
-| 200 of them (2 games)                                             | -67%   | -78% | 67 to 6.3 ms           |
-| 100 balls of three sizes (2 games)                                | -61%   | -67% | 24 to 4.2 ms           |
-| 100 balls in a funnel over two flippers that shake them (3 games) | -50%   | -53% | 26 to 4.2 ms           |
-| 40 of them (3 games)                                              | -23%   | -9%  | 5.4 to 2.7 ms          |
-| 40 balls on flippers (4 games)                                    | -30%   | -18% | 3.6 to 1.8 ms          |
-| 100 balls on a disc that turns (2 games)                          | -25%   | -12% | 12.2 to 13.0 ms        |
-| 100 balls spread over 30 flippers (8 games)                       | +8%    | +6%  | 3.7 to 3.4 ms          |
+| 100 equal balls fall into an upright tray (3 games)               | -43%   | -36% | 19.6 to 9.9 ms         |
+| 200 of them (3 games)                                             | -63%   | -75% | 75 to 8.4 ms           |
+| 100 balls of three sizes (2 games)                                | -53%   | -55% | 34 to 8.5 ms           |
+| 100 balls in a funnel over two flippers that shake them (3 games) | -50%   | -29% | 32 to 8.9 ms           |
+| 40 of them (3 games)                                              | -22%   | -18% | 17 to 6.5 ms           |
+| 40 balls on flippers (4 games)                                    | -27%   | -10% | 6.9 to 4.5 ms          |
+| 100 balls on a disc that turns (2 games)                          | -24%   | -3%  | 15.3 to 16.8 ms        |
+| 100 balls spread over 30 flippers (8 games)                       | +10%   | +10% | 8.8 to 12.3 ms         |
+
+The times come from a PC with much other work, so trust the visits more. In one more game with 200 balls, the pile lay down so
+that the exact way trembled with 0.011 m/s without end, see the known limits in the [guide](guide.md#known-limits). A crowd that
+lies still goes back to the exact way, so this game took 2.5 times as many visits as without crowds.
 
 A lid that presses 80 to 121 balls, also for 5 seconds, leaves them at most 0.16 mm deep in each other, and the slowest step takes
 5 to 29 ms, and 81 to 133 in the exact way.
@@ -61,21 +65,70 @@ time. As crowds, blocks went 0.7 mm into balls and the game took five times as l
 ## What a game can trust
 
 A ball in a crowd gets no sudden speed without a hit that is told: with 40 to 100 balls over two flippers that shake them, the
-most without one was 0.14 m/s in a step. Smaller touches are not certain in a pile, in both ways: of the first touches slower than
-0.1 m/s, 4% are not told, and of the faster ones 0.4% without crowds and 0.9% with them. Which of two hits at nearly the same
-moment comes first can also differ, and then the other one may not happen at all.
+most without one was 0.14 m/s in a step.
+
+**That each touch over 0.1 m/s is told is not a promise, of neither way.** Of the first touches of two balls in 24 games in which
+40 balls fall into a box, so many are not told in their step:
+
+| Speed of the touch  | Today | Crowds |
+| ------------------- | ----- | ------ |
+| Below 0.1 m/s       | 4.3%  | 4.2%   |
+| 0.1 to 0.2 m/s      | 0.8%  | 1.5%   |
+| 0.2 to 0.5 m/s      | 0.4%  | 0.7%   |
+| Faster than 0.5 m/s | 0.04% | 0.5%   |
+
+That was before a crowd took its hits in the order of time. Since then, 5 of 3,070 touches faster than 0.5 m/s come one step later
+(0.16%), and none is lost, and of those faster than 0.2 m/s 0.25% are not told in their step. `test/crowd.test.ts` holds both.
+Which of two hits at nearly the same moment comes first can still differ, and then the other one may not happen at all.
 
 - **A flipper that lifts a row of balls** pushes the last ball of the row evenly, by 0.01 to 0.15 m/s in each step. In a frame,
   that can be more than 0.3 m/s without a hit that the game hears. The exact way moves the ball just the same, and only tells some
   touches of 0.05 to 0.09 m/s on the way.
 - **100 falling balls** tell 23% more hits than in the exact way, and 60 balls that fast ones hit 10% more, because the crowd also
-  tells hits that go on through balls that touch already.
+  tells hits that go on through balls that touch already. They are real touches. Of 102 hits that only the crowd told, played
+  again in the exact way from the same state, 44 were told there up to three steps earlier or later, in 57 the two balls touched
+  without a told hit, and in 1 (0.22 m/s) they did not touch. Their mean speed was 0.11 m/s.
+
+## How long until a pile lies
+
+Until no ball is faster than 0.02 m/s, from the same starts, in seconds:
+
+| Scene                                      | Today: middle, 95 of 100 | Crowds: middle, 95 of 100 |
+| ------------------------------------------ | ------------------------ | ------------------------- |
+| 100 balls fall (50 starts, crowds 35)      | 0.75, 1.03               | 0.70, 1.20                |
+| 10 m/s into 60 balls that lie (200 starts) | 0.55, 0.89               | 0.55, 1.05                |
+
+Nearly all late ones wait for one ball on top that slowly leans off another one. A ball laid 0.3, 1, 3, or 6 degrees beside the
+top of another one has 0.1 m/s after 67, 49, 33, and 23 steps, in both ways and by the formula of a ball that rolls off. So no
+contact lets go too early. After a shot, a crowd leaves such a ball a little more often: 19 of 200 piles moved for more than 0.9
+s, and 7 in the exact way. A real fault was that a slow pile could sink without an end, by less than the rounds took for enough.
+It is repaired: the longest one took 2.7 s and now 1.7.
 
 ## What is not good yet
 
-- **Loose groups on many flippers** cost about 6% more. A third of the steps there have a crowd. The search for groups is only
+- **Loose groups on many flippers** cost about 10% more. A third of the steps there have a crowd. The search for groups is only
   1.5% of the time. To search only where a pile was before, or where a ball touches more than two others, saved no single search.
   So the reason is still open.
 - **One test in `test/piles.test.ts`** asks that each touch over 0.1 m/s is told. Neither way keeps that in all games: without
   crowds, 6 of 22 seeds break it, and with them 9. It passes or fails by chance.
 - **Not measured:** a phone and a browser.
+
+## Only a small exact part around a gate
+
+A pile with a gate, a pushed block, or a held ball in it keeps the exact way as a whole. Better would be that only the balls close
+to it do. This is not built. How it could go:
+
+- At the start of a step, the balls that touch the solid, and those that touch these, stay out of the crowd. The rest is the
+  crowd.
+- For the crowd, an exact ball is a wall that moves with the speed of that ball for this small step, with its true mass in the
+  hit. For the exact part, a crowd ball is an event, as a crowd is today for what comes from outside.
+- After each small step, the pushes at the border go to both sides, so that the weight of the pile above reaches the gate.
+
+What could go wrong:
+
+- **Weight at the border.** The rounds of the crowd and the exact solve each see only half of a chain of pushes. If they pass it
+  on once in a small step, a high pile sinks at the border, or trembles there. That was the fault of the gates in a crowd, too.
+- **Energy.** A push that both sides count gives energy from nothing. It needs one owner for each contact at the border.
+- **Cost.** Each event in the exact part changes the speed of a border ball, so the crowd has to solve again. With many, it costs
+  more than the exact way alone, as with loose groups on flippers.
+- **Bits.** Which ball is exact changes from step to step. A save must hold it, and a ball must not jerk when it changes sides.

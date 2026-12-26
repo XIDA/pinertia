@@ -458,6 +458,8 @@ const met = [...world.hits, ...world.crossings].sort((a, b) => a.after - b.after
 
 `world.ballHits` has the hits between two balls, and `world.pushedHits` those of `pushed` solids with other solids.
 
+In a pile, trust that a ball which suddenly gets faster has a hit in the list, but do not count touches there: some slower than 0.2 m/s are missing.
+
 ## Rules of a solid
 
 **A `kick`** sends a ball straight away from the surface with this speed in m/s, however fast it came. Only `grip` changes its speed along the surface. This is a bumper or a slingshot:
