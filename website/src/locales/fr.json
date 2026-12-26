@@ -185,9 +185,21 @@
     "brand": "Marque",
     "licenses": "Licences de ce site"
   },
+  "debug": {
+    "speed": "Vitesse",
+    "hit": "Choc, et vers où il pousse",
+    "stops": "Jusqu’où tourne un batteur"
+  },
   "table": {
     "pause": "Mettre en pause tout ce qui bouge",
     "go": "Laisser les tables jouer",
+    "debug": {
+      "name": "Dessin de débogage : {view}",
+      "table": "désactivé",
+      "both": "la table et ses lignes",
+      "lines": "les lignes seules",
+      "lost": "Les lignes n’ont pas été chargées. Rechargez la page."
+    },
     "goal": "Frappez les huit lettres.",
     "demo": "Démo. À vous !",
     "won": "Les huit y sont !",

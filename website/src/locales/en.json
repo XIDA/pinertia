@@ -185,9 +185,21 @@
     "brand": "Brand",
     "licenses": "Licenses of this site"
   },
+  "debug": {
+    "speed": "Speed",
+    "hit": "Hit, and where it pushes",
+    "stops": "How far a flipper turns"
+  },
   "table": {
     "pause": "Pause everything that moves",
     "go": "Let the tables play",
+    "debug": {
+      "name": "Debug drawing: {view}",
+      "table": "off",
+      "both": "the table and its lines",
+      "lines": "only the lines",
+      "lost": "The lines did not load. Load the page again."
+    },
     "goal": "Hit all eight letters.",
     "demo": "Demo. Your turn!",
     "won": "All eight!",

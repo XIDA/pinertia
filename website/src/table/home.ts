@@ -1,5 +1,6 @@
 // Brings the homepage to life: one canvas, one clock, and the tables that stand on the page. A table is built when the visitor comes near it.
 import { Clock } from './clock.ts'
+import { DebugSwitch, type View } from './debug-switch.ts'
 import { firstScreen } from './first-screen.ts'
 import { onKeys } from './keys.ts'
 import { firstGame, sayTimes } from './live.ts'
@@ -51,8 +52,8 @@ function start(): void {
   }
   const stations: Station[] = []
   clock.runs = (part) => stations.some((one) => one.part === part && lead.runs(one))
-  /* Who comes back from another page finds the pause as it was. The browser keeps this with its place in the history, and each part of the page has its own. */
-  const remember = (): void => history.replaceState({ ...history.state, isStopped: lead.isStopped }, '')
+  /* Who comes back from another page finds the pause and the debug drawing as they were. The browser keeps this with its place in the history, and each part of the page has its own. */
+  const remember = (): void => history.replaceState({ ...history.state, isStopped: lead.isStopped, view: debug.view }, '')
   addEventListener('hashchange', remember)
   /* The button in the bar says what it does next. */
   const pause = find('pause')
@@ -82,6 +83,8 @@ function start(): void {
   isCalm.addEventListener('change', () => change(() => lead.calm(isCalm.matches)))
   for (const type of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'focus']) addEventListener(type, () => lead.hear(), { passive: true })
 
+  const debug = new DebugSwitch(stage, clock, (group) => stations.find((one) => one.part.group === group)?.game())
+  debug.onChange = remember
   const measures: (() => void)[] = []
   const stand = (station: Station): void => {
     const { part } = station
@@ -117,6 +120,8 @@ function start(): void {
   }
   stand(firstScreen(page))
   root.dataset['stage'] = 'on'
+  const { view } = (history.state ?? {}) as { view?: View }
+  if (view && view !== 'table') void debug.see(view)
 
   /* The other tables. The code of all below the first one comes only when the visitor is near. If it does not come, the outlines stay. */
   const fetch = <Code>(code: Promise<Code>, act: (code: Code) => void): void => void code.then(act, () => {})
@@ -188,6 +193,7 @@ function start(): void {
   /* A small script in the page changes between light and dark. */
   new MutationObserver(() => {
     stage.recolor()
+    debug.recolor()
     clock.wake()
   }).observe(root, { attributeFilter: ['data-theme'] })
 

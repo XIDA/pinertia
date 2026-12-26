@@ -1,11 +1,12 @@
 // The picture of the loop, from the side: the page is the wall behind it. The way of the ball is drawn in space, where the ball goes.
 import { Play } from 'pinertia/play'
-import { Group, type Mesh } from 'three'
+import { Group, Mesh, MeshBasicMaterial } from 'three'
 import { STEPS_PER_SECOND, type XYZ } from 'pinertia'
 import type { Part } from './clock.ts'
 import { HEIGHTS, RADIUS, ROAD, type LoopTable, type Try } from './loop.ts'
 import { ballMesh, bandOf, forget, meshOf } from './mesh.ts'
-import type { Stage } from './stage.ts'
+import type { Game } from './page.ts'
+import { ABOVE, LINES, type Stage } from './stage.ts'
 
 /** Of the lines, in mm. */
 const [WIDE, RING] = [2.6, 1.8]
@@ -23,6 +24,8 @@ export class LoopView implements Part {
   private readonly stage: Stage
   private play: Play
   private lines = new Group()
+  /** The colors of the path and of the ring once more, for the debug drawing. */
+  private readonly over: readonly MeshBasicMaterial[]
   private height = HEIGHTS.least as number
   private seconds = 0
 
@@ -33,7 +36,13 @@ export class LoopView implements Part {
     // The height of the world goes up on the page, and its y goes into the page.
     this.side.rotation.x = -Math.PI / 2
     this.group.add(this.side)
-    const [line, , glass] = stage.paints.rail
+    const { coral, ink, rail: [line, , glass] } = stage.paints
+    this.over = [coral, ink].map(([{ color }]) => {
+      const paint = new MeshBasicMaterial({ transparent: true, depthWrite: false })
+      // The same one, so it changes with the page.
+      paint.color = color
+      return paint
+    })
     this.side.add(meshOf({ shapes: [ROAD] }, [line, glass, glass]))
     this.ball = ballMesh(stage.ball, stage.stripe)
     this.ball.scale.setScalar(RADIUS)
@@ -50,8 +59,15 @@ export class LoopView implements Part {
     forget(this.lines)
     this.lines = new Group()
     const { coral, ink } = this.stage.paints
-    this.lines.add(bandOf(one.way, WIDE, coral[0]))
-    if (one.leaves) this.lines.add(ringAt(one.leaves, ink[0]))
+    const lines = [bandOf(one.way, WIDE, coral[0]), ...(one.leaves ? [ringAt(one.leaves, ink[0])] : [])]
+    this.lines.add(...lines)
+    // They are a result, so the debug drawing does not hide them: there, they come once more above its lines.
+    lines.forEach(({ geometry }, i) => {
+      const line = new Mesh(geometry, this.over[i])
+      line.layers.set(LINES)
+      line.renderOrder = ABOVE
+      this.lines.add(line)
+    })
     this.side.add(this.lines)
     return one
   }
@@ -61,6 +77,10 @@ export class LoopView implements Part {
     this.wait()
     this.isAwake = true
     this.left = isShow ? this.seconds : Infinity
+  }
+
+  get game(): Game {
+    return { from: this.play, group: this.side }
   }
 
   get isOver(): boolean {

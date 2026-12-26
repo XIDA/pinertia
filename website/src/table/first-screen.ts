@@ -152,6 +152,7 @@ export function firstScreen(page: Page): Station {
 
   return {
     part,
+    game: () => ({ from: view.play, group: view.group }),
     corner: (box) => ({ x: box.left + box.width / 2, y: box.top + layout.height * layout.pixels, pixels: layout.pixels }),
     resize,
     press,

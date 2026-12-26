@@ -5,6 +5,7 @@ import { Group, Quaternion } from 'three'
 import type { Part } from './clock.ts'
 import { drawn, pathOf } from './lines.ts'
 import { ballMesh, meshOf } from './mesh.ts'
+import type { Game } from './page.ts'
 import type { Stage } from './stage.ts'
 import { LENGTH, type Tape } from './tape.ts'
 
@@ -48,6 +49,10 @@ export class TapeView implements Part {
     this.ball.scale.setScalar(13.5)
     this.group.add(this.ball)
     this.drawWays()
+  }
+
+  get game(): Game {
+    return { from: this.play, group: this.group }
   }
 
   get isAwake(): boolean {

@@ -72,9 +72,9 @@ export class LoopTable {
     const { world } = this
     // On the page: from here
     world.gravity = [0, 0, -9.81]
-    const [left, right] = [-300, 2 * MIDDLE + 300]
+    const [left, right] = [-20, 2 * MIDDLE + 20]
     const [back, front] = [5, IN + SHIFT - WIDTH / 2 - ROOM - 5]
-    const pane = (id: string, y: number) => ({ id, shapes: [{ is: 'wall', path: [[left, y], [right, y]], thick: 10, top: 600 }], bounce: 0.2, grip: 0 }) as const
+    const pane = (id: string, y: number) => ({ id, shapes: [{ is: 'wall', path: [[left, y], [right, y]], thick: 10, top: HIGH + 15 }], bounce: 0.2, grip: 0 }) as const
     // The materials are chosen. A small brake lets the ball lie still after a few seconds.
     world.put({ id: 'track', shapes: [ROAD], bounce: 0.3, grip: 0.3, brake: 0.004 })
     world.put({ id: 'floor', shapes: [{ is: 'floor', outline: [[left, front], [right, front], [right, back], [left, back]], z: 0 }], bounce: 0.2, grip: 0.3, brake: 0.05 })

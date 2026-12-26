@@ -1,4 +1,7 @@
 // What all tables of the homepage share: the canvas, the clock, and the ways in which a visitor touches something.
+import type { World, World2D } from 'pinertia'
+import type { DebugKind } from 'pinertia/debug'
+import type { Play } from 'pinertia/play'
 import type { Group } from 'three'
 import type { Clock, Part } from './clock.ts'
 import type { Side } from './hero.ts'
@@ -13,9 +16,24 @@ export interface Page {
   ask(part: Part): void
 }
 
+/** The game behind a picture, for the debug drawing. Its lines stand in this group. */
+export interface Game {
+  readonly from: World | World2D | Play | Play<World2D>
+  readonly is2D?: boolean
+  readonly group: Group
+  /** While it sinks into the page or stands up, all of it has only this share of its height. */
+  readonly high?: number
+  /** Only these lines say something here. */
+  readonly kinds?: readonly DebugKind[]
+  /** So many balls are there, if they can be many. */
+  readonly balls?: number
+}
+
 /** A table with everything around it that one can press. */
 export interface Station {
   readonly part: Part & { readonly group: Group }
+  /** The game that one sees now. */
+  game(): Game
   /** Where its table stands in the window. */
   corner(box: DOMRect): Place
   /** Plays its next round by itself. Until somebody has touched the station, each round has other values, so that one sees what the controls do. */

@@ -1,12 +1,13 @@
 // The picture of the thin wall: one flight, shown slowly, with the outlines of the ball at the end of each step. Or the ways of many shots.
+import { createWorld, STEPS_PER_SECOND } from 'pinertia'
 import { Group } from 'three'
 import type { Part } from './clock.ts'
 import { drawn } from './lines.ts'
 import { ballMesh, forget, meshOf } from './mesh.ts'
+import type { Game } from './page.ts'
 import type { Stage } from './stage.ts'
 import { words } from './words.ts'
 import { blindTime, circlesOf, fly, NARROW, RADIUS, slowerIn, START, THICK, THICKER, wallAt, type Flight, type OneShot } from './thin.ts'
-import { STEPS_PER_SECOND } from 'pinertia'
 import { exact } from '../words.ts'
 
 /** The width and the height of the picture in mm, and where the wall and the start are. It is wider in a wide window. */
@@ -46,6 +47,15 @@ export class ThinView implements Part {
     this.ball = ballMesh(stage.ball, stage.stripe)
     this.ball.scale.setScalar(RADIUS)
     this.group.add(this.ball)
+  }
+
+  /** The flight that one sees is over in a few steps. So its lines come from a world of their own, with the same wall, and with the ball where it is now. */
+  get game(): Game {
+    const { group, ball, size, flight } = this
+    const from = createWorld()
+    from.put({ id: 'wall', shapes: [{ is: 'wall', path: [[size.wall, 14], [size.wall, size.height - 14]], thick: THICK, top: 46 }], bounce: 0.8, grip: 0 })
+    if (flight) from.add({ at: [ball.position.x, ball.position.y, ball.position.z] })
+    return { from, group, kinds: ['still', 'ball'] }
   }
 
   /** How many times slower than real it is shown. */

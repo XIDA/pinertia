@@ -185,9 +185,21 @@
     "brand": "Marca",
     "licenses": "Licenças deste site"
   },
+  "debug": {
+    "speed": "Velocidade",
+    "hit": "Impacto, e para onde ele empurra",
+    "stops": "Até onde um flipper gira"
+  },
   "table": {
     "pause": "Pausar tudo o que se move",
     "go": "Deixar as mesas jogarem",
+    "debug": {
+      "name": "Desenho de depuração: {view}",
+      "table": "desativado",
+      "both": "a mesa e suas linhas",
+      "lines": "só as linhas",
+      "lost": "As linhas não carregaram. Recarregue a página."
+    },
     "goal": "Acerte as oito letras.",
     "demo": "Demo. É a sua vez!",
     "won": "Todas as oito!",

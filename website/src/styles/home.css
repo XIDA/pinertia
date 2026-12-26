@@ -16,6 +16,7 @@
   --stripe: #ffffff;
   --shadow: #17202b;
   --shadow-strength: 0.26;
+  --debug: #1457d9;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -34,6 +35,7 @@
   --stripe: #ffffff;
   --shadow: #000000;
   --shadow-strength: 0.55;
+  --debug: #6fb1ff;
 }
 * { box-sizing: border-box; }
 /* On a very large screen, all words and the stations grow with it. */
@@ -105,6 +107,24 @@ code, .value { font-family: var(--values); }
 .icon:hover, .theme:hover { color: var(--press); }
 .icon:not(.stands) .play, .icon.stands .pause, .command:not([data-copy='done']) .done, [data-copy='done'] .copy { display: none; }
 .icon .play { fill: currentColor; }
+/* The button of the debug drawing shows what one sees now: a ball, a ball with its lines, or only the lines. */
+#debug .solid { fill: var(--ink); stroke: none; }
+[data-view='lines'] #debug .solid { display: none; }
+:is([data-view='both'], [data-view='lines']) #debug { color: var(--debug); }
+[data-view='lines'] .hero h1 svg { opacity: 0.12; }
+/* What one sees, and what the signs mean. It hangs below the button until the next touch, and a click goes through it. */
+.debug-note { position: absolute; inset: 100% 0 auto auto; max-width: 100%; padding: 0.7rem clamp(1rem, 3vw, 2.5rem); background: var(--paper); border: solid var(--line); border-width: 1px 0 1px 1px; pointer-events: none; }
+.debug-note:has(strong:empty) { padding: 0; border: 0; }
+.debug-note .legend { display: flex; flex-wrap: wrap; gap: 0 1.2em; margin: 0.3rem 0 0; }
+.debug-note :is(strong:empty + *, [hidden]) { display: none; }
+/* In a small window, it would lie on what one wants to see. So it stands at the lower edge. */
+@media (max-width: 45rem), (max-height: 26rem) { .debug-note { position: fixed; inset: auto 0 0; border-width: 1px 0 0; container-type: inline-size; } }
+/* With very large letters on a phone, there is room only for its first line. A reader for the screen says the rest, too. */
+@container (max-width: 17rem) { .debug-note .legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+.legend .speed { stroke: var(--ink); stroke-width: 2.25; }
+.legend .hit { stroke: var(--press); stroke-width: 2.25; }
+.legend circle.hit { fill: var(--press); }
+.legend .stops { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 3; }
 /* In a very low window, every line of it counts. */
 @media (max-height: 26rem) { .bar { position: absolute; } html { scroll-padding-top: 1rem; } }
 
@@ -242,6 +262,9 @@ h2 { font-size: clamp(1.7rem, 1.2rem + 1.9vw, 2.6rem); line-height: 1.12; letter
 .station .table::before { content: ''; position: absolute; inset: -3rem calc(-1 * var(--side)); }
 .station .lane::before { inset-inline: 0; }
 .station > :not(.table) { position: relative; z-index: 1; }
+/* The arrow of a fast ball is longer than the way to the next button, and it must not cross out its words. So with the debug drawing, all of this lies above the canvas. Only the words above a wide table get no paper: it would cut off the tip of the ramp. */
+:is([data-view='both'], [data-view='lines']) .station > :not(.table) { z-index: 10; background: var(--paper); }
+:is([data-view='both'], [data-view='lines']) .wide > .words { background: none; }
 .source { grid-area: source; }
 .source:not([open]) .open, .source[open] .closed { display: none; }
 :is(.source summary, .show) { display: inline-flex; align-items: center; gap: 0.5em; min-height: 44px; list-style: none; color: var(--press); cursor: pointer; }
@@ -286,7 +309,7 @@ input[type='range']::-moz-range-thumb { width: 28px; height: 28px; border-radius
 .print .wall { stroke: var(--ink); stroke-width: 1.5; }
 .print .glass { fill: var(--line); opacity: 0.5; }
 .print .road { stroke: var(--line); stroke-linecap: butt; }
-:root[data-stage='on'] [data-live] :is(.print, .target) { display: none; }
+:root[data-stage='on'] [data-live] .print, :root[data-stage='on']:not([data-view='lines']) [data-live] .target { display: none; }
 .fan { stroke: var(--ink); stroke-width: 1; opacity: 0.55; vector-effect: non-scaling-stroke; }
 .own { stroke: var(--coral); stroke-width: 3.5; vector-effect: non-scaling-stroke; }
 .later { stroke: var(--coral); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
@@ -395,6 +418,8 @@ footer p + p { margin-top: 0.6em; }
   .button, .command.primary .code, .switch { border: 2px solid; }
   .switch :checked + span { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .command.primary .icon { color: ButtonText; }
+  #debug .solid { fill: ButtonText; }
+  :is([data-view='both'], [data-view='lines']) #debug { color: Highlight; }
   .ruler .mean { background: Highlight; forced-color-adjust: none; }
   .ruler .slowest { background: CanvasText; forced-color-adjust: none; }
 }

@@ -3,6 +3,7 @@ import { Color, Group } from 'three'
 import type { Part } from './clock.ts'
 import { FLAT_TABLE, FlatTable, RADIUS, solidSolids } from './flat.ts'
 import { ballMesh, meshOf } from './mesh.ts'
+import type { Game } from './page.ts'
 import type { Stage } from './stage.ts'
 
 /** The table sinks into the page, or stands up again, in so many seconds. Chosen. */
@@ -53,6 +54,12 @@ export class FlatView implements Part {
   /** The share of its height that everything has in the picture. It starts and ends softly. */
   private get up(): number {
     return Math.max(LEAST, this.high ** 2 * (3 - 2 * this.high))
+  }
+
+  /** Until the table lies flat, one sees the 3D world, lower and lower. */
+  get game(): Game {
+    const { table, group } = this
+    return this.high === 0 ? { from: table.flatPlay, is2D: true, group } : { from: table.solidPlay, high: this.up, group }
   }
 
   get isAwake(): boolean {

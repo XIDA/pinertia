@@ -185,9 +185,21 @@
     "brand": "Marka",
     "licenses": "Bu sitenin lisansları"
   },
+  "debug": {
+    "speed": "Hız",
+    "hit": "Çarpma ve ittiği yön",
+    "stops": "Bir flipper kolunun ne kadar döndüğü"
+  },
   "table": {
     "pause": "Hareket eden her şeyi duraklat",
     "go": "Masalar oynasın",
+    "debug": {
+      "name": "Hata ayıklama çizimi: {view}",
+      "table": "kapalı",
+      "both": "masa ve çizgileri",
+      "lines": "yalnızca çizgiler",
+      "lost": "Çizgiler yüklenmedi. Sayfayı yeniden yükleyin."
+    },
     "goal": "Sekiz harfi de vurun.",
     "demo": "Demo. Sıra sizde!",
     "won": "Sekizi de tamam!",

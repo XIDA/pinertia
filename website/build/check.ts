@@ -116,8 +116,8 @@ for (const name of globSync('{examples,dist,_astro}/**/*.js', { cwd: OUT }))
 /* What a visitor of the homepage gets, as DESIGN.md counts it: the page with its styles, all of its scripts, and the fonts for its letters. Each language counts for itself. */
 /** The most that a homepage may have without the engine, in kB. Chosen, see DESIGN.md. The engine has a limit of its own in test/size.test.ts, so neither of the two can hide behind the other. */
 const MOST = 250
-/** Scripts that come only when the visitor is near their table, and the most kB of all of them. Chosen. */
-const LATER = ['wall-station', 'tape-station', 'loop-station', 'crowd-station', 'code-station', 'flat-station']
+/** Scripts that come only when the visitor is near their table, or presses the button for the debug drawing, and the most kB of all of them. Chosen. */
+const LATER = ['wall-station', 'tape-station', 'loop-station', 'crowd-station', 'code-station', 'flat-station', 'debug']
 const MOST_LATER = 20
 /** Letters that are only in the second file of each font. The font files say so themselves. */
 const EXTRA = /[\u0100-\u0130\u0132-\u0151\u0154-\u024f]/

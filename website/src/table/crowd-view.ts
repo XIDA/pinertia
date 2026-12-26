@@ -5,6 +5,7 @@ import { DynamicDrawUsage, Group, InstancedMesh, Matrix4, Quaternion, SphereGeom
 import type { Part } from './clock.ts'
 import { Cost, Crowd, CROWD_TABLE, FRAME } from './crowd.ts'
 import { meshOf } from './mesh.ts'
+import type { Game } from './page.ts'
 import type { Stage } from './stage.ts'
 
 /** After a frame that came late, at most so many steps are made up for, as many as a screen with 20 frames in a second needs. Else each late frame would make the next one later. Then the game is slower than real. */
@@ -104,6 +105,10 @@ export class CrowdView implements Part {
     this.crowd.isKicking = on
     this.cost = new Cost()
     this.slow = 0
+  }
+
+  get game(): Game {
+    return { from: this.play, group: this.group, balls: this.crowd.balls }
   }
 
   get isAwake(): boolean {

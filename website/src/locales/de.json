@@ -185,9 +185,21 @@
     "brand": "Marke",
     "licenses": "Lizenzen dieser Seite"
   },
+  "debug": {
+    "speed": "Tempo",
+    "hit": "Aufprall, und wohin er drückt",
+    "stops": "Wie weit sich ein Flipperfinger dreht"
+  },
   "table": {
     "pause": "Alles anhalten, was sich bewegt",
     "go": "Die Tische spielen lassen",
+    "debug": {
+      "name": "Debug-Ansicht: {view}",
+      "table": "aus",
+      "both": "der Tisch und seine Linien",
+      "lines": "nur die Linien",
+      "lost": "Die Linien wurden nicht geladen. Lade die Seite neu."
+    },
     "goal": "Triff alle 8 Buchstaben.",
     "demo": "Demo. Du bist dran!",
     "won": "Alle 8!",

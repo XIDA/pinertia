@@ -185,9 +185,21 @@
     "brand": "Merek",
     "licenses": "Lisensi situs ini"
   },
+  "debug": {
+    "speed": "Kecepatan",
+    "hit": "Benturan, dan arah dorongannya",
+    "stops": "Sejauh mana flipper berputar"
+  },
   "table": {
     "pause": "Jeda semua yang bergerak",
     "go": "Jalankan lagi semua meja",
+    "debug": {
+      "name": "Gambar debug: {view}",
+      "table": "nonaktif",
+      "both": "meja dan garisnya",
+      "lines": "hanya garis",
+      "lost": "Garisnya tidak termuat. Muat ulang halaman ini."
+    },
     "goal": "Kenai kedelapan huruf.",
     "demo": "Demo. Giliran Anda!",
     "won": "Kedelapannya kena!",

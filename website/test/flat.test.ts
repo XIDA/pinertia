@@ -171,9 +171,10 @@ test('a stop while the table sinks leaves it flat, and not between the two', () 
   wait(1000)
   choose('flat-2d')
   wait(400)
+  assert.notEqual(station.game().is2D, true, 'the lines are still those of the 3D world')
   page.isStill = true
   station.stop!()
-  assert.equal(seen(station), '2D')
+  assert.equal(station.game().is2D, true)
   const { compared } = (station.part as unknown as FlatView).table
   assert.ok(byId('flat-result').textContent.includes(` ${compared.toLocaleString('en')} positions`), 'the number is the last one')
 })
@@ -184,7 +185,7 @@ test('all balls share their shapes, so that they leave no memory behind', () => 
   station.next()
   for (let i = 0; i < 40; i++) {
     wait(200)
-    station.part.group.traverse((one) => one instanceof Mesh && one.geometry instanceof SphereGeometry && shapes.add(one.geometry))
+    station.game().group.traverse((one) => one instanceof Mesh && one.geometry instanceof SphereGeometry && shapes.add(one.geometry))
   }
   assert.ok(shapes.size > 0 && shapes.size < 6, String(shapes.size))
 })

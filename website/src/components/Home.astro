@@ -182,6 +182,15 @@ const frame = exact(FRAME, 1)
       <Languages here={tag} isMenu />
       <Theme label={t('bar.theme')} />
       <span class="cut needs-stage"></span>
+      <div class="debug-note needs-stage" id="debug-note" role="status">
+        <strong></strong>
+        <ul class="legend" hidden>
+          <li><svg viewBox="0 0 40 18" aria-hidden="true"><path class="speed" d="M4 9H33M27 3.5L34 9L27 14.5" /></svg>{t('debug.speed')}</li>
+          <li><svg viewBox="0 0 40 18" aria-hidden="true"><path class="hit" d="M12 9H36" /><circle class="hit" cx="10" cy="9" r="3.5" /></svg>{t('debug.hit')}</li>
+          <li><svg viewBox="0 0 40 18" aria-hidden="true"><path class="stops" d="M4 13Q20 1 36 13" /></svg>{t('debug.stops')}</li>
+        </ul>
+      </div>
+      <button type="button" class="icon needs-stage" id="debug" aria-label={t('table.debug.name', { view: t('table.debug.table') })} title={t('table.debug.name', { view: t('table.debug.table') })}><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="solid" cx="8" cy="11" r="5" /><circle cx="8" cy="11" r="5" /><path d="M13.5 11H21M18 7.5L21.5 11L18 14.5M3 20H21" /></svg></button>
       <button type="button" class="icon needs-stage" id="pause" aria-label={t('table.pause')} title={t('table.pause')}><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8.5 6V18M15.5 6V18" /><path class="play" d="M8 5.5V18.5L18.5 12Z" /></svg></button>
       <details class="drop" id="more" hidden>
         <summary class="icon" aria-label={t('bar.more')} title={t('bar.more')}><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.6" d="M5 12H5.01M12 12H12.01M19 12H19.01" /></svg></summary>

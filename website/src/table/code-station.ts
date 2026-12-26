@@ -58,6 +58,7 @@ export function codeStation(page: Page): Station {
   })
   return {
     part: view,
+    game: () => view.game,
     corner: inArea(SHOT_TABLE),
     next: () => {
       const length = show.next(LENGTHS)
