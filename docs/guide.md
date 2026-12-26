@@ -650,7 +650,7 @@ const pit = createWorld({ gravity: [0, -9.81], crowds })
 | 40 balls that flippers shake | 10 to 20% less |
 | 100 balls that fall into a box | about a third less, and the slowest steps half as long |
 | 200 balls that fall into a box | about three quarters less |
-| 100 balls spread over 30 flippers, in many small piles | **10% more** |
+| 100 balls spread over 30 flippers, in many small piles | **about 7% more** |
 
 So take them if often 40 or more balls move in one pile. A game with a few balls, or with many that are spread, leaves them out: it then also loads 10 kB less. Measured on a PC, not on a phone.
 

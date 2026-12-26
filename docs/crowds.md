@@ -105,11 +105,13 @@ It is repaired: the longest one took 2.7 s and now 1.7.
 
 ## What is not good yet
 
-- **Loose groups on many flippers** cost about 10% more. A third of the steps there have a crowd. The search for groups is only
-  1.5% of the time. To search only where a pile was before, or where a ball touches more than two others, saved no single search.
-  So the reason is still open.
-- **One test in `test/piles.test.ts`** asks that each touch over 0.1 m/s is told. Neither way keeps that in all games: without
-  crowds, 6 of 22 seeds break it, and with them 9. It passes or fails by chance.
+- **Loose groups on many flippers** cost about 7% more since 0.16.0 (18 games, ±5), and 10% before. A third of the steps there
+  have a crowd. A crowd follows the motor of each flipper that it touches, so it is solved 8.2 times in a step, and 4.1 times when
+  balls only fall. Without that, the time is 5% less, but balls get 0.30 mm deep in place of 0.17, so it stays.
+- **Not each first touch is told in its step.** Neither way can promise it: two hits a few microseconds apart may change their
+  order, and then the balls behind them go other ways. `test/first-touches.test.ts` counts them in 48 games of 40 balls: without
+  crowds, 65 of 14,264 touches over 0.1 m/s come later or never, and with them 85 of 14,326. None over 0.5 m/s came about without
+  being told.
 - **Two crowds at once change each other's last digits,** also far apart or on two layers of a 2D world, because all crowds are
   solved together: the rounds end when both are settled, and a hit in one solves both. A ball outside of a crowd feels nothing of
   it. In the exact way, a pile far away changes no digit. Each crowd would need its own lists and its own next tick, and two

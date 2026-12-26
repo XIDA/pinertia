@@ -347,36 +347,43 @@ test('a crowd tells the first touches that the exact way tells', () => {
   assert.ok(fastLost <= 1, `${fastLost} of ${fast} touches over ${FAST} m/s are not told in their step or the next one`)
 })
 
-test('a crowd takes the hits of a shot in the order of time', () => {
-  const [balls, width] = [40, widthFor(40)]
+test('a ball that is shot into a crowd hits the same ball first as in the exact way', () => {
+  const [balls, width, shots] = [40, widthFor(40), 400]
   const pile = falls(balls)
   const lies = pile.build(false)
   for (let i = 0; i < 900; i++) lies.step()
   const saved = lies.save()
   const top = Math.max(...lies.balls.map(({ y }) => y))
-  let [all, late, lost, crowds] = [0, 0, 0, 0]
-  const world = pile.build(true)
-  const exact = pile.build(false)
-  for (let shot = 0; shot < 60; shot++) {
+  const [world, exact] = [pile.build(true), pile.build(false)]
+  let [hit, missed, crowds] = [0, 0, 0]
+  for (let shot = 0; shot < shots; shot++) {
     const d = dice(shot)
     takeOver(world, saved, true)
-    world.add({ at: [d.between(25, width - 25), top + 40, 0], velocity: [d.between(-6, 6), -10, 0], radius: R, mass: 1 })
-    let open: string[] = []
-    for (let step = 0; step < 16; step++) {
-      const old = touching(world)
+    const id = world.add({
+      at: [d.between(25, width - 25), top + 40, 0],
+      velocity: [d.between(-6, 6), -10, 0],
+      radius: R,
+      mass: 1,
+    })
+    const metBy = ({ ballHits }: World): number[] =>
+      ballHits
+        .filter(({ ball, other }) => ball === id || other === id)
+        .sort((a, b) => a.after - b.after)
+        .map(({ ball, other }) => (ball === id ? other : ball))
+    for (let step = 0; step < 24; step++) {
       takeOver(exact, world.save(), false)
       world.step()
       exact.step()
+      const [first] = metBy(exact)
+      if (first === undefined) continue
+      hit++
       if (membersOf(world) > 0) crowds++
-      const own = touchesOf(world)
-      lost += open.filter((who) => !own.has(who)).length
-      const first = [...touchesOf(exact)].filter(([who, speed]) => speed > FAST && !old.has(who)).map(([who]) => who)
-      open = first.filter((who) => !own.has(who))
-      all += first.length
-      late += open.length
+      if (!metBy(world).includes(first)) missed++
+      break
     }
   }
   mustHaveCrowds(crowds)
-  // From left to right, 10 of 274 are not told in their step, and 4 of them never: the ball went to another one.
-  assert.ok(all > 200 && late <= 0.02 * all && lost <= 1, `of ${all}, ${late} are not told in their step, and ${lost} never`)
+  assert.ok(hit > 0.9 * shots, `only ${hit} shots hit something`)
+  // Now 1 of 400. If the crowd takes its hits from left to right and not in the order of time, 20: the ball hits a wrong one, and never comes to the right one.
+  assert.ok(missed <= 5, `${missed} of ${hit} shots never touch the ball that they hit first in the exact way`)
 })
