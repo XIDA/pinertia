@@ -32,8 +32,9 @@ import { loadedBy } from './files.ts'
  * Another 100 are for the boxes of movers in a save, without which a loaded game could go another way, and for loops that a broken save made endless.
  * Another 50 leave out a press that changes nothing: without them, the key repeat of a keyboard changes a game.
  * Another 250 part by place what a crowd has left in each other: a speed for it would be energy from nothing.
+ * Another 300 give the places of balls that are gone back: without them, six balls take 3 ms a step for ever after a flood of 1,000.
  */
-const MOST_BYTES = 113_900
+const MOST_BYTES = 114_200
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]

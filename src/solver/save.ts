@@ -11,6 +11,7 @@ import { buildGrid } from './grid.ts'
 import { Meetings } from './meetings.ts'
 import { empty } from './math.ts'
 import { boxMover, SPARE, wakeMover } from './near-movers.ts'
+import { emptyPlace, isEmpty } from './places.ts'
 import { Ball, Contact, Hop, Mover, SolverWorld } from './world.ts'
 
 export const WORLD_FIELDS = [
@@ -121,6 +122,7 @@ const CROWD_FIELDS = ['wasInCrowd', 'leftDeep'] as const
 export interface SavedGame {
   world: Row
   movers: Row[]
+  /** One for each place. That of an empty place is empty. */
   balls: Row[]
   /** For each ball, the owners that let it through. */
   passing: number[][]
@@ -142,7 +144,7 @@ export function saveGame(world: SolverWorld): SavedGame {
   return {
     world: read(world, WORLD_FIELDS),
     movers: world.movers.map(rowOfMover),
-    balls: world.balls.map(rowOfBall),
+    balls: world.balls.map((ball) => (isEmpty(ball) ? [] : rowOfBall(ball))),
     passing: world.balls.map((ball) => [...ball.passing]),
     ...(world.balls.some(({ through }) => through.length) && { through: world.balls.map(({ through }) => [...through]) }),
     ...(world.balls.some(({ hopsOff }) => hopsOff.some(isInUse)) && {
@@ -192,6 +194,7 @@ const RANGES: Readonly<Record<string, (value: number, field: string) => boolean>
 function checkRows<T extends object>(kind: string, rows: readonly Row[], fields: readonly (keyof T & string)[], like: T): void {
   if (!Array.isArray(rows)) noSave(`it has no list for each ${kind}`)
   rows.forEach((row, i) => {
+    if (kind === 'ball' && Array.isArray(row) && row.length === 0) return
     if (!Array.isArray(row) || row.length !== fields.length) noSave(`${kind} ${i + 1} is cut or too long`)
     const isRight = (value: unknown, meant: unknown): boolean =>
       value === MINUS_ZERO
@@ -281,7 +284,7 @@ export function isLevel({ world, balls, contacts, turns = [] }: SavedGame): bool
 
 export const rowOfBall = (ball: Ball): Row => read(ball, BALL_FIELDS)
 export const rowOfMover = (mover: Mover): Row => read(mover, MOVER_FIELDS)
-export const ballIn = (row: Row): Ball => write(new Ball(), BALL_FIELDS, row)
+export const ballIn = (row: Row): Ball => (row.length > 0 ? write(new Ball(), BALL_FIELDS, row) : emptyPlace())
 export const moverIn = (row: Row): Mover => write(new Mover(), MOVER_FIELDS, row)
 
 function read<T>(from: T, fields: readonly (keyof T)[]): Row {

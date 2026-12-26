@@ -86,6 +86,8 @@ function startStep(world: SolverWorld, time: number): void {
   world.motorsIdle = false
   world.strained = null
   boxMovers(world)
+  // All look anew now. If a step gave up, a pair may be left, and nobody would drop it if both of its balls are gone.
+  world.meetings.pairs = 0
   // It keeps its room, because it would leave garbage in each step to grow again.
   let there = 0
   for (let id = 0; id < world.balls.length; id++) {
@@ -114,6 +116,7 @@ function startStep(world: SolverWorld, time: number): void {
     if (ball.justPlaced) (ball.outline ? findOverlapsWithBalls : findOverlaps)(world, id)
     if (ball.hopsOff.length > 0) forgetEndedHops(ball)
   }
+  if (there < world.there.length) world.meetings.hasAll = false
   world.there.length = there
   for (const mover of world.awake) {
     mover.line.speed = NaN

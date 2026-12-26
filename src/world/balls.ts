@@ -7,7 +7,7 @@ import { no } from '../base/errors.ts'
 import { letPass } from '../solver/ask-game.ts'
 import { clearLastPush, findOverlapsWithBalls, forgetContactsOf, meetAnew, riseTo } from '../solver/contacts.ts'
 import { forgetHops } from '../solver/hops.ts'
-import { emptyPlace, takePlace } from '../solver/places.ts'
+import { leavePlace, takePlace } from '../solver/places.ts'
 import { watchAnew } from '../solver/swing.ts'
 import type { Ball as SolverBall, SolverWorld } from '../solver/world.ts'
 import { lengthOf, minus, times } from '../base/vectors.ts'
@@ -35,6 +35,11 @@ const ownList = (ignores: readonly string[]): readonly string[] => Object.freeze
 
 const copyOf = (names: SavedBalls['names']): SavedBalls['names'] =>
   names.map((one) => one && { ...one, ignores: ownList(one.ignores) })
+
+/** The solver gives such places back, and nobody may ask for one of them. */
+function dropEmptyEnd(names: SavedBalls['names']): void {
+  while (names.length > 0 && names[names.length - 1] === null) names.pop()
+}
 
 /** A solid sphere has the moment of inertia 2/5 x mass x radius x radius. The order of the calculation is part of `behavior`. */
 export function sizeInSolver(radius: Mm, mass: number): Pick<SolverBall, 'radius' | 'mass' | 'inverseMass' | 'inverseInertia'> {
@@ -239,8 +244,8 @@ export class Balls {
     this.names[place] = null
     this.places.delete(id)
     this.lookAt(place)
-    // The next new ball gets this place. Nothing that happened to the old one may stay there, such as the force that pulled it.
-    this.world.balls[place] = emptyPlace()
+    dropEmptyEnd(this.names)
+    leavePlace(this.world, place)
   }
 
   get(id: number): Ball {
@@ -376,6 +381,7 @@ export class Balls {
   /** The solver loads places and speeds itself. */
   load({ names, nextId }: SavedBalls): void {
     this.names = copyOf(names)
+    dropEmptyEnd(this.names)
     this.places = new Map(this.names.flatMap((one, place) => (one ? [[one.id, place]] : [])))
     this.nextId = nextId
     this.leaving = []

@@ -6,7 +6,6 @@ import type { SavedWaits } from './letting-go.ts'
 import type { SavedPushed } from './pushed.ts'
 import type { SavedSensors } from './sensors.ts'
 import type { SavedSolids, Solids } from './solids.ts'
-import { emptyPlace } from '../solver/places.ts'
 import { ballIn, moverIn, rowOfBall, rowOfMover, type SavedGame } from '../solver/save.ts'
 
 export interface Press {
@@ -59,6 +58,7 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
   }
 
   const balls = saved.engine.balls.map((row) => {
+    if (row.length === 0) return row
     const ball = ballIn(row)
     return rowOfBall(Object.assign(ball, { lastPart: -1, carrierPart: -1, squeezedBy: -1, justPlaced: !ball.parked }))
   })
@@ -66,7 +66,7 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
   const pushed = saved.pushed.filter(({ id }) => goesOn.has(id))
   const passing = saved.engine.passing.map((owners) => owners.flatMap((number) => numbers.get(number) ?? []))
   for (const { id, place } of saved.pushed) {
-    balls[place] = rowOfBall(emptyPlace())
+    balls[place] = []
     if (!goesOn.has(id)) passing[place] = []
   }
   for (const body of own.pushed) {

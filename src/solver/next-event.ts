@@ -26,7 +26,8 @@ export const next: { time: number; kind: EventKind; first: number; second: numbe
 }
 
 /** This ball is there in this step, and must look. All that is in `there` came this way. */
-export function listBall({ balls, there, rows }: SolverWorld, at: number, id: number): void {
+export function listBall({ balls, there, rows, meetings }: SolverWorld, at: number, id: number): void {
+  if (there[at] !== id) meetings.hasAll = false
   there[at] = id
   balls[id]!.row = rows[at >> ROW] ??= new Row()
   balls[id]!.search = true
@@ -326,7 +327,7 @@ const SOME = 32
 function sweepMeetings(world: SolverWorld): void {
   const { meetings } = world
   const { order, isChanged } = meetings
-  meetings.sort()
+  meetings.sort(world.there)
   for (let i = 0; i < order.length; i++) {
     const id = order[i]!
     for (let k = i + 1; k < order.length; k++) {
@@ -344,7 +345,7 @@ function searchMeeting(world: SolverWorld, id: number, otherId: number): void {
   const ball = world.balls[id]!
   const other = world.balls[otherId]!
   if (ball.inCrowd && other.inCrowd) return
-  // One of the two must move, and the place of the other one may be empty.
+  // One of the two must move.
   if (!((ball.active && isThere(other)) || (other.active && ball.parked)) || goesThrough(ball, otherId)) return
   const time =
     ball.outline || other.outline ? timeToShape(ball, other, world.stepLength - world.now) : timeUntilMeeting(ball, other)

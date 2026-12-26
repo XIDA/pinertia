@@ -34,8 +34,11 @@ export class Meetings {
   readonly changed: number[] = []
   /** For each place, the box that its body does not leave in this step, if nothing hits it. */
   private readonly boxes: number[] = []
-  /** All places, from left to right after sort(). */
+  /** The places of all that are there, from left to right after sort(). */
   readonly order: number[] = []
+  /** Does `order` have all that are there? If not, sort() lists them again. `isListed` is only its help: 1 for each place that it still has to list. */
+  hasAll = false
+  private readonly isListed: number[] = []
 
   /** All pairs that meet in this step if nothing else happens: the higher place, the lower place, and the time on the clock of the step. */
   readonly higher: number[] = []
@@ -53,8 +56,8 @@ export class Meetings {
     for (let place = this.kinds.length; place < count; place++) {
       this.kinds.push(UNKNOWN)
       this.isChanged.push(0)
+      this.isListed.push(0)
       this.changed.push(-1)
-      this.order.push(place)
       for (let i = 0; i < BOX; i++) this.boxes.push(0.5)
     }
   }
@@ -77,8 +80,28 @@ export class Meetings {
     boxes[at + 5] = ball.outline ? ball.outline.high + room : ball.z + Math.max(0, wayZ) + reach
   }
 
-  /** Sorts by the left sides of the boxes. They hardly change, so each one only goes a few places. */
-  sort(): void {
+  /** Those that stay keep their order, because to sort all of them anew takes long. */
+  private list(there: readonly number[]): void {
+    const { order, isListed } = this
+    for (const place of there) isListed[place] = 1
+    let kept = 0
+    for (const place of order) {
+      if (isListed[place] === 0) continue
+      isListed[place] = 0
+      order[kept++] = place
+    }
+    order.length = kept
+    for (const place of there) {
+      if (isListed[place] === 0) continue
+      isListed[place] = 0
+      order.push(place)
+    }
+    this.hasAll = true
+  }
+
+  /** Sorts all that are there by the left sides of their boxes. They hardly change, so each one only goes a few places. */
+  sort(there: readonly number[]): void {
+    if (!this.hasAll) this.list(there)
     const { order, boxes } = this
     for (let i = 1; i < order.length; i++) {
       const place = order[i]!

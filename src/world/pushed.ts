@@ -14,7 +14,7 @@ import { cornersOf, growsLike, type Outline } from '../solver/outline.ts'
 import { passes } from '../solver/shape-room.ts'
 import { roomBetween } from '../solver/shape-overlap.ts'
 import { canTouchWith, meet, meeting } from '../solver/shape-touch.ts'
-import { emptyPlace, takePlace } from '../solver/places.ts'
+import { leavePlace, takePlace } from '../solver/places.ts'
 import { ballIn, noSave, type SavedGame } from '../solver/save.ts'
 import { Ball, type Part, type SolverWorld } from '../solver/world.ts'
 import { dot, times } from '../base/vectors.ts'
@@ -107,7 +107,7 @@ export class Pushed {
     this.forget(placed)
     this.pulls.delete(placed)
     this.placed.delete(place)
-    this.world.balls[place] = emptyPlace()
+    leavePlace(this.world, place)
     placed.body = null
   }
 
