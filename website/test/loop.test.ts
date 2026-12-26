@@ -70,6 +70,9 @@ test('the words and the line are what the ball does', () => {
     const isDown = places[end]![2] - RADIUS < 3 || end === places.length - 1
     assert.ok(one.other > 0 ? out > 0 && isTurn : isDown, `${say} The line ends at ${places[end]}.`)
 
+    const fall = Math.max(...one.way.slice(up, one.other > 0 ? out : undefined).map(gapAt))
+    assert.ok(Math.abs(one.falls - fall) < 1e-9, `${say} It says ${one.falls.toFixed(2)} mm from the floor, and it is ${fall.toFixed(2)}.`)
+
     assert.equal(one.leaves === undefined, /gets around/.test(words), `${say} The mark.`)
     if (one.leaves) {
       const at = one.way.indexOf(one.way.find((place) => String(place) === String(one.leaves))!)

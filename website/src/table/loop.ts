@@ -122,13 +122,13 @@ export class LoopTable {
       if (angle < 350) {
         // In the loop: how far it is around, seen from the lowest place.
         if (x > MIDDLE || angle > 90) angle += turnBetween(angle, (Math.atan2(right, -up) * 180) / Math.PI)
-        if (angle <= 0) continue
         most = Math.max(most, angle)
+        if (most === 0) continue
         if (top === 0 && angle >= 180) top = Math.hypot(vx, vy, vz)
         const gap = FAR - Math.hypot(right, up)
         if (gap < NEAR) touched = this.at
-        // Before, the floor is under the ball.
-        if (angle > 90) falls = Math.max(falls, gap)
+        // Before, the floor is under the ball. A ball that has left it can fall below that place again, and still gets away.
+        if (most > 90) falls = Math.max(falls, gap)
         if (falls > OFF) leaves ??= touched
         // It is down again.
         if (most > angle + 3 && z - RADIUS < 3) break
