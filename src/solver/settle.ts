@@ -37,22 +37,33 @@ function pushOut(world: SolverWorld, contact: Contact): boolean {
   }
   if (gap < -VISIBLE_OVERLAP) world.overlaps++
   const { nx, ny, nz } = surface
-  let way = Math.min(-gap * 0.5, MOST_PUSH_OUT)
+  const way = Math.min(-gap * 0.5, MOST_PUSH_OUT)
   if (ball.outline) {
     const across = Math.sqrt(nx * nx + ny * ny)
     // It goes only across the table. A ball that lies on it has to go up by itself.
     if (across < 0.5) return true
-    way = roomForShape(world, ball, nx / across, ny / across, way, ROUNDING)
-    ball.x += (nx / across) * way
-    ball.y += (ny / across) * way
+    const room = roomForShape(world, ball, nx / across, ny / across, way, ROUNDING)
+    ball.x += (nx / across) * room
+    ball.y += (ny / across) * room
     return true
   }
+  const rest = way - pushBall(world, contact.ball, nx, ny, nz, way)
+  // It may stand at a wall, or in a row that does. No speed parts what a crowd has left, so then the other one goes.
+  if (rest > 0 && ball.leftDeep && contact.other >= 0 && canGo(world.balls[contact.other]!))
+    pushBall(world, contact.other, -nx, -ny, -nz, rest)
+  return true
+}
 
+const canGo = ({ active, held, outline }: Ball): boolean => active && !held && !outline
+
+/** As far as there is room, and at most `way`. How far did it go? */
+function pushBall(world: SolverWorld, id: number, nx: number, ny: number, nz: number, way: number): number {
+  const ball = world.balls[id]!
   const reach = ball.radius + way
   findPartsAround(world, ball, reach)
   lookAlong(ball, nx, ny, nz, way, ROUNDING)
-  for (const id of ball.near) {
-    const part = world.parts[id]!
+  for (const near of ball.near) {
+    const part = world.parts[near]!
     if (isFar(ball, part, reach) || !stops(ball, part)) continue
     const free = timeToPart(part)
     if (free >= 0 && free < flight.most) flight.most = free
@@ -63,7 +74,7 @@ function pushOut(world: SolverWorld, contact: Contact): boolean {
     const reach = ball.radius + other.radius
     // Only for speed: most balls of a pile are too far away.
     if (Math.abs(ball.x - other.x) > reach + FAR_ENOUGH || Math.abs(ball.y - other.y) > reach + FAR_ENOUGH) continue
-    if (j === contact.ball || !isThere(other) || goesThrough(ball, j)) continue
+    if (j === id || !isThere(other) || goesThrough(ball, j)) continue
     if (other.outline && passes(ball, other)) continue
     const free = other.outline
       ? timeOfPair(ball, other, nx, ny, nz, ROUNDING, way)
@@ -74,7 +85,7 @@ function pushOut(world: SolverWorld, contact: Contact): boolean {
   ball.x += nx * way
   ball.y += ny * way
   ball.z += nz * way
-  return true
+  return way
 }
 
 /** How far may the ball go along (nx, ny, nz) before it can touch a moving part? */

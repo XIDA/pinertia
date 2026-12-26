@@ -5,7 +5,7 @@
 
 import { stops } from './ask-game.ts'
 import { FAR, REMEMBER } from './constants.ts'
-import { gapOfPart, listContacts } from './contacts.ts'
+import { findOverlaps, gapOfPart, listContacts } from './contacts.ts'
 import { Lists, ROOM_AT_MOVERS } from './crowd-lists.ts'
 import { isMoving, solveCrowd } from './crowd-solve.ts'
 import { fallOff } from './fall-off.ts'
@@ -68,8 +68,10 @@ export class Crowds {
       for (const id of order) if (this.isInCrowd(balls[id]!, id)) members.push(id)
     }
     for (const id of there) balls[id]!.wasInCrowd = false
-    if (members.length === 0) return
     for (const id of members) take(balls[id]!)
+    // Balls that have come to rest without gravity press on nothing. As contacts, they are parted at the end of the step.
+    for (const id of there) if (balls[id]!.leftDeep && !balls[id]!.inCrowd) balls[id]!.leftDeep = findOverlaps(world, id)
+    if (members.length === 0) return
     this.isFirst = true
     this.nextTick = 0
     lists.empty()
@@ -288,7 +290,7 @@ function letFall(world: SolverWorld, contact: Contact): void {
 const canJoin = ({ active, outline, held }: Ball): boolean => active && !outline && !held
 const isEven = (light: number, heavy: number): boolean => heavy <= MOST_UNEVEN * light
 const isNearer = (x: number, y: number, z: number, reach: number): boolean => x * x + y * y + z * z < reach * reach
-const take = (ball: Ball): void => void (ball.inCrowd = ball.wasInCrowd = ball.inPile = true)
+const take = (ball: Ball): void => void (ball.inCrowd = ball.wasInCrowd = ball.leftDeep = ball.inPile = true)
 const hasNoMotor = ({ drivenByCode, pushOn, pushOff }: Mover): boolean => !drivenByCode && pushOn === 0 && pushOff === 0
 const isPressing = (mover: Mover): boolean => isMoving(mover) || mover.slowed < 1
 const isAt = (world: SolverWorld, mover: Mover, ball: Ball): boolean =>

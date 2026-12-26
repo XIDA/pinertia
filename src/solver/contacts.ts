@@ -251,22 +251,26 @@ export function gapToBall(ball: Ball, other: Ball): number {
 export const isFar = ({ x, y, z }: Ball, { minX, maxX, minY, maxY, minZ, maxZ }: Part, reach: number): boolean =>
   minX > x + reach || maxX < x - reach || minY > y + reach || maxY < y - reach || minZ > z + reach || maxZ < z - reach
 
-/** A ball that was put on top of something: remember every overlap, so that it gets pushed out slowly and not shot away. */
-export function findOverlaps(world: SolverWorld, ballId: number): void {
+/** A ball that was put on top of something: remember every overlap, so that it gets pushed out slowly and not shot away. Is there one? */
+export function findOverlaps(world: SolverWorld, ballId: number): boolean {
   const ball = world.balls[ballId]!
   const r = ball.radius
+  let isDeep = false
   findPartsAround(world, ball, r)
   for (let id = 0; id < world.parts.length; id++) {
     const part = world.parts[id]!
     if ((part.mover < 0 && isFar(ball, part, r)) || !stops(ball, part)) continue
-    if (gapNow(world, part, ball.x, ball.y, ball.z, r) < -ROUNDING && surface.onPart) rememberContact(world, ballId, id, -1)
+    if (gapNow(world, part, ball.x, ball.y, ball.z, r) >= -ROUNDING || !surface.onPart) continue
+    rememberContact(world, ballId, id, -1)
+    isDeep = true
   }
-  findOverlapsWithBalls(world, ballId)
+  return findOverlapsWithBalls(world, ballId) || isDeep
 }
 
-/** Also when a ball becomes a fixed thing: it may never refuse that, so a ball that is in it has to go out. */
-export function findOverlapsWithBalls(world: SolverWorld, ballId: number): void {
+/** Also when a ball becomes a fixed thing: it may never refuse that, so a ball that is in it has to go out. Is there one? */
+export function findOverlapsWithBalls(world: SolverWorld, ballId: number): boolean {
   const ball = world.balls[ballId]!
+  let isDeep = false
   ball.justPlaced = false
   for (let j = 0; j < world.balls.length; j++) {
     const other = world.balls[j]!
@@ -275,5 +279,7 @@ export function findOverlapsWithBalls(world: SolverWorld, ballId: number): void 
     // The contact belongs to the ball that can move.
     const first = ball.parked || (j > ballId && !other.parked) ? j : ballId
     rememberContact(world, first, -1, first === j ? ballId : j)
+    isDeep = true
   }
+  return isDeep
 }

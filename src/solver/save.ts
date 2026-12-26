@@ -116,6 +116,8 @@ const MINUS_ZERO = '-0'
 
 type Row = (number | boolean | string)[]
 
+const CROWD_FIELDS = ['wasInCrowd', 'leftDeep'] as const
+
 export interface SavedGame {
   world: Row
   movers: Row[]
@@ -126,8 +128,8 @@ export interface SavedGame {
   through?: number[][]
   /** For each ball, the curves that it follows. Only if there are some. */
   hops?: Row[][]
-  /** The places of the balls that belonged to a crowd. Only of a world with crowds. */
-  crowd?: number[]
+  /** The places of the balls that belonged to a crowd, and of those with `leftDeep`. Only of a world with crowds. */
+  crowd?: number[][]
   contacts: Row[]
   /** What the brakes did at each contact. Only if they did something. */
   turns?: Row[]
@@ -146,7 +148,9 @@ export function saveGame(world: SolverWorld): SavedGame {
     ...(world.balls.some(({ hopsOff }) => hopsOff.some(isInUse)) && {
       hops: world.balls.map(({ hopsOff }) => hopsOff.filter(isInUse).map((hop) => read(hop, HOP_FIELDS))),
     }),
-    ...(world.crowds && { crowd: world.balls.flatMap(({ wasInCrowd }, id) => (wasInCrowd ? id : [])) }),
+    ...(world.crowds && {
+      crowd: CROWD_FIELDS.map((field) => world.balls.flatMap((ball, id) => (ball[field] ? id : []))),
+    }),
     contacts: world.contacts.map((contact) => read(contact, CONTACT_FIELDS)),
     ...(world.contacts.some((contact) => contact.lastTurnX || contact.lastTurnY || contact.lastTurnZ) && {
       turns: world.contacts.map((contact) => read(contact, TURN_FIELDS)),
@@ -219,7 +223,8 @@ export function checkGame({ world, movers, balls, passing, through, hops, crowd,
   if (
     !areLists(passing, Number.isInteger) ||
     (through && !areLists(through, isBall)) ||
-    (crowd && !(Array.isArray(crowd) && crowd.every(isBall))) ||
+    (crowd &&
+      !(Array.isArray(crowd) && crowd.length === 2 && crowd.every((list) => Array.isArray(list) && list.every(isBall)))) ||
     (hops && hops.length !== balls.length) ||
     (turns && turns.length !== contacts.length)
   )
@@ -251,7 +256,7 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
     for (const hop of saved.hops?.[i] ?? []) ball.hopsOff.push(write(new Hop(), HOP_FIELDS, hop))
     return ball
   })
-  for (const id of saved.crowd ?? []) world.balls[id]!.wasInCrowd = true
+  saved.crowd?.forEach((ids, i) => ids.forEach((id) => (world.balls[id]![CROWD_FIELDS[i]!] = true)))
   world.strained = null
   world.meetings = new Meetings(world.balls.length)
   const contacts = saved.contacts.map((row, i) => {

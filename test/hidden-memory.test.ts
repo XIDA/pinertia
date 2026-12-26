@@ -65,7 +65,7 @@ const BALL: Fields = {
   ),
   others: [
     // They have their own places in the save.
-    ...words('hopsOff through passing wasInCrowd'),
+    ...words('hopsOff through passing wasInCrowd leftDeep'),
     // The `force` of the game writes it before each step, and without one it is 0.
     ...words('pullX pullY pullZ'),
     // Always 0 for a ball. Each step writes that of a shape.

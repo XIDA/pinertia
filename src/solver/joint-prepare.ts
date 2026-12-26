@@ -128,7 +128,12 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
   } else if (contact.wantedSpeed > 0) ball.lastPart = ball.outline ? -1 : contact.part
   if (part.curved && contact.wantedSpeed > 0) rememberHop(ball, contact.part, contact.corner, curveSpeed)
   contact.impulseForSpeed = 1 / (ball.inverseMass + contact.leverNormal * contact.leverNormal * inverseInertia)
-  contact.closing = ball.outline && contact.gap <= 0 ? 0 : closingSpeed(world, contact.gap)
+  const isLeft = ball.leftDeep && part.mover < 0
+  contact.closing = isLeft
+    ? speedOfLeft(world, contact, ball)
+    : ball.outline && contact.gap <= 0
+      ? 0
+      : closingSpeed(world, contact.gap)
   contact.wantedSpeed += contact.closing
   // A shape never rolls.
   contact.brake = ball.outline ? 0 : brakeUnder(ball, part)
@@ -173,7 +178,8 @@ function prepareBalls(world: SolverWorld, contact: Contact, ball: Ball, reach: n
   tellBallHit(world, contact.ball, contact.other, contact.nx, contact.ny, contact.nz)
   contact.nest = 0
   contact.brake = 0
-  contact.wantedSpeed = contact.closing = closingSpeed(world, contact.gap)
+  const isLeft = ball.leftDeep || other.leftDeep
+  contact.wantedSpeed = contact.closing = isLeft ? speedOfLeft(world, contact, ball) : closingSpeed(world, contact.gap)
   contact.oldCurveSpeed = contact.slipX = contact.slipY = contact.slipZ = 0
   contact.impulseForSpeed = 1 / (ball.inverseMass + (other.held ? 0 : other.inverseMass))
   return true
@@ -233,6 +239,14 @@ function moveOut({ gap, nx, ny }: Contact, shape: Ball, other: Ball | null, atSt
   if (!other) return
   other.x -= nx * way
   other.y -= ny * way
+}
+
+/**
+ * What a crowd has left in each other is parted by place, see settle.ts: a speed would be energy from nothing. But where a weight presses, each solve lets
+ * the ball sink by a hair, and there is no room. So there it goes as slowly as a ball that rests as deep as it may, with 0.2 mm/s at most.
+ */
+function speedOfLeft(world: SolverWorld, { gap }: Contact, { ax, ay, az }: Ball): number {
+  return gap < 0 && ax === 0 && ay === 0 && az === 0 ? 0 : closingSpeed(world, Math.max(gap, -DEEPEST_REST))
 }
 
 /** The fastest that an overlap goes, in m/s. */

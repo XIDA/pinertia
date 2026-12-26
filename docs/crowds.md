@@ -25,6 +25,14 @@ same bits as if they did not exist. A save says whether its world had them, and 
   speed. It lets fast pairs bounce one after the other, in the order of time. It solves all contacts together in rounds, in which
   nothing bounces. It tells the game each touch. Two that will pass each other are solved in the direction in which they are
   nearest: seen from where they are, they come closer, and that would be a hit that never happens.
+- **What a crowd leaves in each other never becomes speed.** Uneven balls may still be a little in each other when their crowd
+  ends. The exact way parts an overlap with a speed, and the balls keep it: 26 balls that had come to rest flew off with up to
+  0.12 m/s. So each ball of a crowd is marked (`leftDeep`) until it is in nothing any more by more than a thousandth of a
+  millimeter. All that it is in counts as a contact, like for a ball that the game puts into another one, and such a contact gets
+  no speed for its depth. The end of each step parts it by place, half of it and at most 1 mm, and only as far as nothing else is
+  in the way. If one of two balls has no room, the other one goes.
+- Where gravity or a force pulls, such a contact does get a speed, but at most 0.2 mm/s: a pile that lies sinks by a hair in each
+  step, and has no room to part. `test/end-of-a-crowd.test.ts` holds the energy and the walls.
 - What comes from outside is still an event at its exact moment: a ball that hits the crowd, a wall, a mover. So no ball goes
   through a wall.
 
@@ -129,6 +137,8 @@ It is repaired: the longest one took 2.7 s and now 1.7.
   solved together: the rounds end when both are settled, and a hit in one solves both. A ball outside of a crowd feels nothing of
   it. In the exact way, a pile far away changes no digit. Each crowd would need its own lists and its own next tick, and two
   crowds that meet would have to become one. `test/crowd-2d.test.ts` holds this as `todo`.
+- **Without gravity, some balls stay a little deep:** no speed parts them, and there may be no room. Uneven balls that have come
+  to rest stay up to 0.03 mm in each other, and 0.001 mm in the exact way. A pile under its weight lies as in the exact way.
 - **Not measured:** a phone and a browser.
 
 ## Only a small exact part around a gate

@@ -344,6 +344,8 @@ export class Ball {
   /** In this step, it belongs to a crowd, see crowd.ts. And did it in the last one? */
   inCrowd = false
   wasInCrowd = false
+  /** Since it was in a crowd, it is still a little in another ball or in a wall. That is parted by place: a speed would be energy from nothing. */
+  leftDeep = false
 
   /** Next contact with a fixed part and with a carried part. Hit -1: the search gave up early, move there and look again. */
   partTime = 0
