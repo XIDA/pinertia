@@ -1149,7 +1149,7 @@ for (let step = 0; step < 100; step++) {
 }
 ```
 
-- **`Watch`** follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball, or if a moving solid goes through a `pushed` one. It takes 5 to 10 times as long as the steps alone, so let it judge some games, and give each of them a last step.
+- **`Watch`** follows each ball inside of each step with its own geometry, and returns a text if a ball is inside of a solid or of another ball, or if a moving solid goes through a `pushed` one. It also tells a ball that gets energy from nothing, enough for 0.5 mm of height or more, while only solids that stand still are near it: a `force`, a `push`, a `kick`, a `decide`, a moving solid, or another ball may give it some. It does not tell a ball that hangs somewhere, because friction may hold it: that is for `Stuck`. It takes 5 to 10 times as long as the steps alone, so let it judge some games, and give each of them a last step.
 - **`Stuck`** returns a text if a ball stayed at one place for 10 s, for example under a ramp. It is fast, so let it look at hundreds of games. If a ball may wait somewhere, say so: `new Stuck(world, { mayRest: ({ x, y }) => x > 250 && y < 100 })`.
 
 Both take the world itself, and see what your game puts, removes, and switches. If it has its own object around the world, let that object take the step from outside, as in `game.step(() => watch.step())`. `insideStep` does a step and gives you the places on the way, and `gapTo` tells how far a point is from a solid.

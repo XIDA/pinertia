@@ -36,6 +36,10 @@ const MADE_RIGHT = 0.0006
 const APART = 1e-3
 /** Turns slower than this need no reason, besides gravity, in mm per second. */
 const TURNS = 0.01
+/** Chosen: a ball may get the energy for so much height from nothing, in mm. Seen: 0.3 for one that rolls to and fro in a corner or an arc, with up to 20 m/s². */
+const HEIGHT = 0.5
+/** And this share of its speed squared. The most in 40,000 games with fast balls in wedges was half of it. */
+const SHARE = 1.5e-3
 /** The way is looked at at least this often, in mm. */
 const STRIDE = 0.5
 /** Chosen: along a wall, so many looks are 500 m in one step. Who asks for more gets an answer, and no test that never ends. */
@@ -89,8 +93,8 @@ export interface WatchOptions<W extends World | World2D = World> {
 }
 
 /**
- * Judges a world with its own geometry: it finds a ball that is inside of a solid or of another ball, or that went through one, and a moving solid that goes through a pushed one. It follows each ball inside of
- * each step, so it is slow, and only for tests. Give it what `createWorld` returned, and use one for the whole game.
+ * Judges a world with its own geometry: it finds a ball that is inside of a solid or of another ball, or that went through one, and a moving solid that goes through a pushed one. It
+ * also finds a ball that gets energy from nothing. It follows each ball inside of each step, so it is slow, and only for tests. Give it what `createWorld` returned, and use one for the whole game.
  */
 export class Watch<W extends World | World2D = World> {
   /** Read as a 3D world. What a 2D world does not have is 0 here, see `placeOf`. */
@@ -107,6 +111,8 @@ export class Watch<W extends World | World2D = World> {
   private watched: readonly Watched[] = []
   /** Balls that a solid lets through, until they have left it. */
   private readonly passing = new Set<string>()
+  /** The energy of each ball after the last step, and the least since something could give it any, see `getsEnergy`. */
+  private readonly energies = new Map<number, { readonly last: number; readonly least: number; readonly doubt: number }>()
   /** Two balls that go through each other, until they are apart, as `pairOf` names them. */
   private readonly through = new Set<string>()
   /** The way inside of the step before. */
@@ -139,6 +145,8 @@ export class Watch<W extends World | World2D = World> {
   step(): string | undefined {
     const { world } = this
     this.lookAround()
+    // The game has done something with this ball, or with the gravity.
+    for (const ball of world.balls) if (this.energies.get(ball.id)?.last !== energyOf(ball, world)) this.energies.delete(ball.id)
     for (const { ball, solid } of world.freed) this.passing.add(`${ball} ${solid}`)
     this.seeThrough()
     // The first and the last moment come from the interface, so the way must begin and end where everybody sees the ball.
@@ -156,11 +164,13 @@ export class Watch<W extends World | World2D = World> {
       const fault = lieAbout(id, trail)
       if (fault) return fault
     }
+    const wayOf = (id: number): number =>
+      trail.slice(1).reduce((sum, { balls }, i) => sum + distance(balls.get(id)!, trail[i]!.balls.get(id)!), 0)
     // Only now is every ball known at every moment, and one may be compared with another.
     for (const ball of world.balls) {
       const { id } = ball
       const now = end.balls.get(id)!
-      const length = trail.slice(1).reduce((sum, { balls }, i) => sum + distance(balls.get(id)!, trail[i]!.balls.get(id)!), 0)
+      const length = wayOf(id)
       // Exact distances are slow, so far solids are left out.
       // Written so that a solid whose place is no number counts as near.
       const layer = layerOf(ball)
@@ -175,6 +185,8 @@ export class Watch<W extends World | World2D = World> {
       }
       const lost = world.strained ? undefined : this.turnsAlone(ball, near, trail, forces.get(id) ?? [0, 0, 0])
       if (lost) return lost
+      const more = this.getsEnergy(ball, near, length, forces.get(id), wayOf)
+      if (more) return more
     }
     this.before = trail
     return this.betweenBalls(trail) ?? this.betweenSolids(trail)
@@ -297,6 +309,44 @@ export class Watch<W extends World | World2D = World> {
   }
 
   /**
+   * Solids that stand still, gravity, and drag give no ball energy. So while a ball meets nothing else, and the game does nothing with it, it never has
+   * more than before. Without a ball, a moving solid, a `kick`, or a `decide` near it, nobody else can have given it.
+   */
+  private getsEnergy(
+    ball: Ball,
+    near: readonly Watched[],
+    length: number,
+    force: XYZ | null | undefined,
+    lengths: (id: number) => number,
+  ): string | undefined {
+    const { id, held, radius } = ball
+    const { world, energies } = this
+    const before = energies.get(id)
+    const now = energyOf(ball, world)
+    const doubt = doubtOf(ball, world)
+    const mayGet =
+      held ||
+      world.strained ||
+      force?.some((x) => x !== 0) ||
+      near.some(({ given }) => 'motion' in given && given.motion) ||
+      near.some(({ given }) => ('kick' in given && given.kick) || ('decide' in given && given.decide)) ||
+      world.balls.some(
+        (other) =>
+          other.id !== id &&
+          layerOf(other) === layerOf(ball) &&
+          distance(placeOf(other), placeOf(ball)) < other.radius + radius + length + LEFT + lengths(other.id),
+      )
+    if (!before || mayGet || now <= before.least) {
+      energies.set(id, { last: now, least: now, doubt })
+      return undefined
+    }
+    energies.set(id, { ...before, last: now })
+    return now > before.least + doubt + before.doubt
+      ? `ball ${id} got ${(now - before.least).toPrecision(2)} J/kg of energy from nothing`
+      : undefined
+  }
+
+  /**
    * Does it only hop on this solid, which can move? Then it is near it now, and since a touch that turned it at least as much, it was never higher than a
    * hop, and is not after this push. And the solid can only push it away, and rub on it by no more than that.
    */
@@ -379,6 +429,22 @@ export class Watch<W extends World | World2D = World> {
     }
     return undefined
   }
+}
+
+/** For each kilogram: of its motion, its spin, and its height. */
+function energyOf(ball: Ball, world: World): number {
+  const { vx, vy, vz = 0, sx = 0, sy = 0, sz, radius } = ball
+  const spin = Math.hypot(sx, sy, sz) * (Math.PI / 180) * (radius / 1000)
+  const height = placeOf(ball).reduce((sum, x, i) => sum - ((ball.gravity ?? world.gravity)[i] ?? 0) * (x / 1000), 0)
+  return (vx * vx + vy * vy + vz * vz) / 2 + 0.2 * spin * spin + height
+}
+
+/** So much of its energy may be wrong. The speed of a ball that touches something does not have the last half step of gravity yet. */
+function doubtOf(ball: Ball, world: World): number {
+  const { vx, vy, vz = 0 } = ball
+  const gravity = ball.gravity ?? world.gravity
+  const pull = [vx, vy, vz].reduce((sum, v, i) => sum + v * (gravity[i] ?? 0), 0)
+  return SHARE * (vx * vx + vy * vy + vz * vz) + (Math.abs(pull) * STEP) / 2 + (Math.hypot(...gravity) * HEIGHT) / 2000
 }
 
 /** The direction away from a solid, by its distance `far` around this place. */

@@ -10,6 +10,10 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 - **A ball is not thrown out of a gap that is a hair narrower than itself any more.** Two walls that left it 0.004 to 0.02 mm too little room, as where a lane is as wide as the ball, first held it and then threw it up by up to 10 mm. Of random gaps up to 0.3 mm too narrow, 1 of 50 did it, in all versions so far. Now the push of a part that stands still never gives a ball more energy than a bounce does, also if up to five other balls lean on it. In a pile of eight, the most that was left of 800 gaps is 0.24 mm, and it was 1.8 mm.
 
+### New
+
+- `Watch` tells a ball that gets energy from nothing, as one that a corner throws out or that creeps up a wall.
+
 ### Faster
 
 - A ball that rolls or hits something where no curve is costs less, and one that leaves an edge, too.
