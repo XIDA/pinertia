@@ -1,5 +1,7 @@
 # Crowds
 
+**No game uses this yet.** It is a trial in this repository: switched off, not in the package, and not on the website.
+
 A crowd is a pile of more than 20 balls. Today's way finds the exact moment of each touch, and in a pile each touch solves the
 whole pile again: 100 balls that fall into a tray meet 20,000 times in 5 seconds. A crowd is solved only four times in a step, for
 everything that will meet until the next time.
