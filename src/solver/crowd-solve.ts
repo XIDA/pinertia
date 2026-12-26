@@ -359,19 +359,34 @@ function prepare(world: SolverWorld, lists: Lists, time: number, isFirst: boolea
   const { members, one, two, pairs, places, balls, walls, slow, plain, slots, contacts: rows, settledAt } = lists
   for (let n = 0, at = 0; n < pairs; n++, at += OF_CONTACT) {
     const [a, b] = [one[n]!, two[n]!]
-    const [pa, pb] = [4 * a, 4 * b]
-    const x = places[pa]! - places[pb]!
-    const y = places[pa + 1]! - places[pb + 1]!
-    const z = places[pa + 2]! - places[pb + 2]!
+    const [pa, pb, va, vb] = [4 * a, 4 * b, OF_BALL * a, OF_BALL * b]
+    let x = places[pa]! - places[pb]!
+    let y = places[pa + 1]! - places[pb + 1]!
+    let z = places[pa + 2]! - places[pb + 2]!
+    const reach = places[pa + 3]! + places[pb + 3]!
     // Two middles at one place have no direction.
-    const d = Math.sqrt(x * x + y * y + z * z) || 1
-    const gap = d - places[pa + 3]! - places[pb + 3]!
+    let d = Math.sqrt(x * x + y * y + z * z) || 1
+    let gap = d - reach
+    const vx = balls[va]! - balls[vb]!
+    const vy = balls[va + 1]! - balls[vb + 1]!
+    const vz = balls[va + 2]! - balls[vb + 2]!
+    const along = vx * x + vy * y + vz * z
+    if (gap > 0 && along < 0) {
+      // Two that pass each other come nearer, and yet they do not hit. So what counts is the direction in which they are nearest, and how far they are from there.
+      const nearest = Math.min(time, -along / (vx * vx + vy * vy + vz * vz))
+      const [px, py, pz] = [x + nearest * vx, y + nearest * vy, z + nearest * vz]
+      const least = Math.sqrt(px * px + py * py + pz * pz)
+      if (least > reach) {
+        gap = (px * x + py * y + pz * z) / least - reach
+        ;[x, y, z, d] = [px, py, pz, least]
+      }
+    }
     rows[at] = x / d
     rows[at + 1] = y / d
     rows[at + 2] = z / d
     // A gap may close until the next small step, and no more.
     rows[at + 3] = gap > 0 ? -gap / time : 0
-    setMasses(rows, at, balls, OF_BALL * a, OF_BALL * b)
+    setMasses(rows, at, balls, va, vb)
     rows[at + 6] = world.ballFriction * world.balls[members[a]!]!.grip * world.balls[members[b]!]!.grip
     // Until tellTouches(): the gap that it closes, or NaN if the game has heard it.
     rows[at + 11] = settledAt[n] === 0 ? gap : NaN

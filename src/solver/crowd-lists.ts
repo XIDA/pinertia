@@ -97,15 +97,18 @@ export class Lists {
   /**
    * Finds all pairs of `ids` that may meet in the next `time` seconds, from left to right. Sorts `ids`. So the order of the
    * pairs depends only on where the balls are, and a loaded game has the same.
+   *
+   * No pair of members gets lost, because nothing else looks at it: the ends hold the whole way of a ball along x, so two that are left out stay ROOM apart as
+   * long as both keep their speed. And areRight() sees each one that is more than half of ROOM beside that way.
    */
   sweep({ balls }: SolverWorld, ids: number[], time: number): void {
     const { left, right } = this
     this.pairs = 0
     for (const id of ids) {
-      const { x, vx, vy, vz, radius } = balls[id]!
-      const reach = radius + ROOM / 2 + 0.75 * time * Math.sqrt(vx * vx + vy * vy + vz * vz)
-      left[id] = x - reach
-      right[id] = x + reach
+      const { x, vx, radius, held } = balls[id]!
+      const way = held ? 0 : vx * time
+      left[id] = x - radius - ROOM / 2 + Math.min(0, way)
+      right[id] = x + radius + ROOM / 2 + Math.max(0, way)
     }
     for (let i = 1; i < ids.length; i++) {
       const id = ids[i]!
@@ -130,9 +133,12 @@ export class Lists {
         const x = other.x - ball.x
         const y = other.y - ball.y
         const z = other.z - ball.z
-        const vx = other.vx - ball.vx
-        const vy = other.vy - ball.vy
-        const vz = other.vz - ball.vz
+        // One that a jam holds stands still, and keeps the number of its speed.
+        const moves = ball.held ? 0 : 1
+        const otherMoves = other.held ? 0 : 1
+        const vx = other.vx * otherMoves - ball.vx * moves
+        const vy = other.vy * otherMoves - ball.vy * moves
+        const vz = other.vz * otherMoves - ball.vz * moves
         const touch = ball.radius + other.radius
         const reach = touch + ROOM + 1.5 * time * Math.sqrt(vx * vx + vy * vy + vz * vz)
         const far = x * x + y * y + z * z
@@ -157,15 +163,15 @@ export class Lists {
     for (let slot = 0; slot < members.length; slot++) {
       const id = members[slot]!
       const ball = balls[id]!
-      const { x, y, z, vx, vy, vz, radius } = ball
+      const { x, y, z, vx, vy, vz, radius, held } = ball
       this.slots[id] = slot
       const at = 6 * id
       this.seen[at] = x
       this.seen[at + 1] = y
       this.seen[at + 2] = z
-      this.seen[at + 3] = vx
-      this.seen[at + 4] = vy
-      this.seen[at + 5] = vz
+      this.seen[at + 3] = held ? 0 : vx
+      this.seen[at + 4] = held ? 0 : vy
+      this.seen[at + 5] = held ? 0 : vz
       const room = ROOM + 1.5 * time * Math.sqrt(vx * vx + vy * vy + vz * vz)
       const reach = radius + room
       findNearParts(world, ball, x - reach, y - reach, x + reach, y + reach)
@@ -218,11 +224,11 @@ export class Lists {
     const was = time - this.since
     for (const id of members) {
       const { x, y, z, vx, vy, vz, held } = balls[id]!
-      if (held) continue
       const at = 6 * id
-      const dx = x + vx * lasts - seen[at]! - seen[at + 3]! * was
-      const dy = y + vy * lasts - seen[at + 1]! - seen[at + 4]! * was
-      const dz = z + vz * lasts - seen[at + 2]! - seen[at + 5]! * was
+      const goes = held ? 0 : lasts
+      const dx = x + vx * goes - seen[at]! - seen[at + 3]! * was
+      const dy = y + vy * goes - seen[at + 1]! - seen[at + 4]! * was
+      const dz = z + vz * goes - seen[at + 2]! - seen[at + 5]! * was
       if (dx * dx + dy * dy + dz * dz > (ROOM * ROOM) / 4) return false
     }
     return true

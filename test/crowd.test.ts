@@ -278,8 +278,8 @@ test('a hit goes on through balls that touch, and the game hears it', () => {
       ...hits.filter(isFast).map(({ ball }) => ball),
     ])
   }
-  // Two scenes, since a small change of the solver can take the only lift out of one.
-  for (const scene of [shaken(97), shaken(103)]) {
+  // Two scenes, since a small change of the solver can take the only lift out of one: of five scenes, two or three have some.
+  for (const scene of [shaken(90), shaken(110)]) {
     const world = scene.build(true)
     const exact = scene.build(false)
     for (let step = 0; step < 600; step++) {

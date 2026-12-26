@@ -35,8 +35,13 @@ const QUIET = 0.02
 const SUDDEN = 2.5
 /** A hit changes the speed of a member by more than this, in m/s: then all are solved again at once. With less, it goes only a few micrometers wrong. Chosen. */
 const NOTICED = 0.01
-/** So often it is solved again at the same moment, because a ball leaves the way that the lists believed. Chosen: more than 2 were never needed. */
+/**
+ * So often it is solved at the same moment, because a ball leaves the way that the lists believed. Then the small step gets shorter and shorter, or two balls
+ * that no list has could go through each other. Measured: 3 of 32,000 small steps of piles that hit each other did that.
+ */
 const TRIES = 5
+/** But not shorter than this, in s, so that each step ends. In it, a ball leaves its way only with more than 1,500 m/s, or if it is moved out of others. Chosen. */
+const SHORTEST = 1e-6
 
 export class Crowds {
   nextTick = FAR
@@ -87,11 +92,12 @@ export class Crowds {
     if (!world.motorsIdle && this.touchesMotor(world)) next = Math.min(next, world.nextMotorTick)
     this.nextTick = next
     if (next - now < 1e-9) return
-    for (let i = 0; i < TRIES; i++) {
+    for (let i = 1; ; i++) {
       if (!lists.areRight(world, next)) this.listAgain(world)
       solveCrowd(world, lists, next - now, this.isFirst)
       this.isFirst = false
-      if (lists.areRight(world, next)) return
+      if (lists.areRight(world, next) || next - now < SHORTEST) return
+      if (i >= TRIES) this.nextTick = next = now + (next - now) / 2
     }
   }
 

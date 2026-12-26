@@ -657,6 +657,7 @@ So take them if often 40 or more balls move in one pile. A game with a few balls
 What else to know:
 
 - **The game plays in another way** as soon as a crowd forms: balls are about 0.02 mm deep in each other for a moment, and up to 0.25 mm if a high pile falls hard, in place of 0.01 mm, and the order of two hits at nearly the same time can differ. No ball goes through a wall, because what a pile meets from outside keeps its exact moment.
+- **A hit between two balls of crowds comes up to 1 ms early**, a quarter of a step, also if two crowds fly at each other. No ball goes through another one. But the balls turn that much too early: with 4 m/s each, up to 8 mm before they touch, and with 12 m/s up to 24 mm.
 - **Two crowds at the same time change each other's last digits**, also far apart. A game with the same calls still has the same bits on each device. But what happens in one box is not the same as if the other box were empty.
 - A pile that lies still, or that has a gate, a `pushed` solid, a held ball, or a ball with more than 20 times the mass of another one in it, keeps the exact way, and costs as much as without crowds.
 - **A save fits only a world of the same kind.** `load` throws `wrong-save` if only one of the two has crowds. A recording needs the same, too.

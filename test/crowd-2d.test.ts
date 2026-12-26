@@ -58,7 +58,7 @@ const SCENES: Record<string, Scene> = {
       make('room', [line([...box(-5, -5, 243, 243), [-5, -5]])]),
       make('arm', [line([[60, 119], [178, 119]])], { motion: { is: 'turn', at: [119, 119] } }), // prettier-ignore
     ],
-    steps: 300,
+    steps: 900,
     members: 20,
     play: (world, step) => world.aim('arm', world.moved('arm') + (step % 120 < 60 ? 2.5 : -2.5)),
   },

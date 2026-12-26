@@ -15,10 +15,16 @@ same bits as if they did not exist. A save says whether its world had them, and 
   step. Up to 20 balls, balls of very different mass, and piles that lie still keep the exact way, to the last bit. So does a pile
   with something in it that is no free ball: a gate or a spinner, a block that balls push, or a ball that the game holds. The
   rounds cannot move these. Flippers and what the game moves are no problem.
-- [crowd-lists.ts](../src/solver/crowd-lists.ts) lists the pairs that may meet, and the walls and movers nearby.
+- [crowd-lists.ts](../src/solver/crowd-lists.ts) lists the pairs that may meet, and the walls and movers nearby. **No pair of
+  members gets lost**, although nothing else looks for their hits. A list holds each pair whose straight ways come nearer than 3
+  mm in the rest of the step. Before and after each solve, the crowd checks that each member stays within half of that beside the
+  way that the list believed, so two that are not on it cannot touch. If a ball leaves its way, the pairs are listed and solved
+  again, and after five times for a shorter and shorter time. `test/crossing.test.ts` compares the lists with all pairs, and lets
+  crowds fly at each other.
 - [crowd-solve.ts](../src/solver/crowd-solve.ts) solves them in four parts: it moves apart what is inside of each other, without a
   speed. It lets fast pairs bounce one after the other, in the order of time. It solves all contacts together in rounds, in which
-  nothing bounces. It tells the game each touch.
+  nothing bounces. It tells the game each touch. Two that will pass each other are solved in the direction in which they are
+  nearest: seen from where they are, they come closer, and that would be a hit that never happens.
 - What comes from outside is still an event at its exact moment: a ball that hits the crowd, a wall, a mover. So no ball goes
   through a wall.
 
@@ -105,6 +111,10 @@ It is repaired: the longest one took 2.7 s and now 1.7.
 
 ## What is not good yet
 
+- **A hit of two members comes at the start of its small step,** up to 1.04 ms early, 0.55 ms in the mean of 31 moments. Two
+  columns that fly at each other with 4 m/s each turn up to 8 mm before they touch, with 12 m/s 24 mm, and with 30 m/s 60 mm. A
+  small step that ends at the first fast hit would be exact, but each such hit would then solve the whole crowd once more. This is
+  not built.
 - **Loose groups on many flippers** cost about 7% more since 0.16.0 (18 games, ±5), and 10% before. A third of the steps there
   have a crowd. A crowd follows the motor of each flipper that it touches, so it is solved 8.2 times in a step, and 4.1 times when
   balls only fall. Without that, the time is 5% less, but balls get 0.30 mm deep in place of 0.17, so it stays.
