@@ -10,10 +10,10 @@ import { loadedBy } from './files.ts'
  * for near-movers.ts: with it, 100 balls between 30 flippers need a third of the time. Another 200 keep pressed
  * solids from creeping apart, 500 a ball from getting speed at the corners of a wall or of a bowl, 300 are for faults of a squeeze, of a refused `put`, and of
  * fields that got lost, 300 for solids that stand still: a step does not look at them, so one ball among 440 moving solids costs a third. Another 300 are
- * for the push of a flipper that ends where the ball rolls over its edge, and 60 brake no ball that a push holds. Another 600 are the hops of
- * hops.ts: a ball that follows a curve on a table is not heard as a hit. The last 400 let a ball fall from the moment in which it rolls off an edge.
+ * for the push of a flipper that ends where the ball rolls over its edge, and 60 brake no ball that a push holds. Another 1,000 are the hops of
+ * hops.ts: a ball that follows a curve on a table, in a narrow channel, or beside another ball is not heard as a hit. The last 400 let a ball fall from the moment in which it rolls off an edge.
  */
-const MOST_BYTES = 99_800
+const MOST_BYTES = 100_100
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]

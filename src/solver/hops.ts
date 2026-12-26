@@ -2,7 +2,7 @@
 // A ball often touches something else between two hops: the table, the wall beside a road, or a second curve. So each curve has its own entry.
 
 import { LONGEST_BEND_TIME } from './constants.ts'
-import { dot } from './math.ts'
+import { clamp, dot } from './math.ts'
 import { gapToPart } from './shape-touch.ts'
 import { surface } from './shapes.ts'
 import { Hop, type Ball, type SolverWorld } from './world.ts'
@@ -25,6 +25,27 @@ export function comesBackWith({ parts }: SolverWorld, ball: Ball, partId: number
     if (dot(nx, ny, nz, surface.nx, surface.ny, surface.nz) > SAME_CURVE) before = Math.max(before, speed)
   }
   return before
+}
+
+/** No new object for each touch. */
+const kept = { ...surface }
+
+/**
+ * So much of the speed with which the ball comes to something else in the direction -(nx, ny, nz) is only a hop: on its way along a curve, a ball goes
+ * away from the wall and back to it a little. In a bent channel as wide as the ball, it touches the other wall in each hop. Keeps `surface`.
+ */
+export function hopToward(world: SolverWorld, ball: Ball, nx: number, ny: number, nz: number): number {
+  let toward = 0
+  for (const { part: id, corner, speed } of ball.hopsOff) {
+    if (id < 0 || speed === 0) continue
+    Object.assign(kept, surface)
+    gapToPart(world, world.parts[id]!, ball, corner)
+    const { nx: ax, ny: ay, nz: az } = surface
+    Object.assign(surface, kept)
+    const away = clamp(dot(ball.vx, ball.vy, ball.vz, ax, ay, az), -speed, speed)
+    toward -= away * dot(ax, ay, az, nx, ny, nz)
+  }
+  return Math.max(0, toward)
 }
 
 /** Takes the direction from `surface`. */

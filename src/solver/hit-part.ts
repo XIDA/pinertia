@@ -7,7 +7,7 @@ import { keepEnergy, letHopEnd, outgoingSpeed, slip, slipFromTurn, timeToRoundEn
 import { askGame, NORMAL_BOUNCE, PASS } from './ask-game.ts'
 import { bouncedSpeed, correctionNow, impact, loosenessAt, pressedAt, pulledAt, restSpeedAt, speedToReport } from './impact.ts'
 import { angle, dot, sinCos } from './math.ts'
-import { comesBackWith, rememberHop } from './hops.ts'
+import { comesBackWith, hopToward, rememberHop } from './hops.ts'
 import { heldOf, lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { findNest, nest } from './nest.ts'
 import { fills, pushAgainstWay, surface } from './shapes.ts'
@@ -77,7 +77,7 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number, corn
 
   // Part of the incoming speed only comes from following the curve. It is no impact.
   const bendSpeed = strength > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, d - ball.radius, rx, ry, rz)
-  const oldCurveSpeed = comesBackWith(world, ball, partId, corner)
+  const oldCurveSpeed = comesBackWith(world, ball, partId, corner) || (mover ? 0 : hopToward(world, ball, nx, ny, nz))
   const incoming = Math.min(0, vn + oldCurveSpeed)
   const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
   // In the middle of a tick, the solver holds the true speed of a part. This much of it is still missing now.

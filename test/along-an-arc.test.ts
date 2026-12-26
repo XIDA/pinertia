@@ -33,7 +33,7 @@ const start = (radius: number, v: number, grip: number): BallState => ({
   spin: rolling(v, grip),
 })
 
-/** Until the ball is at 160 degrees, or `most` seconds. Returns the speeds of all hits that are not of the table, and the speed of the ball. */
+/** Until the ball is beyond 160 degrees, or `most` seconds. Returns the speeds of all hits that are not of the table, and the speed of the ball. */
 function ride(physics: World, move?: (seconds: number) => void, most = 1): { hits: number[]; speed: number } {
   const hits: number[] = []
   const watch = new Watch(physics)
@@ -42,7 +42,7 @@ function ride(physics: World, move?: (seconds: number) => void, most = 1): { hit
     assert.equal(watch.step(), undefined, `step ${i}`)
     hits.push(...physics.hits.filter((hit) => hit.solid !== 'floor').map((hit) => hit.speed))
     const { x, y } = ballOf(physics)
-    if (y > 0 && Math.atan2(y, x) * DEGREES > 160) break
+    if (x < 0 && Math.atan2(Math.max(y, 0), x) * DEGREES > 160) break
   }
   const { vx, vy, vz } = ballOf(physics)
   return { hits, speed: Math.hypot(vx, vy, vz) }
@@ -138,6 +138,41 @@ test('a ball that a loop also presses on its side wall hits nothing', () => {
     pieces: [{ go: 50 }, { up: 170, radius: 120 }],
   }
   for (const v of [3, 6]) inBothOrders([solid('loop', loop, { grip: 0, bounce: 0.5 })], { ...start(120, v, 0), at: [30 - R - 0.01, -20, R] }, [2, 0, -9.81]) // prettier-ignore
+})
+
+test('a ball hits nothing in a bent channel that is hardly wider, and keeps its speed', () => {
+  for (const [radius, v] of [
+    [60, 5.4],
+    [86, 6],
+    [220, 6.2],
+  ] as const)
+    for (const room of [0.01, 0.03, 0.1])
+      for (const table of [[], [{ ...floor(), grip: 0 }]]) {
+        const inner = radius - 6 - 2 * R - room
+        const channel = [radius, inner].map((r) => solid(`r${r}`, [arc(r), lead(r)], { grip: 0, bounce: 0.8 }))
+        const { hits, speed } = ride(world([...table, ...channel], start(radius, v, 0), table.length ? LEVEL : [0, 0, 0]))
+        assert.deepEqual(hits, [], `${radius} mm with ${room} mm of room`)
+        assert.ok(Math.abs(speed / v - 1) < 0.01, `${speed} of ${v} m/s are left`)
+      }
+})
+
+test('two balls that touch while they roll along a bend do not hit each other', () => {
+  for (const [radius, v] of [
+    [60, 6],
+    [100, 3],
+    [220, 6],
+  ] as const) {
+    const physics = open([{ ...floor(), grip: 0 }, solid('arc', arc(radius), { grip: 0 })], LEVEL, 2)
+    const far = radius - 3 - R - 0.0005
+    for (const angle of [0.05, 0.05 + 2 * Math.asin((R + 0.0005) / far)]) {
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+      physics.add({ at: [far * cos, far * sin, R], velocity: [-v * sin, v * cos, 0] })
+    }
+    for (let i = 0; i * STEP * v * 1000 < 2 * far; i++) {
+      physics.step()
+      assert.deepEqual([...physics.hits, ...physics.ballHits], [], `${radius} mm, step ${i}`)
+    }
+  }
 })
 
 test('a real hit on an arc is heard once, with its speed', () => {

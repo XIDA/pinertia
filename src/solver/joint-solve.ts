@@ -443,16 +443,29 @@ function endHops(world: SolverWorld): boolean {
     const lost = dot(x, y, z, x, y, z) - across * across
     let cost = 0
     for (const one of world.group) if (one.live && isOf(contact.ball, one)) cost += costOfHop(one) * ball.inverseMass
-    if (Math.max(lost, cost) < (speedOnCurve * speedOnCurve) / 4) continue
+    // In a bent channel as wide as the ball, the other wall stops the hop. The ball still follows the curve, so it comes to it without an impact.
+    const isStopped = world.parts[contact.part]!.mover < 0 && isShortOf(world, contact.ball, hop / 2)
+    if (!isStopped && Math.max(lost, cost) < (speedOnCurve * speedOnCurve) / 4) continue
     didEnd = true
     contact.wantedSpeed -= hop
     contact.hop = 0
     if (world.parts[contact.part]!.mover >= 0) ball.carrierSpeed = 0
-    if (world.parts[contact.part]!.curved) rememberHop(ball, contact.part, contact.corner, 0, 0)
+    if (!isStopped && world.parts[contact.part]!.curved) rememberHop(ball, contact.part, contact.corner, 0, 0)
     for (const one of world.group) if (isOf(contact.ball, one)) one.paysHops = false
   }
   return didEnd
 }
+
+/** Two fixed parts want the ball to go in opposite ways, so at least one of them does not get its speed, by more than `most`. */
+const isShortOf = (world: SolverWorld, id: number, most: number): boolean =>
+  world.group.some(
+    (one) =>
+      one.live &&
+      one.ball === id &&
+      one.part >= 0 &&
+      world.parts[one.part]!.mover < 0 &&
+      speedAlongNormal(world, one) < one.wantedSpeed - most,
+  )
 
 function findWhoPaysHops(world: SolverWorld, isOnCurve: boolean): void {
   for (const contact of world.group) {

@@ -9,7 +9,7 @@ import { isThere } from './contacts.ts'
 import { letHopEnd, onCurve, outgoingSpeed, slip, slipFromTurn } from './curve.ts'
 import { pressedTogether, pullBetween, tellBallHit } from './hit-balls.ts'
 import { easeOf, letThrough } from './hit-shape.ts'
-import { comesBackWith, rememberHop } from './hops.ts'
+import { comesBackWith, hopToward, rememberHop } from './hops.ts'
 import { correctionNow, loosenessAt, pressedAt, pulledAt, restSpeedAt, restSpeedOf, speedToReport } from './impact.ts'
 import { dot, lengthOf } from './math.ts'
 import { lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
@@ -79,7 +79,8 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
   const vn = dot(rx, ry, rz, nx, ny, nz)
   if (atStepStart && part.mover >= 0 && startsWithHit(world, contact, ball, part, vn)) return false
   let answer = -1
-  const comesBack = comesBackWith(world, ball, contact.part, contact.corner)
+  const comesBack =
+    comesBackWith(world, ball, contact.part, contact.corner) || (part.mover < 0 ? hopToward(world, ball, nx, ny, nz) : 0)
   if (part.asksGame && vn < 0) {
     // A ball that lies in a corner makes no impact, but the game may want to let it fall or to throw it.
     const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
