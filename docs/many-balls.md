@@ -4,6 +4,8 @@ What one step of 1/240 s costs, in µs: the mean, and in brackets the slowest of
 
 Measured in Node on one desktop computer that also did other work, so a difference of less than 10% means nothing. A phone takes several times as long.
 
+What makes many balls cheap costs one ball a little: with a pause before each frame, as in a real game, its step takes 1 to 2% longer than in 0.14.0. That was measured on its own, with both versions in turns.
+
 ## Spread out
 
 The balls roll on a table that leans, and hit each other and the walls.
