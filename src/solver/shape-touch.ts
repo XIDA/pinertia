@@ -1,7 +1,7 @@
 // At the moment of a contact with a part, a shape stands in as a small ball without spin at the place that touches. So everything that
 // works for balls works for shapes: bounce, curves, flippers that give way, the joint solve.
 
-import { gapNow } from './moving.ts'
+import { distanceNow } from './moving.ts'
 import { bar, barNow, keepsWay, levelWith, pieceOfTriangle } from './obstacle.ts'
 import { grownBy, nearest, piece, toCorners, touchedPiece, type Corners, type Outline } from './outline.ts'
 import { away, FIRST_END, middleOf, MIDDLE, toBody } from './shape-time.ts'
@@ -94,9 +94,9 @@ export function standBack(ball: Ball): void {
   ball.radius = real.radius
 }
 
-/** Like gapNow(), for a ball, or for a shape that stands in at this part. Sets `surface`. */
+/** Room between the part and a ball, or for a shape that stands in at this part. Sets `surface`. */
 export function gapThere(world: SolverWorld, part: Part, ball: Ball): number {
-  if (!ball.outline || part.kind !== 'triangle') return gapNow(world, part, ball.x, ball.y, ball.z, ball.radius)
+  if (!ball.outline || part.kind !== 'triangle') return distanceNow(world, part, ball.x, ball.y, ball.z) - ball.radius
   surface.nx = seen.nx
   surface.ny = seen.ny
   surface.nz = 0
@@ -108,7 +108,7 @@ export function gapThere(world: SolverWorld, part: Part, ball: Ball): number {
 
 /** The same without standing in before. */
 export function gapToPart(world: SolverWorld, part: Part, ball: Ball, corner: number): number {
-  if (!ball.outline) return gapNow(world, part, ball.x, ball.y, ball.z, ball.radius)
+  if (!ball.outline) return distanceNow(world, part, ball.x, ball.y, ball.z) - ball.radius
   standAt(world, ball, part, corner)
   const gap = gapThere(world, part, ball)
   standBack(ball)
