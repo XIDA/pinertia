@@ -4,4 +4,4 @@
 export const version = '0.16.0'
 
 /** Goes up only when the same calls give another result. A save fits only the same one. */
-export const behavior = 8
+export const behavior = 9

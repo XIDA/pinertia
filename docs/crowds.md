@@ -112,6 +112,9 @@ It is repaired: the longest one took 2.7 s and now 1.7.
   order, and then the balls behind them go other ways. `test/first-touches.test.ts` counts them in 48 games of 40 balls: without
   crowds, 65 of 14,264 touches over 0.1 m/s come later or never, and with them 85 of 14,326. None over 0.5 m/s came about without
   being told.
+- **A fast ball that hits a crowd** leaves 10.3% of its energy in it after 3 steps. The exact way leaves 11.6% since what closes
+  fast there bounces before it is solved together (9.0% before), and stiff springs 24%. A crowd lets each pair bounce twice in a
+  small step, and more than that brought nothing: hits in turn take more than balls that all press at the same time.
 - **Two crowds at once change each other's last digits,** also far apart or on two layers of a 2D world, because all crowds are
   solved together: the rounds end when both are settled, and a hit in one solves both. A ball outside of a crowd feels nothing of
   it. In the exact way, a pile far away changes no digit. Each crowd would need its own lists and its own next tick, and two

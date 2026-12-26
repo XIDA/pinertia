@@ -2,6 +2,7 @@
 // One contact alone would push the ball into the next one. So all of them are solved together, round after round, without bounce.
 
 import { STEP } from '../base/limits.ts'
+import { bounceInTurn } from './bounce-in-turn.ts'
 import { brakeInSolve, brakeSpin, turnTo } from './brake.ts'
 import { IN_LINE, TOUCH } from './constants.ts'
 import { clearLastPush } from './contacts.ts'
@@ -61,6 +62,7 @@ export function solveAtStart(world: SolverWorld): void {
 /** Solves the group of this ball in the middle of a step. Returns false if nothing in it can carry a ball. */
 export function solveAround(world: SolverWorld, ball: number, rounds: number): boolean {
   const group = groupOf(world, ball)
+  bounceInTurn(world, group)
   solve(world, group, rounds, false)
   return hasMover(world, group)
 }

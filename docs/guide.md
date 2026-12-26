@@ -1199,6 +1199,7 @@ What this version cannot do exactly. The first ones can be met in a normal game:
 - **The same solids in another order**, or the whole table turned by 90 degrees, play another game after a while: hits at the same moment then come in another order, and a round post is 0.001 mm longer in x than in y.
 - **A ball with a `force`** moves with the speed at the end of the step, so after a second with 1 m/s² it is 2 mm too far. With gravity, its place is exact.
 - **A ball that touches something** shows its speed without the last half step of gravity: up to 0.0023 m/s on a slope of 6.5 degrees. Its place is exact. If you take away what it lies on, it falls faster by as much.
+- **A fast ball that hits a pile** leaves only about half of the energy in it that steel balls would keep: 12% of its own after 3 steps, and with stiff springs as the judge 24%. Steel balls press each other all at the same time. Here one hit comes after the other, and each takes its share. So a pile is a little dull, and [crowds](#large-piles-of-balls) change nothing about it.
 - **Many balls that come to rest in a pile** cost much time. 40 of them that fall into a box take about 1 ms of a frame (four steps) on a PC, and the slowest 1 of 100 frames 2 to 4 ms. If a game has larger piles, see [Large piles of balls](#large-piles-of-balls).
 
 And these need a scene that is made for them:

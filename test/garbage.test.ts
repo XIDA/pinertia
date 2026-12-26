@@ -11,11 +11,13 @@ import { createWorld } from '../src/index.ts'
 /**
  * The most bytes of a step for 4 balls, with some moments in which a flipper presses on them: in the solver, and in the whole engine with the
  * sensors and the game's answers. Each V8 leaves other garbage for the same code. Measured, and also in another folder with more memory:
- * 4,110 and 6,830 on Node 22, 3,315 and 5,910 on 24, 3,200 and 5,780 on 25, 3,140 and 5,730 on 26. Two counts of the same code are less than 1.5% apart, and one
+ * 4,110 and 6,830 on Node 22, 3,435 and 6,025 on 24, 3,250 and 5,830 on 25, 3,180 and 5,760 on 26. Two counts of the same code are less than 1.5% apart, and one
  * more object with two numbers in each step is 72 bytes. Before the hops of a ball along a curve, Node 22 left 3,560 and 6,110, because it built the solver in
- * another way, and the others left 45 to 105 bytes more than now.
+ * another way, and the others left 45 to 105 bytes more than now. Before the bounces in the middle of a pile, 24 to 26 left 35 to 120 bytes less. That is
+ * the chance of these few games: with the bounces switched off, the same code leaves as little as before, and 433 bounces in 372 games cannot leave so much.
+ * In 432 games it is 130 more, and in 432 others 40 less.
  */
-const MOST_BYTES = { 22: [4_150, 6_890], 24: [3_350, 5_970], 25: [3_235, 5_840], 26: [3_175, 5_790] } as const
+const MOST_BYTES = { 22: [4_150, 6_890], 24: [3_470, 6_085], 25: [3_280, 5_890], 26: [3_210, 5_820] } as const
 const MAJOR = Number(process.versions.node.split('.')[0])
 /**
  * For a look at three lists, after other games have run. Measured: 0 on Node 26. Node 22 and 24 build the function that makes the list of the balls

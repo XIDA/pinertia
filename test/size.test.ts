@@ -24,9 +24,10 @@ import { loadedBy } from './files.ts'
  * near-movers.ts: of seven movers beside a ball, it asks the parts of one. Another 130 make `carry` twice as fast, and 160 are for errors
  * that name the right way out of a layer in 3D and of a gravity with two numbers.
  * The last 550 are the door for `crowds`: the option with its check, the save that says it, and the places in a step that ask for them. Nothing of the crowds themselves
- * is in here.
+ * is in here. Another 850 let what closes fast bounce before it is solved together: without it, one solve took up to three quarters of the energy of a ball that hits a
+ * pile.
  */
-const MOST_BYTES = 109_920
+const MOST_BYTES = 110_770
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
