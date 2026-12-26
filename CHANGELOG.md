@@ -9,6 +9,10 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 ### Repaired in 0.16.0
 
 - **A ball does not stick to a slanting wall any more.** In 0.15.0, a ball that had rolled along an `arc` or through a bend and left it could later come to a slanting wall, stop there, and creep up by 1 to 3 mm in each second, until something else hit it. A player saw a ball that hangs where it should roll down. On one table, it was 1 ball of 15. The engine remembered the last small hop of the ball along the curve without an end, and took the pull of gravity for a part of it. Now it forgets a hop when it must be over, wherever the ball is then. Versions before 0.15.0 do not have this fault.
+- `Watch` no longer reports a ball that "turned where nothing is" while it hops along a solid that moves. The solver may push such a ball up to 0.1 mm above that solid. A ball that did not touch the solid just before, or turns more than it did there, is still a fault.
+- Errors whose advice did not fit: `isFree`, `room`, `ahead`, and `fit` with a `layer` in a 3D world, a gravity of two numbers in an object or a `Float32Array`, an object in place of the id of a ball, and a `block` in 3D, which may be a sensor, too.
+- The guide says how much faster than gravity / `drag` the speed of a falling ball reads, and names a limit that was missing: a ball that rolls off the end of a `wall`, a `block`, or an `arc` falls up to half a step too early or too late.
+- The list of what breaks in 0.15.0 had a line for `carry` that TypeScript refuses.
 
 ### Faster in 0.16.0
 
@@ -70,13 +74,13 @@ const hit: Hit = { what: 'hit', ball: 1, solid: 'post', speed: 1, after: 0, plac
 const ballHit: BallHit = { what: 'ballHit', ball: 1, other: 2, speed: 1, after: 0, place, away }
 ```
 
-**The `velocity` of `carry` and `jump`** is a list of exactly two numbers, or an error. Before, a third number was ignored, and a missing one could give `NaN`. The same goes for the point of `gapTo`, which has three numbers in a 3D world.
+**A `velocity` in the pose for `carry` and `jump`**, as the answer of `where` has it, is a list of exactly two numbers, or an error. Before, a third number was ignored. Nobody reads it, so leave it out in a pose that you write. The point of `gapTo` has exactly three numbers for a solid of a 3D world. Before, a missing one could give `NaN`.
 
 ```js
 // before
 world.carry('claw', { at: [0, 0], angle: 0, velocity: [1, 0, 0] })
 // now
-world.carry('claw', { at: [0, 0], angle: 0, velocity: [1, 0] })
+world.carry('claw', { at: [0, 0], angle: 0 })
 ```
 
 ### Repaired in 0.15.0
