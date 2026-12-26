@@ -46,6 +46,10 @@ export class Lists {
   readonly struck: number[] = []
   isStruck = new Uint8Array(0)
 
+  /** For hitInTurn(): when each pair meets, and for each member how far beside its place its new way begins, in m. */
+  meetAt = new Float64Array(0)
+  late = new Float64Array(0)
+
   balls = new Float64Array(0)
   before = new Float64Array(0)
   /** Of each member: its middle and its radius. */
@@ -73,6 +77,7 @@ export class Lists {
       this.balls = new Float64Array(OF_BALL * (members + 65))
       this.before = new Float64Array(OF_BALL * (members + 65))
       this.places = new Float64Array(4 * (members + 65))
+      this.late = new Float64Array(3 * (members + 65))
     }
     if (this.one.length >= contacts) return
     const room = 2 * contacts + 64
@@ -85,6 +90,7 @@ export class Lists {
     gaps.set(this.gaps)
     this.gaps = gaps
     this.settledAt = new Int32Array(room)
+    this.meetAt = new Float64Array(room)
     this.contacts = new Float64Array(OF_CONTACT * room)
   }
 

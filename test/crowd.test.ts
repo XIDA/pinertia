@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { World } from '../src/index.ts'
-import { ballsOf, cup, deepest, energyIn, falls, fill, make, membersOf, pressed, run, shaken, shot, solverOf, widthFor, type Scene } from './crowd-scenes.ts' // prettier-ignore
+import { ballsOf, cup, deepest, drops, energyIn, falls, fill, make, membersOf, pressed, run, shaken, shot, solverOf, widthFor, type Scene } from './crowd-scenes.ts' // prettier-ignore
 import { box, pushed } from './pushed-shapes.ts'
 import { flipper, floor, R, SLOPE, solid, state, wall } from './support.ts'
 
@@ -264,21 +264,80 @@ test('the work of a crowd in a step has a limit', () => {
 })
 
 test('a hit goes on through balls that touch, and the game hears it', () => {
-  const scene = shaken(100)
+  const scene = shaken(105)
   const world = scene.build(true)
   let old = new Map(world.balls.map((ball) => [ball.id, ball]))
   let crowds = 0
+  const liesOnFlipper = (world: World): Set<number> => {
+    const { contacts, parts } = solverOf(world)
+    return new Set(contacts.filter(({ part }) => part >= 0 && parts[part]!.mover >= 0).map(({ ball }) => ball + 1))
+  }
+  let lies = liesOnFlipper(world)
   run(scene, world, 0, 600, (step) => {
     const told = new Set([...world.ballHits.flatMap(({ ball, other }) => [ball, other]), ...world.hits.map(({ ball }) => ball)])
     // The solver counts from 0, and the game from 1.
     const isMember = (id: number): boolean => ballsOf(world)[id - 1]!.wasInCrowd
+    // A flipper lifts what lies on it, and tells no hit, in the exact way as well: a single ball gets up to 1 m/s in a step from it.
+    const lay = lies
+    lies = liesOnFlipper(world)
     if (membersOf(world) > 0) crowds++
     for (const { id, vx, vy } of world.balls) {
       const change = Math.hypot(vx - old.get(id)!.vx, vy - old.get(id)!.vy)
-      // Without the way over others, a ball got 0.32 m/s in step 431.
-      if (isMember(id) && !told.has(id)) assert.ok(change < 0.2, `step ${step}: ball ${id} got ${change} m/s without a hit`)
+      // Without the way over others, a ball got 0.72 m/s in step 542.
+      if (isMember(id) && !told.has(id) && !lay.has(id) && !lies.has(id))
+        assert.ok(change < 0.2, `step ${step}: ball ${id} got ${change} m/s without a hit`)
     }
     old = new Map(world.balls.map((ball) => [ball.id, ball]))
   })
   mustHaveCrowds(crowds)
+})
+
+/** The balls that touch already: their next hit is no first touch. */
+function touching({ balls }: World): Set<string> {
+  const found = new Set<string>()
+  for (const a of balls)
+    for (const b of balls)
+      if (a.id < b.id && Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) - a.radius - b.radius < 0.02) found.add(`${a.id}+${b.id}`)
+  return found
+}
+const touchesOf = (world: World): Map<string, number> =>
+  new Map(world.ballHits.map(({ ball, other, speed }) => [`${Math.min(ball, other)}+${Math.max(ball, other)}`, speed]))
+
+/** In m/s. Slower ones are lost in both ways, see docs/crowds.md. */
+const [QUICK, FAST] = [0.2, 0.5]
+test('a crowd tells the first touches that the exact way tells', () => {
+  let [quick, quickLost, fast, fastLost, crowds] = [0, 0, 0, 0, 0]
+  for (const scene of [drops(7, [12.5]), drops(2, [12.5]), drops(7, [9, 13, 18, 23, 28]), drops(27, [9, 13, 18, 23, 28])]) {
+    const world = scene.build(true)
+    const exact = scene.build(false)
+    let late = new Set<string>()
+    // With fewer balls there is no crowd.
+    run(scene, world, 0, 1200)
+    for (let step = 1200; step < 2640; step++) {
+      scene.play!(world, step)
+      const old = touching(world)
+      // Both play each step from the same state.
+      exact.load(world.save())
+      world.step()
+      exact.step()
+      if (membersOf(world) > 0) crowds++
+      const own = touchesOf(world)
+      // A crowd solves four times in a step, so a hit near its end may come in the next one. The game hears it 4 ms later.
+      for (const who of late) if (!own.has(who)) fastLost++
+      late = new Set()
+      for (const [who, speed] of touchesOf(exact)) {
+        if (old.has(who) || speed < QUICK) continue
+        quick++
+        if (speed > FAST) fast++
+        if (own.has(who)) continue
+        quickLost++
+        if (speed > FAST) late.add(who)
+      }
+    }
+  }
+  mustHaveCrowds(crowds)
+  assert.ok(fast > 500, `only ${fast} fast touches`)
+  assert.ok(quickLost <= 0.015 * quick, `${quickLost} of ${quick} touches over ${QUICK} m/s are not told in their step`)
+  // The exact way loses 1 of 2,300 against one that solves all piles like a few balls.
+  assert.ok(fastLost <= 1, `${fastLost} of ${fast} touches over ${FAST} m/s are not told in their step or the next one`)
 })

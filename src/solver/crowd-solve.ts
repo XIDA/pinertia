@@ -4,6 +4,7 @@
 
 import { stops } from './ask-game.ts'
 import { brakeSpin } from './brake.ts'
+import { FAR } from './constants.ts'
 import { keyOf, OF_BALL, OF_CONTACT, type Lists } from './crowd-lists.ts'
 import { pushLength } from './forces.ts'
 import { hitBalls } from './hit-balls.ts'
@@ -32,7 +33,7 @@ const NO_REASON = 1e-4
 const ROUNDS_APART = 10
 /** At most so far at once, in m, or a ball could jump past another one. Chosen. */
 const MOST_APART = 1e-3
-/** So often all fast pairs may hit. Measured with a ball of 10 m/s: with 2, it comes back as fast as in the exact way, and with 20 a fifth faster. */
+/** So often a fast pair may hit in a small step. Measured with a ball of 10 m/s: with 2, it comes back as fast as in the exact way, and with 20 a fifth faster. */
 const HITS = 2
 /** What the rounds leave over would press balls so far into each other until the next small step, in m. Then what presses must wait. Chosen. */
 const JAM = 2e-5
@@ -266,38 +267,78 @@ function moveApart(
 }
 
 /**
- * Each pair that meets fast enough to bounce hits as in the exact way, one after the other. If all of them bounced at the same moment, a pile would throw
- * a fast ball back like a trampoline.
+ * Each pair that meets fast enough to bounce hits as in the exact way, in the order of time. If all of them bounced at the same moment, a pile would throw
+ * a fast ball back like a trampoline. In another order, a ball would hit the wrong one of two, and the right one would never be told.
  */
 function hitInTurn(world: SolverWorld, lists: Lists, time: number): void {
-  const { members, one, two, pairs, places, balls, settledAt } = lists
-  const slowest = world.noBounceSpeed
+  const { members, one, two, pairs, settledAt, meetAt, late } = lists
   settledAt.fill(0, 0, pairs)
-  for (let i = 0; i < HITS; i++) {
-    let hits = 0
+  late.fill(0, 0, 3 * members.length)
+  let [now, a, b] = [0, -1, -1]
+  for (;;) {
+    let first = -1
+    let at = time
     for (let n = 0; n < pairs; n++) {
-      const [a, b] = [one[n]!, two[n]!]
-      const [va, vb, pa, pb] = [OF_BALL * a, OF_BALL * b, 4 * a, 4 * b]
-      const x = places[pa]! - places[pb]!
-      const y = places[pa + 1]! - places[pb + 1]!
-      const z = places[pa + 2]! - places[pb + 2]!
-      const along = (balls[va]! - balls[vb]!) * x + (balls[va + 1]! - balls[vb + 1]!) * y + (balls[va + 2]! - balls[vb + 2]!) * z
-      if (along >= 0) continue
-      const d = Math.sqrt(x * x + y * y + z * z)
-      const speed = -along / d
-      if (!(speed > slowest) || speed * time < d - places[pa + 3]! - places[pb + 3]!) continue
-      writeBall(world, lists, a)
-      writeBall(world, lists, b)
-      hitBalls(world, members[a]!, members[b]!)
-      world.balls[members[a]!]!.search = world.balls[members[b]!]!.search = true
-      readBall(world, lists, a)
-      readBall(world, lists, b)
-      settledAt[n] = 1
-      hits++
+      const [i, k] = [one[n]!, two[n]!]
+      if (a < 0 || i === a || i === b || k === a || k === b)
+        meetAt[n] = settledAt[n]! < HITS ? meetingTime(lists, i, k, now, world.noBounceSpeed) : FAR
+      if (meetAt[n]! >= at) continue
+      at = meetAt[n]!
+      first = n
     }
-    if (hits === 0) break
+    if (first < 0) break
+    now = at
+    a = one[first]!
+    b = two[first]!
+    settledAt[first] = settledAt[first]! + 1
+    hitThen(world, lists, a, b, now)
   }
-  for (let slot = 0; slot < members.length; slot++) writeBall(world, lists, slot)
+}
+
+/** When two members meet, if fast enough to bounce, not before `now`, both counted from this small step. FAR if they do not. */
+function meetingTime({ places, balls, late }: Lists, a: number, b: number, now: number, slowest: number): number {
+  const [va, vb, pa, pb, la, lb] = [OF_BALL * a, OF_BALL * b, 4 * a, 4 * b, 3 * a, 3 * b]
+  const vx = balls[va]! - balls[vb]!
+  const vy = balls[va + 1]! - balls[vb + 1]!
+  const vz = balls[va + 2]! - balls[vb + 2]!
+  const x = places[pa]! + late[la]! - places[pb]! - late[lb]! + now * vx
+  const y = places[pa + 1]! + late[la + 1]! - places[pb + 1]! - late[lb + 1]! + now * vy
+  const z = places[pa + 2]! + late[la + 2]! - places[pb + 2]! - late[lb + 2]! + now * vz
+  const along = vx * x + vy * y + vz * z
+  if (along >= 0) return FAR
+  const reach = places[pa + 3]! + places[pb + 3]!
+  const far = x * x + y * y + z * z - reach * reach
+  if (far <= 0) return along * along > slowest * slowest * (far + reach * reach) ? now : FAR
+  const speed = vx * vx + vy * vy + vz * vz
+  // The square of their speed toward each other when they touch, times the square of the reach. Below 0, they pass each other.
+  const left = along * along - speed * far
+  if (left <= slowest * slowest * reach * reach) return FAR
+  return now + far / (Math.sqrt(left) - along)
+}
+
+/** The two hit where they are at that moment. Their places do not change, but `late` says how far beside its new way each one begins. */
+function hitThen(world: SolverWorld, lists: Lists, a: number, b: number, now: number): void {
+  const { members, places, balls, late } = lists
+  for (const slot of [a, b]) {
+    writeBall(world, lists, slot)
+    const ball = world.balls[members[slot]!]!
+    ball.x = places[4 * slot]! + late[3 * slot]! + now * ball.vx
+    ball.y = places[4 * slot + 1]! + late[3 * slot + 1]! + now * ball.vy
+    ball.z = places[4 * slot + 2]! + late[3 * slot + 2]! + now * ball.vz
+  }
+  hitBalls(world, members[a]!, members[b]!)
+  for (const slot of [a, b]) {
+    const ball = world.balls[members[slot]!]!
+    const at = OF_BALL * slot
+    late[3 * slot] = late[3 * slot]! + now * (balls[at]! - ball.vx)
+    late[3 * slot + 1] = late[3 * slot + 1]! + now * (balls[at + 1]! - ball.vy)
+    late[3 * slot + 2] = late[3 * slot + 2]! + now * (balls[at + 2]! - ball.vz)
+    ball.x = places[4 * slot]!
+    ball.y = places[4 * slot + 1]!
+    ball.z = places[4 * slot + 2]!
+    ball.search = true
+    readBall(world, lists, slot)
+  }
 }
 
 /** Works out what stays the same in all rounds. Returns how many contacts have a row: the pairs, and then the plain walls. */

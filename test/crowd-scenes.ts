@@ -92,6 +92,26 @@ export const pressed = (balls: number, until = 720): Scene => ({
     else if (step >= until && at > 3) world.aim('lid', at - 3)
   },
 })
+/** 40 balls fall into a box, one each quarter of a second. As in test/piles.test.ts. */
+export function drops(seed: number, sizes: readonly number[]): Scene {
+  const [wide, high] = [300, 600]
+  const d = dice(seed)
+  return {
+    build(withCrowds) {
+      const world = make(withCrowds)
+      world.gravity = [0, -9.81, 0]
+      world.ballBounce = 0.3
+      world.put(solid('box', wall([[0, high + 200], [0, 0], [wide, 0], [wide, high + 200]], 2, -40, 40), { bounce: 0.3 })) // prettier-ignore
+      return world
+    },
+    play(world, step) {
+      if (step % 60 !== 0 || step >= 60 * 40) return
+      const radius = d.pick([...sizes])
+      const at = [d.between(30, wide - 30), high, 0] as const
+      if (world.isFree(at, radius)) world.add({ at, radius, mass: 0.08 * (radius / R) ** 2 })
+    },
+  }
+}
 /** A funnel that ends above two flippers, which shoot into the pile again and again. */
 export const shaken = (balls: number): Scene => ({
   build(withCrowds) {
