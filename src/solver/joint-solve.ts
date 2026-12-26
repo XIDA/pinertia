@@ -131,7 +131,8 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
     forgetAllSettled(world)
     runRounds(world, rounds, atStepStart)
   }
-  for (const { live, ball } of contacts) if (live) takeUnpaid(world, ball)
+  // Not in a pile: with it, a shot into a crowd left five times as much energy in the balls as the exact way.
+  if (!inPile) for (const { live, ball } of contacts) if (live) takeUnpaid(world, ball)
   finish(world, atStepStart)
 }
 
