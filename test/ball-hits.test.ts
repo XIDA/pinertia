@@ -4,6 +4,8 @@ import test from 'node:test'
 import type { BallHit, World, XYZ } from '../src/index.ts'
 import { createWorld } from '../src/index.ts'
 import { minus, plus, times, unit } from '../src/base/vectors.ts'
+import type { Balls } from '../src/world/balls.ts'
+import { BallHits } from '../src/world/ball-hits.ts'
 import { dice, near, open, R, SLOPE, solid, state, STEP, STILL, wall } from './support.ts'
 
 const UPRIGHT: XYZ = [0, -9.81, 0]
@@ -198,6 +200,28 @@ test('in a break of 16 balls, each ball that changes its way without a wall is i
     }
   }
   assert.ok(met > 30, `${met} hits`)
+})
+
+test('a hit looks at no other hits, and at the place of the ball only if it is the fastest of the two', () => {
+  let looks = 0
+  const at = (place: number) => ({ id: place + 1, x: looks++, y: 0, z: 0, radius: R })
+  const hits = new BallHits({ at, idAt: (place: number) => place + 1, jammed: () => [] } as unknown as Balls, 0.01)
+  for (let i = 0; i < 10_000; i++) hits.add(i, i + 1, 1, 0.002, [1, 0, 0])
+  for (const speed of [0.5, 1, 3, 2]) hits.add(1, 0, speed, 0.001, [1, 0, 0])
+  assert.equal(looks, 10_001)
+  const all = hits.finish([])
+  assert.equal(all.length, 10_000)
+  assert.deepEqual(all[0], {
+    what: 'ballHit',
+    away: times([1, 0, 0], -1),
+    ball: 1,
+    other: 2,
+    speed: 3,
+    after: 0.001,
+    place: [10_000 - R, 0, 0],
+  })
+  hits.start()
+  assert.equal(hits.finish([]).length, 0)
 })
 
 for (const [name, gravity, force] of [

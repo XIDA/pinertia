@@ -12,7 +12,7 @@ import { standsStill } from './moving.ts'
 import { isOutOfReach, listMovers } from './near-movers.ts'
 import { passes } from './shape-room.ts'
 import { found, timeOfPair, timeToPartFrom } from './shape-time.ts'
-import type { Ball, SolverWorld } from './world.ts'
+import { ROW, Row, UNKNOWN, type Ball, type SolverWorld } from './world.ts'
 
 /** tick: nothing but the next motor tick or the end of the step. part, carried: ball hits a fixed or carried part. */
 export type EventKind = 'tick' | 'part' | 'carried' | 'balls' | 'stop'
@@ -25,6 +25,13 @@ export const next: { time: number; kind: EventKind; first: number; second: numbe
   second: -1,
 }
 
+/** This ball is there in this step, and must look. All that is in `there` came this way. */
+export function listBall({ balls, there, rows }: SolverWorld, at: number, id: number): void {
+  there[at] = id
+  balls[id]!.row = rows[at >> ROW] ??= new Row()
+  balls[id]!.search = true
+}
+
 /**
  * Nothing comes before what happens right now, so the search ends there: a ball that lies on its floor hits it again at the start of each step,
  * and that costs no look at the others. They keep their marks for the next search.
@@ -32,18 +39,58 @@ export const next: { time: number; kind: EventKind; first: number; second: numbe
 export function findNextEvent(world: SolverWorld): void {
   setNext(world.nextMotorTick, 'tick', -1, -1)
   findNextStop(world)
-  if (world.moversChanged)
+  if (world.isNewTick)
     for (const id of world.there) {
       const ball = world.balls[id]!
       // A held ball has no way, so its list may be of another place.
       if (ball.nearMovers.length > 0 || ball.held || ball.passing.length > 0) ball.searchCarried = true
     }
-  world.moversChanged = false
-  for (const id of world.there) {
+  world.isNewTick = false
+  for (let start = 0; start < world.there.length; start += 1 << ROW) {
     if (next.time <= world.now) return
+    const row = world.rows[start >> ROW]!
+    if (row.waits) {
+      lookAll(world, row, start)
+      continue
+    }
+    if (row.first === UNKNOWN) row.first = firstOf(world, start)
+    if (row.first >= 0) offer(world.balls[row.first]!, row.first)
+  }
+  // One ball alone meets nobody. At the start of each step, all count as changed, so nothing old is left when there are more again.
+  if (next.time > world.now && world.there.length > 1) findNextMeeting(world)
+}
+
+/** The ball of this row with the first contact with a part. Of equal times, the first ball wins. */
+function firstOf({ there, balls }: SolverWorld, start: number): number {
+  const end = Math.min(start + (1 << ROW), there.length)
+  let first = -1
+  let time = FAR
+  for (let i = start; i < end; i++) {
+    const { active, partTime, moverTime } = balls[there[i]!]!
+    if (!active || Math.min(partTime, moverTime) >= time) continue
+    time = Math.min(partTime, moverTime)
+    first = there[i]!
+  }
+  return first
+}
+
+function offer(ball: Ball, id: number): void {
+  if (ball.partTime < next.time) setNext(ball.partTime, 'part', id, ball.partHit)
+  if (ball.moverTime < next.time) setNext(ball.moverTime, 'carried', id, ball.moverHit)
+}
+
+/** All balls of a row that must look do so. If it ends early, the row goes on waiting. */
+function lookAll(world: SolverWorld, row: Row, start: number): void {
+  const { there } = world
+  const end = Math.min(start + (1 << ROW), there.length)
+  let passes = false
+  for (let i = start; i < end; i++) {
+    if (next.time <= world.now) return
+    const id = there[i]!
     const ball = world.balls[id]!
     // Also for a parked ball: a pushed solid that goes through it must ask when it comes back.
     if (ball.passing.length > 0) {
+      passes = true
       if (ball.search || ball.searchCarried || isOwnerTurned(world, ball)) endPassing(world, ball)
       if (ball.passTime < next.time) setNext(ball.passTime, 'part', id, -1)
     }
@@ -59,8 +106,9 @@ export function findNextEvent(world: SolverWorld): void {
     if (lookAtCarried) searchCarriedParts(world, ball)
     if (ball.moverTime < next.time) setNext(ball.moverTime, 'carried', id, ball.moverHit)
   }
-  // One ball alone meets nobody. At the start of each step, all count as changed, so nothing old is left when there are more again.
-  if (next.time > world.now && world.there.length > 1) findNextMeeting(world)
+  row.first = UNKNOWN
+  // What passes something may leave it at each event.
+  row.waits = passes
 }
 
 /**
@@ -68,14 +116,21 @@ export function findNextEvent(world: SolverWorld): void {
  * list of near parts longer, and the order of that list decides ties. So it must not depend on where a search ended.
  */
 export function finishSearch(world: SolverWorld): void {
-  for (const id of world.there) {
-    const ball = world.balls[id]!
+  const { there, rows, balls } = world
+  for (let i = 0; i < there.length; i++) {
+    if (!rows[i >> ROW]!.waits) {
+      i = lastOfRow(i)
+      continue
+    }
+    const ball = balls[there[i]!]!
     if (!ball.search) continue
     ball.search = false
     ball.searchCarried = ball.searchMeetings = true
     if (ball.active) searchFixedParts(world, ball)
   }
 }
+
+const lastOfRow = (at: number): number => at | ((1 << ROW) - 1)
 
 /** Has a pushed solid that lets this ball pass another speed now? Then the ball leaves it at another moment. */
 function isOwnerTurned(world: SolverWorld, ball: Ball): boolean {
@@ -214,15 +269,21 @@ function findNextMeeting(world: SolverWorld): void {
 
 /** Lists what has changed in `meetings.changed`, and returns how many there are. */
 function noteChanges(world: SolverWorld): number {
-  const { there, balls, meetings } = world
+  const { there, rows, balls, meetings } = world
   const { kinds, changed, isChanged } = meetings
   let changes = 0
-  for (const id of there) {
+  for (let i = 0; i < there.length; i++) {
+    const row = rows[i >> ROW]!
+    if (!row.waitsForOthers) {
+      i = lastOfRow(i)
+      continue
+    }
+    if (i === lastOfRow(i) || i === there.length - 1) row.waitsForOthers = false
+    const id = there[i]!
     const ball = balls[id]!
-    const kind = ball.active ? FREE : ball.parked ? KEPT : GONE
-    if (!ball.searchMeetings && kind === kinds[id]) continue
+    if (!ball.searchMeetings) continue
     ball.searchMeetings = false
-    kinds[id] = kind
+    kinds[id] = ball.active ? FREE : ball.parked ? KEPT : GONE
     changed[changes++] = id
     isChanged[id] = 1
     meetings.setBox(id, ball, world.stepLength - world.now)

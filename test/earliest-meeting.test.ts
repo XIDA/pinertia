@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { FAR } from '../src/solver/constants.ts'
 import { cornersOf } from '../src/solver/outline.ts'
-import { findNextEvent, next, timeToShape, timeUntilMeeting } from '../src/solver/next-event.ts'
+import { findNextEvent, listBall, next, timeToShape, timeUntilMeeting } from '../src/solver/next-event.ts'
 import { Meetings } from '../src/solver/meetings.ts'
 import { takePlace } from '../src/solver/places.ts'
 import { Ball, SolverWorld } from '../src/solver/world.ts'
@@ -17,7 +17,7 @@ const CALLS = 40
 const RADIUS = 0.0135
 /** Balls on neighboring places of the grid touch each other. */
 const GRID = 2 * RADIUS
-const SIDE = 5
+const SIDE = 6
 
 type Dice = ReturnType<typeof dice>
 interface Meeting {
@@ -83,7 +83,9 @@ function randomWorld(d: Dice, shapes: number, length = 20 * STEP): SolverWorld {
         ball.through.push(j)
         other.through.push(i)
       }
-  return Object.assign(new SolverWorld(), { balls, there: balls.map((_, i) => i), stepLength: length, nextMotorTick: length, meetings: new Meetings(balls.length) }) // prettier-ignore
+  const world = Object.assign(new SolverWorld(), { balls, stepLength: length, nextMotorTick: length, meetings: new Meetings(balls.length) }) // prettier-ignore
+  for (const i of balls.keys()) listBall(world, i, i)
+  return world
 }
 
 /** Goes to the meeting, and then changes a few balls: the two that met, and sometimes one that is far away. */
@@ -102,8 +104,7 @@ function goOn(world: SolverWorld, d: Dice, time: number): void {
   if (d.next() > 0.3) return
   const ball = world.balls[d.pick(world.there)]!
   const what = ball.outline ? d.pick(['free', 'gone']) : d.pick(['free', 'held', 'gone'])
-  // Nobody says it: the solver has to see it by itself.
-  Object.assign(ball, { active: what === 'free', parked: what === 'held', held: what === 'held' })
+  Object.assign(ball, { active: what === 'free', parked: what === 'held', held: what === 'held', search: true })
 }
 
 /** Returns how many meetings there were, and how many of them came at the same moment as another one. */
@@ -165,8 +166,9 @@ test('it keeps the times of the others when a new ball comes', () => {
     }
     const place = takePlace(world)
     assert.ok(place <= balls.length)
-    if (!world.there.includes(place)) world.there.push(place)
     Object.assign(balls[place]!, randomBall(dice(8), 0, false), { x: -10, active: true, parked: false, held: false })
+    const at = world.there.indexOf(place)
+    listBall(world, at < 0 ? world.there.length : at, place)
     findNextEvent(world)
     assert.deepEqual([next.first, next.second, next.time], [first, second, time], 'only the new one was searched')
     if (world.now + timeUntilMeeting(balls[first]!, balls[second]!) !== time) rounds++

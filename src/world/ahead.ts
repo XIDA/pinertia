@@ -7,6 +7,7 @@ import type { PlacedSolid, Solids } from './solids.ts'
 import { NO_CONTACT, timeToMeet, timeToPart } from '../solver/contact-time.ts'
 import { lookAlong, search } from '../solver/flight.ts'
 import { timeToCarried } from '../solver/contact-time-moving.ts'
+import { isOutOfReach } from '../solver/near-movers.ts'
 import { gapNow } from '../solver/moving.ts'
 import { timeOfPair } from '../solver/shape-time.ts'
 import { meet, meeting } from '../solver/shape-touch.ts'
@@ -46,11 +47,13 @@ export function lookAhead(
   for (const placed of solids.all) {
     if (!placed.isObstacle || passes.includes(placed.number)) continue
     // A pushed solid has a body in the place of parts.
-    const { body, partIds } = placed
+    const { body, partIds, moverId } = placed
     let area: Area | null = null
     let out = 0
     for (let i = 0; i < (body ? 1 : partIds.length); i++) {
       const one = body ?? world.parts[partIds[i]!]!
+      // One that ends exactly here counts, too.
+      if (!body && isOutOfReach(moverId < 0 ? (one as Part) : world.movers[moverId]!, ball, first + 1e-6)) continue
       if (one instanceof Part && one.filled !== area) {
         area = one.filled
         out = area ? wayOut(world, one, area, ball, first) : 0

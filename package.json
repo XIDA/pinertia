@@ -66,6 +66,7 @@
     "test:long": "npm run build && node --env-file=test/long.env --test \"test/*.test.ts\"",
     "bench": "node bench/compare.ts",
     "bench:pair": "node bench/pair.ts",
+    "bench:hard": "node bench/hard.ts",
     "bench:browser": "node bench/browser.ts",
     "bench:shots": "node bench/shots.ts",
     "version": "node tools/version.ts",

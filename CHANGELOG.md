@@ -4,6 +4,8 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## Not released yet
 
+`behavior` is 7: saves and recordings of older versions do not fit any more. Only games with moving solids, and those of the first repair below, play in another way: when a ball touches one, the last digits of the balls can differ, and such digits can grow with the hits that follow.
+
 - **A 2D world**, for games seen from above or from the side: `createWorld({ gravity: [0, -9.81] })` or `createWorld({ is2D: true })`. The calls are the same, and each place, speed, and direction has two numbers in place of three. `layer` says what lies above something else, and a solid that stands or slides may be a filled `block`, also with dents, and also if its outline crosses itself. A third number, a `top`, or a `floor` is an error that says what to do. `Play`, `Watch`, `Stuck`, `gapTo`, and `insideStep` take both kinds. See [A 2D world](docs/guide.md#a-2d-world).
 - **See what the engine knows:** `debugLines(play)` from the new entry `pinertia/debug` gives the lines of all solids, axes, balls, speeds, contacts, and hits, for a game to draw over its picture. It works in 3D and in 2D, only reads, and a game without it loads nothing of it. See [See what the engine knows](docs/guide.md#see-what-the-engine-knows).
 - `createWorld` takes the `gravity`: `createWorld({ gravity: slope(6.5) })`. `world.is2D` tells the kind of a world.
@@ -22,6 +24,14 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - In a game where all walls reach past the balls up and down, `change` with a larger `radius` could take a ball out of its plane and over a wall, and returned `true`. Now such a ball only goes to the side, and `fit` finds only such places. Without room there, `change` returns `false`, and nothing changes. The same goes for a ball that flies between walls. Only such games, and only when a ball grows, play in another way.
 - The error for a radius of more than 1,000 km names this limit. Before, it said "use more than 0".
 - If several fields are missing, the error names all of them at once.
+
+**Faster**
+
+- Many balls on or beside a moving solid cost less: they look at it again only when its speed changed, and not each time that one of them touches it. On a PC, a step of 100 balls on a disc that turns takes about half the time.
+- Many balls that roll and hit each other cost less, because a hit changes nothing any more for those far away. On a PC, a step of 100 of them takes about a fifth less time, one of 400 about half as long, and one of 1,000 about 60% less. [What many balls cost](https://github.com/XIDA/pinertia/blob/main/docs/many-balls.md) has the numbers.
+- Many hits between balls in one step cost less: a new one does not copy the list of all others any more.
+- `ball(id)` after a change, such as `place`, finds this ball without a list of all. With 1,000 balls on a PC, the two calls take 36 microseconds in place of 243.
+- `ahead` looks only at the solids near the way. Among 100 solids on a PC, a call takes about 6 microseconds in place of 35, and among 1,000, about 21 in place of 347.
 
 **In the guide:** four examples held a ball for ever, and do so no longer: the one-way gate was level at a side wall, the grass braked more than the table leans, the crate was level at its upper side, and a ball from the ramp could lie on top of some walls of the whole table. It says exactly how to close the space under a ramp, and how to put solids into a new world without `place-taken` before `load`.
 

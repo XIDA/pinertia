@@ -8,7 +8,7 @@ import { createWorld, type Solid, type World, type XY, type XYZ } from '../src/i
 import { MANY } from './pushed-shapes.ts'
 import { randomGame } from './random-game.ts'
 import { judgeSearch } from './search-judge.ts'
-import { flipper, open, sensor, solid, state, STILL, wall } from './support.ts'
+import { dice, flipper, open, R, sensor, solid, state, STILL, wall } from './support.ts'
 
 /** Walls that take nothing from the speed of a ball. */
 const plain = (id: string, path: readonly XY[], more: Partial<Solid> = {}): Solid =>
@@ -125,6 +125,28 @@ test('a ball looks only at the movers beside it, and lists them again only after
   assert.deepEqual(lists(), [[], []])
 })
 
+test('a ball looks at a mover again only if its speed changed, however often others touch it', () => {
+  /** One ball flies to and fro between two walls of the solid, 10 times in each step. How often does the other one look? */
+  const looksBeside = (motion: Solid['motion']): number => {
+    const pair = plain('pair', [], { motion, shapes: [wall([[-20, 10], [-20, 50]], 5, -20, 40), wall([[20, 10], [20, 50]], 5, -20, 40)] }) // prettier-ignore
+    const world = table([pair], [[0, 30, 10], [0, -40, 0]]) // prettier-ignore
+    const [, other] = (world as RunningWorld as unknown as { solver: SolverWorld }).solver.balls
+    let looks = 0
+    let time = 0
+    Object.defineProperty(other, 'moverTime', {
+      get: () => time,
+      set: (value: number) => {
+        time = value
+        looks++
+      },
+    })
+    for (let i = 0; i < 10; i++) world.step()
+    return looks
+  }
+  assert.equal(looksBeside({ is: 'turn', at: [0, 0, 0] }), 10)
+  assert.ok(looksBeside({ is: 'hinge', at: [0, 0, 0], tipMass: 1, tipBrake: 0.01 }) > 50)
+})
+
 test('a mover that only turns keeps its box, but not after a jump or a load', () => {
   const lift = plain('lift', [[270, 0], [330, 0]], { motion: { is: 'carried', at: [300, 0, 0] } }) // prettier-ignore
   const world = table([lift], [[-60, 30, 0]]) // prettier-ignore
@@ -194,6 +216,44 @@ function looksAtFigures(count: number): number {
   }
   return looks / 40
 }
+
+test('of many balls, a hit costs only those beside the two in the list', () => {
+  const lane = [plain('left', [[-50, -20], [-50, 20]]), plain('right', [[50, -20], [50, 20]])] // prettier-ignore
+  const world = open(lane, STILL, 400)
+  world.add(state([0, 0, 0], [14, 0, 0]))
+  for (let i = 0; i < 399; i++) world.add(state([(i % 20) * 40, 200 + 40 * Math.floor(i / 20), 0]))
+  for (let i = 0; i < 20; i++) step(world)
+  const { solver } = world as RunningWorld as unknown as { solver: SolverWorld }
+  solver.onMoved = null
+  let looks = 0
+  for (const ball of solver.balls) {
+    let time = ball.partTime
+    Object.defineProperty(ball, 'partTime', { get: () => (looks++, time), set: (value: number) => (time = value) })
+  }
+  const { events } = solver
+  for (let i = 0; i < 20; i++) world.step()
+  const hits = solver.events - events
+  assert.ok(hits > 10, `${hits} hits`)
+  // In each step, all of them look once.
+  assert.ok(looks < 20 * 400 * 3 + hits * 100, `${looks} looks for ${hits} hits`)
+})
+
+/** So many balls are more than one row of them, see `Row` in world.ts. */
+test('a hundred balls that roll and hit each other: the solver forgets nothing', () => {
+  const d = dice(5)
+  const room = plain('room', [[-20, -20], [420, -20], [420, 420], [-20, 420], [-20, -20]]) // prettier-ignore
+  const world = open([room, plain('arm', [[150, 200], [250, 200]], { motion: { is: 'turn', at: [200, 200, 0] } })], STILL, 100) // prettier-ignore
+  for (let i = 0; i < 100; i++) {
+    const at = [(i % 10) * 40 + 10, Math.floor(i / 10) * 40 + 10, 0] as const
+    if (world.isFree(at, R)) world.add(state(at, [d.between(-3, 3), d.between(-3, 3), 0]))
+  }
+  const faults = judgeSearch(world)
+  for (let i = 0; i < 30; i++) {
+    world.aim('arm', i)
+    world.step()
+  }
+  assert.deepEqual(faults, [])
+})
 
 test('solids that stand still cost a step nothing, however many there are', () => {
   const few = looksAtFigures(40)

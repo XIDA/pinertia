@@ -26,8 +26,8 @@ const FAR_ENOUGH = 2 * MOST_PUSH_OUT
 
 /** Finds the contact of a ball with a part or with another ball, or adds it. The one that is not used is -1. */
 export function rememberContact(world: SolverWorld, ball: number, part: number, other: number, corner = -1): Contact {
-  for (const contact of world.contacts) {
-    if (contact.ball === ball && contact.part === part && contact.other === other && contact.corner === corner) return contact
+  for (let one = world.balls[ball]!.firstContact; one; one = one.nextOfBall) {
+    if (one.part === part && one.other === other && one.corner === corner) return one
   }
   const contact = world.spareContacts.pop() ?? new Contact()
   contact.ball = ball
@@ -39,7 +39,35 @@ export function rememberContact(world: SolverWorld, ball: number, part: number, 
   contact.turnX = contact.turnY = contact.turnZ = 0
   clearLastPush(contact)
   world.contacts.push(contact)
+  chain(world, contact)
   return contact
+}
+
+function chain({ balls }: SolverWorld, contact: Contact): void {
+  const ball = balls[contact.ball]!
+  contact.nextOfBall = ball.firstContact
+  ball.firstContact = contact
+}
+
+/** These are all contacts of the world from now on. Each ball has a chain of its own, because with many balls, each hit would go through the whole list. */
+export function listContacts(world: SolverWorld, contacts: Contact[]): void {
+  world.contacts = contacts
+  for (const ball of world.balls) ball.firstContact = null
+  for (const contact of contacts) chain(world, contact)
+}
+
+/** Forgets all others. `stays` is asked once for each contact, in their order. */
+export function keepContacts(world: SolverWorld, stays: (world: SolverWorld, contact: Contact) => boolean): void {
+  const { contacts } = world
+  let kept = 0
+  for (let i = 0; i < contacts.length; i++) {
+    const contact = contacts[i]!
+    if (stays(world, contact)) contacts[kept++] = contact
+    else world.spareContacts.push(contact)
+  }
+  if (kept === contacts.length) return
+  contacts.length = kept
+  listContacts(world, contacts)
 }
 
 export function clearLastPush(contact: Contact): void {
@@ -60,13 +88,7 @@ export function forgetPushesOfHeldBalls(world: SolverWorld): void {
 
 /** For a ball that stops or starts being a fixed thing for others, or that is taken away. */
 export function forgetContactsOf(world: SolverWorld, ballId: number): void {
-  const contacts = world.contacts
-  let kept = 0
-  for (const contact of contacts) {
-    if (contact.ball === ballId || contact.other === ballId) world.spareContacts.push(contact)
-    else contacts[kept++] = contact
-  }
-  contacts.length = kept
+  keepContacts(world, (_, { ball, other }) => ball !== ballId && other !== ballId)
 }
 
 /**
@@ -74,7 +96,7 @@ export function forgetContactsOf(world: SolverWorld, ballId: number): void {
  * a `kick` would shoot it away.
  */
 export function riseTo(world: SolverWorld, ballId: number, z: number): void {
-  const { contacts, parts } = world
+  const { parts } = world
   const ball = world.balls[ballId]!
   const from = ball.z
   const gapAt = (part: Part, corner: number, height: number): number => {
@@ -101,16 +123,13 @@ export function riseTo(world: SolverWorld, ballId: number, z: number): void {
       contact.part >= 0 || (contact.other >= 0 && gapToBall(world.balls[contact.ball]!, world.balls[contact.other]!) <= REMEMBER)
     )
   }
-  let [kept, own] = [0, 0]
-  for (const contact of contacts) {
-    const isOwn = contact.ball === ballId || contact.other === ballId
-    if (isOwn && !lasts(contact)) world.spareContacts.push(contact)
-    else {
-      contacts[kept++] = contact
-      if (isOwn) own++
-    }
-  }
-  contacts.length = kept
+  let own = 0
+  keepContacts(world, (_, contact) => {
+    if (contact.ball !== ballId && contact.other !== ballId) return true
+    const stays = lasts(contact)
+    if (stays) own++
+    return stays
+  })
   ball.z = z
   ball.held &&= ball.parked || own > 0
 }
@@ -161,14 +180,7 @@ function goesIntoIt(world: SolverWorld, ballId: number): boolean {
 
 /** For two balls that go through each other from now on. */
 export function forgetPair(world: SolverWorld, a: number, b: number): void {
-  const contacts = world.contacts
-  let kept = 0
-  for (const contact of contacts) {
-    if ((contact.ball === a && contact.other === b) || (contact.ball === b && contact.other === a))
-      world.spareContacts.push(contact)
-    else contacts[kept++] = contact
-  }
-  contacts.length = kept
+  keepContacts(world, (_, { ball, other }) => !(ball === a && other === b) && !(ball === b && other === a))
 }
 
 /** Other balls can touch it: it is in play, or a part of the game keeps it. */
@@ -180,21 +192,11 @@ export function isThere(ball: Ball): boolean {
 export const goesThrough = (ball: Ball, place: number): boolean => ball.through.length > 0 && ball.through.includes(place)
 
 /** At the end of a step: pushes overlaps out and forgets contacts that have opened. */
-export function settleContacts(world: SolverWorld): void {
-  const contacts = world.contacts
-  let kept = 0
-  for (let i = 0; i < contacts.length; i++) {
-    const contact = contacts[i]!
-    if (pushOut(world, contact)) {
-      contact.isOld = true
-      contacts[kept++] = contact
-    } else world.spareContacts.push(contact)
-  }
-  contacts.length = kept
-}
+export const settleContacts = (world: SolverWorld): void => keepContacts(world, pushOut)
 
 /** Tiny overlaps come from rounding or from a jam. Pushes the ball out, but never into something else. Does the contact last? */
 function pushOut(world: SolverWorld, contact: Contact): boolean {
+  contact.isOld = true
   const ball = world.balls[contact.ball]!
   if (!ball.active || (contact.other >= 0 && !isThere(world.balls[contact.other]!))) return false
   const gap = contact.part >= 0 ? gapOfPart(world, ball, contact) : gapToBall(ball, world.balls[contact.other]!)

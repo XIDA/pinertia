@@ -15,6 +15,9 @@ import { RADIANS } from '../base/math.ts'
 const M = 0.001
 export const STEEL_RADIUS = 13.5
 
+/** The list of so few is made at once. It is the answer until something moves, so a game may ask again and again. */
+const FEW = 8
+
 interface Names {
   id: number
   tag: string
@@ -81,6 +84,14 @@ export class Balls {
   /** The same balls, each one as the game sees it. */
   get shown(): readonly Shown[] {
     return this.show ? (this.shownList ??= this.makeList(this.show)) : this.seen
+  }
+
+  /** One of them as it is now, or null. With many balls, a game that asks after each change does not pay for a list of all. */
+  one(id: number): Shown | null {
+    const place = this.places.get(id)
+    const isMade = this.show ? this.shownList : this.list
+    if (!isMade && place !== undefined && this.names.length > FEW) return this.shownAt(place, this.show)
+    return this.shown.find((ball) => ball.id === id) ?? null
   }
 
   /**
@@ -346,12 +357,14 @@ export class Balls {
   private makeList(show: (ball: Ball) => Shown): Shown[]
   private makeList(show?: (ball: Ball) => Shown): Shown[] {
     const list: Shown[] = []
-    for (let place = 0; place < this.names.length; place++) {
-      if (!this.names[place]) continue
-      const ball = this.at(place)
-      list.push(Object.freeze(show ? show(ball) : ball))
-    }
+    for (let place = 0; place < this.names.length; place++) if (this.names[place]) list.push(this.shownAt(place, show))
+
     return list
+  }
+
+  private shownAt(place: number, show?: (ball: Ball) => Shown): Shown {
+    const ball = this.at(place)
+    return Object.freeze(show ? show(ball) : ball)
   }
 
   save(): SavedBalls {

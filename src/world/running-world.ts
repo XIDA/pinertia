@@ -447,7 +447,7 @@ export class RunningWorld implements World {
 
   ball(id: number): Ball | null {
     if (typeof id !== 'number') no('bad-input', `Ball ${id}`, 'its id is no number', 'use the number that `add` returned')
-    return (this.ballList.shown.find((ball) => ball.id === id) as Ball | undefined) ?? null
+    return this.ballList.one(id) as Ball | null
   }
 
   add(ball: NewBall): number {

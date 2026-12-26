@@ -210,6 +210,21 @@ export class Mover extends Frame {
   timesBlocked = 0
 }
 
+/** So many balls beside each other in `there` are a row, as a power of 2. Measured with 8, 16, and 32 in a row. */
+export const ROW = 4
+export const UNKNOWN = -2
+
+/** Most events change only one or two balls. So a search goes through the rows of these, and asks each other row only for its first contact. */
+export class Row {
+  /** Does one of them have to look for its next contact? Only a ball that gets its mark says so, see Ball.search. */
+  waits = true
+  /** The same for the other balls. */
+  waitsForOthers = true
+  /** If none waits: the ball that has the first contact with a part. -1: none. */
+  first = UNKNOWN
+}
+const NO_ROW = new Row()
+
 export class Ball {
   active = true
   /** Not null: it is no ball but a shape that balls push, see outline.ts. Then `radius` reaches from its middle to its farthest point. */
@@ -269,10 +284,33 @@ export class Ball {
   touched = false
 
   /** Must look for its next contact again. */
-  search = true
+  get search(): boolean {
+    return this.mustSearch
+  }
+  set search(must: boolean) {
+    this.mustSearch = must
+    if (must) this.row.waits = true
+  }
   /** The part of it that is still to do: only the carried parts, only the other balls. */
-  searchCarried = true
-  searchMeetings = true
+  get searchCarried(): boolean {
+    return this.mustSearchCarried
+  }
+  set searchCarried(must: boolean) {
+    this.mustSearchCarried = must
+    if (must) this.row.waits = true
+  }
+  get searchMeetings(): boolean {
+    return this.mustSearchMeetings
+  }
+  set searchMeetings(must: boolean) {
+    this.mustSearchMeetings = must
+    if (must) this.row.waitsForOthers = true
+  }
+  private mustSearch = true
+  private mustSearchCarried = true
+  private mustSearchMeetings = true
+  /** Since the start of this step, see listBall(). */
+  row = NO_ROW
   /** Where and when its straight way of now began, and its speed since then. See moveToNext() in step.ts. */
   readonly line = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, since: 0 }
   /** In this step, it belongs to a pile, see groups.ts. */
@@ -327,6 +365,8 @@ export class Ball {
   timesHeld = 0
   startSpeedSquared = 0
   startSpinSquared = 0
+  /** Its contacts are a chain from here on, see listContacts() in contacts.ts. */
+  firstContact: Contact | null = null
   /** Contacts that are remembered for this ball. */
   contactCount = 0
   /** Owners of the parts that let this ball through at the moment. */
@@ -367,6 +407,8 @@ export class Contact {
   other = -1
   /** The corner of a shape that touches the part, see shape-time.ts. */
   corner = -1
+  /** The next one with the same `ball`. */
+  nextOfBall: Contact | null = null
   /** Counts in the solve that runs now. */
   live = false
   nx = 0
@@ -469,6 +511,7 @@ export class SolverWorld {
   balls: Ball[] = []
   /** The balls that are in the world since the start of the step. Most places are empty, and the loops of a step need not visit them. */
   readonly there: number[] = []
+  readonly rows: Row[] = []
   contacts: Contact[] = []
   spareContacts: Contact[] = []
   /** Those that the joint solve of now is about, see groups.ts. */
@@ -502,7 +545,8 @@ export class SolverWorld {
   /** Do two balls lie on the same moving part in this tick? */
   sharesPart = false
   motorsIdle = false
-  moversChanged = true
+  /** A tick of the motors has begun, and no ball has looked for a carried part in it. None looks farther than to the end of a tick. */
+  isNewTick = true
   /** Grows with each new box of a mover. */
   boxesOfMovers = 0
   /** How long the last step was, or the piece of one. */

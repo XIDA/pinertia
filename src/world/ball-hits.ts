@@ -9,7 +9,8 @@ export class BallHits {
   private readonly balls: Balls
   private readonly touching: Mm
   private readonly none = new EmptyList()
-  private found: readonly BallHit[] = []
+  /** By pair, because a pile has very many of them in one step. */
+  private readonly found = new Map<string, BallHit>()
 
   constructor(balls: Balls, touching: Mm) {
     this.balls = balls
@@ -17,20 +18,21 @@ export class BallHits {
   }
 
   start(): void {
-    if (this.found.length > 0) this.found = []
+    if (this.found.size > 0) this.found.clear()
   }
 
   /** Two places of the solver met with this speed. `away` points from the second one to the first. */
   add(first: number, second: number, speed: number, at: Seconds, away: XYZ): void {
-    const [a, b] = [this.balls.at(first), this.balls.at(second)]
-    const place = plus([a.x, a.y, a.z], away, -a.radius)
+    const [a, b] = [this.balls.idAt(first), this.balls.idAt(second)]
+    const pair = pairOf(a, b)
+    const known = this.found.get(pair)
+    if (known && !(speed > known.speed)) return
+    const { x, y, z, radius } = this.balls.at(first)
+    const place = plus([x, y, z], away, -radius)
     // A new ball takes the place of one that is gone, so the second place can have the smaller id.
-    const isFirst = a.id < b.id
-    const [ball, other] = isFirst ? [a.id, b.id] : [b.id, a.id]
-    const hit: BallHit = { what: 'ballHit', ball, other, speed, after: at, place, away: isFirst ? away : times(away, -1) }
-    const same = this.found.findIndex((old) => old.ball === ball && old.other === other)
-    if (same < 0) this.found = [...this.found, hit]
-    else if (speed > this.found[same]!.speed) this.found = this.found.map((old, i) => (i === same ? hit : old))
+    const isFirst = a < b
+    const [ball, other] = isFirst ? [a, b] : [b, a]
+    this.found.set(pair, { what: 'ballHit', ball, other, speed, after: at, place, away: isFirst ? away : times(away, -1) })
   }
 
   /** The pairs that touch now and of which one ball is squeezed. If it still is after the step, they met nothing new. */
@@ -45,11 +47,11 @@ export class BallHits {
   }
 
   finish(jammedBefore: readonly string[]): readonly BallHit[] {
-    if (this.found.length === 0) return this.none.get()
+    if (this.found.size === 0) return this.none.get()
     const jammedNow = this.balls.jammed()
     const isNew = ({ ball, other }: BallHit): boolean =>
       !(jammedBefore.includes(pairOf(ball, other)) && (jammedNow.includes(ball) || jammedNow.includes(other)))
-    return this.found.filter(isNew).sort((a, b) => a.after - b.after || a.ball - b.ball || a.other - b.other)
+    return [...this.found.values()].filter(isNew).sort((a, b) => a.after - b.after || a.ball - b.ball || a.other - b.other)
   }
 }
 

@@ -15,9 +15,11 @@ import { loadedBy } from './files.ts'
  * Another 250 let a ball that changes its layer go on along what is on both, where a bend would hear a hit. Another 300 are for `drag` and `events`: air as a
  * `force` costs a step most of its time, and a game that sorts the lists by itself counts what comes after a hole. Another 300 are for solids that stand still: a
  * step does not look at them, so one ball among 440 moving solids costs a third. Another 100 keep a ball that grows between upright walls beside
- * them, and name all missing fields at once.
+ * them, and name all missing fields at once. Another 300 halve a step of 100 balls on a disc that turns, because they look at it again only when its speed changed,
+ * and make `ahead` and `ball` quick. The last 850 are for the rows and the contacts of balls: with them, 100 balls that roll and hit each other take about a
+ * fifth less time, 400 about half, and 1,000 about 60% less.
  */
-const MOST_BYTES = 105_400
+const MOST_BYTES = 106_550
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]

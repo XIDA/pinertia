@@ -520,9 +520,8 @@ class Picture {
   }
 }
 // Not `some`: what a function captures leaves garbage in each round, even if nothing calls it.
-function isListed({ contacts, parts }: SolverWorld, ball: number, owner: number): boolean {
-  for (let i = 0; i < contacts.length; i++)
-    if (contacts[i]!.ball === ball && parts[contacts[i]!.part]?.owner === owner) return true
+function isListed({ balls, parts }: SolverWorld, ball: number, owner: number): boolean {
+  for (let one = balls[ball]!.firstContact; one; one = one.nextOfBall) if (parts[one.part]?.owner === owner) return true
   return false
 }
 

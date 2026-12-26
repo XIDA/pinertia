@@ -2,7 +2,7 @@
 // its way can reach. So a ball looks at the flippers beside it, however many there are.
 
 import { empty } from './math.ts'
-import type { Ball, Mover, SolverWorld } from './world.ts'
+import type { Ball, Mover, Part, SolverWorld } from './world.ts'
 
 /** In meters: so far a mover can go before all balls list again. Chosen: something that slides or is carried gets a new box every few steps. */
 export const ROOM = 0.03
@@ -48,8 +48,21 @@ export function wakeMover({ awake, movers }: SolverWorld, id: number): void {
   if (awake[place - 1] !== mover) awake.splice(place, 0, mover)
 }
 
-/** Can no part of this mover touch the ball within `most` seconds? Ask once for all of its parts, and before lookAtMover(). */
-export const isOutOfReach = ({ minX, minY, maxX, maxY }: Mover, { x, y, vx, vy, radius }: Ball, most: number): boolean =>
+/**
+ * All balls near this mover look for the carried parts again, but only if it has another speed than `before`: those that lie on a large thing that
+ * turns touch it many times in each step, and it does not get slower.
+ */
+export function tellBalls({ there, balls, movers }: SolverWorld, id: number, before = NaN): void {
+  if (movers[id]!.speed === before) return
+  for (const one of there) {
+    const ball = balls[one]!
+    // A held ball has no way, so its list may be of another place.
+    if (ball.held || ball.nearMovers.includes(id)) ball.searchCarried = true
+  }
+}
+
+/** Can this fixed part, or no part of this mover, touch the ball within `most` seconds? Ask once for all of its parts, and before lookAtMover(). */
+export const isOutOfReach = ({ minX, minY, maxX, maxY }: Mover | Part, { x, y, vx, vy, radius }: Ball, most: number): boolean =>
   Math.max(minX - x, x - maxX) > radius + Math.abs(vx) * most || Math.max(minY - y, y - maxY) > radius + Math.abs(vy) * most
 
 /** Makes the list of the ball again: after a new box of a mover, and after findNearParts() gave the ball another one. */
