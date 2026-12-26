@@ -30,8 +30,9 @@ import { loadedBy } from './files.ts'
  * is in here. Another 850 let what closes fast bounce before it is solved together: without it, one solve took up to three quarters of the energy of a ball that hits a
  * pile. Another 500 let a ball roll off one that is jammed, as where friction locks it in a wedge: without them, it hangs there for ever.
  * Another 100 are for the boxes of movers in a save, without which a loaded game could go another way, and for loops that a broken save made endless.
+ * Another 50 leave out a press that changes nothing: without them, the key repeat of a keyboard changes a game.
  */
-const MOST_BYTES = 113_550
+const MOST_BYTES = 113_600
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
@@ -55,8 +56,8 @@ test(`the entry for a game that draws adds less than ${MOST_OF_PLAY} bytes`, () 
   assert.ok(size > 500 && size <= MOST_OF_PLAY, `It has ${size} bytes.`)
 })
 
-/** Of `pinertia/crowds` alone, beside the main entry. Most games never load it. The last 130 let a member fall from the edge on. */
-const MOST_OF_CROWDS = 10_780
+/** Of `pinertia/crowds` alone, beside the main entry. Most games never load it. The last 130 let a member fall from the edge on, and another 120 keep two crowds from flying through each other. */
+const MOST_OF_CROWDS = 10_900
 
 test(`the entry for large piles adds less than ${MOST_OF_CROWDS} bytes`, () => {
   const main = loadedBy('dist/index.js')
