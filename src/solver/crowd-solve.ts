@@ -39,6 +39,11 @@ const JAM = 2e-5
 /** The same if balls are still so deep in each other that moveApart() finds no room, in m. Without it, a lid crushes a pile little by little. Chosen. */
 const PRESSED = 5e-5
 
+/** In Lists.isStruck: a mover pushes it, and not only another ball hit it. */
+const SHOVED = 2
+/** Between balls that touch already, a hit that is slower than this in m/s is told no further. Chosen: with less, a pile that falls tells far more hits than in the exact way. */
+const PASSED_ON = 0.2
+
 /** `time`: until the next small step. `isFirst`: the first one of the step, which begins with the pushes of the last step and leaves its own. */
 export function solveCrowd(world: SolverWorld, lists: Lists, time: number, isFirst: boolean): void {
   world.jointSolves++
@@ -617,23 +622,39 @@ function stopJam(
   return didStop
 }
 
-/** Others have pushed these two together in this small step. So fast they touch: they close their gap in it, and the push takes the rest. */
-function tellTouches(
-  world: SolverWorld,
-  { one, two, contacts: rows, members, pairs, slow }: Lists,
-  time: number,
-  isFirst: boolean,
-): void {
-  // What has lain together already is as close as the rounds leave it. It only counts when a mover shoves it, as a flipper does with a row of balls.
-  // Not at the start of a step: then a push is also the weight of a pile.
-  const isShoved = !isFirst && slow.some(({ part, push }) => push > 0 && isOnMoving(world, part))
-  const closed = isShoved ? -Infinity : GOOD_ENOUGH
+/**
+ * Others have pushed two members together in this small step. So fast they touch: they close their gap in it, and the push takes the rest. What has lain
+ * together already is as close as the rounds leave it. It only counts if one of the two was struck: then it passes the hit on, as in a row of balls.
+ */
+function tellTouches(world: SolverWorld, lists: Lists, time: number, isFirst: boolean): void {
+  const { one, two, contacts: rows, slots, members, pairs, slow, struck, isStruck } = lists
+  isStruck.fill(0, 0, members.length)
+  for (const id of struck) isStruck[slots[id]!] = 1
+  struck.length = 0
+  for (const { ball, part, push } of slow) if (push > 0 && isOnMoving(world, part)) isStruck[slots[ball]!] = SHOVED
+  const tell = (n: number, speed: number): void => {
+    const at = n * OF_CONTACT
+    world.onBallHit(members[one[n]!]!, members[two[n]!]!, speed, rows[at]!, rows[at + 1]!, rows[at + 2]!)
+    rows[at + 11] = NaN
+  }
   for (let n = 0, at = 0; n < pairs; n++, at += OF_CONTACT) {
     const gap = rows[at + 11]!
-    const push = rows[at + 7]!
-    const speed = Math.max(0, gap) / time + push / rows[at + 4]!
-    if (push > 0 && gap > closed && speed > world.noBounceSpeed)
-      world.onBallHit(members[one[n]!]!, members[two[n]!]!, speed, rows[at]!, rows[at + 1]!, rows[at + 2]!)
+    const speed = gap / time + rows[at + 7]! / rows[at + 4]!
+    if (rows[at + 7]! > 0 && gap > GOOD_ENOUGH && speed > world.noBounceSpeed) tell(n, speed)
+    if (Number.isNaN(rows[at + 11]!)) for (const slot of [one[n]!, two[n]!]) isStruck[slot] = Math.max(1, isStruck[slot]!)
+  }
+  // At the start of a step, a push is also the weight of a pile.
+  for (let isNew = !isFirst; isNew;) {
+    isNew = false
+    for (let n = 0, at = 0; n < pairs; n++, at += OF_CONTACT) {
+      if (Number.isNaN(rows[at + 11]!)) continue
+      const how = Math.max(isStruck[one[n]!]!, isStruck[two[n]!]!)
+      const speed = rows[at + 7]! / rows[at + 4]!
+      if (how === 0 || !(speed > (how === SHOVED ? world.noBounceSpeed : PASSED_ON))) continue
+      tell(n, speed)
+      isStruck[one[n]!] = isStruck[two[n]!] = how
+      isNew = true
+    }
   }
 }
 

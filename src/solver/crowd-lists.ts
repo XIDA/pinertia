@@ -42,6 +42,9 @@ export class Lists {
   /** The visit that found nothing to do at a contact, and the last visit that changed a member. */
   settledAt = new Int32Array(0)
   changedAt = new Int32Array(0)
+  /** The members that an event has hit since the last solve, and for each member: was it hit, also over others? See tellTouches(). */
+  readonly struck: number[] = []
+  isStruck = new Uint8Array(0)
 
   balls = new Float64Array(0)
   before = new Float64Array(0)
@@ -66,6 +69,7 @@ export class Lists {
     }
     if (this.changedAt.length < members + 1) {
       this.changedAt = new Int32Array(members + 65)
+      this.isStruck = new Uint8Array(members + 65)
       this.balls = new Float64Array(OF_BALL * (members + 65))
       this.before = new Float64Array(OF_BALL * (members + 65))
       this.places = new Float64Array(4 * (members + 65))

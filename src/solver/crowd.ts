@@ -67,6 +67,7 @@ export class Crowds {
     this.isFirst = true
     this.nextTick = 0
     lists.empty()
+    lists.struck.length = 0
     // The pairs that findGroups() has found are those of all balls. That is right if all of them are members.
     if (members.length < order.length) lists.sweep(world, members, world.stepLength)
     lists.listParts(world, world.stepLength)
@@ -104,7 +105,10 @@ export class Crowds {
     const member = balls[id]!.inCrowd ? id : other
     const second = member === id ? other : id
     if (second >= 0 && !balls[second]!.inCrowd) this.join(world, second)
-    else if (this.lists.changeOf(balls[member]!, member) > NOTICED) this.nextTick = world.now
+    else if (this.lists.changeOf(balls[member]!, member) > NOTICED) {
+      this.lists.struck.push(member)
+      this.nextTick = world.now
+    }
   }
 
   /** At the end of a step, after settleContacts(): what still touches goes back to the world. */

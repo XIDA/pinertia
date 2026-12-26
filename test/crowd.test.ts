@@ -214,3 +214,23 @@ test('the work of a crowd in a step has a limit', () => {
     })
   }
 })
+
+test('a hit goes on through balls that touch, and the game hears it', () => {
+  const scene = shaken(100)
+  const world = scene.build(true)
+  let old = new Map(world.balls.map((ball) => [ball.id, ball]))
+  let crowds = 0
+  run(scene, world, 0, 600, (step) => {
+    const told = new Set([...world.ballHits.flatMap(({ ball, other }) => [ball, other]), ...world.hits.map(({ ball }) => ball)])
+    // The solver counts from 0, and the game from 1.
+    const isMember = (id: number): boolean => ballsOf(world)[id - 1]!.wasInCrowd
+    if (membersOf(world) > 0) crowds++
+    for (const { id, vx, vy } of world.balls) {
+      const change = Math.hypot(vx - old.get(id)!.vx, vy - old.get(id)!.vy)
+      // Without the way over others, a ball got 0.32 m/s in step 431.
+      if (isMember(id) && !told.has(id)) assert.ok(change < 0.2, `step ${step}: ball ${id} got ${change} m/s without a hit`)
+    }
+    old = new Map(world.balls.map((ball) => [ball.id, ball]))
+  })
+  mustHaveCrowds(crowds)
+})
