@@ -1,7 +1,6 @@
 // Which curves does a ball follow at the moment, and with which speed did it hop off each of them? See curve.ts.
 // A ball often touches something else between two hops: the table, the wall beside a road, or a second curve. So each curve has its own entry.
 
-import { LONGEST_BEND_TIME } from './constants.ts'
 import { clamp, dot } from './math.ts'
 import { gapToPart } from './shape-touch.ts'
 import { surface } from './shapes.ts'
@@ -55,7 +54,7 @@ export function hopToward(world: SolverWorld, ball: Ball, nx: number, ny: number
 }
 
 /** Takes the direction from `surface`. */
-export function rememberHop(ball: Ball, partId: number, corner: number, speed: number, all: number): void {
+export function rememberHop(ball: Ball, partId: number, corner: number, speed: number): void {
   const { hopsOff } = ball
   let place: Hop | undefined
   let free = -1
@@ -81,7 +80,7 @@ export function rememberHop(ball: Ball, partId: number, corner: number, speed: n
   place.part = partId
   place.corner = corner
   place.speed = speed
-  place.all = all
+  place.age = 0
   place.nx = nx
   place.ny = ny
   place.nz = nz
@@ -92,11 +91,11 @@ export function forgetHops(ball: Ball, isGone?: (part: number) => boolean): void
   for (const hop of ball.hopsOff) if (!isGone || isGone(hop.part)) hop.part = -1
 }
 
-/** At the start of a step. A piece of a curve cannot take the ball further off the wall than this. Beyond it, the ball flies freely. */
-export function forgetEndedHops(world: SolverWorld, ball: Ball): void {
-  for (const hop of ball.hopsOff) {
-    if (hop.part < 0) continue
-    const most = 0.5 * LONGEST_BEND_TIME * hop.all + 1e-5
-    if (hop.speed === 0 || gapToPart(world, world.parts[hop.part]!, ball, hop.corner) > most) hop.part = -1
-  }
+/**
+ * At the start of a step. A hop takes half a step at most, see LONGEST_BEND_TIME, so it goes over the start of one step and never of two. Then the ball
+ * has left the curve, wherever it is: beyond an open end, a distance says nothing. A ball that remembered such a hop would take the pull
+ * of gravity toward another wall for the end of it, get it back as speed along that wall, and stand still there or creep up.
+ */
+export function forgetEndedHops(ball: Ball): void {
+  for (const hop of ball.hopsOff) if (++hop.age > 1) hop.part = -1
 }

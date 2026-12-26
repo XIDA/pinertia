@@ -157,7 +157,7 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number, corn
       rz -= missing * (lever.z - leverNormal * nz)
     }
   } else ball.lastPart = ball.outline ? -1 : partId
-  if (part.curved) rememberHop(ball, partId, corner, Math.max(0, curveSpeed), out)
+  if (part.curved) rememberHop(ball, partId, corner, Math.max(0, curveSpeed))
   if (
     mover &&
     inverseInertia > 0 &&
