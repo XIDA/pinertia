@@ -7,6 +7,7 @@ import { heightsOf, type Block } from './geometry.ts'
 import { BALL_KG } from './movement.ts'
 import { NEAR, type PlacedSolid, type SavedSolids, type Solids } from './solids.ts'
 import { forgetContactsOf, meetAnew } from '../solver/contacts.ts'
+import { forgetHops } from '../solver/hops.ts'
 import { largestShare, lossOf } from '../base/rubber.ts'
 import { levelWith } from '../solver/obstacle.ts'
 import { cornersOf, growsLike, type Outline } from '../solver/outline.ts'
@@ -285,7 +286,7 @@ export class Pushed {
         saved.z !== z ||
         saved.inverseMass !== 1 / saved.mass ||
         saved.inverseInertia !== 0 ||
-        !fits(saved.curvePart, saved.curveCorner) ||
+        !(engine.hops?.[place] ?? []).every(([part, corner]) => fits(part as number, corner as number)) ||
         !fits(saved.carrierPart, saved.carrierCorner) ||
         !engine.contacts.every(([ball, part, , corner]) => ball !== place || fits(part as number, corner as number))
       )
@@ -314,7 +315,8 @@ export class Pushed {
   private forget(placed: PlacedSolid): void {
     const { body, number } = placed
     forgetContactsOf(this.world, this.placeOf(placed))
-    Object.assign(body!, { curvePart: -1, carrierPart: -1, passing: [] })
+    Object.assign(body!, { carrierPart: -1, passing: [] })
+    forgetHops(body!)
     for (const ball of this.world.balls) if (passes(ball, body!)) ball.passing = ball.passing.filter((owner) => owner !== number)
   }
 }

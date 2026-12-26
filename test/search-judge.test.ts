@@ -334,6 +334,44 @@ test('a jammed ball that was put somewhere else sees the movers there', () => {
   assert.ok(Math.abs(world.moved('bat') - angle) < 0.01, `the flipper is at ${world.moved('bat')} and not at ${angle}`)
 })
 
+test('a ball that rests on a hollow bend is found again before it is 0.008 mm deep, and a deeper one is a fault', () => {
+  // A channel exactly as wide as the ball takes the hops away, so it rests on both walls.
+  const arc = (radius: number) => solid(`r${radius}`, { is: 'arc', at: [0, 0], radius, start: -30, sweep: 120, thick: 2, bottom: -100, top: 200 }, { bounce: 0, grip: 0 }) // prettier-ignore
+  let rests = 0
+  for (const [radius, speed] of [
+    [60, 1.5],
+    [60, 3],
+    [200, 3],
+  ] as const) {
+    const world = open([arc(radius), arc(radius - 22)], STILL, 1)
+    world.add({ at: [radius - 11 - 1e-6, 0, 20], velocity: [0, speed, 0], radius: 10 })
+    const { solver } = world as RunningWorld as unknown as { solver: SolverWorld }
+    for (let i = 0; i < 20; i++) {
+      step(world)
+      const [ball] = solver.balls
+      // The bend ends at 90 degrees.
+      if (Math.atan2(ball!.y, ball!.x) > 1.4) break
+      const deep = Math.hypot(ball!.x, ball!.y) - (radius - 11) / 1000
+      assert.ok(deep < 8.1e-6, `${radius} mm, ${speed} m/s, step ${i}: ${deep * 1000} mm deep`)
+      if (deep > 2e-6) rests++
+    }
+  }
+  assert.ok(rests > 0, 'no ball was in a wall, so this has shown nothing')
+  // The same place and speed, but the solver has forgotten the bend.
+  const world = open([arc(60)], STILL, 1)
+  world.add({ at: [48.9, 0, 20], velocity: [2, 0, 0], radius: 10 })
+  const { solver } = world as RunningWorld as unknown as { solver: SolverWorld }
+  const faults = judgeSearch(world)
+  const { onMoved } = solver
+  solver.onMoved = (...told) => {
+    const [ball] = solver.balls
+    Object.assign(ball!, { partTime: 1e9, partHit: -1, search: false })
+    onMoved?.(...told)
+  }
+  world.step()
+  assert.match(faults.join(), /the solver knows 1000000000, -/)
+})
+
 /** The judged world and another one get the same calls, so this also shows that the judge changes no bit. */
 for (let seed = 1; seed <= 6 * MANY; seed++)
   test(`random game ${seed}: the solver forgets nothing`, () => {

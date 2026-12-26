@@ -6,9 +6,10 @@ import { brakeUnder } from './brake.ts'
 import { REMEMBER, TOUCH } from './constants.ts'
 import { DEEPEST_REST } from './contact-time.ts'
 import { isThere } from './contacts.ts'
-import { goesOnFrom, letHopEnd, onCurve, outgoingSpeed, slip, slipFromTurn } from './curve.ts'
+import { letHopEnd, onCurve, outgoingSpeed, slip, slipFromTurn } from './curve.ts'
 import { pressedTogether, pullBetween, tellBallHit } from './hit-balls.ts'
 import { easeOf, letThrough } from './hit-shape.ts'
+import { comesBackWith, hopToward, rememberHop } from './hops.ts'
 import { correctionNow, loosenessAt, pressedAt, pulledAt, restSpeedAt, restSpeedOf, speedToReport } from './impact.ts'
 import { dot, lengthOf } from './math.ts'
 import { lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
@@ -78,13 +79,15 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
   const vn = dot(rx, ry, rz, nx, ny, nz)
   if (atStepStart && part.mover >= 0 && startsWithHit(world, contact, ball, part, vn)) return false
   let answer = -1
+  const comesBack =
+    comesBackWith(world, ball, contact.part, contact.corner) || (part.mover < 0 ? hopToward(world, ball, nx, ny, nz) : 0)
   if (part.asksGame && vn < 0) {
     // A ball that lies in a corner makes no impact, but the game may want to let it fall or to throw it.
     const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
     const correction = correctionNow(world, pull, 0)
     const isCarried = part.mover >= 0 && ball.carrierPart === contact.part
     const looseness = part.mover >= 0 ? loosenessAt(world.movers[part.mover]!, contact.leverNormal, isCarried) : 0
-    const speed = -(vn + correction) - (isCarried ? Math.max(0, ball.carrierSpeed) : 0)
+    const speed = -(vn + correction) - comesBack
     const pulled = part.mover >= 0 ? pulledAt(world.movers[part.mover]!, contact.leverNormal) : 0
     const restSpeed = restSpeedAt(world, ball, pull) + pressedAt(world, contact.ball, ball, contact.part) + pulled
     const reported = speedToReport(world, speed, isCarried, looseness, restSpeed)
@@ -94,7 +97,7 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
   }
   // Off a flat part that moves, it hopped only because the part turns, and the part paid for that. Then the ball gets nothing back, as in hitPart().
   const paidItself = part.mover < 0 || part.curved
-  contact.oldCurveSpeed = paidItself ? Math.max(0, Math.min(curveSpeedFrom(world, ball, contact), -vn)) : 0
+  contact.oldCurveSpeed = paidItself ? Math.max(0, Math.min(comesBack, -vn)) : 0
   onCurve.speed = 0
   let hop = contact.nest > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, contact.gap, rx, ry, rz)
   // Off a hinge without a coil, or with one that is off, a ball leaves no faster than it came, because nobody pays for more. See payForHop() in hit-part.ts.
@@ -111,8 +114,8 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
   contact.speedOnCurve = onCurve.speed
   contact.hop = onCurve.speed > 0 ? curveSpeed : 0
   if (contact.hop > 0) ball.hops = true
-  // The step began while the ball hops off a bend. It comes down with all of that speed.
-  if (part.halfAngle > 0 && vn > 0) curveSpeed = Math.max(curveSpeed, Math.min(vn, ball.curveSpeed))
+  // The step began while the ball hops off a curve. It comes down with all of that speed.
+  if (part.curved && vn > 0) curveSpeed = Math.max(curveSpeed, Math.min(vn, comesBack))
   if (part.mover >= 0) {
     ball.carrierPart = contact.part
     ball.carrierCorner = contact.corner
@@ -122,11 +125,9 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
     ball.rolls = false
     ball.restX = ball.restY = ball.restZ = 0
     letHopEnd(ball, contact.wantedSpeed)
-  } else if (contact.wantedSpeed > 0) {
-    ball.curvePart = contact.part
-    ball.curveCorner = contact.corner
-    ball.curveSpeed = curveSpeed
-  }
+  } else if (contact.wantedSpeed > 0) ball.lastPart = ball.outline ? -1 : contact.part
+  if (part.curved && contact.wantedSpeed > 0)
+    rememberHop(ball, contact.part, contact.corner, curveSpeed, Math.max(contact.wantedSpeed, vn))
   contact.impulseForSpeed = 1 / (ball.inverseMass + contact.leverNormal * contact.leverNormal * inverseInertia)
   if (!ball.outline || contact.gap > 0) contact.wantedSpeed += closingSpeed(world, contact.gap)
   // A shape never rolls.
@@ -140,20 +141,20 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
  * speed than one that is 0.01 mm away. A flipper has a weight and gets faster little by little, and one that had to stop begins slowly again.
  * vn: the speed of the ball away from the solid, seen from it.
  */
-function startsWithHit(world: SolverWorld, { part: id, leverNormal }: Contact, ball: Ball, part: Part, vn: number): boolean {
+function startsWithHit(
+  world: SolverWorld,
+  { part: id, corner, leverNormal }: Contact,
+  ball: Ball,
+  part: Part,
+  vn: number,
+): boolean {
   const mover = world.movers[part.mover]!
   if (vn > -world.noBounceSpeed || !mover.drivenByCode || mover.waiting || mover.slowed < 1 || part.bounce * ball.bounce === 0)
     return false
   const { nx, ny, nz } = surface
   const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
-  const speed = -(vn + correctionNow(world, pull, 0)) - (ball.carrierPart === id ? ball.carrierSpeed : 0)
+  const speed = -(vn + correctionNow(world, pull, 0)) - comesBackWith(world, ball, id, corner)
   return speed > restSpeedAt(world, ball, pull) + loosenessAt(mover, leverNormal, ball.carrierPart === id)
-}
-
-/** The hop that brings the ball to this contact. */
-function curveSpeedFrom(world: SolverWorld, ball: Ball, { part, corner }: Contact): number {
-  if (world.parts[part]!.mover >= 0) return ball.carrierPart === part && ball.carrierCorner === corner ? ball.carrierSpeed : 0
-  return goesOnFrom(world, ball.curvePart, part) && ball.curveCorner === corner ? ball.curveSpeed : 0
 }
 
 function prepareBalls(world: SolverWorld, contact: Contact, ball: Ball, reach: number): boolean {

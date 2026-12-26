@@ -137,13 +137,14 @@ export function checkSaved(saved: Saved): void {
   const carried = new Set(movers.flatMap(([, , , , , partIds]) => partIds))
   fits(
     'contacts',
-    engine.contacts.every(([ball, part, other]) => {
+    (engine.hops ?? []).flat().every(([part]) => part !== -1 && partAt(part as number)) &&
+      engine.contacts.every(([ball, part, other]) => {
       const isBall = (place: unknown): boolean => isPlace(place as number, engine.balls.length)
       return isBall(ball) && (other === -1 ? part !== -1 && partAt(part as number) : part === -1 && isBall(other))
     }) &&
       engine.balls.map(ballIn).every(
-        ({ curvePart, carrierPart, squeezedBy }) =>
-          partAt(curvePart) &&
+        ({ lastPart, carrierPart, squeezedBy }) =>
+          partAt(lastPart) &&
           (carrierPart === -1 || carried.has(carrierPart)) &&
           (squeezedBy === -1 || isPlace(squeezedBy, engine.movers.length)),
       ),

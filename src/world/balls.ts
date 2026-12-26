@@ -6,6 +6,7 @@ import { BALL_KG } from './movement.ts'
 import { no } from '../base/errors.ts'
 import { letPass } from '../solver/ask-game.ts'
 import { clearLastPush, findOverlapsWithBalls, forgetContactsOf, meetAnew, riseTo } from '../solver/contacts.ts'
+import { forgetHops } from '../solver/hops.ts'
 import { emptyPlace, takePlace } from '../solver/places.ts'
 import { watchAnew } from '../solver/swing.ts'
 import type { Ball as SolverBall, SolverWorld } from '../solver/world.ts'
@@ -387,7 +388,8 @@ export class Balls {
   }
 
   private forgetContacts(place: number): void {
-    Object.assign(this.world.balls[place]!, { curvePart: -1, carrierPart: -1, held: false })
+    const ball = Object.assign(this.world.balls[place]!, { lastPart: -1, carrierPart: -1, held: false })
+    forgetHops(ball)
     for (const contact of this.world.contacts) if (contact.ball === place || contact.other === place) clearLastPush(contact)
   }
 }

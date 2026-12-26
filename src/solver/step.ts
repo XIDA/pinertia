@@ -5,7 +5,6 @@ import {
   CONTACTS_BEFORE_HOLD,
   CONTACTS_BEFORE_JOINT_SOLVE,
   RESTS_BEFORE_JOINT_SOLVE,
-  LONGEST_BEND_TIME,
   SAME_MOMENT,
 } from './constants.ts'
 import { endPassing, stops } from './ask-game.ts'
@@ -29,8 +28,9 @@ import { moveOn, standsStill } from './moving.ts'
 import { boxMovers, tellBalls } from './near-movers.ts'
 import { isSqueezed } from './push-limit.ts'
 import { findNextEvent, finishSearch, listBall, next } from './next-event.ts'
+import { forgetEndedHops } from './hops.ts'
 import { hitShape } from './hit-shape.ts'
-import { gapToPart, standAt, standBack } from './shape-touch.ts'
+import { standAt, standBack } from './shape-touch.ts'
 import { calmSwinging } from './swing.ts'
 import { recordAllWays, recordTurns } from './ways.ts'
 import type { Ball, SolverWorld } from './world.ts'
@@ -65,6 +65,7 @@ export function step(world: SolverWorld, time: number): void {
     else handleContact(world)
   }
   finishForces(world)
+  for (const id of world.there) calmSwinging(world, world.balls[id]!)
   if (calmHeldBalls(world)) forgetPushesOfHeldBalls(world)
   world.time += time
   settleContacts(world)
@@ -108,14 +109,13 @@ function startStep(world: SolverWorld, time: number): void {
     ball.startSpeedSquared = ball.startSpinSquared = 0
     if (ball.passing.length > 0) endPassing(world, ball)
     if (!ball.active) continue
-    if (!ball.outline) calmSwinging(world, ball)
     ball.line.vx = NaN
     ball.startSpeedSquared = ball.vx * ball.vx + ball.vy * ball.vy + ball.vz * ball.vz
     ball.startSpinSquared = ball.wx * ball.wx + ball.wy * ball.wy + ball.wz * ball.wz
     applyForces(world, ball)
     // A pushed solid is never put where another solid is, only where a ball may be.
     if (ball.justPlaced) (ball.outline ? findOverlapsWithBalls : findOverlaps)(world, id)
-    if (ball.curvePart >= 0 && hasLeftCurve(world, ball)) ball.curvePart = -1
+    if (ball.hopsOff.length > 0) forgetEndedHops(world, ball)
   }
   world.there.length = there
   for (const mover of world.awake) {
@@ -128,12 +128,6 @@ function startStep(world: SolverWorld, time: number): void {
     world.wayNumbers = 0
     recordAllWays(world)
   }
-}
-
-/** A piece of a curve cannot take the ball further off the wall than this. Beyond it, the ball flies freely. */
-function hasLeftCurve(world: SolverWorld, ball: Ball): boolean {
-  const gap = gapToPart(world, world.parts[ball.curvePart]!, ball, ball.curveCorner)
-  return gap > 0.5 * LONGEST_BEND_TIME * ball.curveSpeed + 1e-5
 }
 
 function startMotorTick(world: SolverWorld): void {
@@ -273,14 +267,13 @@ function solveNow(world: SolverWorld, id: number, rounds: number): void {
 
 /** `corner` is the one with which a shape touches the part. */
 function hitPartWith(world: SolverWorld, ball: Ball, first: number, second: number, corner: number): void {
-  if (!ball.outline) return hitPart(world, first, second)
-  // Another corner on the same curve is another contact, and does not follow the curve yet.
-  if (ball.curveCorner !== corner) ball.curvePart = -1
+  if (!ball.outline) return hitPart(world, first, second, corner)
+  // Another corner on the same part is another contact, and the part does not carry the shape there yet.
   if (ball.carrierCorner !== corner) ball.carrierPart = -1
   standAt(world, ball, world.parts[second]!, corner)
-  hitPart(world, first, second)
+  hitPart(world, first, second, corner)
   standBack(ball)
-  ball.curveCorner = ball.carrierCorner = corner
+  ball.carrierCorner = corner
 }
 
 function countContactAtThisMoment(world: SolverWorld, ball: Ball): void {

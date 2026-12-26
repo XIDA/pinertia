@@ -9,7 +9,7 @@ const LOOP = 80
 export const FAR = LOOP - RADIUS
 /** The slope of both ramps in degrees, how high they are, and how round they end. */
 const [LEAN, HIGH, BEND] = [45, 225, 90]
-const [WIDTH, SIDE] = [31, 12]
+const [WIDTH, SIDE] = [32, 12]
 /** Between a ramp and the loop. */
 const FLAT = 18
 /** The page is a wall behind the track, and a pane of glass stands in front of it. So far away is each from the edge of the road. */

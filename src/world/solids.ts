@@ -11,6 +11,7 @@ import { boxFromAbove, movementOf, seenBy, type Movement } from './movement.ts'
 import { partsOf, WORLD_AXES } from './shapes.ts'
 import { minus, plus } from '../base/vectors.ts'
 import { FAR } from '../solver/constants.ts'
+import { forgetHops } from '../solver/hops.ts'
 import { boxMover, wakeMover } from '../solver/near-movers.ts'
 import { keepContacts } from '../solver/contacts.ts'
 import { Mover, NO_GROUNDS, Part, type Ball, type Ground, type SolverWorld } from '../solver/world.ts'
@@ -331,7 +332,8 @@ export class Solids {
     keepContacts(world, (_, { part }) => !gone.has(part))
     for (const ball of world.balls) {
       ball.passing = ball.passing.filter((owner) => owner !== placed.number)
-      if (gone.has(ball.curvePart)) ball.curvePart = -1
+      forgetHops(ball, (part) => gone.has(part))
+      if (gone.has(ball.lastPart)) ball.lastPart = -1
       if (gone.has(ball.carrierPart)) ball.carrierPart = -1
     }
   }

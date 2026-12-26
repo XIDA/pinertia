@@ -225,6 +225,20 @@ export class Row {
 }
 const NO_ROW = new Row()
 
+/**
+ * One curved part, the corner of a shape that follows it, and the outgoing speed of the last piece and its direction. Part -1: free for the next curve.
+ * all: that speed together with what a bounce gave. The ball flies as high as this.
+ */
+export class Hop {
+  part = -1
+  corner = -1
+  speed = 0
+  all = 0
+  nx = 0
+  ny = 0
+  nz = 0
+}
+
 export class Ball {
   active = true
   /** Not null: it is no ball but a shape that balls push, see outline.ts. Then `radius` reaches from its middle to its farthest point. */
@@ -327,10 +341,10 @@ export class Ball {
   /** Slower than this into a surface counts as resting on it. */
   pressLimit = 0
 
-  /** The curved fixed part that the ball follows, and the outgoing speed of the last piece. */
-  curvePart = -1
-  curveSpeed = 0
-  curveCorner = -1
+  /** The curved parts that the ball follows, see hops.ts. */
+  readonly hopsOff: Hop[] = []
+  /** The fixed part that it touched last, or -1 if it also lies on others. */
+  lastPart = -1
   /**
    * The carried part that the ball touched last, and the outgoing speed that its turning needed. Above 0, the ball hops off and comes back just as
    * fast. Below 0, it only closes a gap, and the shorter the tick, the faster. That is no hop: counted as one, a ball that flies away from a falling
@@ -349,6 +363,8 @@ export class Ball {
   restX = 0
   restY = 0
   restZ = 0
+  /** Does `rest` count that the ball gets to a round end of the flipper before the tick ends, and its push ends there? */
+  pushEnds = false
 
   /** Contacts at the same moment, see CONTACTS_BEFORE_HOLD. */
   momentTime = 0
@@ -382,6 +398,8 @@ export class Ball {
   swingY = 0
   swingZ = 0
   swingWay = 0
+  /** Has it touched anything in this time? In the air, only the game can hold it. */
+  swingsOnIt = false
   swingTime = 0
 
   /** Speed at its last row in SolverWorld.ways. */

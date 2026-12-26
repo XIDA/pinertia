@@ -1098,7 +1098,7 @@ Each entry of the list is one solid, ball, contact, or hit. `solid` and `ball` a
 - **Some kinds** are `debugLines(play, ['still', 'moving', 'hit'])`.
 - **It changes nothing in the game**, which plays the same with it to the last bit. While you ask, the world notes its hits for you, so also those between two frames are there. It begins with the first call, and ends when nobody asked for 1 s of the game. Inside of `decide` and `force`, it is an error, because a step is only half done there.
 - **Some lines are inside of a filled shape**, where no ball gets. They show the pieces that the engine has: the triangles of a floor, the inner sides of the edges of a `block`, and the joints of a wall.
-- **`pinertia.min.js` does not have it.** The maps of the two pages show how it goes beside that file: the browser then loads 42 more files of the package, and your finished game none of them. Take both from the same version of the package.
+- **`pinertia.min.js` does not have it.** The maps of the two pages show how it goes beside that file: the browser then loads 43 more files of the package, and your finished game none of them. Take both from the same version of the package.
 
 Two calls give no two lists:
 
@@ -1174,6 +1174,8 @@ And these need a scene that is made for them:
 - A ball in a bowl made of straight sides can swing over its lowest corner without end, by up to 2 mm to a side. In 4 minutes, none came more than 0.013 mm higher than it began. An `arc` is exact.
 - A pile of more than six equal balls in a narrow upright tray, with the full 9.81 m/s², can tremble without end: 6 of 310 such piles did. One ball goes to and fro by 0.06 mm with 0.011 m/s, which nobody sees. On the slope of a table, none did. A game that waits until all balls rest should count a ball below 0.02 m/s as at rest, or wait only for so many seconds.
 - A pile in which one ball has more than 1000 times the mass of those below it can tremble without end, with up to 0.2 m/s, and then costs 2 to 8 ms in each step on a PC. Seen with a ball of 50 mm on sixty of 3 mm.
+- A ball in a bent channel exactly as wide as the ball gets wedged by rounding, and stops. With 0.01 mm of room, it rolls through, but with a `grip` of 1 it can lose up to a quarter of its speed in half a circle. With 0.05 mm, a fast ball loses up to 4% more than along the outer wall alone, and from 0.1 mm on nothing more.
+- Two touching balls that roll from a straight wall into a bend one behind the other can tap each other there once, with up to 0.56 m/s. Many rounds of a small loop can end in such a tap, too.
 - A ball with more than 200 contacts in one step waits for the rest of the step, and `world.strained` names it. If it waits in two steps in a row, it loses its whole speed, also the part along a narrow channel. Seen only between walls that leave the ball a hair of room, and in jams of many balls under a press.
 - Eight balls that a `force` of 60 m/s² or more presses to one post tremble and do not come to rest.
 - A ball without any friction that swings up and down between two high walls with an arc under them loses a third of its height in a minute.
