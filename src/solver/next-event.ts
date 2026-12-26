@@ -352,14 +352,16 @@ function searchMeeting(world: SolverWorld, id: number, otherId: number): void {
   if (time >= 0 && world.now + time < world.stepLength) meetings.add(id, otherId, world.now + time)
 }
 
-/** The later one of the two comes first, except that a shape comes before a ball, and what can move before what the game or a jam holds. */
+/** The later one of two comes first, except that a shape comes before a ball, and what can move before what the game or a jam holds. */
+export const comesSecond = (later: Ball, other: Ball): boolean =>
+  !later.outline === !other.outline ? later.held && !other.held : other.outline !== null
+
 function setNextMeeting(world: SolverWorld, pair: number): void {
   const { meetings, balls } = world
   const id = meetings.higher[pair]!
   const otherId = meetings.lower[pair]!
-  const [ball, other] = [balls[id]!, balls[otherId]!]
-  const isTurned = !ball.outline === !other.outline ? ball.held && !other.held : other.outline !== null
-  setNext(meetings.times[pair]!, 'balls', isTurned ? otherId : id, isTurned ? id : otherId)
+  const turned = comesSecond(balls[id]!, balls[otherId]!)
+  setNext(meetings.times[pair]!, 'balls', turned ? otherId : id, turned ? id : otherId)
 }
 
 /** Time until two balls meet. */
