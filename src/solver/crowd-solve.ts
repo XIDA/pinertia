@@ -25,6 +25,11 @@ const ROUNDS = 100
 /** The rounds stop when no change moves a ball further than this until the next small step, in m. Chosen: the overlap that stays. */
 const GOOD_ENOUGH = 1e-6
 const SLOP = 1e-6
+/**
+ * And when no change is more than this share of the fastest speed. In a slow pile, all balls can sink together so slowly that no pair of them is wrong by more
+ * than GOOD_ENOUGH, and moveApart() lifts them again: 1 of 200 piles did so for 2 s after a shot. Measured: this takes 4 to 11% more visits, 0.003 takes 56%.
+ */
+const GOOD_SHARE = 0.01
 /** Only what is deeper than this in m is moved apart, to SLOP. Chosen: so most balls keep their straight way, and nothing must be searched again. */
 const TOO_DEEP = 5e-6
 /** So little speed is no reason to begin a push, in m/s. */
@@ -192,6 +197,14 @@ function energyOf({ balls, members }: Lists): number {
     sum += (x * x + y * y + z * z) / easy + (sx * sx + sy * sy + sz * sz) / balls[at + 7]!
   }
   return sum / 2
+}
+
+/** The fastest member along one axis, in m/s. */
+function fastestOf({ balls, members }: Lists): number {
+  let fastest = 0
+  for (let slot = 0, at = 0; slot < members.length; slot++, at += OF_BALL)
+    fastest = Math.max(fastest, Math.abs(balls[at]!), Math.abs(balls[at + 1]!), Math.abs(balls[at + 2]!))
+  return fastest
 }
 
 // Before the rounds
@@ -431,7 +444,7 @@ const state = { change: 0, visits: 0 }
 function runRounds(world: SolverWorld, lists: Lists, contacts: number, time: number, isFirst: boolean): void {
   if (isFirst && lists.known.size > 0) startWithLast(world, lists, contacts)
   const { pairs, slow, slots, settledAt, changedAt } = lists
-  const enough = GOOD_ENOUGH / time
+  const enough = Math.min(GOOD_ENOUGH / time, fastestOf(lists) * GOOD_SHARE)
   state.visits = round.visits = 0
   round.enough = enough
   round.hasShapes = false
