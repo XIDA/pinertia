@@ -88,9 +88,14 @@ test('`Watch` finds what a wrong solver does, on the right layer alone', () => {
     world.add({ at: [0, 0], velocity: [1, 0], layer })
     return world
   }
-  const judge = (world: World2D, options: WatchOptions<World2D> = {}): string | undefined => {
+  const judge = (
+    world: World2D,
+    options: WatchOptions<World2D> = {},
+    before = (_step: number): unknown => undefined,
+  ): string | undefined => {
     const watch = new Watch(world, options)
     for (let i = 0; i < 60; i++) {
+      before(i)
       const fault = watch.step()
       if (fault) return fault
     }
@@ -103,13 +108,18 @@ test('`Watch` finds what a wrong solver does, on the right layer alone', () => {
   assert.equal(judge(start(4), { solids: [post('ghost', [0, 0], 10, 0)] }), undefined)
   // A way that bends where nothing is, told without a height.
   const world = start(9)
-  let steps = 0
   const inside = (given: World2D): readonly MomentInStep2D[] => {
     assert.equal(given, world, 'it gets the world of the game')
-    if (steps++ === 20) world.push(1, [0, 3])
     return insideStep(given)
   }
-  assert.equal(judge(world, { inside }), undefined, 'a push of the game comes between two steps')
+  const pushAt = (when: number) => (step: number) => step === when && world.push(1, [0, 3])
+  assert.equal(judge(world, { inside }, pushAt(20)), undefined, 'a push of the game comes between two steps')
+  const wrong = (given: World2D): readonly MomentInStep2D[] => {
+    const moments = insideStep(given)
+    if (given.ball(1)!.x > 50 && given.ball(1)!.vy === 0) given.push(1, [0, 3])
+    return moments
+  }
+  assert.match(judge(start(9), { inside: wrong })!, /^ball 1 got 4\.5 J\/kg of energy from nothing$/, 'one in a step is a fault')
   const crooked = start(9)
   crooked.force = ({ x, layer }: Ball2D) => (assert.equal(layer, 9), x > 50 && x < 55 ? [0, 9] : null)
   const honest = judge(crooked)

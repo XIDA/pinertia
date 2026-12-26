@@ -1,7 +1,7 @@
 // The judge (watch.ts) tells a ball that gets energy from nothing. And it says nothing if a moving solid, a kick, another ball, or the game itself gave it.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { Solid, World } from '../src/index.ts'
+import { createWorld, type Solid, type World } from '../src/index.ts'
 import { insideStep } from '../src/testing/inside-step.ts'
 import { Watch } from '../src/testing/watch.ts'
 import type { RunningWorld } from '../src/world/running-world.ts'
@@ -39,6 +39,32 @@ test('a solver that throws a resting ball up is told, and one that does not is r
     })
   assert.match(thrown(0.2)!, /^ball 1 got 0\.0\d+ J\/kg of energy from nothing$/)
   assert.equal(thrown(0), undefined)
+})
+
+test('it also tells one that is thrown up, or that spins faster, in a 2D world', () => {
+  const thrown = (up: number, spin: number): string | undefined => {
+    const world = createWorld({ gravity: [0, -9.81] })
+    world.put({ id: 'bar', shapes: [{ is: 'wall', path: [[-100, 0], [100, 0]], thick: 20 }], bounce: 0.5, grip: 0.2 }) // prettier-ignore
+    world.add({ at: [0, R + 10], velocity: [0, 0] })
+    let step = 0
+    const watch = new Watch(world, {
+      inside: (one) => {
+        const moments = insideStep(one)
+        const ball = (one as unknown as { world: RunningWorld }).world['solver'].balls[0]!
+        if (step === 60) ball.vy += up
+        if (step === 60) ball.wz += spin
+        return moments
+      },
+    })
+    for (; step < 120; step++) {
+      const fault = watch.step()
+      if (fault) return fault
+    }
+    return undefined
+  }
+  assert.match(thrown(0.2, 0)!, /^ball 1 got 0\.0\d+ J\/kg of energy from nothing$/)
+  assert.match(thrown(0, 20)!, /^ball 1 got 0\.0\d+ J\/kg of energy from nothing$/)
+  assert.equal(thrown(0, 0), undefined)
 })
 
 test('a ball that slowly creeps up is told', () => {

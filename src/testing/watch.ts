@@ -1,7 +1,7 @@
 // Watches a running world with its own geometry (reference.ts) and says when a ball is inside of something, or went through it.
 // It follows each ball along the exact way that the solver tells about the inside of the step (inside-step.ts), and also checks that this way
 // can be true (honest.ts). watch-blind.test.ts plays broken solvers that it must find.
-import type { AnySolid2D, Layers, World2D } from '../base/api-2d.ts'
+import type { AnySolid2D, Ball2D, Layers, World2D } from '../base/api-2d.ts'
 import type { AnySolid, Ball, Solid, World } from '../base/api.ts'
 import type { XY, XYZ } from '../base/units.ts'
 import { lieAbout, ROUNDED } from './honest.ts'
@@ -88,7 +88,7 @@ export interface WatchOptions<W extends World | World2D = World> {
   readonly solids?: W['solids']
   /** How far a ball may be inside of something, in mm. Normally 0.0105. */
   readonly deep?: number
-  /** How it does a step and looks into it. Normally `insideStep`. */
+  /** How it does a step and looks into it. Normally `insideStep`. What the game does belongs before the step: a push in here is a fault of the solver. */
   readonly inside?: (world: W) => readonly (W extends World2D ? MomentInStep2D : MomentInStep)[]
 }
 
@@ -433,7 +433,9 @@ export class Watch<W extends World | World2D = World> {
 
 /** For each kilogram: of its motion, its spin, and its height. */
 function energyOf(ball: Ball, world: World): number {
-  const { vx, vy, vz = 0, sx = 0, sy = 0, sz, radius } = ball
+  // A ball of a 2D world turns by one angle.
+  const { spin: turns = 0 } = ball as Ball & Partial<Ball2D>
+  const { vx, vy, vz = 0, sx = 0, sy = 0, sz = turns, radius } = ball
   const spin = Math.hypot(sx, sy, sz) * (Math.PI / 180) * (radius / 1000)
   const height = placeOf(ball).reduce((sum, x, i) => sum - ((ball.gravity ?? world.gravity)[i] ?? 0) * (x / 1000), 0)
   return (vx * vx + vy * vy + vz * vz) / 2 + 0.2 * spin * spin + height
