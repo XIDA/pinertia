@@ -18,29 +18,30 @@ export function boxMovers(world: SolverWorld): void {
   }
 }
 
-/** Gives it a new box, with so much `room` around it, if it can leave its old one in a step. */
-export function boxMover(world: SolverWorld, mover: Mover, room: number): void {
+/** Gives it a new box, with so much `room` around it, if it can leave its old one by more than `spare` in so many seconds. */
+export function boxMover(world: SolverWorld, mover: Mover, room: number, time = world.stepLength, spare = 0): void {
   // A sensor has nothing to hit, and an empty box.
   if (mover.parts.length === 0) return
   const { kind, xx, xy, middleVx, middleVy } = mover
   const position = kind === 'slide' ? mover.position : 0
   const speed = kind === 'slide' ? mover.speed : 0
-  const wayX = ((middleVx + xx * speed) * world.stepLength) / 2
-  const wayY = ((middleVy + xy * speed) * world.stepLength) / 2
+  const wayX = ((middleVx + xx * speed) * time) / 2
+  const wayY = ((middleVy + xy * speed) * time) / 2
   const x = mover.ox + mover.midX + xx * position + wayX
   const y = mover.oy + mover.midY + xy * position + wayY
-  const reachX = mover.halfX + Math.abs(wayX)
-  const reachY = mover.halfY + Math.abs(wayY)
+  const reachX = mover.halfX + Math.abs(wayX) - spare
+  const reachY = mover.halfY + Math.abs(wayY) - spare
   if (x - reachX >= mover.minX && y - reachY >= mover.minY && x + reachX <= mover.maxX && y + reachY <= mover.maxY) return
-  mover.minX = x - reachX - room
-  mover.minY = y - reachY - room
-  mover.maxX = x + reachX + room
-  mover.maxY = y + reachY + room
+  const wide = room + spare
+  mover.minX = x - reachX - wide
+  mover.minY = y - reachY - wide
+  mover.maxX = x + reachX + wide
+  mover.maxY = y + reachY + wide
   world.boxesOfMovers++
 }
 
 /** More than rounding can move a corner, in meters. */
-const SPARE = 1e-6
+export const SPARE = 1e-6
 
 /**
  * A box around the parts of a mover from now until the next motor tick. The one above holds all places of a flipper, and that of something carried has

@@ -60,8 +60,10 @@ export function crossings(way: readonly Bend[], sensor: MovingSensor, wasInside:
         const away = times(velocity, speed > 0 ? (inside ? -1 : 1) / speed : 0)
         found.push({ what: inside ? 'enter' : 'leave', time, at, speed, away })
       }
-      if (gone >= lasts) break
-      gone = Math.min(lasts, gone + Math.max(EDGE, Math.abs(gap - edge)) / fastest)
+      const next = Math.min(lasts, gone + Math.max(EDGE, Math.abs(gap - edge)) / fastest)
+      // Also the end for a ball so fast that the look goes no farther, or for which nothing is a number any more: the step tells that.
+      if (!(next > gone)) break
+      gone = next
     }
   }
   return found

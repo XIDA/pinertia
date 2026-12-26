@@ -9,9 +9,8 @@ import { timeToCarried } from '../src/solver/contact-time-moving.ts'
 import { goesThrough, isThere } from '../src/solver/contacts.ts'
 import { FAR } from '../src/solver/constants.ts'
 import { lookAlong, search } from '../src/solver/flight.ts'
-import { KEPT } from '../src/solver/meetings.ts'
 import { gapNow, standsStill } from '../src/solver/moving.ts'
-import { next, timeToShape, timeUntilMeeting } from '../src/solver/next-event.ts'
+import { comesSecond, next, timeToShape, timeUntilMeeting } from '../src/solver/next-event.ts'
 import { grownBy, toCorners } from '../src/solver/outline.ts'
 import { roomBetween } from '../src/solver/shape-overlap.ts'
 import { timeToPartFrom, toBody } from '../src/solver/shape-time.ts'
@@ -444,8 +443,8 @@ function judgeOrder(world: SolverWorld, say: (fault: string) => void): void {
     for (let i = 0; i < meetings.pairs; i++) if (pair < 0 || meetings.isBefore(i, pair)) pair = i
     if (pair >= 0) {
       const [id, other] = [meetings.higher[pair]!, meetings.lower[pair]!]
-      const isTurned = meetings.kinds[id] === KEPT || (balls[other]!.outline !== null && balls[id]!.outline === null)
-      offer(meetings.times[pair]!, `balls ${isTurned ? other : id} ${isTurned ? id : other}`)
+      const turned = comesSecond(balls[id]!, balls[other]!)
+      offer(meetings.times[pair]!, `balls ${turned ? other : id} ${turned ? id : other}`)
     }
   }
   const taken = `${next.kind} ${next.first} ${next.second}`

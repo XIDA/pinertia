@@ -190,11 +190,11 @@ function takeUnpaid(world: SolverWorld, id: number): void {
   if (work - paid < UNPAID) return
   const { vx, vy, vz, wx, wy, wz } = ball
   const now = dot(vx, vy, vz, vx, vy, vz) + (ball.inverseMass / ball.inverseInertia) * dot(wx, wy, wz, wx, wy, wz)
-  // It stands still, and only the part moves.
-  if (now === 0) return
   // Half of what it had without these pushes, seen along its speed. The answer of: share² × now = share × (now - work) + paid.
   const half = (now - work) / 2
   const share = (half + Math.sqrt(half * half + now * paid)) / now
+  // It stands still, and only the part moves. Or it is so fast that these squares are no numbers any more.
+  if (!Number.isFinite(share)) return
   ball.vx *= share
   ball.vy *= share
   ball.vz *= share

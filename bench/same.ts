@@ -12,17 +12,32 @@ import type { Create } from './scenes.ts'
 const [commit = 'HEAD', games = '100', seeds = '1'] = process.argv.slice(2)
 const old = (await import(pathToFileURL(join(ROOT, unpack(commit)!, 'src/index.ts')).href)) as { createWorld: Create }
 
-const rowOf = (create: Create): number[] => (create().save().data as { engine: { world: number[] } }).engine.world
-/** The newer version may have more numbers at the end of this row, such as `drag`. */
-const BOTH_KNOW = Math.min(rowOf(createWorld).length, rowOf(old.createWorld).length)
+interface Engine {
+  world: number[]
+  movers: unknown[][]
+}
+const engineOf = (create: Create): Engine => {
+  const world = create()
+  world.put({ id: 'moves', bounce: 0, grip: 0, shapes: [{ is: 'wall', path: [[0, 0]], thick: 2, bottom: 0, top: 9 }], motion: { is: 'turn', at: [0, 0, 0] } }) // prettier-ignore
+  return (world.save().data as { engine: Engine }).engine
+}
+const [ours, theirs] = [engineOf(createWorld), engineOf(old.createWorld)]
+/** The newer version may have more numbers at the end of these rows, such as `drag`, or the box of a mover. */
+const BOTH_KNOW = Math.min(ours.world.length, theirs.world.length)
+const BOTH_KNOW_OF_MOVER = Math.min(ours.movers[0]!.length, theirs.movers[0]!.length)
 
 /** A save without what only one version has, which is `own`. */
-function commonOf(save: SavedWorld): { own: number[]; rest: string } {
-  const { engine, ...others } = save.data as { engine: { world: number[] } }
-  const { world, ...game } = engine
+function commonOf(save: SavedWorld): { own: Engine; rest: string } {
+  const { engine, ...others } = save.data as { engine: Engine }
+  const { world, movers, ...game } = engine
+  const common = {
+    ...game,
+    world: world.slice(0, BOTH_KNOW),
+    movers: movers.map((row) => row.slice(0, BOTH_KNOW_OF_MOVER)),
+  }
   return {
-    own: world.slice(BOTH_KNOW),
-    rest: JSON.stringify({ ...others, engine: { ...game, world: world.slice(0, BOTH_KNOW) } }),
+    own: { world: world.slice(BOTH_KNOW), movers: movers.map((row) => row.slice(BOTH_KNOW_OF_MOVER)) },
+    rest: JSON.stringify({ ...others, engine: common }),
   }
 }
 
@@ -34,8 +49,9 @@ function compareSaves(worlds: readonly World[], step: number): void {
   if (step !== 151) return
   // Each one goes on from the save of the other one.
   worlds.forEach((world, i) => {
-    const data = JSON.parse(saves[1 - i]!.rest) as { engine: { world: number[] } }
-    data.engine.world.push(...saves[i]!.own)
+    const data = JSON.parse(saves[1 - i]!.rest) as { engine: Engine }
+    data.engine.world.push(...saves[i]!.own.world)
+    data.engine.movers.forEach((row, id) => row.push(...saves[i]!.own.movers[id]!))
     world.load({ ...world.save(), data })
   })
 }

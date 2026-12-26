@@ -6,7 +6,8 @@ import { crowds } from '../src/crowds.ts'
 import * as now from '../src/index.ts'
 import type { World } from '../src/index.ts'
 import { takeOver } from './crowd-scenes.ts'
-import { BALLS, box, exact, WIDE } from './exact-piles.ts'
+import { BALLS, box, exact } from './exact-piles.ts'
+import { judge, lies, lost, touchesOf, touchingNow, type Touch } from './touch-judge.ts'
 
 const SEEDS = process.env['LONG'] ? 24 : 2
 const SIZES = [[12.5], [9, 13, 18, 23, 28]]
@@ -16,30 +17,6 @@ const HEARD = 0.1
 const FAST = 0.2
 /** Such a hit is heard and seen. So if it came about, it must be told, at the latest in the next step. */
 const HARD = 0.5
-
-type Touch = readonly [name: string, speed: number]
-const touchesOf = (world: World): Touch[] => [
-  ...world.ballHits.map(({ ball, other, speed }): Touch => [`${Math.min(ball, other)}+${Math.max(ball, other)}`, speed]),
-  ...world.hits.map(({ ball, speed }): Touch => [`${ball}+box`, speed]),
-]
-/** These touch already, so their next hit is no first touch: it only passes on what others do. */
-function touching({ balls }: World): Set<string> {
-  const found = new Set<string>()
-  for (const a of balls) {
-    if (Math.min(a.x, WIDE - a.x, a.y) - a.radius < 2.02) found.add(`${a.id}+box`)
-    for (const b of balls)
-      if (a.id < b.id && Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) - a.radius - b.radius < 0.02) found.add(`${a.id}+${b.id}`)
-  }
-  return found
-}
-/** Do these two touch now, and come no closer? */
-function lies(world: World, who: string): boolean {
-  if (!touching(world).has(who)) return false
-  const [a, b] = who.split('+').map((id) => world.balls.find((ball) => ball.id === Number(id)))
-  if (!a || !b) return true
-  const [x, y] = [b.x - a.x, b.y - a.y]
-  return ((b.vx - a.vx) * x + (b.vy - a.vy) * y) / Math.hypot(x, y) > -0.05
-}
 
 interface Count {
   /** Touches that the exact way tells, faster than HEARD. */
@@ -51,27 +28,43 @@ interface Count {
   lateFast: number
   /** Of these, the ones that came about, and nobody hears it. */
   silent: number
+  /** Those faster than HARD where the step ended just before the touch, so the next step had to tell it. */
+  due: number
   /** Silent ones that are faster than HARD, also those that come one step later. */
   readonly hard: string[]
 }
-function play(count: Count, seed: number, sizes: readonly number[], options: now.WorldOptions): void {
+/** Before the judge sees a step of the own way, a test may put a fault into it. */
+type Fault = (world: World, step: number) => Pick<World, 'balls' | 'hits' | 'ballHits'>
+
+function play(
+  count: Count,
+  seed: number,
+  sizes: readonly number[],
+  options: now.WorldOptions,
+  spoil: Fault = (world) => world,
+  steps = 60 * BALLS + 240,
+): void {
   const [world, drop] = box(now, seed, sizes, options)
   const [other] = box(exact, seed, sizes, { crowds: undefined })
+  let due: Touch[] = []
   let open: Touch[] = []
-  for (let step = 0; step < 60 * BALLS + 240; step++) {
+  for (let step = 0; step < steps; step++) {
     drop(step)
-    const old = touching(world)
+    const old = new Set(touchingNow(world).map(({ who }) => who))
     // Both play each step from the same state.
     takeOver(other, world.save(), false)
     world.step()
     other.step()
-    const own = new Set(touchesOf(world).map(([who]) => who))
-    const isSilent = ([who]: Touch): boolean => !own.has(who) && lies(world, who)
-    const tell = ([who, speed]: Touch): number => count.hard.push(`${who} with ${speed} m/s in step ${step} of seed ${seed}`)
-    open.filter(isSilent).forEach(tell)
+    const seen = spoil(world, step)
+    const own = new Set(touchesOf(seen).map(({ who }) => who))
+    const tell = (what: string, { who, speed }: Touch): number =>
+      count.hard.push(`${what}: ${who} with ${speed} m/s in step ${step} of seed ${seed}`)
+    for (const touch of lost(seen, due)) tell('not told after the step that ended just before it', touch)
+    for (const touch of open) if (!own.has(touch.who) && lies(seen, touch)) tell('silent one step later', touch)
+    due = []
     open = []
     for (const touch of touchesOf(other)) {
-      const [who, speed] = touch
+      const { who, speed } = touch
       if (old.has(who) || speed < HEARD) continue
       old.add(who)
       count.all++
@@ -79,10 +72,13 @@ function play(count: Count, seed: number, sizes: readonly number[], options: now
       if (own.has(who)) continue
       count.late++
       if (speed > FAST) count.lateFast++
-      if (isSilent(touch)) {
-        count.silent++
-        if (speed > HARD) tell(touch)
-      } else if (speed > HARD) open.push(touch)
+      const became = judge(seen, other, touch)
+      if (became === 'silent') count.silent++
+      if (speed <= HARD) continue
+      if (became === 'silent') tell('silent', touch)
+      else if (became === 'other') open.push(touch)
+      else due.push(...became.due)
+      if (typeof became === 'object') count.due++
     }
   }
 }
@@ -102,9 +98,30 @@ const LOST = {
 const SPREADS = process.env['LONG'] ? 2.5 : 3.5
 const most = (share: number, all: number): number => share * all + SPREADS * Math.sqrt(share * all)
 
+const nothing = (): Count => ({ all: 0, late: 0, allFast: 0, lateFast: 0, silent: 0, due: 0, hard: [] })
+
+test('a hit that is not told is found', () => {
+  for (const isLost of [({ who }: Touch): boolean => who.endsWith('box'), ({ who }: Touch): boolean => !who.endsWith('box')]) {
+    const [right, wrong] = [nothing(), nothing()]
+    play(right, 100, SIZES[0]!, {}, undefined, 900)
+    let swallowed = 0
+    const spoil: Fault = ({ balls, hits, ballHits }) => {
+      const keeps = (touch: Touch): boolean => !(isLost(touch) && touch.speed > HARD && ++swallowed % 5 === 0)
+      return {
+        balls,
+        hits: hits.filter((hit) => keeps(touchesOf({ hits: [hit], ballHits: [] })[0]!)),
+        ballHits: ballHits.filter((hit) => keeps(touchesOf({ hits: [], ballHits: [hit] })[0]!)),
+      }
+    }
+    play(wrong, 100, SIZES[0]!, {}, spoil, 900)
+    assert.deepEqual(right.hard, [])
+    assert.ok(wrong.hard.length > 0, `${swallowed} hits, and nobody misses one of five`)
+  }
+})
+
 for (const [name, usual] of Object.entries(LOST))
   test(`first touches of balls that fall on a pile are told, ${name}`, () => {
-    const count: Count = { all: 0, late: 0, allFast: 0, lateFast: 0, silent: 0, hard: [] }
+    const count = nothing()
     for (let seed = 100; seed < 100 + SEEDS; seed++)
       for (const sizes of SIZES) play(count, seed, sizes, { crowds: name === 'with crowds' ? crowds : undefined })
     const { all, late, allFast, lateFast, silent, hard } = count

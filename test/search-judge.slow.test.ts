@@ -8,7 +8,8 @@ import { MANY } from './pushed-shapes.ts'
 import { randomGame } from './random-game.ts'
 import { judgeSearch } from './search-judge.ts'
 
-for (let seed = 1; seed <= 24 * MANY; seed++)
+// In the last one, a ball that a jam holds meets one that can still move.
+for (const seed of [...Array.from({ length: 24 * MANY }, (_, i) => i + 1), ...(MANY > 1 ? [] : [74])])
   test(`crowd ${seed}: the solver forgets nothing`, () => {
     let faults: string[] = []
     hardCrowd(seed, (world) => (faults = judgeSearch(world)))

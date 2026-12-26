@@ -10,10 +10,10 @@ import { listContacts } from './contacts.ts'
 import { buildGrid } from './grid.ts'
 import { Meetings } from './meetings.ts'
 import { empty } from './math.ts'
-import { boxMover, wakeMover } from './near-movers.ts'
+import { boxMover, SPARE, wakeMover } from './near-movers.ts'
 import { Ball, Contact, Hop, Mover, SolverWorld } from './world.ts'
 
-const WORLD_FIELDS = [
+export const WORLD_FIELDS = [
   'gravityX',
   'gravityY',
   'gravityZ',
@@ -31,7 +31,7 @@ const WORLD_FIELDS = [
   'lastLength',
   'drag',
 ] as const
-const MOVER_FIELDS = [
+export const MOVER_FIELDS = [
   'on',
   'position',
   'speed',
@@ -47,8 +47,13 @@ const MOVER_FIELDS = [
   'oy',
   'middleVx',
   'middleVy',
+  // A moving one has room in its box. The box decides which balls look again when its speed changes, and a look from a later place finds other last digits.
+  'minX',
+  'minY',
+  'maxX',
+  'maxY',
 ] as const
-const BALL_FIELDS = [
+export const BALL_FIELDS = [
   'active',
   'parked',
   'x',
@@ -102,7 +107,7 @@ const BALL_FIELDS = [
   'nearMaxX',
   'nearMaxY',
 ] as const
-const CONTACT_FIELDS = ['ball', 'part', 'other', 'corner', 'lastPush', 'lastRubX', 'lastRubY', 'lastRubZ'] as const
+export const CONTACT_FIELDS = ['ball', 'part', 'other', 'corner', 'lastPush', 'lastRubX', 'lastRubY', 'lastRubZ'] as const
 const HOP_FIELDS = ['part', 'corner', 'speed', 'age', 'nx', 'ny', 'nz'] as const
 const TURN_FIELDS = ['lastTurnX', 'lastTurnY', 'lastTurnZ'] as const
 
@@ -174,6 +179,7 @@ const RANGES: Readonly<Record<string, (value: number, field: string) => boolean>
   lastPushLength: (value) => value === FRESH.lastPushLength || isLength(value),
   owed: (value) => value === 0 || isLength(value * 2),
   position: (value) => Math.abs(value) <= FAR,
+  ...{ minX: isAnywhere, minY: isAnywhere, maxX: isAnywhere, maxY: isAnywhere },
   ...{ nearMinX: isAnywhere, nearMinY: isAnywhere, nearMaxX: isAnywhere, nearMaxY: isAnywhere },
   timesBlocked: Number.isSafeInteger,
 }
@@ -228,11 +234,14 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
   arrange()
   write(world, WORLD_FIELDS, saved.world)
   if (!world.gridReady) buildGrid(world)
+  // `jump` asks for it before the next step.
+  world.stepLength = world.lastLength
   empty(world.awake)
   saved.movers.forEach((row, id) => {
-    const mover = Object.assign(write(world.movers[id]!, MOVER_FIELDS, row), { maxX: -FAR })
+    const mover = write(world.movers[id]!, MOVER_FIELDS, row)
     mover.tight.isRight = false
-    boxMover(world, mover, 0)
+    // The box of a changed solid or of a broken save does not hold it.
+    boxMover(world, mover, 0, 0, SPARE)
     wakeMover(world, id)
   })
   world.balls = saved.balls.map((row, i) => {

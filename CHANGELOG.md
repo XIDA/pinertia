@@ -4,7 +4,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ## 0.17.0
 
-`behavior` is 9, so saves and recordings of older versions do not fit any more. With more than one ball, a game goes another way from the moment on when a ball hits a second one that touches something else at that moment. In 100 random games of 10 seconds with 2 balls, 5 did, and with 6 balls, 47.
+`behavior` is 9 and the `format` of saves is 4, so saves and recordings of older versions do not fit any more. With more than one ball, a game goes another way from the moment on when a ball hits a second one that touches something else at that moment. In 100 random games of 10 seconds with 2 balls, 5 did, and with 6 balls, 47.
 
 ### What plays in another way
 
@@ -21,6 +21,9 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - A step of a shot into a pile of 100 takes about 15 to 25% more time, because more balls move. One to six balls cost the same.
 - **A ball that lies on a wedged one does not hang there any more.** In a wedge narrower than about 25 degrees, friction can lock a ball. If it was up to 0.008 mm too deep in a wall, the solver tried to push it out, and could not: the harder both sides push, the harder they hold it. Then it held this ball in each step, with all that leaned on it, and a ball stood still for ever where it should roll down. Of 2,626 random wedges with a second ball on top it did in 51, and of 2,625 with two more balls in 80, in 0.15.0 as in 0.16.0. Now such a ball stays as deep as it is, and none of them hangs. And where a pile still jams, a ball that only leans on it is not held with it any more, and what touches a held ball is solved like beside a wall.
 - **A ball is not thrown out of a gap that is a hair narrower than itself any more.** Two walls that left it 0.004 to 0.02 mm too little room, as where a lane is as wide as the ball, first held it and then threw it up by up to 10 mm. Of random gaps up to 0.3 mm too narrow, 1 of 50 did it, in all versions so far. It is the same between a wall and a flipper, a gate, or a drop target. Now a push never gives a ball more energy than a bounce does, seen from the part that pushes, also if up to five other balls lean on it. What is left is that a ball that was pressed into such a gap creeps out of the walls by up to 0.5 mm.
+
+- **A loaded save goes on with the same bits also beside solids that slide, are carried, or swing.** This is an old fault of all versions so far. A solid that moves has a box with 30 mm of room, and the box decides which balls look again when the solid changes its speed. It was not in the save. So after a load, other balls looked again, a look from a later place found a hit up to 0.007 ms beside the one of the running game, and from there the two went apart. It needs many balls and moving solids close together: of 119 such crowds with a load before each step, 10 parted within half a second. Now none does. A game that nobody loads keeps every bit.
+- **Each step ends, also after a load of a broken save with huge speeds.** With more than 1e154 m/s, the search for sensors and the one for the moment when a ball leaves a solid that lets it pass went on for ever, and the page hung.
 
 ### New
 
