@@ -881,8 +881,11 @@ export class RunningWorld implements World {
     const due = this.presses.filter((press) => press.after < STEP).sort(byAfter)
     this.presses = this.presses.filter((press) => press.after >= STEP).map((press) => ({ ...press, after: press.after - STEP }))
     for (const { id, on, after } of due) {
+      const { mover } = this.solidList.get(id).movement!
+      // A press that changes nothing, such as the key repeat of a keyboard, would change the last digits of all balls.
+      if (mover.on === on) continue
       this.runUntil(after)
-      this.solidList.get(id).movement!.mover.on = on
+      mover.on = on
     }
     this.runUntil(STEP)
   }
