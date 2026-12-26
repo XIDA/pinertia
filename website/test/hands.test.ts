@@ -44,7 +44,7 @@ test('a try is counted with its exact time, and the same shot plays again', () =
   assert.equal(said('shot-go'), 'Flip!')
   wait(1020)
   // The slider would show 1,036.7 ms, and that is a miss.
-  const press = 1.03674
+  const press = 1.036749
   fire(byId('shot-go'), 'pointerdown', { at: start + press * 1000 })
   fire(byId('shot-go'), 'pointerup')
   assert.match(said('shot-result'), /^You pressed after 1,036\.7\u00a0ms\. That hits the target\./)
