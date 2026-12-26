@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { BallState, Motion, Shape, Solid, World, XYZ } from '../src/index.ts'
+import { forgetHops, rememberHop } from '../src/solver/hops.ts'
+import { Ball } from '../src/solver/world.ts'
 import { Watch } from '../src/testing/watch.ts'
 import { ballOf, floor, open, R, solid, STEP } from './support.ts'
 
@@ -196,6 +198,20 @@ test('a ball that runs off the end of an arc does not hit it', () => {
       }
     }
   assert.deepEqual(heard, [])
+})
+
+test('the curves that a ball follows stand in the order in which they came, as in a game that was loaded', () => {
+  const ball = new Ball()
+  const follow = (part: number): void => rememberHop(ball, part, -1, 1, 1)
+  const inUse = (): number[] => ball.hopsOff.map(({ part }) => part).filter((part) => part >= 0)
+  follow(1)
+  follow(2)
+  forgetHops(ball, (part) => part === 1)
+  follow(3)
+  assert.deepEqual(inUse(), [2, 3])
+  follow(2)
+  assert.deepEqual(inUse(), [2, 3])
+  assert.equal(ball.hopsOff.length, 2, 'the free place is used again')
 })
 
 test('a game that is saved between two hops goes on with the same bits', () => {

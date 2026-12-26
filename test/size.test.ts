@@ -13,7 +13,7 @@ import { loadedBy } from './files.ts'
  * for the push of a flipper that ends where the ball rolls over its edge, and 60 brake no ball that a push holds. Another 600 are the hops of
  * hops.ts: a ball that follows a curve on a table is not heard as a hit. The last 400 let a ball fall from the moment in which it rolls off an edge.
  */
-const MOST_BYTES = 99_700
+const MOST_BYTES = 99_800
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]

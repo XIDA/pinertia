@@ -29,20 +29,27 @@ export function comesBackWith({ parts }: SolverWorld, ball: Ball, partId: number
 
 /** Takes the direction from `surface`. */
 export function rememberHop(ball: Ball, partId: number, corner: number, speed: number, all: number): void {
+  const { hopsOff } = ball
   let place: Hop | undefined
+  let free = -1
   let isAny = false
-  for (const hop of ball.hopsOff) {
+  for (let i = 0; i < hopsOff.length; i++) {
+    const hop = hopsOff[i]!
     if (hop.part === partId && hop.corner === corner) {
       place = hop
       isAny = true
       break
     }
-    if (hop.part < 0) place = hop
+    if (hop.part < 0) free = i
     else isAny = true
   }
   // After a bounce, also a 0 counts, or the ball would seem to come from the curve before.
   if (speed === 0 && !isAny) return
-  if (!place) ball.hopsOff.push((place = new Hop()))
+  if (!place) {
+    // At the end, or a loaded game, which has no free places, would hold them in another order.
+    place = free < 0 ? new Hop() : hopsOff.splice(free, 1)[0]!
+    hopsOff.push(place)
+  }
   const { nx, ny, nz } = surface
   place.part = partId
   place.corner = corner
