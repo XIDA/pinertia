@@ -79,7 +79,7 @@ const M = 0.001
 const TOUCHING: Mm = 0.5
 
 /** The form of `SavedWorld`. */
-const FORMAT = 3
+const FORMAT = 4
 
 /** Only the real thing and of this version, or the two would count in different ways. */
 function crowdSolverOf(crowds: CrowdWay): CrowdSolver {

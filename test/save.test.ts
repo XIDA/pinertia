@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Motion, Solid, World, XYZ } from '../src/index.ts'
 import { play, small } from './small-game.ts'
-import { open, post, R, run, sensor, SLOPE, solid, state } from './support.ts'
+import { open, post, R, run, sensor, SLOPE, solid, state, wall } from './support.ts'
 
 /** One line for each step, with everything that a game can see. */
 function linesOf(physics: World, from: number, to: number): string[] {
@@ -116,6 +116,23 @@ test('a save fits a solid whose direction was written with a few digits', () => 
         assert.deepEqual(world.save(), first.save())
       }
     assert.throws(() => open([door([1, 0, 0])]).load(first.save()), { code: 'wrong-save' })
+  }
+})
+
+test('a save with a wrong box around something that moves lets no ball through it', () => {
+  const first = open([solid('bar', wall([[-50, 100], [50, 100]]), { motion: { is: 'slide', along: [1, 0, 0] } })]) // prettier-ignore
+  first.add(state([0, 60, 20], [0, 3, 0]))
+  first.step()
+  const saved = JSON.parse(JSON.stringify(first.save()))
+  for (const box of [
+    [1, 1, 2, 2],
+    [-1e9, -1e9, -1e8, -1e8],
+    [0, 0, 0, 0],
+  ]) {
+    saved.data.engine.movers[0].splice(-4, 4, ...box)
+    const world = open(first.solids as Solid[])
+    world.load(saved)
+    assert.ok(run(world, 40).length > 0, `box ${box}`)
   }
 })
 
