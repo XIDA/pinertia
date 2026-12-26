@@ -115,7 +115,7 @@ function startStep(world: SolverWorld, time: number): void {
     applyForces(world, ball)
     // A pushed solid is never put where another solid is, only where a ball may be.
     if (ball.justPlaced) (ball.outline ? findOverlapsWithBalls : findOverlaps)(world, id)
-    if (ball.hopsOff.length > 0) forgetEndedHops(world, ball)
+    if (ball.hopsOff.length > 0) forgetEndedHops(ball)
   }
   world.there.length = there
   for (const mover of world.awake) {

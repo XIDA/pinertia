@@ -126,8 +126,7 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
     ball.restX = ball.restY = ball.restZ = 0
     letHopEnd(ball, contact.wantedSpeed)
   } else if (contact.wantedSpeed > 0) ball.lastPart = ball.outline ? -1 : contact.part
-  if (part.curved && contact.wantedSpeed > 0)
-    rememberHop(ball, contact.part, contact.corner, curveSpeed, Math.max(contact.wantedSpeed, vn))
+  if (part.curved && contact.wantedSpeed > 0) rememberHop(ball, contact.part, contact.corner, curveSpeed)
   contact.impulseForSpeed = 1 / (ball.inverseMass + contact.leverNormal * contact.leverNormal * inverseInertia)
   if (!ball.outline || contact.gap > 0) contact.wantedSpeed += closingSpeed(world, contact.gap)
   // A shape never rolls.

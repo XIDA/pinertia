@@ -2,6 +2,14 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## 0.16.0
+
+`behavior` is 8, so saves and recordings of older versions do not fit any more.
+
+### Repaired in 0.16.0
+
+- **A ball does not stick to a slanting wall any more.** In 0.15.0, a ball that had rolled along an `arc` or through a bend and left it could later come to a slanting wall, stop there, and creep up by 1 to 3 mm in each second, until something else hit it. A player saw a ball that hangs where it should roll down. On one table, it was 1 ball of 15. The engine remembered the last small hop of the ball along the curve without an end, and took the pull of gravity for a part of it. Now it forgets a hop when it must be over, wherever the ball is then. Versions before 0.15.0 do not have this fault.
+
 ## 0.15.0
 
 A world can be 2D now, a game can draw what the engine knows, and many balls cost less. `behavior` is 7 and the `format` of saves is 3: **saves and recordings of older versions do not fit any more**. Read [What plays in another way](#what-plays-in-another-way-in-0150) before you update a finished game, and [What breaks](#what-breaks-in-0150) for its code.
