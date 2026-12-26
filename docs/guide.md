@@ -1192,7 +1192,6 @@ A world needs no end. Forget it, and JavaScript takes its memory back.
 
 What this version cannot do exactly. The first ones can be met in a normal game:
 
-- **A ball that rolls off the end of a `wall`, a `block`, or an `arc`** begins to fall up to half a step too early or too late. Seen from the side, with 4 m/s and 60 mm above the ground, it lands at 482 to 498 mm, and a throw at 490 mm. Off a wall that rises by 20 degrees, it is up to 10.5 mm wrong. Off a `floor` or a `road`, it falls from the edge on.
 - **A press that comes 0.1 ms later** should move the shot of a flipper by about 0.4 mm, half a meter up the table. It moves it by -1.5 to +2.2 mm, because the coil works in small ticks.
 - **What moves goes through a `pushed` solid**, except a `wall` or an `arc` that keeps its height, see [Moving solids](#moving-solids). `Watch` tells it, also if a fast one goes through between two steps.
 - **A road bends exactly round only up and down.** To a side, it turns at the points of its `path`. A `pushed` solid cannot be where one bends up or down.
@@ -1205,6 +1204,7 @@ What this version cannot do exactly. The first ones can be met in a normal game:
 And these need a scene that is made for them:
 
 - A slow ball that rolls from one wall to the next one in the same line gets a little speed there if they are two solids, or not equally thick or high: 0.05 m/s become 0.0501. Inside of one solid, walls that are equal in both feel like one.
+- A ball that rolls off an edge falls from the edge on, with an error of up to 1.2 mm where it lands 60 mm lower, with 4 m/s. Three cases stay less exact, with up to 0.02 m/s: off a flipper while it swings, off a plate that a hinge or balls move, and over the outside of an `arc` or along a wall that turns away, when the ball is nearly fast enough to lift off by itself.
 - A ball in a bowl made of straight sides can swing over its lowest corner without end, by up to 2 mm to a side. In 4 minutes, none came more than 0.013 mm higher than it began. An `arc` is exact.
 - A pile of more than six equal balls in a narrow upright tray, with the full 9.81 m/s², can tremble without end: 6 of 310 such piles did. One ball goes to and fro by 0.06 mm with 0.011 m/s, which nobody sees. On the slope of a table, none did. A game that waits until all balls rest should count a ball below 0.02 m/s as at rest, or wait only for so many seconds.
 - A pile in which one ball has more than 1000 times the mass of those below it can tremble without end, with up to 0.2 m/s, and then costs 2 to 8 ms in each step on a PC. Seen with a ball of 50 mm on sixty of 3 mm.

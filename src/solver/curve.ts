@@ -202,7 +202,7 @@ export function slipToMiddle(mover: Mover, ball: Ball, radius: number, half: num
 const middle = { vx: 0, vy: 0, vz: 0 }
 
 /** Seen from a turning part, the straight way of the ball is bent. */
-function bendingFromTurn(mover: Mover, ball: Ball): number {
+export function bendingFromTurn(mover: Mover, ball: Ball): number {
   const { nx, ny, nz } = surface
   const { zx, zy, zz } = mover
   const w = mover.speed

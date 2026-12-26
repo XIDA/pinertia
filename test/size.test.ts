@@ -19,7 +19,8 @@ import { loadedBy } from './files.ts'
  * and make `ahead` and `ball` quick. The last 850 are for the rows and the contacts of balls: with them, 100 balls that roll and hit each other take about a
  * fifth less time, 400 about half, and 1,000 about 60% less. Another 300 are for the push of a flipper that ends where the ball rolls over its edge, and 60
  * brake no ball that a push holds. Another 1,100 are the hops of hops.ts: a ball that follows a curve on a table, in a narrow channel, or beside another ball is
- * not heard as a hit. The last 400 let a ball fall from the moment in which it rolls off an edge. Another 250 are for the boxes of what
+ * not heard as a hit. Another 2,100 let a ball fall from the moment in which it rolls off an edge: 400 for floors and roads, and the rest for walls, arcs,
+ * blocks, flippers, and what moves. Without them, it lands up to 10 mm beside a throw. Another 250 are for the boxes of what
  * moves: without them, one sensor that turns makes each ball ask all sensors in each step. The last 500 are for a tight box around each mover, see tighten() in
  * near-movers.ts: of seven movers beside a ball, it asks the parts of one. Another 130 make `carry` twice as fast, and 160 are for errors
  * that name the right way out of a layer in 3D and of a gravity with two numbers.
@@ -29,7 +30,7 @@ import { loadedBy } from './files.ts'
  * is in here. Another 850 let what closes fast bounce before it is solved together: without it, one solve took up to three quarters of the energy of a ball that hits a
  * pile.
  */
-const MOST_BYTES = 111_200
+const MOST_BYTES = 112_950
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]

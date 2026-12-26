@@ -4,21 +4,19 @@ import { stops } from './ask-game.ts'
 import { REMEMBER } from './constants.ts'
 import { NO_CONTACT, timeToMeet, timeToPart } from './contact-time.ts'
 import { gapOfPart, gapToBall, goesThrough, isFar, isThere, keepContacts, ROUNDING } from './contacts.ts'
+import { fallOff } from './fall-off.ts'
 import { flight, lookAlong } from './flight.ts'
 import { findPartsAround } from './grid.ts'
-import { dot, lengthOf } from './math.ts'
 import { gapNow } from './moving.ts'
 import { passes, roomForShape } from './shape-room.ts'
 import { timeOfPair } from './shape-time.ts'
 import { surface } from './shapes.ts'
-import type { Ball, Contact, Part, SolverWorld } from './world.ts'
+import type { Ball, Contact, SolverWorld } from './world.ts'
 
 /** An overlap that a game might see. Counted in SolverWorld.overlaps. */
 const VISIBLE_OVERLAP = 1e-4
 /** The most that one step pushes a ball out. Faster would look like a shot. */
 const MOST_PUSH_OUT = 1e-3
-/** Up to this speed away from a floor, in m/s, a ball rolls on it. A hop at a seam is no more. */
-const NO_JUMP = 1e-4
 /** A ball that is farther away than this cannot stop it. */
 const FAR_ENOUGH = 2 * MOST_PUSH_OUT
 
@@ -27,13 +25,14 @@ export const settleContacts = (world: SolverWorld): void => keepContacts(world, 
 
 /** Tiny overlaps come from rounding or from a jam. Pushes the ball out, but never into something else. Does the contact last? */
 function pushOut(world: SolverWorld, contact: Contact): boolean {
+  const wasOld = contact.isOld
   contact.isOld = true
   const ball = world.balls[contact.ball]!
   if (!ball.active || (contact.other >= 0 && !isThere(world.balls[contact.other]!))) return false
   const gap = contact.part >= 0 ? gapOfPart(world, ball, contact) : gapToBall(ball, world.balls[contact.other]!)
   if (gap > (ball.inPile ? -ROUNDING : -1e-9)) {
     if (gap < REMEMBER) return true
-    if (contact.part >= 0 && !ball.outline && !ball.held) fallOff(world, contact.ball, world.parts[contact.part]!)
+    fallOff(world, contact, gap, wasOld)
     return false
   }
   if (gap < -VISIBLE_OVERLAP) world.overlaps++
@@ -76,65 +75,6 @@ function pushOut(world: SolverWorld, contact: Contact): boolean {
   ball.y += ny * way
   ball.z += nz * way
   return true
-}
-
-/** Something threw it up, or it is much faster than a fall. */
-const isNoFall = (pull: number, out: number, longest: number): boolean => pull >= 0 || out > NO_JUMP || out < pull * longest
-
-/**
- * The ball rolled off the edge of a floor or a road in this step. Until its end, the solver took it as if it still lay there, so gravity would begin to
- * pull it half a step after that, wherever in the step the edge was. Now it gets the speed of a fall that began at the edge.
- */
-function fallOff(world: SolverWorld, ballId: number, part: Part): void {
-  if (part.kind !== 'triangle' || part.mover >= 0) return
-  const ball = world.balls[ballId]!
-  const pullUp = dot(ball.ax, ball.ay, ball.az, part.zx, part.zy, part.zz)
-  const outUp = dot(ball.vx, ball.vy, ball.vz, part.zx, part.zy, part.zz)
-  const longest = 2 * world.stepLength
-  // Nearly each bounce ends here, before anything has to be measured.
-  if (isNoFall(pullUp, outUp, longest) && isNoFall(-pullUp, -outUp, longest)) return
-  const far = gapNow(world, part, ball.x, ball.y, ball.z, 0)
-  const above = far * dot(surface.nx, surface.ny, surface.nz, part.zx, part.zy, part.zz)
-  const side = above < 0 ? -1 : 1
-  const nx = side * part.zx
-  const ny = side * part.zy
-  const nz = side * part.zz
-  const pull = side * pullUp
-  const out = side * outUp
-  if (isNoFall(pull, out, longest)) return
-  // From the edge to the ball, along the floor.
-  const x = far * surface.nx - above * part.zx
-  const y = far * surface.ny - above * part.zy
-  const z = far * surface.nz - above * part.zz
-  const way = lengthOf(x, y, z)
-  const speed = dot(ball.vx, ball.vy, ball.vz, x, y, z) / Math.max(way, ROUNDING)
-  // A slower ball rolls around the edge. In the last step, the edge may still have held one that was already over it.
-  if (speed * speed < -pull * ball.radius || way > 2 * speed * world.stepLength || liesOnSomething(world, ballId)) return
-  const more = pull * (way / speed - ball.owed) - out
-  ball.vx += more * nx
-  ball.vy += more * ny
-  ball.vz += more * nz
-}
-
-/** Most edges of triangles are only seams, and the ball rolls on. */
-function liesOnSomething(world: SolverWorld, ballId: number): boolean {
-  const ball = world.balls[ballId]!
-  for (const contact of world.contacts)
-    if (
-      (contact.ball === ballId || contact.other === ballId) &&
-      (contact.part < 0
-        ? gapToBall(ball, world.balls[contact.ball === ballId ? contact.other : contact.ball]!)
-        : gapOfPart(world, ball, contact)) < REMEMBER
-    )
-      return true
-  const reach = ball.radius + REMEMBER
-  findPartsAround(world, ball, reach)
-  for (const id of ball.near) {
-    const part = world.parts[id]!
-    if (isFar(ball, part, reach) || !stops(ball, part)) continue
-    if (gapNow(world, part, ball.x, ball.y, ball.z, ball.radius) < REMEMBER && surface.onPart) return true
-  }
-  return false
 }
 
 /** How far may the ball go along (nx, ny, nz) before it can touch a moving part? */

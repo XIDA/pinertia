@@ -6,6 +6,14 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 `behavior` is 9, so saves and recordings of older versions do not fit any more. With more than one ball, a game goes another way from the moment on when a ball hits a second one that touches something else at that moment. In 100 random games of 10 seconds with 2 balls, 5 did, and with 6 balls, 47.
 
+### What plays in another way
+
+| Where | What one hears or sees |
+| --- | --- |
+| A ball rolls off the end of a `wall`, a `block`, an `arc`, or a flipper that rests | It falls from the moment in which it is over the edge, as it did off a `floor` or a `road` since 0.15.0. Before, the fall began up to half a step too early or too late. Seen from the side, with 4 m/s and 60 mm above the ground, it landed up to 8.4 mm beside the end of a throw, and up to 10.5 mm off a wall that rises by 20 degrees. Now it is 0.3 mm and 1.2 mm. This also holds for walls that slide or turn by `aim`, for `pushed` solids, and for balls in a crowd |
+| A fast ball rolls over a seam of a `floor`, a `road`, or a `wall` and over the edge in one step, or beside another ball that is just falling off it | It falls from the edge on, too. In 0.16.0, also off a `floor` and a `road`, its speed there was up to 20 mm/s wrong |
+| The same on a table with a slope of 6.5 degrees, for example at the end of an inlane | Nobody sees it: 100 mm behind the end, a ball with 1 m/s was up to 0.14 mm beside its true way, and now most are within 0.01 mm. But the last digits differ, and they can grow with the hits that follow |
+
 ### Repaired
 
 - **A shot into a pile keeps more of its speed.** Where several things touch, all contacts are solved together, and that solve has no bounce. It took about 40% of the energy of a fast ball that hit a pile. Now all that closes fast there bounces first, the fastest first, as when each hit comes alone, and only the rest is solved together. A ball of 10 m/s that hits 60 lying balls leaves 11.6% of its energy in them after 3 steps in place of 9.0%, and the highest ball jumps 100 mm in place of 72. Stiff springs, which press all balls at the same time as steel does, say 24% and 182 mm. So a pile is still duller than steel.
