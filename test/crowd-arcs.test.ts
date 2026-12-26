@@ -26,7 +26,7 @@ const SLOW = 0.006
 const PUSHED = 24
 
 /**
- * In the exact way, so many of so many tables may get more, the known limits. Which ones do is chance: it changes with each last bit. Of 2,000, 4 did, 3 of them once and by a
+ * In the exact way, so many of so many tables may get more, the known limits. Which ones do is chance: it changes with each last bit. Of 2,000, 5 did, 3 of them once and by a
  * hair. In the worst, ten balls without any grip between an arc and a wall go up and down by up to 0.7 mm without end, with 0.003 J. So none may get more than MOST.
  */
 const OVER = { of: 400, may: 3 }

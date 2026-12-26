@@ -2,7 +2,7 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
-## Next
+## 0.17.0
 
 `behavior` is 9, so saves and recordings of older versions do not fit any more. With more than one ball, a game goes another way from the moment on when a ball hits a second one that touches something else at that moment. In 100 random games of 10 seconds with 2 balls, 5 did, and with 6 balls, 47.
 
