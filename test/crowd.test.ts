@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { World } from '../src/index.ts'
 import { ballsOf, cup, deepest, energyIn, falls, fill, make, membersOf, pressed, run, shaken, shot, solverOf, widthFor, type Scene } from './crowd-scenes.ts' // prettier-ignore
+import { box, pushed } from './pushed-shapes.ts'
 import { flipper, floor, R, SLOPE, solid, state, wall } from './support.ts'
 
 /** Deeper than this, a player sees it. Chosen: a third of a millimeter on the screen of a phone. */
@@ -185,6 +186,53 @@ test('a pile with a ball of 21 times the mass keeps the exact way, and is a crow
   let most = 0
   run(falls(60), world, 160, 260, () => (most = Math.max(most, membersOf(world))))
   assert.ok(most > 20, `${most} members`)
+})
+
+test('a pile with a gate, a pushed block, or a held ball in it keeps the exact way, and is a crowd again without it', () => {
+  const width = widthFor(60)
+  const middle = width / 2
+  const things: Record<string, (world: World) => string | number> = {
+    gate(world) {
+      const motion = { is: 'hinge', at: [middle, 80, 0], stops: [0, 90], tipMass: 0.05 } as const
+      world.put(solid('gate', wall([[middle, 80], [middle, 20]], 3, -40, 40), { motion })) // prettier-ignore
+      return 'gate'
+    },
+    block(world) {
+      world.put(pushed('block', [middle, 50], box(-20, -20, 20, 20), { from: -20, to: 20, within: box(10, 10, width - 10, 500) }))
+      return 'block'
+    },
+    ball(world) {
+      const id = world.add({ at: [middle, 60, 0], radius: R, mass: 1 })
+      world.hold(id, true)
+      return id
+    },
+  }
+  for (const [name, put] of Object.entries(things)) {
+    const [world, exact] = [true, false].map((withCrowds) => {
+      const made = cup(withCrowds, width)
+      const id = put(made)
+      fill(made, 60, width, 3, () => 1, 110)
+      let crowds = 0
+      let deep = 0
+      let hits = 0
+      // The first ones reach it after 20 steps.
+      run({ build: make }, made, 0, 20)
+      run({ build: make }, made, 20, 200, () => {
+        if (membersOf(made) > 0) crowds++
+        deep = Math.max(deep, deepest(made))
+        hits += made.ballHits.length
+      })
+      return { made, id, crowds, deep, hits }
+    })
+    assert.equal(world!.crowds, 0, `${name}: so many of 180 steps had a crowd`)
+    assert.ok(world!.deep < MOST_DEEP_AT_REST, `${name}: ${world!.deep * 1000} mm deep`)
+    assert.equal(world!.hits, exact!.hits, name)
+    world!.made.remove(world!.id)
+    for (const { id } of world!.made.balls) world!.made.push(id, [0, 0.5, 0])
+    let most = 0
+    run({ build: make }, world!.made, 200, 260, () => (most = Math.max(most, membersOf(world!.made))))
+    assert.ok(most > 20, `${name}: ${most} members without it`)
+  }
 })
 
 test('the work of a crowd in a step has a limit', () => {

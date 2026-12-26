@@ -236,13 +236,24 @@ export class Crowds {
     }
     // Balls that something has pressed into each other cost the exact way very much, also if all of them are slow.
     for (let i = 0; i < lists.pairs; i++) if (lists.gaps[i]! < -REMEMBER) fastest[this.leaderOf(lists.one[i]!)] = FAR
-    // Under a lid that comes down, or that waits for it, a pile is slow and yet not quiet.
     for (const mover of world.awake)
       for (const id of order) {
         const leader = this.leaderOf(id)
-        if (sizes[leader]! > STILL_MANY && fastest[leader]! < QUIET * QUIET && isPressing(world, mover, balls[id]!))
-          fastest[leader] = FAR
+        if (sizes[leader]! <= STILL_MANY || heaviest[leader] === FAR) continue
+        // Balls at a gate or a spinner never come to rest in a crowd: measured, some go on with 0.03 m/s, and the game hears four times as many hits.
+        if (hasNoMotor(mover)) {
+          if (isAt(world, mover, balls[id]!)) heaviest[leader] = FAR
+          // Under a lid that comes down, or that waits for it, a pile is slow and yet not quiet.
+        } else if (fastest[leader]! < QUIET * QUIET && isPressing(mover) && isAt(world, mover, balls[id]!)) fastest[leader] = FAR
       }
+    // The rounds cannot move a block that balls push, or a ball that the game holds. Each touch would be an event that solves the whole crowd.
+    for (const other of balls) {
+      if (!other || !(other.active || other.parked) || canJoin(other)) continue
+      for (const id of order) {
+        const { x, y, z, radius } = balls[id]!
+        if (isNearer(x - other.x, y - other.y, z - other.z, radius + other.radius + NEAR)) heaviest[this.leaderOf(id)] = FAR
+      }
+    }
   }
 
   private isInCrowd({ wasInCrowd }: Ball, id: number): boolean {
@@ -260,10 +271,11 @@ export class Crowds {
 
 const canJoin = ({ active, outline, held }: Ball): boolean => active && !outline && !held
 const isEven = (light: number, heavy: number): boolean => heavy <= MOST_UNEVEN * light
+const isNearer = (x: number, y: number, z: number, reach: number): boolean => x * x + y * y + z * z < reach * reach
 const take = (ball: Ball): void => void (ball.inCrowd = ball.wasInCrowd = ball.inPile = true)
-/** Is this mover on its way so near to the ball, or does it wait there? */
-const isPressing = (world: SolverWorld, mover: Mover, ball: Ball): boolean =>
-  (isMoving(mover) || mover.slowed < 1) &&
+const hasNoMotor = ({ drivenByCode, pushOn, pushOff }: Mover): boolean => !drivenByCode && pushOn === 0 && pushOff === 0
+const isPressing = (mover: Mover): boolean => isMoving(mover) || mover.slowed < 1
+const isAt = (world: SolverWorld, mover: Mover, ball: Ball): boolean =>
   !isOutOfReach(mover, ball, world.stepLength) &&
   mover.parts.some(
     (id) =>

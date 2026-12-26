@@ -42,11 +42,18 @@ export function cup(withCrowds: boolean, width: number, top = 6000): World {
   return world
 }
 /** In rows, a little beside their places, so that nothing stands on a point. */
-export function fill(world: World, balls: number, width: number, seed = 3, massOf: (i: number) => number = () => 1): void {
+export function fill(
+  world: World,
+  balls: number,
+  width: number,
+  seed = 3,
+  massOf: (i: number) => number = () => 1,
+  from = 25,
+): void {
   const d = dice(seed)
   const across = Math.floor((width - 10) / 31)
   for (let i = 0; i < balls; i++) {
-    const at = [5 + 31 * ((i % across) + 0.5) + d.between(-1.5, 1.5), 25 + 31 * Math.floor(i / across) + d.between(-1.5, 1.5), 0] as const // prettier-ignore
+    const at = [5 + 31 * ((i % across) + 0.5) + d.between(-1.5, 1.5), from + 31 * Math.floor(i / across) + d.between(-1.5, 1.5), 0] as const // prettier-ignore
     world.add({ at, radius: R, mass: massOf(i) })
   }
 }
@@ -107,7 +114,7 @@ export const shaken = (balls: number): Scene => ({
 
 /** How deep two balls are in each other, or one is in or behind a side of the cup, in m. */
 export function deepest(world: World, width = 0): number {
-  const balls = ballsOf(world)
+  const balls = ballsOf(world).filter(({ outline }) => !outline)
   let deep = 0
   balls.forEach((a, i) => {
     for (let k = 0; k < i; k++) {
