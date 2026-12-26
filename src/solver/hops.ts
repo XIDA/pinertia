@@ -3,7 +3,7 @@
 
 import { clamp, dot } from './math.ts'
 import { gapToPart } from './shape-touch.ts'
-import { surface } from './shapes.ts'
+import { copySurface, surface } from './shapes.ts'
 import { Hop, type Ball, type SolverWorld } from './world.ts'
 
 /**
@@ -41,10 +41,10 @@ export function hopToward(world: SolverWorld, ball: Ball, nx: number, ny: number
   if (ball.outline) return 0
   for (const { part: id, corner, speed } of ball.hopsOff) {
     if (id < 0 || speed === 0 || world.parts[id]!.mover >= 0) continue
-    Object.assign(kept, surface)
+    copySurface(surface, kept)
     gapToPart(world, world.parts[id]!, ball, corner)
     const { nx: ax, ny: ay, nz: az } = surface
-    Object.assign(surface, kept)
+    copySurface(kept, surface)
     const away = clamp(dot(ball.vx, ball.vy, ball.vz, ax, ay, az), -speed, speed)
     const part = -away * dot(ax, ay, az, nx, ny, nz)
     toward += part
