@@ -271,6 +271,49 @@ const ramps: Scene = {
   },
 }
 
+/**
+ * Curves that are exactly round, which the scenes above do not have: a loop, a round wall, a bent channel hardly wider than the ball, and a hill. On each of
+ * them, a ball rolls again and again.
+ */
+const CHANNEL = 90
+const channelSide = (radius: number): Solid =>
+  solid(
+    `channel${radius}`,
+    { is: 'arc', at: [250, 300], radius, start: 0, sweep: 270, thick: 6, bottom: 0, top: 40 },
+    { bounce: 0.3 },
+  )
+const ON_CURVES: readonly NewBall[] = [
+  state([-250, 40, R + 0.6], [0, 3.6, 0]),
+  state([0, 300 - 118 + R, R + 0.01], [2.6, 0, 0]),
+  state([250 + CHANNEL, 300, R + 0.01], [0, 2.8, 0]),
+  state([-120, 40, R + 0.6], [0, 2.7, 0]),
+]
+const curves: Scene = {
+  steps: 1440,
+  build(create) {
+    const road = { is: 'road', angle: 90, width: 44, side: 20 } as const
+    const world = open(create, [
+      floor(-500, -300, 900, 1300),
+      solid('loop', { ...road, at: [-250, 0, 0.5], pieces: [{ go: 150 }, { up: 360, radius: 80, shift: 55 }, { go: 250 }] }, { bounce: 0.3 }),
+      solid('hill', { ...road, at: [-120, 0, 0.5], pieces: [{ go: 100 }, { up: 25, radius: 200 }, { up: -50, radius: 200 }, { up: 25, radius: 200 }, { go: 100 }] }, { bounce: 0.3 }),
+      solid('round', { is: 'arc', at: [0, 300], radius: 121, start: 0, sweep: 360, thick: 6, bottom: 0, top: 40 }, { bounce: 0.5 }),
+      channelSide(CHANNEL + R + 3.5),
+      channelSide(CHANNEL - R - 3.5),
+    ]) // prettier-ignore
+    for (const one of ON_CURVES) world.add(one)
+    return world
+  },
+  play(world, step) {
+    // Each a little faster or slower than before, so that not one way decides for all.
+    if (step % 120 !== 0) return
+    const share = 1 + (((step / 120) % 5) - 2) * 0.04
+    world.balls.forEach(({ id }, i) => {
+      const { at, velocity } = ON_CURVES[i] as ReturnType<typeof state>
+      world.place(id, state(at, [velocity[0] * share, velocity[1] * share, 0]))
+    })
+  },
+}
+
 /** The room of a crowd with these sensors. */
 function sensing(base: Scene, sensors: readonly Sensor[]): Scene {
   const build = (create: Create): World => {
@@ -349,5 +392,6 @@ export const scenes: Readonly<Record<string, Scene>> = {
   'pins-rest': pins(480, false),
   carried,
   ramps,
+  curves,
   ...CALLS,
 }

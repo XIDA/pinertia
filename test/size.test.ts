@@ -23,8 +23,10 @@ import { loadedBy } from './files.ts'
  * moves: without them, one sensor that turns makes each ball ask all sensors in each step. The last 500 are for a tight box around each mover, see tighten() in
  * near-movers.ts: of seven movers beside a ball, it asks the parts of one. Another 130 make `carry` twice as fast, and 160 are for errors
  * that name the right way out of a layer in 3D and of a gravity with two numbers.
+ * Another 100 make the steps cheaper in which a ball hits something or leaves an edge: 2% of the time of one ball.
+ * Another 240 keep a ball in a gap that is a hair too narrow from being thrown out.
  */
-const MOST_BYTES = 109_360
+const MOST_BYTES = 109_700
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]

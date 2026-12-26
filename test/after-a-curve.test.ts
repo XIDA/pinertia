@@ -54,28 +54,14 @@ function mayRest(world: World | World2D): boolean {
   return !ways.some((way) => isFree(way) && -way[1] * PULL > 1.5 * held + 0.05)
 }
 
-/**
- * Is it in a gap that is as wide as the ball, to some thousandths of a millimeter? Between two walls that push nearly exactly against each other, a
- * rounding error becomes a push of any size. That throws a ball up by some millimeters, in all versions, and has nothing to do with curves.
- */
-function isClamped(world: World | World2D): boolean {
-  if (engineOf(world).contacts.length < 2) return false
-  const walls = wallsAt(world)
-  return walls.some((one) => walls.some((other) => one.nx * other.nx + one.ny * other.ny < -0.99))
-}
-
 /** Look after each step. It tells the first fault. */
 class Judge {
   private least = Infinity
   private steps = 0
-  private isFree = true
   look(world: World | World2D): string | undefined {
     const { x, y, vx, vy, vz } = engineOf(world).balls[0]!
     const now = energyOf(world)
-    const wasFree = this.isFree
-    this.isFree = !isClamped(world)
-    // The last push comes in the step in which it gets free.
-    this.least = this.isFree && wasFree ? Math.min(this.least, now) : now
+    this.least = Math.min(this.least, now)
     const where = `at ${(x * 1000).toFixed(1)}, ${(y * 1000).toFixed(1)}`
     if (now > this.least + ROOM) return `it got ${(now - this.least).toExponential(1)} J/kg ${where}`
     this.steps = Math.hypot(vx, vy, vz) < SLOW ? this.steps + 1 : 0

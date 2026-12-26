@@ -10,7 +10,7 @@ import { angle, dot, sinCos } from './math.ts'
 import { across, comesBackWith, hopToward, rememberHop } from './hops.ts'
 import { heldOf, lever, leverAt, seenFromPoint, seenSpeed } from './moving.ts'
 import { findNest, nest } from './nest.ts'
-import { fills, pushAgainstWay, surface } from './shapes.ts'
+import { copySurface, fills, pushAgainstWay, surface } from './shapes.ts'
 import { gapThere } from './shape-touch.ts'
 import { along as directions, answerTo, chooseAlong, push, solvePush, spinBall } from './push.ts'
 import type { Ball, Mover, Part, SolverWorld } from './world.ts'
@@ -18,17 +18,23 @@ import type { Ball, Mover, Part, SolverWorld } from './world.ts'
 /** Speed of the ball along the surface, seen from the part. Shared by the functions of this file. */
 export const along = { x: 0, y: 0, z: 0 }
 
+/** No new object for each hit. */
+const newSide = { ...surface }
+
 /**
  * Does the ball roll from another side on this one, nearly in line? At the start of the step, the side before took what gravity pressed on it in the
  * whole step. But it carries the ball only until now, so along the new side, the ball would keep the speed of the old slope: too much or too little, by
  * up to half a step of the difference. Beside the lowest corner of a bowl, such errors can fall into step with the swing and make it larger.
- * This gives the ball the speed that it has in the middle of the step on the new side.
+ * This gives the ball the speed that it has in the middle of the step on the new side. Keeps `surface`.
  */
 function changeSide(world: SolverWorld, ballId: number, partId: number): void {
   const ball = world.balls[ballId]!
   const { nx, ny, nz } = surface
+  let isKept = false
   for (const contact of world.contacts) {
     if (contact.ball !== ballId || contact.part === partId || world.parts[contact.part]?.mover !== -1) continue
+    if (!isKept) copySurface(surface, newSide)
+    isKept = true
     if (gapOfPart(world, ball, contact) > TOUCH) continue
     const inLine = dot(nx, ny, nz, surface.nx, surface.ny, surface.nz)
     // If the ball goes away from it, it has left it already, and got its speed then.
@@ -38,7 +44,7 @@ function changeSide(world: SolverWorld, ballId: number, partId: number): void {
     ball.vy += pressed * (inLine * ny - surface.ny)
     ball.vz += pressed * (inLine * nz - surface.nz)
   }
-  gapThere(world, world.parts[partId]!, ball)
+  if (isKept) copySurface(newSide, surface)
 }
 
 /** `corner` is the one with which a shape touches the part. */
@@ -77,9 +83,9 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number, corn
 
   // Part of the incoming speed only comes from following the curve. It is no impact.
   const bendSpeed = strength > 0 || isFilled ? 0 : outgoingSpeed(world, part, ball, d - ball.radius, rx, ry, rz)
-  const comesBack = comesBackWith(world, ball, partId, corner)
+  const comesBack = mover || part.curved ? comesBackWith(world, ball, partId, corner) : 0
   across.speed = 0
-  const oldCurveSpeed = comesBack || (mover ? 0 : hopToward(world, ball, nx, ny, nz))
+  const oldCurveSpeed = comesBack || (mover || ball.hopsOff.length === 0 ? 0 : hopToward(world, ball, nx, ny, nz))
   const acrossSpeed = across.speed
   const incoming = Math.min(0, vn + oldCurveSpeed)
   const pull = dot(ball.ax, ball.ay, ball.az, nx, ny, nz)
