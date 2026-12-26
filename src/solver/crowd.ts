@@ -8,10 +8,11 @@ import { FAR, REMEMBER } from './constants.ts'
 import { gapOfPart, listContacts } from './contacts.ts'
 import { Lists, ROOM_AT_MOVERS } from './crowd-lists.ts'
 import { isMoving, solveCrowd } from './crowd-solve.ts'
+import { fallOff } from './fall-off.ts'
 import { lengthOf } from './math.ts'
 import { gapNow } from './moving.ts'
 import { isOutOfReach } from './near-movers.ts'
-import type { Ball, Mover, SolverWorld } from './world.ts'
+import type { Ball, Contact, Mover, SolverWorld } from './world.ts'
 
 /** More balls than this are a crowd. Measured: 40 balls on flippers cost the same with 10, and more with 40. */
 const MANY = 20
@@ -111,22 +112,25 @@ export class Crowds {
     }
   }
 
-  /** At the end of a step, after settleContacts(): what still touches goes back to the world. */
+  /** At the end of a step, after settleContacts(): what still touches goes back to the world, and a member that rolled off an edge gets its fall. */
   settle(world: SolverWorld): void {
     const { balls } = world
-    const { members, kept } = this.lists
+    const { members, kept, known } = this.lists
     if (members.length === 0) return
     let left = 0
     for (const contact of kept) {
       const ball = balls[contact.ball]!
       const gap = contact.other < 0 ? gapOfPart(world, ball, contact) : gapBetween(ball, balls[contact.other]!)
-      if (gap < REMEMBER) {
-        contact.isOld = true
-        world.contacts.push(contact)
-      } else kept[left++] = contact
+      // It pushed in the first small step, so it was there at the start.
+      contact.isOld = true
+      if (gap < REMEMBER) world.contacts.push(contact)
+      else kept[left++] = contact
     }
     kept.length = left
     listContacts(world, world.contacts)
+    // Also what the last step has left: over an edge, a ball presses on nothing any more.
+    for (const contact of known.values()) letFall(world, contact)
+    for (const contact of kept) letFall(world, contact)
     for (const id of members) balls[id]!.inCrowd = false
     members.length = 0
   }
@@ -267,6 +271,12 @@ export class Crowds {
     while (leaders[id] !== id) id = leaders[id] = leaders[leaders[id]!]!
     return id
   }
+}
+
+function letFall(world: SolverWorld, contact: Contact): void {
+  if (contact.part < 0) return
+  const gap = gapOfPart(world, world.balls[contact.ball]!, contact)
+  if (gap >= REMEMBER) fallOff(world, contact, gap, contact.isOld)
 }
 
 const canJoin = ({ active, outline, held }: Ball): boolean => active && !outline && !held

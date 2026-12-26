@@ -54,8 +54,8 @@ test(`the entry for a game that draws adds less than ${MOST_OF_PLAY} bytes`, () 
   assert.ok(size > 500 && size <= MOST_OF_PLAY, `It has ${size} bytes.`)
 })
 
-/** Of `pinertia/crowds` alone, beside the main entry. Most games never load it. */
-const MOST_OF_CROWDS = 10_650
+/** Of `pinertia/crowds` alone, beside the main entry. Most games never load it. The last 130 let a member fall from the edge on. */
+const MOST_OF_CROWDS = 10_780
 
 test(`the entry for large piles adds less than ${MOST_OF_CROWDS} bytes`, () => {
   const main = loadedBy('dist/index.js')

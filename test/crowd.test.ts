@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { STEPS_PER_SECOND, type World } from '../src/index.ts'
 import { ballsOf, cup, deepest, drops, energyIn, falls, fill, make, membersOf, pressed, run, shaken, shot, solverOf, takeOver, widthFor, type Scene } from './crowd-scenes.ts' // prettier-ignore
 import { box, pushed } from './pushed-shapes.ts'
-import { dice, flipper, floor, R, SLOPE, solid, state, wall } from './support.ts'
+import { dice, flipper, floor, R, SLOPE, solid, state, STEP, wall } from './support.ts'
 
 /** Deeper than this, a player sees it. Chosen: a third of a millimeter on the screen of a phone. */
 const MOST_DEEP = 0.0005
@@ -406,4 +406,28 @@ test('a crowd does not stop a plate that goes away from it', () => {
     assert.ok(Math.abs(world.moved('plate') - to) < 1e-6, `After ${step} steps, it is at ${world.moved('plate')}.`)
   }
   mustHaveCrowds(steps)
+})
+
+test('a ball that rolls off an edge as part of a crowd falls from the edge on, as one alone does', () => {
+  /** How high they are 60 mm behind the edge, in mm. A row beside the edge goes over it at once, and its balls press on each other and on a side, across their way. */
+  const heights = (balls: number, v: number, before: number): number[] => {
+    const world = make(true)
+    world.gravity = [0, 2, -G]
+    world.put(floor(-600, -900, 0, 0))
+    world.put(solid('side', wall([[-600, 5], [600, 5]], 5, -300, 300), { bounce: 0, grip: 0 })) // prettier-ignore
+    for (let k = 0; k < balls; k++)
+      world.add({ at: [-before, -R - 0.001 - k * (2 * R + 0.0005), R], velocity: [v, 0, 0], grip: 0 })
+    for (let step = 0; step < (before + 60) / 1000 / v / STEP; step++) {
+      if (world.balls[0]!.x < 0) assert.ok(step < 2 || membersOf(world) === (balls > 1 ? balls : 0))
+      world.step()
+    }
+    return world.balls.map(({ z }) => z)
+  }
+  for (const v of [0.6, 1, 2, 4])
+    for (let i = 0; i < 12; i++) {
+      const before = 60 + v * 1000 * STEP * (i / 12)
+      const [alone] = heights(1, v, before) as [number]
+      for (const height of heights(26, v, before))
+        assert.ok(Math.abs(height - alone) < 0.01, `${v} m/s, ${i}: ${height} and ${alone} mm`)
+    }
 })
