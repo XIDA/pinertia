@@ -41,6 +41,8 @@ export function joinSeams(parts: readonly Part[]): void {
       part.beside.length > 0 ? part.beside.map((ways) => [...ways]) : [...edges, ...corners].map(() => [])
     for (const k of near[me]!) {
       const other = pieces[k]!
+      // A post has no straight side beyond its center that could hide another end.
+      if (other.part.kind === 'flipper' && other.part.length === 0) continue
       // The round end of a bar only goes on in one that is as thick and as high. A triangle has neither.
       if (other.part.radius !== part.radius || other.part.halfZ !== part.halfZ) continue
       // Rounding grows with the length. So in triangles over 1 m, the ways are shorter, and a neighbor must be nearer to be surely nearer.
