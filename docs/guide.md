@@ -1203,6 +1203,7 @@ What this version cannot do exactly. The first ones can be met in a normal game:
 - When loading an edited table, call `aim` for a new slide after `load`. A goal set on that slide before loading is lost.
 - A newly added flipper at its stop can have a different internal `atStop` flag in a save immediately after an edited load. In the resting and powered cases tested, the flags agree after one step and the motion is the same.
 - Where two separate walls meet, a ball can gain or lose speed as it rolls over their ends. Use one straight wall for a continuous straight rail.
+- If you use `after` to schedule a flipper press and release for the same instant, the engine can miss the release and leave the flipper up.
 - **A press that comes 0.1 ms later** should move the shot of a flipper by about 0.4 mm, half a meter up the table. It moves it by -1.5 to +2.2 mm, because the coil works in small ticks.
 - **What moves goes through a `pushed` solid**, except a `wall` or an `arc` that keeps its height, see [Moving solids](#moving-solids). `Watch` tells it, also if a fast one goes through between two steps.
 - **A road bends exactly round only up and down.** To a side, it turns at the points of its `path`. A `pushed` solid cannot be where one bends up or down.
