@@ -21,9 +21,9 @@ npm install git+https://github.com/XIDA/pinertia.git#main
 - Lengths are in mm, speeds in m/s, accelerations in m/s², angles in degrees. A steel ball has the radius 13.5.
 - x points right, y up the table, z up from the floor. The floor stays level: the slope is in the gravity, `createWorld({ gravity: slope(6.5) })`. A ball that lies on the floor has z = 13.5.
 - Mirror the path to mirror the bends of a road.
-- Read events after stepping. Callbacks during a step cannot see the events of the previous one.
-- A game without heights is a 2D world. Two numbers of gravity open it: `createWorld({ gravity: [0, -9.81] })` from the side, or `createWorld({ is2D: true })` from above without gravity. The calls are the same with two numbers in place of three, also in what comes back, and a third one is an error. No `top`, `floor`, or `road`: `layer: 1` lies above layer 0, and a `block` is filled, also one that stands still or slides.
-- Call `world.step()` 240 times for each second of play, and not once for each frame. A game that draws lets `Play` do that.
+- Read hits and events after `step()` and before saving. Loading clears them. Rules see no previous events, `blocked` or `strained`. Save `blocked` in game state before switching off a squeezed `pushed` solid.
+- In 2D, use `createWorld({ gravity: [0, -9.81] })` for a side view or `createWorld({ is2D: true })` for a top view without gravity. Use two coordinates for inputs and results. A third is an error. No `top`, `floor` or `road`. `layer: 1` is above layer 0. A `block` is filled even at rest or sliding.
+- Call `world.step()` 240 times per second. For rendering, `Play` handles the steps.
 - `add`, `place`, and `put` throw if the place is taken. `switch`, `change`, and `hold` return false instead. A ball without `velocity` lies still, also after `place`.
 - `aim` and `carry` count for one step only. Call them before each step, and start from `world.moved(id)` or `world.where(id)`.
 - A solid needs `bounce` and `grip`. One with `sensor: true` has neither: it stops nothing, and only reports `enter` and `leave` in `world.crossings`.
@@ -101,11 +101,11 @@ console.log({ score, drains })
 
 `power` moves a `hinge` that has a `tipSpeed`. Without it, balls move the hinge: a gate between `stops`, or a spinner without them, with `tipBrake` and `hang` so that it comes to rest upright. `aim` moves a `turn` or a `slide`, `carry` a `carried` solid, and balls push a `pushed` one. A `road` is a ramp along a `path`, or a loop, half pipe, or hill from `pieces` such as `{ go: 60 }` and `{ up: 360, radius: 80, shift: 60 }`. `lineOf` gives its line to draw it.
 
-For tests in Node, `pinertia/testing` has two judges. `const watch = new Watch(world)`, then `watch.step()` in place of `world.step()`, returns a text if a ball got into something. `const stuck = new Stuck(world)`, then `stuck.look()` after each step, returns one if a ball stayed at one place for 10 s. Use one of each for the whole game.
+In Node, import `Watch` and `Stuck` from `pinertia/testing`. Create `const watch = new Watch(world)` and `const stuck = new Stuck(world)` once per world. Use `watch.step()` instead of `world.step()` to report overlaps. Call `stuck.look()` after each step to report balls stuck for 10 s.
 
-For piles of 40 or more balls that move, `createWorld({ crowds })` with `crowds` from `pinertia/crowds` can save time. Leave it out for a few balls. Leave crowds off in narrow tubes. Balls can pass each other or escape through a wall.
+For 40+ moving balls in a pile, `createWorld({ crowds })` with `crowds` from `pinertia/crowds` can save time. Leave crowds off in narrow tubes. Balls can pass each other or escape through a wall.
 
-To see what the engine has, draw the lines of `debugLines(play)` from `pinertia/debug`: `points` has x, y, z of both ends of each line, and in 2D x and y. The next call fills the same list, so draw it at once.
+Draw `debugLines(play)` from `pinertia/debug` immediately. Each call reuses `points`, with both endpoints of each line in xyz or xy in 2D.
 
 ## Names and types
 
@@ -207,8 +207,6 @@ createWorld(options?: WorldOptions): World
 lineOf(road: Road, off?: Mm): RoadPoint[]
 ```
 
-Read hits and events before saving. Loading clears them. If a squeezed `pushed` solid will be switched off, save its `blocked` answer in the game state first.
-
 From `pinertia/play`:
 
 ```text
@@ -238,6 +236,6 @@ debugLines(from: World | World2D | Play | Play<World2D>, kinds?: DebugKind[]): D
 
 ## Docs
 
-- [Guide](https://github.com/XIDA/pinertia/blob/main/docs/guide.md): everything with short pieces of code, and a whole table as plain data. It is in the package, too, as `docs/guide.md`
-- [API](https://xida.github.io/pinertia/api/): each public name with all of its fields
+- [Guide](https://github.com/XIDA/pinertia/blob/main/docs/guide.md) with a complete table, also in `docs/guide.md`
+- [API](https://xida.github.io/pinertia/api/)
 - [Examples](https://github.com/XIDA/pinertia/tree/main/examples)
