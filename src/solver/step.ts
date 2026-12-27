@@ -80,6 +80,7 @@ const mostEvents = ({ maxEvents, there, movers }: SolverWorld): number =>
 
 function startStep(world: SolverWorld, time: number): void {
   if (!world.gridReady) buildGrid(world)
+  world.meetings.widest = -1
   world.now = 0
   world.stepLength = time
   world.nextMotorTick = 0

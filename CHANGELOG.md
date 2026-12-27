@@ -12,6 +12,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ### Changes
 
+- When few balls change direction, the search moves only their entries in the ordered list.
 - Steps with no pairs, sensors or pushed solids skip unused work.
 
 ## 0.17.4

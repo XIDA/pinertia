@@ -295,6 +295,10 @@ function noteChanges(world: SolverWorld): number {
     changed[changes++] = id
     isChanged[id] = 1
     meetings.setBox(id, ball, world.stepLength - world.now)
+    if (meetings.widest >= 0) {
+      if (changes <= FEW) meetings.move(id)
+      else meetings.widest = -1
+    }
   }
   return changes
 }
@@ -309,7 +313,11 @@ function searchMeetings(world: SolverWorld, changes: number): void {
   else
     for (let i = 0; i < changes; i++) {
       const id = changed[i]!
-      for (const other of balls[id]!.inCrowd ? outside : there) {
+      const ordered = meetings.widest >= 0 && outside === there
+      const list = ordered ? meetings.order : balls[id]!.inCrowd ? outside : there
+      for (let j = ordered ? meetings.from(id) : 0; j < list.length; j++) {
+        const other = list[j]!
+        if (ordered && meetings.isRightOf(id, other)) break
         // Two that have changed find each other only once.
         if (id === other || (isChanged[other] === 1 && other < id) || meetings.areApart(id, other)) continue
         searchMeeting(world, Math.max(id, other), Math.min(id, other))

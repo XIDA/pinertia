@@ -62,6 +62,26 @@ export class Meetings {
     }
   }
 
+  widest = -1
+  /** Move only this key. All others are still in order. */
+  move(place: number): void {
+    const { boxes, order } = this
+    const x = boxes[BOX * place]!
+    this.widest = Math.max(this.widest, boxes[BOX * place + 3]! - x)
+    let i = order.indexOf(place)
+    for (; i && boxes[BOX * order[i - 1]!]! > x; i--) order[i] = order[i - 1]!
+    for (; i + 1 < order.length && boxes[BOX * order[i + 1]!]! < x; i++) order[i] = order[i + 1]!
+    order[i] = place
+  }
+
+  from(place: number): number {
+    const { order, boxes } = this
+    const x = boxes[BOX * place]!
+    let i = order.indexOf(place)
+    while (i && x - boxes[BOX * order[i - 1]!]! <= this.widest) i--
+    return i
+  }
+
   /** Where the body in this place can be in the next `time` seconds. */
   setBox(place: number, ball: Body, time: number): void {
     const { boxes } = this
@@ -109,6 +129,11 @@ export class Meetings {
       let to = i
       for (; to > 0 && boxes[BOX * order[to - 1]!]! > left; to--) order[to] = order[to - 1]!
       order[to] = place
+    }
+    this.widest = 0
+    for (let i = 0; i < order.length; i++) {
+      const p = order[i]!
+      this.widest = Math.max(this.widest, boxes[BOX * p + 3]! - boxes[BOX * p]!)
     }
   }
 
