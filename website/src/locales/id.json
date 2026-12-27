@@ -171,7 +171,6 @@
   "get": {
     "title": "Pasang",
     "text": "Untuk JavaScript dan TypeScript, di browser dan di Node. {size} kB dalam bundel setelah gzip, tanpa dependensi. Ini versi awal, dan API-nya masih bisa berubah: <a>catatan perubahan</a> menyebut setiap perubahan.",
-    "newest": "npm masih memiliki versi yang lebih lama, dan sebagian kode di situs ini memerlukan versi terbaru. Versi terbaru tersedia <a>dari GitHub</a>.",
     "examples": "Contoh"
   },
   "footer": {

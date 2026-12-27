@@ -476,7 +476,6 @@ world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
           <h2 id="get">{t('get.title')}</h2>
           <p set:html={rich(words, 'get.text', { size: facts.kilobytes }, `${REPOSITORY}/blob/main/CHANGELOG.md`)} />
           <Command text="npm install pinertia" {words} />
-          <p set:html={rich(words, 'get.newest', {}, `${BASE}/start/#install`)} />
           <p class="buttons"><a class="button" {...to(`${BASE}/start/`)}>{t('hero.start')}</a><a class="button second" {...to(`${BASE}/examples/`)}>{t('get.examples')}</a></p>
         </div>
       </section>
