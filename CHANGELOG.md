@@ -13,6 +13,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 ### Changes
 
 - Rules now see empty event lists and no blocked flags during a step, just as after loading a save.
+- After a load, `blocked` remembers which solids had to wait, even when switched off. A replacement starts unblocked.
 - Mirrored bends now use matching diagonals. A single post has no preferred direction.
 - When few balls change direction, the search moves only their entries in the ordered list.
 - Steps with no pairs, sensors or pushed solids skip unused work.

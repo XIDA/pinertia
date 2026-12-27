@@ -333,6 +333,7 @@ export class RunningWorld implements World {
     this.solidList.remove(id)
     this.goals.delete(id)
     this.places.delete(id)
+    this.waited.delete(id)
     this.lettingGo.forget(id)
     this.sensors.forget(id)
     this.presses = this.presses.filter((press) => press.id !== id)
@@ -656,9 +657,7 @@ export class RunningWorld implements World {
     this.driveSolids()
     if (this.force || this.pulls) this.applyForce()
     this.runWithPresses()
-    for (const { timesBlocked, parts } of this.solver.awake)
-      if (timesBlocked > 0) this.waited.add(this.solidList.ofPart(parts[0]!).solid.id)
-    if (hasPushed) for (const { solid } of this.pushed.squeezed()) this.waited.add(solid.id)
+    this.seeWhoWaited()
     if (this.newHits.length > 1) this.newHits = oncePerSide(this.newHits)
     if (jammed.length > 0) this.silence(jammed)
     if (this.waited.size > 0 || this.lettingGo.isWaiting || this.freed.length > 0) this.freed = this.lettingGo.look(this.waited)
@@ -771,9 +770,17 @@ export class RunningWorld implements World {
     this.solidList.switchAll((id) => !data.off.includes(id))
     this.forgetHits()
     this.ballList.load(data.balls)
+    // A game asks for it between two steps, so it must hear the same as before the save.
+    this.seeWhoWaited()
     this.pulls = true
     this.isInStep = false
     this.notes?.add(true)
+  }
+
+  private seeWhoWaited(): void {
+    for (const { timesBlocked, parts } of this.solver.awake)
+      if (timesBlocked > 0 && parts.length > 0) this.waited.add(this.solidList.ofPart(parts[0]!).solid.id)
+    if (this.pushed.hasAny) for (const { solid } of this.pushed.squeezed()) this.waited.add(solid.id)
   }
 
   private forgetHits(): void {
