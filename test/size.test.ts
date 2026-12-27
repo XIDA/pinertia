@@ -75,8 +75,9 @@ test(`the entry for large piles adds less than ${MOST_OF_CROWDS} bytes`, () => {
 /**
  * Of `pinertia/debug` alone, beside the main entry. A bundler that shortens the names makes 4,500 of them. About 520 are for leaving almost no garbage, 500 for hits
  * that no picture would show, 550 for contacts, 250 of them for those that the engine has not in its list yet, 250 for axes with their stops, 200 for balls that turn, and 150 for the sentence about files of two versions.
+ * Drawing centered posts adds 10 gzip bytes, from 5,918 to 5,928. The 5,980-byte budget leaves 52 bytes for compression variation.
  */
-const MOST_OF_DEBUG = 5_920
+const MOST_OF_DEBUG = 5_980
 
 test(`the entry that shows what the engine knows adds less than ${MOST_OF_DEBUG} bytes, and nothing of \`Play\``, () => {
   const main = loadedBy('dist/index.js')

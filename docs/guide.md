@@ -888,6 +888,8 @@ world.load(JSON.parse(saved)) // back to the moment of the save
 
 A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids, in any order. The order of their fields does not count, but `brake: 0` is not the same as no `brake`. Everything goes on exactly as it would have without the save, to the last bit. Only `turned` of `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps it. After `load`, `hits` and `events` are empty until the next `step`. Read them before saving. Between steps, `blocked` normally keeps its answer across a load. The next step clears it before asking any rule.
 
+With `solidsMayDiffer: true`, the same solids still load normally. If the solids actually differ, a `pushed` solid with the same id and motion forgets its old squeeze. Its `blocked` flag stays false until the engine detects a squeeze again.
+
 A new world has each `pushed` solid at its start. If your game has put something else there since then, `put` throws `place-taken`. So put the `pushed` ones first, and switch them off. `load` switches them on again, where they were:
 
 ```js
