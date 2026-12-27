@@ -63,19 +63,29 @@ function withDrawings(title: string, text: string): string {
   }, text)
 }
 
+/** The address of each heading of the guide. A part has its own page, and a smaller heading stands on the page of its part. */
+export function urlsOf(parts: ReadonlyMap<string, string>): Map<string, string> {
+  return new Map(
+    [...parts].flatMap(([title, text]) => {
+      const page = `${BASE}/guide/${slugOf(title)}/`
+      return [[slugOf(title), page], ...[...text.matchAll(/^### (.+)$/gm)].map(([, own]) => [slugOf(own!), `${page}#${slugOf(own!)}`])] as [string, string][]
+    }),
+  )
+}
+
+const guideOf = (root: string): Map<string, string> => partsOf(readFileSync(join(root, 'docs/guide.md'), 'utf8'))
+
 export function guidePages(root: string): Page[] {
-  const parts = partsOf(readFileSync(join(root, 'docs/guide.md'), 'utf8'))
-  const slugs = new Set([...parts.keys()].map(slugOf))
-  // A smaller heading stands on the page of its part.
-  const pages = new Map([...parts].flatMap(([title, text]) => [...text.matchAll(/^### (.+)$/gm)].map(([, own]) => [slugOf(own!), slugOf(title)] as const)))
-  const urlOf = (anchor: string): string => (pages.has(anchor) ? `${BASE}/guide/${pages.get(anchor)}/#${anchor}` : `${BASE}/guide/${anchor}/`)
+  const parts = guideOf(root)
+  const urls = urlsOf(parts)
+  const urlOf = (anchor: string): string => urls.get(anchor) ?? `#${anchor}`
   const needs = needsOf(parts)
   for (const title of Object.keys(DRAWINGS)) if (!parts.has(title)) throw new Error(`docs/guide.md has no part "${title}".\nFix: change DRAWINGS in website/build/drawings.ts.`)
   return [...parts].map(([title, text]) => ({
     path: `guide/${slugOf(title)}`,
     title,
     description: firstSentence(text),
-    body: withLinks(withDrawings(title, text), 'docs', slugs, urlOf).replace(/^```js/m, (start) => (needs.has(title) ? `${needs.get(title)}\n\n${start}` : start)),
+    body: withLinks(withDrawings(title, text), 'docs', urls, urlOf).replace(/^```js/m, (start) => (needs.has(title) ? `${needs.get(title)}\n\n${start}` : start)),
   }))
 }
 
@@ -84,7 +94,6 @@ const FIRST = ['Quick start', 'While the game runs', 'With other engines and lib
 
 export function startPage(root: string): Page {
   const parts = partsOf(readFileSync(join(root, 'README.md'), 'utf8'))
-  const slugs = new Set([...partsOf(readFileSync(join(root, 'docs/guide.md'), 'utf8')).keys()].map(slugOf))
   const text = FIRST.map((title) => {
     const part = parts.get(title)
     if (!part) throw new Error(`README.md has no part "${title}".\nFix: change FIRST in website/build/guide.ts.`)
@@ -95,18 +104,18 @@ export function startPage(root: string): Page {
     path: 'start',
     title: 'First steps',
     description: 'Install Pinertia, run the first example in Node, and play it in a browser.',
-    body: withLinks(text, '.', slugs, (anchor) => `#${anchor}`),
+    body: withLinks(text, '.', urlsOf(guideOf(root)), (anchor) => `#${anchor}`),
   }
 }
 
 /** A document that is one page as a whole. Its first heading is the title. */
 export function documentPages(root: string): (Page & { readonly file: string })[] {
-  const slugs = new Set([...partsOf(readFileSync(join(root, 'docs/guide.md'), 'utf8')).keys()].map(slugOf))
+  const urls = urlsOf(guideOf(root))
   return DOCUMENTS.map(({ file, path, description }) => {
     const [, title, body] = /^# (.+)\n([^]*)$/.exec(readFileSync(join(root, file), 'utf8'))!
     // Code stays as it is: somebody copies it.
     const parts = body!.trim().split(/(^```[^]*?^```)/m)
-    return { file, path, title: title!, description, body: parts.map((part) => (part.startsWith('```') ? part : downloads(ownPictures(withLinks(part, 'docs', slugs, (anchor) => `#${anchor}`))))).join('') }
+    return { file, path, title: title!, description, body: parts.map((part) => (part.startsWith('```') ? part : downloads(ownPictures(withLinks(part, 'docs', urls, (anchor) => `#${anchor}`))))).join('') }
   })
 }
 

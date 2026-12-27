@@ -19,9 +19,9 @@ export const slugOf = (title: string): string =>
 
 /**
  * The same text with its links changed: a part of the guide has its own page, and other files are on GitHub.
- * `folder` is where the document lies, and `own` gives the address of a heading of the document itself.
+ * `folder` is where the document lies, `guide` has the address of each heading of the guide, and `own` gives the address of a heading of the document itself.
  */
-export function withLinks(text: string, folder: string, parts: ReadonlySet<string>, own: (anchor: string) => string): string {
+export function withLinks(text: string, folder: string, guide: ReadonlyMap<string, string>, own: (anchor: string) => string): string {
   return text.replace(/\]\(([^)\s]+)\)/g, (whole, link: string) => {
     if (link.startsWith(`${SITE}${BASE}/`)) return `](${link.slice(SITE.length)})`
     const isHere = link.startsWith(HERE)
@@ -30,8 +30,9 @@ export function withLinks(text: string, folder: string, parts: ReadonlySet<strin
     if (name === '') return `](${own(anchor)})`
     const file = isHere ? name : posix.join(folder, name)
     if (file === 'docs/guide.md') {
-      if (anchor && !parts.has(anchor)) throw new Error(`A link goes to #${anchor}, which is no part of the guide.\nFix: name a part of docs/guide.md.`)
-      return `](${BASE}/guide/${anchor || 'units-and-axes'}/)`
+      const url = guide.get(anchor || 'units-and-axes')
+      if (!url) throw new Error(`A link goes to #${anchor}, which is no part of the guide.\nFix: name a heading of docs/guide.md.`)
+      return `](${url})`
     }
     // As plain text, as an agent reads it.
     if (file === 'llms.txt') return `](${BASE}/${file})`

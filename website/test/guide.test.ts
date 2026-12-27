@@ -3,9 +3,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { needsOf, partsOf } from '../build/guide.ts'
+import { needsOf, partsOf, startPage, urlsOf } from '../build/guide.ts'
+import { withLinks } from '../build/links.ts'
 
-const parts = partsOf(readFileSync(join(import.meta.dirname, '../../docs/guide.md'), 'utf8'))
+const root = join(import.meta.dirname, '../..')
+const parts = partsOf(readFileSync(join(root, 'docs/guide.md'), 'utf8'))
 const needs = needsOf(parts)
 
 test('a part that needs only its imports says nothing else', () => {
@@ -28,4 +30,16 @@ test('a name is taken, too, if the part only sets a field of it', () => {
 test('a solid that another part puts into the world is named', () => {
   const said = needsOf(new Map([['One', "```js\nconst world = 1\nworld.put({\n  id: 'gate' })\n```"], ['Other', "```js\nworld.power('gate', true)\n```"]])).get('Other')!
   assert.match(said, /`world` and `gate` from/)
+})
+
+test('a link to a smaller heading of the guide goes to its place on the page of its part', () => {
+  const linked = (link: string) => withLinks(`[a](${link})`, '.', urlsOf(parts), (anchor) => `#${anchor}`)
+  assert.equal(linked('docs/guide.md#balls'), '[a](/pinertia/guide/balls/)')
+  assert.equal(linked('docs/guide.md#large-piles-of-balls'), '[a](/pinertia/guide/balls/#large-piles-of-balls)')
+  assert.equal(linked('docs/guide.md'), '[a](/pinertia/guide/units-and-axes/)')
+  assert.throws(() => linked('docs/guide.md#nothing'), /which is no part of the guide/)
+})
+
+test('the page of the first steps finds every link of the README', () => {
+  assert.match(startPage(root).body, /\]\(\/pinertia\/guide\/a-2d-world\/\)/)
 })
