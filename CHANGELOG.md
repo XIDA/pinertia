@@ -6,7 +6,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 ### Releases
 
-A version tag now publishes the same tested package to npm and the GitHub release. Each job can be retried independently.
+A stable version tag now publishes the tested package directly to npm. The GitHub release follows with the same package attached.
 
 ## 0.17.3
 

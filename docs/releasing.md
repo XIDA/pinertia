@@ -1,9 +1,10 @@
 # Releasing Pinertia
 
-Pushing a version tag to XIDA/pinertia authorizes publication. Use the exact version in package.json with a leading `v`. Put the release notes under the matching version heading in CHANGELOG.md without the `v`.
+A version tag authorizes direct npm publication. Use a higher stable version in the form X.Y.Z. The trusted publisher must allow `npm publish` for XIDA/pinertia and `publish.yml` without an environment.
 
-The trusted publisher on npm must allow direct `npm publish` for XIDA/pinertia and `publish.yml`, with no environment. No npm token or separate approval is needed.
+1. Run `npm version X.Y.Z --no-git-tag-version`. Rename `## Unreleased` in CHANGELOG.md to `## X.Y.Z` and check the notes.
+2. Commit the changes, push main and wait for CI to pass on that commit.
+3. Tag that exact commit with `git tag vX.Y.Z <commit>`. Push only that tag with `git push origin refs/tags/vX.Y.Z`. Never use `--tags`. Never move or delete a version tag.
+4. Check `npm view pinertia@X.Y.Z version dist.integrity`, the README on npmjs.com and the GitHub release. Compare the attached `.tgz` with the npm integrity value.
 
-The [workflow](../.github/workflows/publish.yml) checks the tag and notes, installs from the lock file, runs the type checks and full test suite, and packs the tested build once. GitHub and npm each verify the tag and checksums before using that tarball. The GitHub release includes the notes and tarball. The npm job publishes the same bytes.
-
-If one job fails, rerun only the failed job while the artifact is available. The other job can finish independently. A full rerun compares its build with the earlier artifact when available. A missing GitHub asset can be added on retry. If the tag moved or the bytes differ, stop and investigate. Never replace an existing asset or version. Only a registry response of 404 permits a new publish.
+The [workflow](../.github/workflows/publish.yml) tests and packs once. It announces the GitHub release only after npm accepts the package or already has the same bytes. Retry a failed job within 30 days. If the bytes differ, stop and investigate.
