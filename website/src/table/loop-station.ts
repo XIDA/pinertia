@@ -52,6 +52,7 @@ export function loopStation(page: Page, table: LoopTable): Station {
   })
   return {
     part: view,
+    main: find('loop-go'),
     game: () => view.game,
     corner: inArea(LOOP_AREA),
     next: () => {

@@ -400,15 +400,23 @@ test('a slider knows whether a finger holds it', () => {
   assert.equal(Slider.dragged.size, 0, 'another window hears how it lets go')
 })
 
+/** The page hears only the keys of the last one. Those of the tests before are deaf. */
+let pages = 0
+function hearKeys(lead: InstanceType<typeof Lead<Station>>, first: Station, isOff = () => false): void {
+  const own = ++pages
+  onKeys(lead, first, () => own !== pages || isOff())
+}
+
 test('the keys belong to the table that plays, and further down on the page, letters are off when everything stands', () => {
   const presses: string[] = []
   const element = new Fake()
-  const station = { part: { element, isAwake: false }, next() {}, press: (side: string, on: boolean) => presses.push(`${side} ${on ? 'up' : 'down'}`) } as unknown as Station
+  const main = Object.assign(new Fake('button'), { click: () => presses.push('main') })
+  const station = { part: { element, isAwake: false }, main, next() {}, press: (side: string, on: boolean) => presses.push(`${side} ${on ? 'up' : 'down'}`) } as unknown as Station
   const first = { ...station, part: { element: new Fake(), isAwake: false } } as unknown as Station
   const lead = new Lead<Station>({ now: () => now, scrolled: 0, height: 600, isBusy: false, see: (one) => ({ from: 0, to: one === station ? 600 : 0, high: 600 }), later() {} }, false)
   lead.add(station)
   let isOff = false
-  onKeys(lead, first, () => isOff)
+  hearKeys(lead, first, () => isOff)
   const press = (key: string, target = body, details = {}): string[] => {
     presses.length = 0
     fire(target, 'keydown', { key, code: `Code ${key}`, ...details })
@@ -420,7 +428,7 @@ test('the keys belong to the table that plays, and further down on the page, let
   assert.deepEqual(press('ф', body, { code: 'KeyA' }), left, 'the place of the key counts, too')
   assert.deepEqual(press('a', body, { ctrlKey: true }), [])
   assert.deepEqual(press('a', new Fake('input')), [])
-  assert.deepEqual(press(' '), [], 'the space bar scrolls the page')
+  assert.deepEqual(press(' '), ['main'], 'the space bar is for the main button')
   assert.deepEqual(press(' ', element), ['left up', 'right up', 'left down', 'right down'])
   assert.deepEqual(press(' ', new Fake('a')), [], 'it belongs to a link that has the focus')
   presses.length = 0
@@ -438,24 +446,26 @@ test('the keys belong to the table that plays, and further down on the page, let
 
 test('on the first screen, the space bar moves both flippers, but not from a link', () => {
   const presses: string[] = []
-  const first = { part: { element: new Fake(), isAwake: false }, next() {}, press: (side: string, on: boolean) => presses.push(`${side} ${on ? 'up' : 'down'}`) } as unknown as Station
+  const first = { part: { element: new Fake(), isAwake: false }, main: new Fake(), next() {}, press: (side: string, on: boolean, _: Event, who: string) => presses.push(`${side} ${on ? 'up' : 'down'} ${who}`) } as unknown as Station
   const lead = new Lead<Station>({ now: () => now, scrolled: 0, height: 600, isBusy: false, see: () => ({ from: 0, to: 600, high: 600 }), later() {} }, false)
   lead.add(first)
-  onKeys(lead, first, () => false)
+  hearKeys(lead, first)
   for (const [target, all] of [[new Fake('a'), 0], [new Fake('button'), 0], [body, 4]] as const) {
     presses.length = 0
     fire(target, 'keydown', { key: ' ', code: 'Space' })
     fire(target, 'keyup', { key: ' ', code: 'Space' })
     assert.equal(presses.length, all, target.tag)
+    // By this name, the first screen knows which of its keys lights up.
+    assert.ok(presses.every((press) => press.endsWith(' Space')))
   }
 })
 
 test('on the first screen, the keys that it names always play, and the space bar never scrolls there', () => {
   const presses: string[] = []
-  const first = { part: { element: new Fake(), isAwake: false }, next() {}, press: (side: string, on: boolean) => on && presses.push(side) } as unknown as Station
+  const first = { part: { element: new Fake(), isAwake: false }, main: new Fake(), next() {}, press: (side: string, on: boolean) => on && presses.push(side) } as unknown as Station
   const lead = new Lead<Station>({ now: () => now, scrolled: 0, height: 600, isBusy: false, see: () => ({ from: 0, to: 600, high: 600 }), later() {} }, false)
   lead.add(first)
-  onKeys(lead, first, () => false)
+  hearKeys(lead, first)
   /** What a key does: the flippers that go up, and if the page still scrolls or presses the button. */
   const press = (key: string, target = body): string => {
     presses.length = 0
@@ -468,12 +478,85 @@ test('on the first screen, the keys that it names always play, and the space bar
   lead.isPaused = false
   const button = Object.assign(new Fake('button'), { hasFocus: true, blur() { this.hasFocus = false } })
   assert.equal(press(' ', button), ' page', 'the keyboard has come to this button')
-  fire(button, 'click', { detail: 1 })
+  fire(button, 'pointerdown')
   assert.deepEqual([press(' ', button), button.hasFocus], ['left right', false], 'the mouse has pressed it')
   fire(button, 'keydown', { key: 'Tab', code: 'Tab' })
   assert.equal(press(' ', button), ' page', 'the keyboard has come back')
-  fire(button, 'click', { detail: 0 })
-  assert.equal(press(' ', button), ' page', 'a key or a reader for the screen has pressed it')
+})
+
+/** The stations below the first screen, each with its main button. */
+const stationsBelow = {
+  'shot-go': shotStation, 'wall-go': wallStation, 'tape-go': (page: Page) => (played.return(known), played.seek(0), (played.again = played.same = 0), tapeStation(page, played)), 'loop-go': (page: Page) => ((byId('loop-slider').value = '209'), loopStation(page, new LoopTable())),
+  'balls-go': (page: Page) => crowdStation(page, 0.005), 'code-go': codeStation, 'flat-go': flatStation,
+}
+/** The station with the keys of the page. `seen` is the share of its table that one sees, and `button` where its main button stands in the window. */
+function withKeys(id: keyof typeof stationsBelow, isPaused = false) {
+  const { station, page } = pageWith(stationsBelow[id])
+  page.isStill = isPaused
+  const sight = { now: () => now, scrolled: 0, height: 600, isBusy: false, seen: 1, see: () => ({ from: 0, to: 600 * sight.seen, high: 600 }), later() {} }
+  const lead = new Lead<Station>(sight, isPaused)
+  lead.add(station)
+  hearKeys(lead, {} as Station)
+  const press = (target = body, ms = 0, key = ' '): boolean => {
+    const { isPrevented } = fire(target, 'keydown', { key, code: key })
+    if (ms > 0) wait(ms)
+    fire(target, 'keyup', { key, code: key })
+    return isPrevented
+  }
+  return { station, sight, lead, press }
+}
+
+test('at each station, the space bar does what its main button does, also while everything stands', () => {
+  for (const id of Object.keys(stationsBelow) as (keyof typeof stationsBelow)[])
+    for (const isPaused of [false, true]) {
+      const all = [false, true].map((isKey) => {
+        const { station, press } = withKeys(id, isPaused)
+        assert.equal(station.main, byId(id), id)
+        assert.ok(id === 'balls-go' || !station.part.isAwake, `${id}: nothing has begun`)
+        if (isKey) assert.ok(press(), `${id}: the page does not scroll`)
+        else click(id)
+        const { isAwake } = station.part
+        wait(200)
+        return { isAwake, words: said(id), result: said(id.replace('go', 'result')) }
+      })
+      assert.ok(all[1]!.isAwake, `${id}: something moves`)
+      if (id !== 'balls-go') assert.deepEqual(all[1], all[0], id)
+    }
+})
+
+test('the space bar counts from the time of its press, and holds what a finger can hold', () => {
+  const { press } = withKeys('shot-go')
+  press()
+  const start = now
+  assert.equal(said('shot-go'), 'Flip!')
+  wait(1020)
+  fire(body, 'keydown', { key: ' ', code: ' ', at: start + 1036.749 })
+  fire(body, 'keyup', { key: ' ', code: ' ' })
+  assert.match(said('shot-result'), /^You pressed after 1,036\.7\u00a0ms\. That hits the target\./)
+
+  const more = withKeys('balls-go')
+  more.press()
+  wait(600)
+  const one = balls()
+  more.press(body, 900)
+  wait(600)
+  assert.ok(balls() >= one + 30, `${balls()} balls after ${one}`)
+})
+
+test('the space bar belongs to what the keyboard has reached, and to the page where no demo is', () => {
+  const { sight, press } = withKeys('wall-go')
+  assert.ok(!press(new Fake('a')), 'a link')
+  assert.ok(!press(byId('wall-many')), 'another button')
+  assert.ok(!press(new Fake('input')), 'a slider')
+  fire(byId('wall-many'), 'pointerdown')
+  assert.ok(press(byId('wall-many')), 'the mouse has pressed it before')
+  assert.ok(press(new Fake('input')), 'the mouse has moved it before')
+  sight.seen = 0.2
+  const box = { left: 0, right: 100, width: 100, height: 40 }
+  byId('wall-go').getBoundingClientRect = () => ({ ...box, top: 100, bottom: 140 })
+  assert.ok(press(), 'one sees little of the table, but its button')
+  byId('wall-go').getBoundingClientRect = () => ({ ...box, top: -140, bottom: -100 })
+  assert.ok(!press(), 'only the edge of a table is left')
 })
 
 test('each station plays round after round by itself', () => {

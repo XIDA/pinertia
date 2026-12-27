@@ -78,14 +78,20 @@ export class Lead<T extends Leader> {
     let least = Infinity
     let best: T | undefined
     for (const one of this.tables) {
-      const { from, to, high } = sight.see(one, false)
-      // A table that is higher than the window is never seen as a whole.
-      if (to - from < Math.min(high, sight.height) * 0.6) continue
+      if (!this.shows(one)) continue
+      const { from, to } = sight.see(one, false)
       const far = Math.abs(from + to - sight.height)
       if (far < least) [least, best] = [far, one]
     }
     // Between two tables, the last one goes on.
     return best ?? (this.table && isSeen(this.table, false) ? this.table : undefined)
+  }
+
+  /** One sees most of this table. */
+  shows(table: T): boolean {
+    const { from, to, high } = this.sight.see(table, false)
+    // A table that is higher than the window is never seen as a whole.
+    return to - from >= Math.min(high, this.sight.height) * 0.6
   }
 
   /** It may move now. */

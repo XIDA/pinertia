@@ -158,6 +158,7 @@ export function crowdStation(page: Page, tick = ownTick()): Station {
   reset()
   return {
     part: view,
+    main: go,
     game: () => view.game,
     corner: inArea(CROWD_TABLE),
     next: () => {

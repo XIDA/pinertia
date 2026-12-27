@@ -80,6 +80,7 @@ export function flatStation(page: Page): Station {
   tell()
   return {
     part: view,
+    main: go,
     game: () => view.game,
     corner: inArea(FLAT_TABLE),
     next: () => {

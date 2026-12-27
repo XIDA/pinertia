@@ -91,6 +91,10 @@ export class Fake {
     return { left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 }
   }
   blur(): void {}
+  /** As a script does it: nobody has pressed, so there is no `detail`. */
+  click(): void {
+    fire(this, 'click', { detail: 0 })
+  }
   before(): void {}
   prepend(): void {}
 }
@@ -119,6 +123,7 @@ let frames: ((now: number) => void)[] = []
 /** The time of the last frame, in ms. */
 export let now = 0
 Object.assign(globalThis, {
+  innerHeight: 600,
   document: { hidden: false, body, documentElement: { lang: 'en' }, addEventListener() {}, getElementById: byId, querySelectorAll: (what: string) => ['debug', 'pause'].flatMap((does) => (what === `[data-does='${does}']` ? [0, 1].map((demo) => demoButton(does as 'debug', demo)) : [])), createElementNS: (_: string, tag: string) => new Fake(tag) },
   matchMedia: () => ({ matches: false, addEventListener() {} }),
   addEventListener: (type: string, hear: Hear, how?: { readonly capture?: boolean }) => (how?.capture ? first : everywhere).addEventListener(type, hear),

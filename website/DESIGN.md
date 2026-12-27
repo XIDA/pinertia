@@ -19,7 +19,7 @@ A decision may change when there is a better reason than the one beside it. Then
 | The engine works out each result, when the site is built or in the browser. A typed number needs a test (`test/words.test.ts`), or a measurement that is named here | Numbers grow old, and visitors check them |
 | If something is drawn slower, thicker, or simpler than it is, the page says so | Same reason. The wall station names both of its factors |
 | Coral only for what moves, kicks, or can be pressed, and for the line that belongs to the visitor | It tells without words where to look and what to touch. If everything is coral, nothing is. The lines of the debug drawing are blue, because they must be seen on coral, too |
-| A finger that swipes scrolls the page, wherever it starts. Only an example that somebody has started takes all touches. The tables take only the keys ←, →, A, and D. They take Space only on the first screen, and on a table that has the focus, because everywhere else it scrolls | Nobody may be trapped by a game that they did not ask for |
+| A finger that swipes scrolls the page, wherever it starts. Only an example that somebody has started takes all touches. The tables take only the keys ←, →, A, D, and Space. Where no demo is in sight, Space scrolls, and the other keys that scroll always do | Nobody may be trapped by a game that they did not ask for |
 | With "reduce motion", nothing moves by itself. One button, the same at each demo, stops everything for everybody, and it stays stopped until somebody presses it again | Some people get sick from it |
 | A table plays by itself until somebody touches it, and then it is theirs. No value under a hand changes, and no shot that somebody made is replaced by one that they did not make. While the table plays itself, it says so | The page shows what one can do. It must never look as if the visitor did what the page did |
 | A slow device gets a simpler picture, never another game | The same shot must be the same everywhere |
@@ -166,7 +166,7 @@ One button at each demo shows what the engine knows, on all tables at once: firs
 - A button says what came of a press, also when it did not work. If the browser does not let the page copy, the words are marked, and the page says so.
 - Several keys and fingers can hold one flipper. It goes down when the last one lets go, and also when the window loses the focus.
 - The keys belong to the table that plays now. After a drag, a slider gives the arrow keys back. While everything stands, the letters further down are off, because somebody who speaks to the computer may type them by accident. The first screen names its keys, so there they always play.
-- On the first screen, the space bar never scrolls. A button that somebody has only clicked does not keep it, but one that the keyboard has reached does.
+- The space bar presses the main button of the demo that one sees, the only filled one, and on the first screen it moves both flippers. It counts from the time of its press, and holds what a finger can hold. A button that somebody has only clicked does not keep it, but one that the keyboard has reached does. A station names its button as `main`.
 - A press while everything is stopped plays only what it asks for.
 - A link to another server opens in a new tab, and says so to a reader for the screen. The build adds both (`build/outside.ts`), so nobody can forget it.
 - One button changes between light and dark, everywhere the same. It starts with what the system says, and follows it until somebody presses it.

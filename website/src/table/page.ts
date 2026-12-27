@@ -32,6 +32,8 @@ export interface Game {
 /** A table with everything around it that one can press. */
 export interface Station {
   readonly part: Part & { readonly group: Group }
+  /** Its main button. The space bar presses it. On the first screen, it is the list of the keys, and the space bar moves both flippers. */
+  readonly main: HTMLElement
   /** The game that one sees now. */
   game(): Game
   /** Where its table stands in the window. */
@@ -189,6 +191,16 @@ export function onSides(table: HTMLElement, press: NonNullable<Station['press']>
   onLeave((event) => [...held.keys()].forEach((pointer) => letGo(event, pointer)))
 }
 
+/** The buttons that somebody can hold, and what holds them for a key that stands on no button. */
+const holders = new WeakMap<HTMLElement, (on: boolean, event: Event) => void>()
+/** A key presses this button, or lets it go, as if it stood on it. */
+export function pressFor(button: HTMLElement, on: boolean, event: Event): void {
+  const hold = holders.get(button)
+  if (hold) hold(on, event)
+  // Any other button counts one press.
+  else if (on) button.click()
+}
+
 /** A button that counts from the moment when it goes down, by a finger, the mouse, or the keyboard, until the same one lets go. After a `pointercancel`, the finger only wanted to scroll. */
 export function onHold(button: HTMLElement, act: (on: boolean, event: Event) => void): void {
   /** The pointer or the key that holds it. */
@@ -203,6 +215,7 @@ export function onHold(button: HTMLElement, act: (on: boolean, event: Event) => 
     hand = undefined
     act(false, event)
   }
+  holders.set(button, (on, event) => (on ? press : letGo)('key', event))
   button.addEventListener('pointerdown', (event) => event.button === 0 && press(event.pointerId, event))
   for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) button.addEventListener(type, (event) => letGo(event.pointerId, event))
   button.addEventListener('blur', (event) => letGo(hand, event))

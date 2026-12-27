@@ -87,6 +87,7 @@ export function wallStation(page: Page): Station {
   resize()
   return {
     part: wall,
+    main: find('wall-go'),
     game: () => wall.game,
     corner: (box) => ({ x: box.left, y: box.bottom, pixels: pixels() }),
     next: () => {

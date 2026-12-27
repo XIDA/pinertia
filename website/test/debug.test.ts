@@ -78,7 +78,7 @@ function linesOf(game: Game): Vector3[] {
 function heroStation({ stage }: Page): Station {
   const view = new HeroView(stage, layoutAt(1440, 900), () => {})
   const part = { element: document.body, group: view.group, isAwake: true, go: (seconds: number) => view.go(seconds), show: (seconds: number) => view.show(seconds) }
-  return { part, game: () => ({ from: view.play, group: view.group }), corner: () => ({ x: 0, y: 0, pixels: 1 }), next() {} }
+  return { part, main: document.body, game: () => ({ from: view.play, group: view.group }), corner: () => ({ x: 0, y: 0, pixels: 1 }), next() {} }
 }
 
 const tape = new Tape()

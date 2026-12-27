@@ -58,6 +58,7 @@ export function codeStation(page: Page): Station {
   })
   return {
     part: view,
+    main: find('code-go'),
     game: () => view.game,
     corner: inArea(SHOT_TABLE),
     next: () => {
