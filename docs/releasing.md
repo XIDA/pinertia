@@ -7,4 +7,4 @@ A version tag authorizes direct npm publication. Use a higher stable version in 
 3. Tag that exact commit with `git tag vX.Y.Z <commit>`. Push only that tag with `git push origin refs/tags/vX.Y.Z`. Never use `--tags`. Never move or delete a version tag.
 4. Check `npm view pinertia@X.Y.Z version dist.integrity`, the README on npmjs.com and the GitHub release. Compare the attached `.tgz` with the npm integrity value.
 
-The [workflow](../.github/workflows/publish.yml) tests and packs once. It announces the GitHub release only after npm accepts the package or already has the same bytes. Retry a failed job within 30 days. If the bytes differ, stop and investigate.
+The [workflow](../.github/workflows/publish.yml) tests and packs once. It announces the GitHub release only after npm accepts the package or already has the same bytes. Push one version tag at a time and, after a failure, rerun only the failed jobs within 30 days, never all jobs. If the bytes differ, stop and investigate.

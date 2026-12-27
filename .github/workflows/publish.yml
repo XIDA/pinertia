@@ -135,11 +135,14 @@ jobs:
           if jq -e 'length == 0' matches.json >/dev/null; then
             gh release create "$tag" --draft --verify-tag --title "$tag" --notes-file notes.md
           fi
-          if ! jq -e --arg file "$file" 'any(.[].assets[]; .name == $file)' matches.json >/dev/null; then
-            gh release upload "$tag" "$file"
-          fi
+          draft=$(gh release view "$tag" --json isDraft --jq .isDraft)
+          case "$draft" in
+            true) gh release upload "$tag" "$file" --clobber ;;
+            false) ;; # Public assets are read-only. A missing file fails the download.
+            *) echo "::error::Cannot determine release status."; exit 1 ;;
+          esac
           gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP/attached"
           cmp "$file" "$RUNNER_TEMP/attached/$file" || { echo "::error::GitHub asset differs from tested package."; exit 1; }
-          if jq -e 'length == 0 or .[0].draft' matches.json >/dev/null; then
-            gh release edit "$tag" --draft=false
+          if [ "$draft" = true ]; then
+            gh release edit "$tag" --draft=false --prerelease=false --title "$tag" --notes-file notes.md
           fi
