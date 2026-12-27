@@ -34,8 +34,10 @@ import { loadedBy } from './files.ts'
  * Another 250 part by place what a crowd has left in each other: a speed for it would be energy from nothing.
  * Another 300 give the places of balls that are gone back: without them, six balls take up to 4.4 ms a step for ever after a flood of 1,000.
  * Another 100 ask only the parts near a ball what it is in: without them, balls at rest that a crowd has left in each other ask every wall in each step.
+ * The seven changes in 0.18, including the fixes for retained pairs, add 702 bytes to the 114,246 measured in 0.17.4.
+ * Allow the same 200 bytes for variation in compression across builds, on top of the measured 114,948.
  */
-const MOST_BYTES = 114_300
+const MOST_BYTES = 115_148
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
