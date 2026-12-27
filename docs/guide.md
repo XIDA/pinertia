@@ -1198,10 +1198,11 @@ What this version cannot do exactly. The first ones can be met in a normal game:
 
 - If you switch off a squeezed `pushed` solid before saving, `blocked` can change from true to false on load. If the game needs that answer, keep it in the game state before switching the solid off.
 
+- Where two separate walls meet, a ball can gain or lose speed as it rolls over their ends. Use one straight wall for a continuous straight rail.
 - **A press that comes 0.1 ms later** should move the shot of a flipper by about 0.4 mm, half a meter up the table. It moves it by -1.5 to +2.2 mm, because the coil works in small ticks.
 - **What moves goes through a `pushed` solid**, except a `wall` or an `arc` that keeps its height, see [Moving solids](#moving-solids). `Watch` tells it, also if a fast one goes through between two steps.
 - **A road bends exactly round only up and down.** To a side, it turns at the points of its `path`. A `pushed` solid cannot be where one bends up or down.
-- **The same solids in another order**, or the whole table turned by 90 degrees, play another game after a while: hits at the same moment then come in another order, and a round post is 0.001 mm longer in x than in y.
+- **The same solids in another order**, or the whole table turned by 90 degrees, play another game after a while: hits at the same moment can be handled in another order.
 - **A ball with a `force`** moves with the speed at the end of the step, so after a second with 1 m/s² it is 2 mm too far. With gravity, its place is exact.
 - **A ball that touches something** shows its speed without the last half step of gravity: up to 0.0023 m/s on a slope of 6.5 degrees. Its place is exact. If you take away what it lies on, it falls faster by as much.
 - **A fast ball that hits a pile** leaves only about half of the energy in it that steel balls would keep: 12% of its own after 3 steps, and with stiff springs as the judge 24%. Steel balls press each other all at the same time. Here one hit comes after the other, and each takes its share. So a pile is a little dull, and [crowds](#large-piles-of-balls) change nothing about it.
