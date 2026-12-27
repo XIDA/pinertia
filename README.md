@@ -18,7 +18,7 @@ Your game reads the buttons, draws the table, and plays the sounds. Pinertia mov
 Each of these is a table on the website, and you can try to break it:
 
 - [**One millisecond changes the shot.**](https://xida.github.io/pinertia/#shot) A press counts at its exact time, also between two frames of the screen.
-- [**A wall of 0.1 mm stops a ball at 300 m/s.**](https://xida.github.io/pinertia/#wall) The engine works out the moment of each hit, so a ball does not have to be slow or a wall thick.
+- [**A wall of 0.1 mm stops a ball at 300 m/s.**](https://xida.github.io/pinertia/#wall) By default, the engine works out the moment of each hit, so a ball does not have to be slow or a wall thick.
 - [**Go back, and the same game plays again.**](https://xida.github.io/pinertia/#tape) From the same start, the same calls give the same game, to the last bit. So you can [save, load, and record](docs/guide.md#save-load-and-record) it.
 - [**Start too low, and the ball falls out of the loop.**](https://xida.github.io/pinertia/#loop) Ramps, hills, half pipes, and loops bend exactly round, and nothing holds the ball in them.
 
@@ -261,7 +261,7 @@ A game without heights, seen from above or from the side, opens [a 2D world](doc
 
 Balls are the only bodies that turn and fly freely. A solid can also be pushed around by balls, but then it only slides on its level and never turns.
 
-A game with 60 frames in a second has 16.7 ms for each. On a desktop PC, 100 balls that fly around take about 1.5 ms of it. 100 balls that fall into one pile take about 3 ms, and up to 13 ms in the worst moments. A phone needs longer. For large piles, the optional [`pinertia/crowds`](docs/guide.md#large-piles-of-balls) takes less time, but the game then plays in another way.
+A game with 60 frames in a second has 16.7 ms for each. On a desktop PC, 100 balls that fly around take about 1.5 ms of it. 100 balls that fall into one pile take about 3 ms, and up to 13 ms in the worst moments. A phone needs longer. For large piles, the optional [`pinertia/crowds`](docs/guide.md#large-piles-of-balls) can save time. Leave crowds off in narrow tubes. Balls can pass each other or escape through a wall.
 
 ## For AI agents
 

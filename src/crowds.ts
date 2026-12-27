@@ -6,6 +6,6 @@ import type { CrowdMaker } from './solver/world.ts'
 
 /**
  * Gives a world crowds: `createWorld({ crowds })`. A pile of more than 20 balls that moves is then solved four times in a step, and not at the exact
- * moment of each touch. That takes less time, but the game plays in another way. All else stays exact.
+ * moment of each touch. Leave crowds off in narrow tubes. Balls can pass each other or escape through a wall.
  */
 export const crowds: CrowdWay = Object.freeze<CrowdMaker>({ version, make: () => new Crowds() })

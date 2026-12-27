@@ -49,7 +49,7 @@ A new world is empty. Without a `gravity`, it is `[0, 0, -9.81]`, as on a level 
 
 `world.step()` goes on by exactly 1/240 of a second. Call it 240 times for each second of play, however many frames your game draws. Read the events, `blocked` and `world.strained` after the step. The next step clears them before it asks a rule. Inside `decide` and `force`, `world.strained` is always `null`, with or without a load. Store any results your rules need before you start the next step. Everything that you read afterwards, such as `world.balls` and `world.hits`, belongs to the end of this step.
 
-The engine is deterministic: the same calls give the same game, to the last bit. And it works out the moment of each hit inside of the step. This is called continuous collision detection, and it keeps a fast ball from tunneling through a thin wall.
+The engine is deterministic: the same calls give the same game, to the last bit. By default, it works out the moment of each hit inside the step. This is called continuous collision detection, and it keeps a fast ball from tunneling through a thin wall.
 
 For a game that draws, [`Play`](#draw-between-two-steps) makes these calls.
 
@@ -638,13 +638,15 @@ world.force = null
 
 ### Large piles of balls
 
-Each touch has its exact moment, also in a pile, and each one solves the whole pile again. So 100 balls that fall into a box cost much more than 100 balls that fly. For such a game there are **crowds**: a pile of more than 20 balls that moves is then solved four times in a step, and not at each touch. A game asks for them when it opens the world:
+By default, each touch has its exact moment, also in a pile, and each one solves the whole pile again. So 100 balls that fall into a box cost much more than 100 balls that fly. For such a game there are **crowds**: a pile of more than 20 balls that moves is then solved four times in a step, and not at each touch. A game asks for them when it opens the world:
 
 ```js
 import { crowds } from 'pinertia/crowds'
 
 const pit = createWorld({ gravity: [0, -9.81], crowds })
 ```
+
+**Leave crowds off in narrow tubes. Balls can pass each other or escape through a wall.** In a tube 1.2 ball diameters wide, a heavy ball hit a column of 69 balls. The heaviest balls had 20 times the mass of the lightest. Two balls escaped through the side wall. With crowds off, no ball changed order or escaped in the same test.
 
 | What moves in one pile | Time with crowds |
 | --- | --- |
@@ -654,12 +656,14 @@ const pit = createWorld({ gravity: [0, -9.81], crowds })
 | 200 balls that fall into a box | about three quarters less |
 | 100 balls spread over 30 flippers, in many small piles | **about 7% more** |
 
-So take them if often 40 or more balls move in one pile. A game with a few balls, or with many that are spread, leaves them out: it then also loads 11 kB less. Measured on a PC, not on a phone.
+Consider crowds for open spaces where 40 or more balls often move in one pile. A game with a few balls, or with many that are spread, leaves them out: it then also loads 11 kB less. Measured on a PC, not on a phone.
 
 What else to know:
 
-- **The game plays in another way** as soon as a crowd forms: balls are about 0.02 mm deep in each other for a moment, and up to 0.25 mm if a high pile falls hard, in place of 0.01 mm. Balls of uneven sizes and masses that are hit fast go deeper: two crowds that fly at each other up to 2 mm, and rows that lie against a wall and are hit by a heavy ball up to 6 mm, for up to a second. So keep the heaviest ball at most about 3 times as heavy as the lightest one, or leave crowds off. The order of two hits at nearly the same time can differ. No ball goes through a wall, because what a pile meets from outside keeps its exact moment.
-- **A hit between two balls of crowds comes up to 1 ms early**, a quarter of a step, also if two crowds fly at each other. No ball goes through another one. But the balls turn that much too early: with 4 m/s each, up to 8 mm before they touch, and with 12 m/s up to 24 mm.
+- **The game plays in another way** as soon as a crowd forms: balls are about 0.02 mm deep in each other for a moment, and up to 0.25 mm if a high pile falls hard, in place of 0.01 mm. Balls of uneven sizes and masses that are hit fast go deeper: two crowds that fly at each other up to 2 mm, and rows that lie against a wall and are hit by a heavy ball up to 6 mm, for up to a second. So keep the heaviest ball at most about 3 times as heavy as the lightest one, or leave crowds off. The order of two hits at nearly the same time can differ.
+- **A hit between two balls of crowds comes up to 1 ms early**, a quarter of a step, also if two crowds fly at each other. The balls can turn that much too early: with 4 m/s each, up to 8 mm before they touch, and with 12 m/s up to 24 mm.
+- An early turn can send a ball into a wall it would have missed. If the wall's `decide` rule awards points, the game can count a hit that should have missed.
+- A group of balls can lose most of its energy when it hits a wall head-on. In a test with 40 balls and full bounce, only 2.5% of the energy remained.
 - **What a crowd leaves in each other never becomes speed.** In a world without gravity, balls that have come to rest may stay up to about 0.03 mm deep in each other. They part by place when there is room, and nothing starts to move by it.
 - **Two crowds at the same time change each other's last digits**, also far apart. A game with the same calls still has the same bits on each device. But what happens in one box is not the same as if the other box were empty.
 - A pile that lies still, or that has a gate, a `pushed` solid, a held ball, or a ball with more than 20 times the mass of another one in it, keeps the exact way, and costs as much as without crowds.
@@ -1203,6 +1207,9 @@ What this version cannot do exactly. The first ones can be met in a normal game:
 - When loading an edited table, call `aim` for a new slide after `load`. A goal set on that slide before loading is lost.
 - A newly added flipper at its stop can have a different internal `atStop` flag in a save immediately after an edited load. In the resting and powered cases tested, the flags agree after one step and the motion is the same.
 - Where two separate walls meet, a ball can gain or lose speed as it rolls over their ends. Use one straight wall for a continuous straight rail.
+- A flipper press partway through a step can shift the path of a distant ball. In a four-second test, a press 2 m away changed the position by up to 0.16 mm.
+- Pressing one flipper can change how a ball bounces off the other, even when that flipper stays up. In 40 drops with a press two steps before impact, the direction changed by up to 9.2 degrees.
+- With [crowds](#large-piles-of-balls), a ball can trigger a wall rule early, a group can lose most of its bounce, and balls in a narrow tube can change order or escape through a wall.
 - If you use `after` to schedule a flipper press and release for the same instant, the engine can miss the release and leave the flipper up.
 - **A press that comes 0.1 ms later** should move the shot of a flipper by about 0.4 mm, half a meter up the table. It moves it by -1.5 to +2.2 mm, because the coil works in small ticks.
 - **What moves goes through a `pushed` solid**, except a `wall` or an `arc` that keeps its height, see [Moving solids](#moving-solids). `Watch` tells it, also if a fast one goes through between two steps.
@@ -1210,7 +1217,7 @@ What this version cannot do exactly. The first ones can be met in a normal game:
 - **The same solids in another order**, or the whole table turned by 90 degrees, play another game after a while: hits at the same moment can be handled in another order.
 - **A ball with a `force`** moves with the speed at the end of the step, so after a second with 1 m/s² it is 2 mm too far. With gravity, its place is exact.
 - **A ball that touches something** shows its speed without the last half step of gravity: up to 0.0023 m/s on a slope of 6.5 degrees. Its place is exact. If you take away what it lies on, it falls faster by as much.
-- **A fast ball that hits a pile** leaves only about half of the energy in it that steel balls would keep: 12% of its own after 3 steps, and with stiff springs as the judge 24%. Steel balls press each other all at the same time. Here one hit comes after the other, and each takes its share. So a pile is a little dull, and [crowds](#large-piles-of-balls) change nothing about it.
+- **A fast ball that hits a pile** leaves only about half of the energy in it that steel balls would keep: 12% of its own after 3 steps, and with stiff springs as the judge 24%. Steel balls press each other all at the same time. Here one hit comes after the other, and each takes its share. This impact loses energy even with [crowds](#large-piles-of-balls) off.
 - **Many balls that come to rest in a pile** cost much time. 40 of them that fall into a box take about 1 ms of a frame (four steps) on a PC, and the slowest 1 of 100 frames 2 to 4 ms. If a game has larger piles, see [Large piles of balls](#large-piles-of-balls).
 
 And these need a scene that is made for them:
@@ -1222,7 +1229,7 @@ And these need a scene that is made for them:
 - Many balls of very different sizes that fall into a narrow upright cup can jam, and a few such piles never come to rest. Of 390 piles of 28 balls with radii from 4 to 60 mm, with the full 9.81 m/s², 7 were jammed after 6 seconds, and 3 still after 26. The pile stands still, and now and then a small ball hangs in it between two larger ones that only touch it from above. Each step then costs 2 to 3 ms on a PC. On the slope of a table, 3 of 390 jammed, and of 300 random tables with equal balls none.
 - A pile in which one ball has more than 1000 times the mass of those below it can tremble without end, with up to 0.2 m/s, and then costs 2 to 8 ms in each step on a PC. Seen with a ball of 50 mm on sixty of 3 mm.
 - A ball in a bent channel exactly as wide as the ball gets wedged by rounding, and stops. With 0.01 mm of room, it rolls through, but with a `grip` of 1 it can lose up to a quarter of its speed in half a circle. With 0.05 mm, a fast ball loses up to 4% more than along the outer wall alone, and from 0.1 mm on nothing more.
-- A ball in a gap between a wall and a `pushed` solid that is 0.01 to 0.02 mm too narrow can be thrown up by some millimeters: of 941 random gaps up to 0.3 mm too narrow, 3 to 6 gave it energy, and the highest throw was 10 mm.
+- A wall and a `pushed` solid can launch a ball if the gap between them is just too narrow. In 941 random gaps the highest rise was 10 mm. With no room for the solid to move, all 12 tests with gaps 0.005 to 0.1 mm too narrow threw the ball up. In the 0.005 mm case a resting ball rose 976 mm. Leave room for the solid to move.
 - Two touching balls that roll from a straight wall into a bend one behind the other can tap each other there once, with up to 0.56 m/s. Many rounds of a small loop can end in such a tap, too.
 - A ball with more than 200 contacts in one step waits for the rest of the step, and `world.strained` names it. If it waits in two steps in a row, it loses its whole speed, also the part along a narrow channel. Seen only between walls that leave the ball a hair of room, and in jams of many balls under a press.
 - Eight balls that a `force` of 60 m/s² or more presses to one post tremble and do not come to rest.

@@ -7,6 +7,10 @@ everything that will meet until the next time.
 **Only a game that asks for them has crowds:** `createWorld({ crowds })`, with `crowds` from `pinertia/crowds`. The
 [guide](guide.md#large-piles-of-balls) says when that pays. The main entry loads nothing of it, and a world without them plays the
 same bits as if they did not exist. A save says whether its world had them, and `load` refuses one of the other kind.
+
+**Leave crowds off in narrow tubes. Balls can pass each other or escape through a wall.**
+In the [tube test described in the guide](guide.md#large-piles-of-balls), two balls escaped with crowds on and none with crowds off.
+
 `node --import ./test/crowds-on.ts --test <files>` plays any test with crowds.
 
 ## How it works
@@ -34,8 +38,8 @@ same bits as if they did not exist. A save says whether its world had them, and 
   one of two balls has no room, the other one goes, whichever of them is marked.
 - Where gravity or a force pulls, such a contact does get a speed, but at most 0.2 mm/s: a pile that lies sinks by a hair in each
   step, and has no room to part. `test/end-of-a-crowd.test.ts` holds the energy and the walls.
-- What comes from outside is still an event at its exact moment: a ball that hits the crowd, a wall, a mover. So no ball goes
-  through a wall.
+- The engine still checks contacts with walls and movers between rounds. An early turn can trigger a wall rule that the ball
+  would otherwise miss. A group hitting a wall head-on can lose most of its energy.
 
 ## What it brings
 
