@@ -43,6 +43,8 @@ export function firstScreen(page: Page): Station {
     // Only something new, because the reader says whatever is written here.
     if (now !== said) goal.innerHTML = said = now
     goal.ariaLive = isPlayed ? 'polite' : 'off'
+    // The letters on the keys do nothing while everything stands, so a reader for the screen leaves them out.
+    for (const letter of keys.querySelectorAll<HTMLElement>('.letter')) letter.ariaHidden = `${wasStill}`
     lights.classList.toggle('won', isWon)
     LETTERS.forEach((letter, i) => lights.children[i]?.classList.toggle('lit', down.has(letter)))
   }

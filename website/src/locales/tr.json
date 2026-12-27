@@ -19,10 +19,10 @@
     "flat": "2B",
     "get": "Kurulum",
     "docs": "Belgeler",
-    "github": "GitHub üzerinde Pinertia",
+    "github": "Kaynak kod",
     "languages": "Dil",
     "auto": "Otomatik: {language}",
-    "theme": "Açık ve koyu görünüm arasında geçiş yap",
+    "theme": "Tema",
     "more": "Daha fazla"
   },
   "hero": {

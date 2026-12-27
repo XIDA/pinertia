@@ -19,10 +19,10 @@
     "flat": "2D",
     "get": "Pasang",
     "docs": "Dokumen",
-    "github": "Pinertia di GitHub",
+    "github": "Kode sumber",
     "languages": "Bahasa",
     "auto": "Otomatis: {language}",
-    "theme": "Ganti antara terang dan gelap",
+    "theme": "Tema",
     "more": "Lainnya"
   },
   "hero": {

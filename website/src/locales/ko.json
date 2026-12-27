@@ -19,10 +19,10 @@
     "flat": "2D",
     "get": "설치",
     "docs": "문서",
-    "github": "GitHub의 Pinertia",
+    "github": "소스 코드",
     "languages": "언어",
     "auto": "자동: {language}",
-    "theme": "밝은 화면과 어두운 화면 전환",
+    "theme": "테마",
     "more": "더 보기"
   },
   "hero": {

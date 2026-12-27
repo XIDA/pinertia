@@ -19,10 +19,10 @@
     "flat": "2D",
     "get": "安装",
     "docs": "文档",
-    "github": "GitHub 上的 Pinertia",
+    "github": "源代码",
     "languages": "语言",
     "auto": "自动：{language}",
-    "theme": "切换浅色和深色",
+    "theme": "主题",
     "more": "更多"
   },
   "hero": {

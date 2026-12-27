@@ -19,10 +19,10 @@
     "flat": "2D",
     "get": "Instalar",
     "docs": "Docs",
-    "github": "Pinertia en GitHub",
+    "github": "Código fuente",
     "languages": "Idioma",
     "auto": "Automático: {language}",
-    "theme": "Cambiar entre claro y oscuro",
+    "theme": "Tema",
     "more": "Más"
   },
   "hero": {

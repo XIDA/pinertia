@@ -19,10 +19,10 @@
     "flat": "2D",
     "get": "Loslegen",
     "docs": "Doku",
-    "github": "Pinertia auf GitHub",
+    "github": "Quellcode",
     "languages": "Sprache",
     "auto": "Automatisch: {language}",
-    "theme": "Zwischen Hell und Dunkel wechseln",
+    "theme": "Darstellung",
     "more": "Mehr"
   },
   "hero": {

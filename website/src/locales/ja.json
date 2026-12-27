@@ -19,10 +19,10 @@
     "flat": "2D",
     "get": "導入",
     "docs": "ドキュメント",
-    "github": "GitHubのPinertia",
+    "github": "ソースコード",
     "languages": "言語",
     "auto": "自動：{language}",
-    "theme": "ライトとダークを切り替える",
+    "theme": "テーマ",
     "more": "その他"
   },
   "hero": {

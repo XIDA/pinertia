@@ -157,7 +157,7 @@ code, .value { font-family: var(--values); }
 @media (prefers-reduced-motion: no-preference) { .lights.won g { animation: blink 0.4s steps(2, jump-none) 3; } }
 @keyframes blink { from { opacity: 0.15; } }
 
-.cards { position: absolute; inset: auto 0 calc(18 * var(--mm)); width: min(100% - 2 * clamp(1rem, 3vw, 2.5rem), 1000 * var(--mm)); margin-inline: auto; display: flex; justify-content: space-between; align-items: flex-end; }
+.cards { position: absolute; inset: auto 0 calc(18 * var(--mm)); width: min(100% - 2 * clamp(1rem, 3vw, 2.5rem), 1000 * var(--mm)); margin-inline: auto; display: flex; justify-content: space-between; align-items: flex-start; }
 .card { width: calc(50% - 150 * var(--mm)); font-size: clamp(0.95rem, 10 * var(--mm), 1.5rem); line-height: 1.4; }
 .card p { text-wrap: pretty; }
 .card :is(p, .command) { user-select: text; -webkit-user-select: text; }
@@ -173,8 +173,8 @@ code, .value { font-family: var(--values); }
 .keys dl > div { display: flex; align-items: center; gap: 0.8em; padding: 0.12em 0; }
 .keys dt { min-width: 4.4em; }
 .keys dd { margin: 0; }
-/* While everything stands, letters are for the page. */
-[data-still] .keys .letter { display: none; }
+/* While everything stands, letters are for the page. They keep their place, so nothing moves when one presses pause. How pale they are is chosen. */
+[data-still] .keys .letter { opacity: 0.35; }
 .with-finger { display: none; }
 @media (hover: none) { .with-finger { display: block; } .with-keys, .keys .title { display: none; } }
 /* On a low screen, what stands further down on the page anyway goes first. */
