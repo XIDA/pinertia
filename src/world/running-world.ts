@@ -643,34 +643,37 @@ export class RunningWorld implements World {
     this.newStrained = null
     // Most steps have nothing to do in most of the next lines. What does not run is not read from slow memory either: after the pause between two
     // frames, the code of the engine is in no cache. So what can be empty is looked at first.
-    this.pushed.start()
-    this.metBalls.start()
+    const hasPushed = this.pushed.hasAny || this.pushedHits.length > 0
+    const canMeet = this.solver.balls.length > 1 || this.ballHits.length > 0
+    if (hasPushed) this.pushed.start()
+    if (canMeet) this.metBalls.start()
     const wereJammed = this.ballList.jammed()
     const isJammed = wereJammed.length > 0
     const jammed = isJammed ? wereJammed.map((id) => ({ ball: this.ballList.get(id), at: this.touching(id) })) : []
     const jammedPairs = isJammed ? this.metBalls.jammedPairs(wereJammed) : []
     this.driveSolids()
-    this.applyForce()
+    if (this.force || this.pulls) this.applyForce()
     this.runWithPresses()
     if (this.waited.size > 0) this.waited.clear()
     for (const { timesBlocked, parts } of this.solver.awake)
       if (timesBlocked > 0) this.waited.add(this.solidList.ofPart(parts[0]!).solid.id)
-    if (this.pushed.hasAny) for (const { solid } of this.pushed.squeezed()) this.waited.add(solid.id)
-    this.newHits = oncePerSide(this.newHits)
+    if (hasPushed) for (const { solid } of this.pushed.squeezed()) this.waited.add(solid.id)
+    if (this.newHits.length > 1) this.newHits = oncePerSide(this.newHits)
     if (jammed.length > 0) this.silence(jammed)
-    this.freed = this.lettingGo.look(this.waited)
+    if (this.waited.size > 0 || this.lettingGo.isWaiting || this.freed.length > 0) this.freed = this.lettingGo.look(this.waited)
     this.strained = this.newStrained
-    this.hits = sorted(this.newHits, byTime)
-    this.crossings = sorted(this.newCrossings, byTime)
-    this.ballHits = this.metBalls.finish(jammedPairs)
-    this.pushedHits = sorted(
-      this.pushed.hits(),
-      (a, b) => a.after - b.after || compare(a.solid, b.solid) || compare(a.other, b.other),
-    )
+    this.hits = this.newHits.length > 1 ? this.newHits.sort(byTime) : this.newHits
+    this.crossings = this.newCrossings.length > 1 ? this.newCrossings.sort(byTime) : this.newCrossings
+    if (canMeet) this.ballHits = this.metBalls.finish(jammedPairs)
+    if (hasPushed)
+      this.pushedHits = sorted(
+        this.pushed.hits(),
+        (a, b) => a.after - b.after || compare(a.solid, b.solid) || compare(a.other, b.other),
+      )
     this.allEvents = null
     this.ballList.look()
     this.checkNumbers()
-    this.pushed.finish()
+    if (hasPushed) this.pushed.finish()
     this.isInStep = false
     this.notes?.add()
   }
@@ -893,14 +896,15 @@ export class RunningWorld implements World {
   private runUntil(time: Seconds): void {
     if (time - this.before <= SHORTEST_PIECE) return
     const lasts = time - this.before
-    this.sensors.start()
+    const hasSensors = this.solidList.sensors.length > 0 || this.solver.recordWays
+    if (hasSensors) this.sensors.start()
     step(this.solver, lasts)
     const { strained } = this.solver
     if (strained) {
       const at = times([strained.x, strained.y, strained.z], 1 / M)
       this.newStrained ??= this.pushed.isOne(strained.ball) ? { at } : { ball: this.ballList.at(strained.ball).id, at }
     }
-    this.sensors.finish(this.before, lasts, this.newCrossings)
+    if (hasSensors) this.sensors.finish(this.before, lasts, this.newCrossings)
     this.before = time
   }
 
@@ -911,7 +915,7 @@ export class RunningWorld implements World {
       const broken = [...this.solidList.all].find(({ movement }) => movement?.mover === mover)!
       no('lost-number', broken.solid.id, 'its place or speed is not a number after this step', FIX_NUMBERS)
     }
-    const lost = this.pushed.broken()
+    const lost = this.pushed.hasAny ? this.pushed.broken() : undefined
     if (lost?.isPulled)
       no('lost-number', lost.solid.id, 'it was pulled so hard that its place or speed is no number any more', 'pull less')
     if (lost) no('lost-number', lost.solid.id, 'its place or speed is not a number after this step', FIX_NUMBERS)

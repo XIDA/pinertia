@@ -10,6 +10,10 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - The minimum `kick.above` is now 0.05 m/s. Lower values return a `bad-input` error because gravity alone could trigger a kick.
 - Save format 5 distinguishes the ends of rotating bars from block corners numbered 100 and above. The engine rejects format 4 saves before reading their contents.
 
+### Changes
+
+- Steps with no pairs, sensors or pushed solids skip unused work.
+
 ## 0.17.4
 
 - A stable version tag publishes directly to npm, then attaches the same package to the GitHub release.

@@ -340,7 +340,7 @@ export class Balls {
 
   /** After each step, and after a change of a place or size between two steps. */
   look(): void {
-    this.leaving = endWhoIsApart(this.world, this.leaving)
+    if (this.leaving.length > 0) this.leaving = endWhoIsApart(this.world, this.leaving)
     this.haveMoved()
   }
 

@@ -22,6 +22,10 @@ export class LettingGo {
   private readonly none = new EmptyList()
   private waits = new Map<string, number>()
 
+  get isWaiting(): boolean {
+    return this.waits.size > 0
+  }
+
   constructor(solids: Solids, balls: Balls, pushed: Pushed, touching: Mm) {
     this.solids = solids
     this.balls = balls
