@@ -1,8 +1,14 @@
 ---
 // The footer of Starlight, and below it the same words as on the homepage.
 import Default from '@astrojs/starlight/components/Footer.astro'
+import { version } from 'pinertia'
+import { REPOSITORY } from '../../site.ts'
+import { to } from '../rich.ts'
 import Legal from './Legal.astro'
 ---
 
 <Default><slot /></Default>
-<div class="legal not-content"><Legal /></div>
+<div class="legal not-content">
+  <p><strong>Pinertia v{version}</strong> · <a {...to(`${REPOSITORY}/blob/main/CHANGELOG.md`)}>Changelog</a></p>
+  <Legal />
+</div>

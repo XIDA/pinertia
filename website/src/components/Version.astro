@@ -1,0 +1,15 @@
+---
+// The version of the engine that runs on this site, as a link to what is new in it. The site is built from the newest state, so this is the newest version.
+import { version } from 'pinertia'
+import { REPOSITORY } from '../../site.ts'
+import { wordsIn } from '../languages.ts'
+import { to } from '../rich.ts'
+import type { Words } from '../words.ts'
+interface Props {
+  /** The documentation gives none, so it is in English. */
+  words?: Words
+}
+const { words = wordsIn('en') } = Astro.props
+---
+
+<a class="version" {...to(`${REPOSITORY}/blob/main/CHANGELOG.md`)} title={words.t('footer.changelog')}>v{version}</a>

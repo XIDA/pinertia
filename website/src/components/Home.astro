@@ -19,6 +19,7 @@ import Source from './Source.astro'
 import Table from './Table.astro'
 import Theme from './Theme.astro'
 import ThemeStart from './ThemeStart.astro'
+import Version from './Version.astro'
 import crowdText from '../table/crowd.ts?raw'
 import heroText from '../table/hero.ts?raw'
 import loopText from '../table/loop.ts?raw'
@@ -173,6 +174,7 @@ const frame = exact(FRAME, 1)
     <nav class="bar" id="bar" aria-label={t('bar.main')}>
       <a class="icon own-mark" href="#hero" aria-label={t('bar.home')} title={t('bar.top')} set:html={mark} />
       <div class="parts">{parts.map((id) => <a href={`#${id}`} data-name={t(`bar.${id}`)}>{t(`bar.${id}`)}</a>)}<span class="mark" aria-hidden="true"></span></div>
+      <Version {words} />
       <a class="docs" {...to(`${BASE}/start/`)}>{t('bar.docs')}</a>
       <details class="drop" id="more">
         <summary class="icon" aria-label={t('bar.more')} title={t('bar.more')}><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.6" d="M5 12H5.01M12 12H12.01M19 12H19.01" /></svg></summary>
@@ -481,7 +483,7 @@ world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
     </main>
 
     <footer>
-      <p>Pinertia {version} · <a {...to(`${REPOSITORY}/blob/main/LICENSE`)}>{t('footer.license')}</a> · <a {...to(`${REPOSITORY}/blob/main/CHANGELOG.md`)}>{t('footer.changelog')}</a> · <a {...to(`${REPOSITORY}/tree/${COMMIT}/website/src/table`)}>{t('footer.tables')}</a> · <a {...to(`${BASE}/llms.txt`)}>{t('footer.agents')}</a></p>
+      <p><strong>Pinertia v{version}</strong> · <a {...to(`${REPOSITORY}/blob/main/LICENSE`)}>{t('footer.license')}</a> · <a {...to(`${REPOSITORY}/blob/main/CHANGELOG.md`)}>{t('footer.changelog')}</a> · <a {...to(`${REPOSITORY}/tree/${COMMIT}/website/src/table`)}>{t('footer.tables')}</a> · <a {...to(`${BASE}/llms.txt`)}>{t('footer.agents')}</a></p>
       <Legal {words} />
       <Languages here={tag} />
     </footer>

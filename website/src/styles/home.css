@@ -75,7 +75,10 @@ code, .value { font-family: var(--values); }
 /* With a script, it is always one line, and what has no room stands in the menu at its end. */
 .fits { flex-wrap: nowrap; justify-content: flex-start; }
 .fits .parts { flex: none; flex-wrap: nowrap; }
-.bar :is(.parts a, .docs) { flex: none; white-space: nowrap; }
+.bar :is(.parts a, .version, .docs) { flex: none; white-space: nowrap; }
+/* It comes second to all that leads somewhere on this page. */
+.bar .version { color: var(--soft); font-size: 0.9rem; }
+.bar .version::after { content: none; }
 [data-over] { display: none; }
 /* The browser may paint before its script runs, and nobody should see the bar jump. */
 @media (scripting: enabled) { .bar:not(.fits) > * { visibility: hidden; } }
@@ -86,7 +89,7 @@ code, .value { font-family: var(--values); }
 /* Without one, a narrow window shows only the documentation and the menu. */
 @media (max-width: 78rem) {
   .bar:not(.fits) { flex-wrap: nowrap; }
-  .bar:not(.fits) .parts { display: none; }
+  .bar:not(.fits) :is(.parts, .version) { display: none; }
 }
 /* The icon of the site, in the colors of the page. */
 .icon.own-mark svg { width: 34px; height: 34px; stroke: none; }
@@ -403,6 +406,7 @@ text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; 
 .command.primary[data-copy='done'] .status { inset: 0; display: grid; place-items: center start; padding-inline-start: 0.81em; color: var(--on-press); font: 700 0.9em/1.2 var(--values); }
 footer { max-width: 78rem; margin: 0 auto; padding: 2.5rem clamp(1.25rem, 3vw, 2.5rem) 3.5rem; border-block-start: 1px solid var(--line); color: var(--soft); font-size: 0.95rem; }
 footer a { color: inherit; }
+footer strong { color: var(--ink); }
 footer p + p { margin-top: 0.6em; }
 [aria-disabled='true'] { opacity: 0.55; cursor: default; }
 

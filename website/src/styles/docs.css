@@ -47,6 +47,10 @@
 /* No line between the icon of GitHub and the button for light and dark. */
 .header .social-icons::after { content: none; }
 .header .social-icons { gap: 0; }
+/* The version of the engine, beside the icons. */
+.version { padding: 0.7rem 0.6rem; color: var(--sl-color-gray-2); font-size: 0.9rem; text-decoration: none; white-space: nowrap; }
+.version:hover { color: var(--sl-color-text-accent); text-decoration: underline; }
+.version::after { content: none !important; }
 .site { display: grid; place-items: center; width: 44px; height: 44px; color: var(--sl-color-white); }
 .site:hover { background: var(--sl-color-gray-5); border-radius: 6px; }
 .site svg { height: 24px; }
@@ -97,6 +101,7 @@ a[target='_blank']:not(:has(svg))::after { content: '\2197'; content: '\2197' / 
 
 .legal { margin-block-start: 2rem; font-size: 0.9rem; color: var(--sl-color-gray-3); }
 .legal a { color: inherit; }
+.legal strong { color: var(--sl-color-white); }
 
 /* An example: its picture, and the frame on top of it while it runs. Beside and below it, there is always room to scroll. */
 .example { container-type: inline-size; position: relative; height: min(68svh, 30rem); overflow: hidden; border-radius: 4px; background: #10151c; }
