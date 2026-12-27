@@ -183,8 +183,16 @@ function moveTo(x: number, y: number, z: number): void {
   pen.size = MM
 }
 
-/** Brings points from a frame to the world, in mm. Before that, it turns them by an angle. The frame is at the place of `pen`, and not at its own one. */
-function bring(own: readonly number[], to: Float32Array, frame: Frame): void {
+/**
+ * How a frame is turned, as a list. After more than four forms of a frame, of the world, of balls, and of movers, V8 makes a new number each time that one is
+ * read. So each solid is asked only once.
+ */
+const axesOf = ({ xx, xy, xz, yx, yy, yz, zx, zy, zz }: Frame): number[] => [xx, xy, xz, yx, yy, yz, zx, zy, zz]
+const WORLD = new Frame()
+const STRAIGHT = axesOf(WORLD)
+
+/** Brings points from a frame to the world, in mm. Before that, it turns them by an angle. The frame is at the place of `pen`. */
+function bring(own: readonly number[], to: Float32Array, turn: readonly number[] = STRAIGHT): void {
   const { at, size } = pen
   const x = at[0]
   const y = at[1]
@@ -192,24 +200,21 @@ function bring(own: readonly number[], to: Float32Array, frame: Frame): void {
   const c = Math.cos(pen.angle) * size
   const s = Math.sin(pen.angle) * size
   const isFlat = to.length * 3 === own.length * 2
-  // Once for all points. A frame is of the world, of a ball, or of a mover, and after more than four forms of them V8 leaves garbage each time that one is read.
-  const { xx, xy, xz, yx, yy, yz, zx, zy, zz } = frame
   for (let i = 0, k = 0; i < own.length; i += 3) {
     const a = own[i]! * c - own[i + 1]! * s
     const b = own[i]! * s + own[i + 1]! * c
     const h = own[i + 2]! * size
-    to[k++] = x + xx * a + yx * b + zx * h
-    to[k++] = y + xy * a + yy * b + zy * h
-    if (!isFlat) to[k++] = z + xz * a + yz * b + zz * h
+    to[k++] = x + turn[0]! * a + turn[3]! * b + turn[6]! * h
+    to[k++] = y + turn[1]! * a + turn[4]! * b + turn[7]! * h
+    if (!isFlat) to[k++] = z + turn[2]! * a + turn[5]! * b + turn[8]! * h
   }
 }
-const WORLD = new Frame()
 
 /** What never moves, of points in a frame that stands in the world. `size`: how many numbers a point has there. */
 function standing(own: readonly number[], frame: Frame, size: number): Lines {
   const lines = linesOf((own.length / 3) * size, false)
   moveTo(frame.ox * MM, frame.oy * MM, frame.oz * MM)
-  bring(own, lines.points, frame)
+  bring(own, lines.points, axesOf(frame))
   return lines
 }
 
@@ -246,6 +251,8 @@ interface Made {
   /** As its mover sees it. */
   readonly own: readonly number[]
   readonly frame: Frame
+  /** It never changes: what turns has its angle beside it. */
+  readonly axes: readonly number[]
   /** What never moves: the solid itself, or the axis of one that moves. */
   readonly still: Lines | null
 }
@@ -260,7 +267,7 @@ function make({ parts }: RunningWorld['solver'], { movement, partIds, obstacle }
   const frame = movement?.mover ?? WORLD
   const all = once(own.flatMap(waysOf), frame, size)
   const still = !motion ? all : movement && motion.is !== 'carried' && once(axisOf(movement, all), frame, size)
-  return { own: all, frame, still: still ? standing(still, frame, size) : null }
+  return { own: all, frame, axes: axesOf(frame), still: still ? standing(still, frame, size) : null }
 } // prettier-ignore
 
 type Track = NonNullable<ReturnType<Play['tracks']['get']>>
@@ -271,10 +278,13 @@ const CIRCLE = Array.from({ length: 2 * ROUND }, (_, i) => (((i + 1) >> 1) * 2 *
 const LEVEL = CIRCLE.flatMap(([a, b]) => [a, b, 0])
 const TURNS_2D = [...LEVEL, 0, 0, 0, 1, 0, 0]
 const TURNS = [...LEVEL, ...CIRCLE.flatMap(([a, b]) => [a, 0, b]), ...CIRCLE.flatMap(([a, b]) => [0, a, b])]
-/** Fractions from the start, as in all that is used again here: V8 made each call four times slower after a first one before the first step, whose balls are not turned. */
-const axes = Object.assign(new Frame(), { xx: 0.5, xy: 0.5, xz: 0.5, yx: 0.5, yy: 0.5, yz: 0.5, zx: 0.5, zy: 0.5, zz: 0.5 })
-/** How far a solid is turned, and where its middle is: x and y. */
+/**
+ * How far a solid is turned, and where its middle is: x and y. Fractions from the start, as in all that is used again here: V8 made each call four times slower
+ * after a first one before the first step, whose balls are not turned.
+ */
 const pose: [angle: number, x: number, y: number] = [0.5, 0.5, 0.5]
+/** How the ball is turned, see axesOf(). */
+const turns = [...pose, ...pose, ...pose]
 /** From the pen to its last three numbers. The same line again. */
 const line = [0, 0, 0, 0.5, 0.5, 0.5]
 
@@ -353,7 +363,7 @@ class Picture {
     const lines = (this.arrows[this.used++] ??= linesOf(this.flat ? 4 : 6))
     pen.angle = 0
     pen.size = size
-    bring(line, lines.points, WORLD)
+    bring(line, lines.points)
     this.show(lines, kind, solid, ball)
   }
 
@@ -363,7 +373,7 @@ class Picture {
     const size = this.flat ? 2 : 3
     let all = made.get(placed)
     if (!all) made.set(placed, (all = make(this.engine['solver'], placed, size)))
-    const { own, frame, still } = all
+    const { own, frame, axes, still } = all
     const kind = !placed.on ? 'off' : sensor ? 'sensor' : !motion ? 'still' : strained.has(placed) ? 'strained' : 'moving'
     if (still) this.show(still, motion ? 'axis' : kind, id)
     if (!motion) return
@@ -397,7 +407,7 @@ class Picture {
         spot[2] += frame.xz * q * MM
       } else pen.angle = q
     }
-    bring(own, lines.points, frame)
+    bring(own, lines.points, axes)
     this.show(lines, kind, id)
   }
 
@@ -423,7 +433,7 @@ class Picture {
     const lines = (this.balls[place] ??= linesOf(flat ? TURNS_2D.length / 1.5 : TURNS.length))
     if (flat) {
       pen.angle = (angle + sz * time) * RADIANS
-      bring(TURNS_2D, lines.points, WORLD)
+      bring(TURNS_2D, lines.points)
     } else {
       // It goes on turning as in `Play`, but here without garbage.
       const x = turned[0]
@@ -441,17 +451,17 @@ class Picture {
       const j = d * y - a * z + b * u + c * x
       const k = d * z + a * y - b * x + c * u
       const w = d * u - a * x - b * y - c * z
-      axes.xx = 1 - 2 * (j * j + k * k)
-      axes.xy = 2 * (i * j + k * w)
-      axes.xz = 2 * (i * k - j * w)
-      axes.yx = 2 * (i * j - k * w)
-      axes.yy = 1 - 2 * (i * i + k * k)
-      axes.yz = 2 * (j * k + i * w)
-      axes.zx = 2 * (i * k + j * w)
-      axes.zy = 2 * (j * k - i * w)
-      axes.zz = 1 - 2 * (i * i + j * j)
-      bring(TURNS, lines.points, axes)
-      bring(LEVEL, lines.points, WORLD)
+      turns[0] = 1 - 2 * (j * j + k * k)
+      turns[1] = 2 * (i * j + k * w)
+      turns[2] = 2 * (i * k - j * w)
+      turns[3] = 2 * (i * j - k * w)
+      turns[4] = 1 - 2 * (i * i + k * k)
+      turns[5] = 2 * (j * k + i * w)
+      turns[6] = 2 * (i * k + j * w)
+      turns[7] = 2 * (j * k - i * w)
+      turns[8] = 1 - 2 * (i * i + j * j)
+      bring(TURNS, lines.points, turns)
+      bring(LEVEL, lines.points)
     }
     this.show(lines, strained.has(id) ? 'strained' : held ? 'held' : 'ball', undefined, id)
     if (held) return

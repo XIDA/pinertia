@@ -105,7 +105,10 @@ test('in a whole picture, debugLines leaves only a few bytes, and some more for 
 })
 
 test('debugLines leaves little garbage in a game with many forms of a frame, too', () => {
-  // It read nine numbers of the frame for each point, and then left 232,000 bytes in a picture of the table and 1,250,000 of the pile. Now 3,500 and 15,500.
-  for (const [name, bytes] of countedBy('garbage-of-lines.ts', '--max-valid-polymorphic-map-count=3') as [string, number][])
-    assert.ok(bytes < 20_000, `${name}: ${bytes.toFixed(0)} bytes`)
+  // Measured: 1,130 to 1,620 for the table and 6,700 to 7,350 for the pile on Node 22 to 26. When each call read nine numbers of a frame, the pile left 24,000
+  // to 24,700 on Node 22 and 15,400 to 16,300 on 24 and 25. On 26, it was as now, because its V8 has another way for such reads.
+  for (const [name, bytes] of countedBy('garbage-of-lines.ts', '--max-valid-polymorphic-map-count=3') as [string, number][]) {
+    const most = name.startsWith('60') ? 8_200 : 1_800
+    assert.ok(bytes < most, `${name}: ${bytes.toFixed(0)} bytes, and ${most} are allowed.`)
+  }
 })
