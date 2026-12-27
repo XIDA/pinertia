@@ -86,8 +86,9 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
     const ownBody = ballIn(own.engine.balls[body.place]!)
     const from = was ? ballIn(saved.engine.balls[was.place]!) : ownBody
     const { z, radius, mass, inverseMass } = ownBody
-    const { active, x, y, held, vx, vy } = from
-    const now = Object.assign(new Ball(), { active, x, y, vx: held ? 0 : vx, vy: held ? 0 : vy, z, radius, mass, inverseMass })
+    // A hold hides velocity for one step. The stored velocity includes pushes made since then.
+    const { active, x, y, vx, vy } = from
+    const now = Object.assign(new Ball(), { active, x, y, vx, vy, z, radius, mass, inverseMass })
     let place = was?.place ?? -1
     if (!was) {
       // The first empty place, or the list would grow each time that somebody edits the table.
