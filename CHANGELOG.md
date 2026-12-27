@@ -2,6 +2,14 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## 0.17.2
+
+No game changes, and saves and recordings of 0.17.0 and 0.17.1 fit.
+
+### Repaired
+
+- **`Watch` no longer blames a game that answers `force` with the same list for each ball** and only changes its numbers. The world has always copied them, but `Watch` kept the list. With several balls, it gave each one the force of the last one, and told energy from nothing.
+
 ## 0.17.1
 
 No game changes, and saves and recordings of 0.17.0 fit.
