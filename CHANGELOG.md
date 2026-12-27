@@ -2,6 +2,14 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## 0.17.1
+
+No game changes, and saves and recordings of 0.17.0 fit.
+
+### Faster
+
+- `debugLines` leaves less garbage in a game with more than four kinds of frames of reference: 7 kB in place of 16 to 25 for a pile of 60 balls, and 1.6 in place of 3.5 to 4.4 for a table.
+
 ## 0.17.0
 
 `behavior` is 9 and the `format` of saves is 4, so saves and recordings of older versions do not fit any more. With more than one ball, a game goes another way from the moment on when a ball hits a second one that touches something else at that moment. In 100 random games of 10 seconds with 2 balls, 5 did, and with 6 balls, 47.
