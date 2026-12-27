@@ -20,7 +20,7 @@ const place = { x: 0, y: 0 }
 export function canTouchWith(world: SolverWorld, part: Part, { xs }: Outline, corner: number): boolean {
   const isBar = part.kind === 'flipper'
   if (corner === MIDDLE) return !isBar || keepsWay(world, part)
-  return xs[corner] !== undefined || (isBar && (corner === FIRST_END || corner === FIRST_END + 1))
+  return xs[corner] !== undefined || (isBar && (corner === FIRST_END || corner === FIRST_END - 1))
 }
 
 /** Nothing happens to a real ball. Undo it with standBack() before anything else moves or searches. */
@@ -51,8 +51,8 @@ export function standAt(world: SolverWorld, ball: Ball, part: Part, corner: numb
   }
   barNow(world, part)
   const level = levelWith(shape, bar.low, bar.high)
-  if (corner >= FIRST_END) {
-    const end = corner - FIRST_END
+  if (corner <= FIRST_END) {
+    const end = FIRST_END - corner
     toCorners(shape, bar.x + end * bar.wayX - x, bar.y + end * bar.wayY - y)
     return stand(ball, x + nearest.x, y + nearest.y, level)
   }

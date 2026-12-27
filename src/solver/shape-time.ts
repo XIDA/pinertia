@@ -11,11 +11,11 @@ import { Ball, type Mover, type Part, type SolverWorld } from './world.ts'
 
 /**
  * Two corners can touch one hollow curve at the same moment, so a contact also says which corner it is. MIDDLE: a side, or the only
- * corner. From FIRST_END on, it is a round end of a bar that turns.
+ * corner. FIRST_END and the number below it: a round end of a bar that turns.
  */
 export const found = { corner: -1 }
 export const MIDDLE = -1
-export const FIRST_END = 100
+export const FIRST_END = -2
 
 const ROUNDS = 100
 const LEAST_WAY = 1e-6
@@ -52,7 +52,7 @@ export function timeToPartFrom(world: SolverWorld, ball: Ball, part: Part, most:
     const time = timeOfCarried(ball, mover, bar.x + end * bar.wayX, bar.y + end * bar.wayY, reach, best < 0 ? most : best)
     if (time < 0 || (best >= 0 && time >= best)) continue
     best = time
-    found.corner = FIRST_END + end
+    found.corner = FIRST_END - end
   }
   return best
 }

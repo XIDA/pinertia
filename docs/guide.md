@@ -930,7 +930,7 @@ const recording = { behavior, version, presses: [{ step: 72, id: 'left', on: tru
 const isPlayable = recording.behavior === behavior
 ```
 
-A save knows its `behavior` itself, and `load` refuses one that does not fit. The `version` alone says nothing about it.
+The save format also identifies how corners and ends of moving bars are numbered. A save knows its `behavior` itself, and `load` refuses one that does not fit. The `version` alone says nothing about it.
 
 ## Errors
 
