@@ -67,3 +67,48 @@ for (const change of ['none', 'wall', 'mover']) {
     }
   })
 }
+
+for (const replacement of [false, true]) {
+  const kind = replacement ? 'a different motion' : 'no matching solid'
+  test('a pushed solid keeps its destination pose but forgets the squeeze with ' + kind, () => {
+    const w = open(solids)
+    squeeze(w)
+    const pose = w.where('it')
+    const source = open(solids.slice(0, 2))
+    if (replacement) source.put(jaw('it', 300))
+    w.load(source.save(), { solidsMayDiffer: true })
+    assert.deepEqual(w.where('it'), pose)
+    assert.ok(w.isOn('it'))
+    assert.equal(w.blocked('it'), false)
+    assert.equal(heldBy(w), undefined)
+    w.step()
+    assert.equal(w.blocked('it'), false)
+  })
+
+  test('a slide keeps its destination position but forgets the wait with ' + kind, () => {
+    const w = open(solids)
+    squeeze(w)
+    assert.ok(w.blocked('right'))
+    const position = w.moved('right')
+    const source = open([solids[0]!, solids[2]!])
+    if (replacement) source.put(solid('right', wall([[300, -50], [300, 50]])))
+    w.load(source.save(), { solidsMayDiffer: true })
+    assert.equal(w.moved('right'), position)
+    assert.ok(w.isOn('right'))
+    assert.equal(w.blocked('right'), false)
+    w.step()
+    assert.equal(w.blocked('right'), false)
+  })
+}
+
+test('an edited load preserves a new solid placed and switched off in the destination', () => {
+  const w = open(solids)
+  w.switch('it', false)
+  w.jump('it', { at: [0, 80], angle: 0 })
+  w.switch('right', false)
+  const pose = w.where('it')
+  w.load(open([]).save(), { solidsMayDiffer: true })
+  assert.deepEqual(w.where('it'), pose)
+  assert.equal(w.isOn('it'), false)
+  assert.equal(w.isOn('right'), false)
+})

@@ -38,7 +38,15 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
   const movers = [...own.engine.movers]
   for (const [id, , motion, number, moverId, , way] of own.solids.solids) {
     const was = old.get(id)
-    if (was?.[2] !== motion) continue
+    if (was?.[2] !== motion) {
+      // Keep the destination pose, but its last step did not happen in the saved game.
+      if (moverId >= 0) {
+        const ownMover = moverIn(movers[moverId]!)
+        ownMover.timesBlocked = 0
+        movers[moverId] = rowOfMover(ownMover)
+      }
+      continue
+    }
     goesOn.add(id)
     numbers.set(was[3], number)
     if (moverId < 0) continue
@@ -80,6 +88,8 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
       const { z, radius, mass, inverseMass } = now
       now = Object.assign(new Ball(), { active, x, y, vx, vy, z, radius, mass, inverseMass })
     } else {
+      now.held = false
+      now.squeezedBy = -1
       // The first empty place, or the list would grow each time that somebody edits the table.
       place = balls.findIndex((_, i) => !saved.balls.names[i] && pushed.every((one) => one.place !== i))
       if (place < 0) place = balls.length
