@@ -2,7 +2,7 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
-## Unreleased
+## 0.18.0
 
 ### Breaking
 
