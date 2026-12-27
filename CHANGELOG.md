@@ -14,7 +14,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 - Each step clears the previous events and blocked flags before it calls any rules.
 - Between a load and the next step, `blocked` normally shows which solids had to wait. A switched-off, squeezed `pushed` solid can lose that answer. A replacement starts unblocked.
-- Mirrored bends now use matching diagonals. A single post has no preferred direction.
+- Mirrored bends now use matching diagonals. A ball on a bent ramp may move differently than before. A single post has no preferred direction.
 - When few balls change direction, the search moves only their entries in the ordered list.
 - Steps with no pairs, sensors or pushed solids skip unused work.
 
