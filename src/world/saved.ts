@@ -6,6 +6,7 @@ import type { SavedWaits } from './letting-go.ts'
 import type { SavedPushed } from './pushed.ts'
 import type { SavedSensors } from './sensors.ts'
 import type { SavedSolids, Solids } from './solids.ts'
+import { Ball } from '../solver/world.ts'
 import { ballIn, moverIn, rowOfBall, rowOfMover, type SavedGame } from '../solver/save.ts'
 
 export interface Press {
@@ -71,17 +72,20 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
   }
   for (const body of own.pushed) {
     const was = pushed.find(({ id }) => id === body.id)
-    const now = Object.assign(ballIn(own.engine.balls[body.place]!), { justPlaced: true })
+    let now = ballIn(own.engine.balls[body.place]!)
     let place = was?.place ?? -1
     if (was) {
       const { active, x, y, vx, vy } = ballIn(saved.engine.balls[was.place]!)
-      Object.assign(now, { active, x, y, vx, vy })
+      // The new outline sets the size and mass. No contact or mover index from the destination belongs to this save.
+      const { z, radius, mass, inverseMass } = now
+      now = Object.assign(new Ball(), { active, x, y, vx, vy, z, radius, mass, inverseMass })
     } else {
       // The first empty place, or the list would grow each time that somebody edits the table.
       place = balls.findIndex((_, i) => !saved.balls.names[i] && pushed.every((one) => one.place !== i))
       if (place < 0) place = balls.length
       pushed.push({ ...body, place })
     }
+    now.justPlaced = true
     balls[place] = rowOfBall(now)
   }
   const { through, crowd, world } = saved.engine
