@@ -246,9 +246,7 @@ The [guide](docs/guide.md) goes through everything with short pieces of code, an
 
 **[PinHall](https://games.xida.net/pinhall/)**: One hall, every kind of pinball table. Each table is a different 3D pinball game with its own world, goal, and rules. Play anywhere, right in your browser.
 
-## Before PinHall
-
-**[Pinball Classic](https://games.xida.net/pinball-classic/)**: Our older 2D pinball game for the browser. Play three balls on a table full of snowflakes, candy canes, and glowing lights. It is no longer in development: PinHall is its successor.
+**[Jingle Balls](https://games.xida.net/jingle-balls/)**: An older Christmas pinball game of ours, in 2D. Play three balls on a table full of snowflakes, candy canes, and glowing lights, right in your browser.
 
 ## When to use it
 
