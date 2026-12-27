@@ -1,4 +1,5 @@
 // The scene and the calls for calls-in-decide.slow.test.ts and calls-in-force.slow.test.ts: what the game may call while it is asked, and what counts as the same.
+import assert from 'node:assert/strict'
 import type { World, SavedWorld, Sensor, Solid, XYZ } from '../src/index.ts'
 import { box, pushed } from './pushed-shapes.ts'
 import { dice, flipper, open, post, R, sensor, solid, state, STEP, STILL, wall } from './support.ts'
@@ -297,15 +298,12 @@ export function play(physics: World, drive: () => void, steps: number, after: ()
 
 export const isClear = (answer: unknown): boolean => (answer as { isClear?: boolean }).isClear === true
 
-/** Balls between a cup and a press, until one of them has too many contacts. The game is asked in each step, inside of `decide` or `force`. */
-export function strainedInside(
-  where: 'decide' | 'force',
-  seed: number,
-): { last: World['strained']; inside: World['strained'] } | null {
-  const d = dice(seed)
-  let inside: World['strained'] | undefined
+// With seed 16 the press strains ball 2 on the fifth step. The sixth rings the bell again without a strain.
+export function strainedInside(where: 'decide' | 'force', reload: boolean): void {
+  const d = dice(16)
+  const inside: World['strained'][] = []
   const decide = (): 'bounce' => {
-    if (where === 'decide') inside = physics.strained
+    if (where === 'decide') inside.push(physics.strained)
     return 'bounce'
   }
   const physics: World = open(
@@ -317,20 +315,28 @@ export function strainedInside(
     [0, -1, -9.7],
     8,
   )
-  if (where === 'force') physics.force = () => ((inside ??= physics.strained), null)
+  if (where === 'force') physics.force = () => (inside.push(physics.strained), null)
   const beside = state([-495 + R, 50, R], [-1, 0, 0])
   physics.add(beside)
   for (let i = 0; i < 6; i++) {
     const place: XYZ = [d.between(-40, 40), d.between(-25, 55), R]
     if (physics.isFree(place, R)) physics.add(state(place, [d.between(-8, 8), d.between(-8, 8), 0]))
   }
-  for (let step = 0; step < 60; step++) {
-    const last = physics.strained
+  for (let step = 1; step <= 6; step++) {
+    if (step === 6 && reload) {
+      physics.load(JSON.parse(JSON.stringify(physics.save())))
+      assert.equal(physics.strained, null)
+    }
     tried(() => physics.aim('press', physics.moved('press') - d.between(1, 40)))
     physics.place(1, beside)
-    inside = undefined
+    inside.length = 0
     physics.step()
-    if (last && inside !== undefined) return { last, inside }
+    assert.ok(inside.length > 0, `no ${where} on step ${step}`)
+    for (const value of inside) assert.equal(value, null, `inside ${where} on step ${step}`)
+    if (step === 5) {
+      assert.equal(physics.strained?.ball, 2)
+      const expected = [13.499254, -32.565286, 10.984267]
+      for (const [i, value] of physics.strained.at.entries()) assert.ok(Math.abs(value - expected[i]!) < 1e-5)
+    } else assert.equal(physics.strained, null, `after step ${step}`)
   }
-  return null
 }

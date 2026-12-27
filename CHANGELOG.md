@@ -9,10 +9,10 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - `behavior` is now 10. Use the previous engine to play recordings or load saves from behavior 9.
 - The minimum `kick.above` is now 0.05 m/s. Lower values return a `bad-input` error because gravity alone could trigger a kick.
 - Save format 5 distinguishes the ends of rotating bars from block corners numbered 100 and above. The engine rejects format 4 saves before reading their contents.
+- Each step clears the previous events, `blocked` flags and `strained` before calling `decide` or `force`. Read these results after the step and store any that your rules need for the next step.
 
 ### Changes
 
-- Each step clears the previous events and blocked flags before it calls any rules.
 - Between a load and the next step, `blocked` normally shows which solids had to wait. A switched-off, squeezed `pushed` solid can lose that answer. A replacement starts unblocked.
 - With `solidsMayDiffer: true`, unchanged tables still load normally. If the solids differ, a `pushed` solid with the same id and motion reports `blocked` only when the engine detects a squeeze again.
 - Mirrored bends now use matching diagonals. Balls can take different paths on bent ramps than in 0.17.4. Replay your boards to check those shots.

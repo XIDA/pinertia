@@ -135,10 +135,8 @@ test('a game that is saved inside of `force` goes on like one that is saved befo
   assert.equal(difference(goesOn(inside), goesOn(before), ROUNDING, '.step'), null)
 })
 
-test('`strained` still tells of the last step', () => {
-  for (let seed = 0; seed < 200; seed++) {
-    const found = strainedInside('force', seed)
-    if (found) return assert.deepEqual(found.inside, found.last, `seed ${seed}`)
-  }
-  assert.fail('no step was strained, so this test shows nothing')
-})
+for (const reload of [false, true]) {
+  test(`strained clears before every force call ${reload ? 'after a load' : 'without a load'} and reports the new step`, () => {
+    strainedInside('force', reload)
+  })
+}

@@ -222,10 +222,8 @@ test('no fast ball goes through a wall that is switched on in the same step', ()
   assert.equal(through, 0, `${through} of 20 balls went through`)
 })
 
-test('`strained` still tells of the last step', () => {
-  for (let seed = 0; seed < 200; seed++) {
-    const found = strainedInside('decide', seed)
-    if (found) return assert.deepEqual(found.inside, found.last, `seed ${seed}`)
-  }
-  assert.fail('no step was strained, so this test shows nothing')
-})
+for (const reload of [false, true]) {
+  test(`strained clears before every decide call ${reload ? 'after a load' : 'without a load'} and reports the new step`, () => {
+    strainedInside('decide', reload)
+  })
+}
