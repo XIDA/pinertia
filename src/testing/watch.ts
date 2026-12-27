@@ -151,8 +151,11 @@ export class Watch<W extends World | World2D = World> {
     this.seeThrough()
     // The first and the last moment come from the interface, so the way must begin and end where everybody sees the ball.
     const start = this.now(0)
-    // Asked before the step, as the solver does: the force may depend on the speed of the ball.
-    const forces = new Map(world.balls.map((ball) => [ball.id, ball.held ? null : world.force?.(ball)]))
+    // Asked before the step, as the solver does: the force may depend on the speed of the ball. Copied, because a game may answer with the same list for each ball.
+    // What is no list is a fault that the world tells.
+    const forces = new Map(
+      world.balls.map((ball) => [ball.id, ball.held ? null : (world.force?.(ball)?.slice?.() as XYZ | undefined)]),
+    )
     const trail = [start, ...this.inside(), this.now(STEP)]
     const end = trail[trail.length - 1]!
     if (world.strained) this.strained++
