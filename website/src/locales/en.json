@@ -19,8 +19,6 @@
     "flat": "2D",
     "get": "Get it",
     "docs": "Docs",
-    "examples": "Examples",
-    "npm": "Pinertia on npm",
     "github": "Pinertia on GitHub",
     "languages": "Language",
     "auto": "Auto: {language}",

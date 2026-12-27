@@ -44,7 +44,7 @@
   .sl-markdown-content td img[src*='made-with'] { max-width: 45vw; }
   .sl-markdown-content :is(th, td) { padding-inline: 0.6rem; }
 }
-/* No line between the icon of GitHub and the button for light and dark, as on the homepage. */
+/* No line between the icon of GitHub and the button for light and dark. */
 .header .social-icons::after { content: none; }
 .header .social-icons { gap: 0; }
 .site { display: grid; place-items: center; width: 44px; height: 44px; color: var(--sl-color-white); }

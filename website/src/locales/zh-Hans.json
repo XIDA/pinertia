@@ -19,8 +19,6 @@
     "flat": "2D",
     "get": "安装",
     "docs": "文档",
-    "examples": "示例",
-    "npm": "npm 上的 Pinertia",
     "github": "GitHub 上的 Pinertia",
     "languages": "语言",
     "auto": "自动：{language}",

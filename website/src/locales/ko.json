@@ -19,8 +19,6 @@
     "flat": "2D",
     "get": "설치",
     "docs": "문서",
-    "examples": "예제",
-    "npm": "npm의 Pinertia",
     "github": "GitHub의 Pinertia",
     "languages": "언어",
     "auto": "자동: {language}",
