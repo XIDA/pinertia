@@ -638,6 +638,8 @@ export class RunningWorld implements World {
     this.mayChange('step')
     this.isWhole()
     this.isInStep = true
+    // A rule that reads the last hits would answer in another way after a load, because a save does not hold them.
+    this.forgetHits()
     this.newHits = []
     this.newCrossings = []
     this.newStrained = null
@@ -654,7 +656,6 @@ export class RunningWorld implements World {
     this.driveSolids()
     if (this.force || this.pulls) this.applyForce()
     this.runWithPresses()
-    if (this.waited.size > 0) this.waited.clear()
     for (const { timesBlocked, parts } of this.solver.awake)
       if (timesBlocked > 0) this.waited.add(this.solidList.ofPart(parts[0]!).solid.id)
     if (hasPushed) for (const { solid } of this.pushed.squeezed()) this.waited.add(solid.id)
@@ -768,6 +769,15 @@ export class RunningWorld implements World {
     this.sensors.load(data.sensors)
     this.lettingGo.load(data.waits)
     this.solidList.switchAll((id) => !data.off.includes(id))
+    this.forgetHits()
+    this.ballList.load(data.balls)
+    this.pulls = true
+    this.isInStep = false
+    this.notes?.add(true)
+  }
+
+  private forgetHits(): void {
+    if (this.waited.size > 0) this.waited.clear()
     this.hits = []
     this.crossings = []
     this.pushedHits = []
@@ -775,11 +785,6 @@ export class RunningWorld implements World {
     this.allEvents = null
     this.freed = []
     this.strained = null
-    this.waited.clear()
-    this.ballList.load(data.balls)
-    this.pulls = true
-    this.isInStep = false
-    this.notes?.add(true)
   }
 
   private loadChanged(saved: SavedWorld, data: Saved, changed: readonly string[]): void {

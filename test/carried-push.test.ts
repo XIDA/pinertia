@@ -121,3 +121,20 @@ for (const speed of [0.02, 0.05]) {
     assert.ok(way > 1600 * speed, `it came ${way} mm far in 2 s`)
   })
 }
+
+test('a force sees no previous blocked flag, also without a load', () => {
+  const w = open([floor(), gateOf([[-30, 12], [0, 0], [30, 12]]), solid('post', wall([[-20, 56], [20, 56]], 4))], SLOPE)
+  w.add(state([0, 4 + R + 3, R]))
+  pushUp(w, 0.1, 150)
+  assert.ok(w.blocked('gate'))
+  const saved = w.save()
+  const seen: boolean[] = []
+  w.force = () => {
+    seen.push(w.blocked('gate'))
+    return null
+  }
+  w.step()
+  w.load(saved)
+  w.step()
+  assert.deepEqual(seen, [false, false])
+})

@@ -47,7 +47,7 @@ const world = createWorld({ gravity: slope(6.5) })
 
 A new world is empty. Without a `gravity`, it is `[0, 0, -9.81]`, as on a level floor, and `world.gravity` changes it at any time. The floor of a table stays level here too, and its slope is part of the gravity. `slope(6.5)` gives the gravity of a table that leans by 6.5 degrees: `[0, -1.11, -9.75]`, with all digits, and the same bits in every browser. If you write your own and one direction must have none, write a plain 0: `Math.cos(Math.PI / 2)` is 6e-16, and that slowly pulls a ball out of its plane.
 
-`world.step()` goes on by exactly 1/240 of a second. Call it 240 times for each second of play, however many frames your game draws. Everything that you read afterwards, such as `world.balls` and `world.hits`, belongs to the end of this step.
+`world.step()` goes on by exactly 1/240 of a second. Call it 240 times for each second of play, however many frames your game draws. Read the events and `blocked` after the step. At the start of the next step the engine clears them before it asks a rule, also after loading a save. Everything that you read afterwards, such as `world.balls` and `world.hits`, belongs to the end of this step.
 
 The engine is deterministic: the same calls give the same game, to the last bit. And it works out the moment of each hit inside of the step. This is called continuous collision detection, and it keeps a fast ball from tunneling through a thin wall.
 
