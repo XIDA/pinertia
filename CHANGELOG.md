@@ -2,6 +2,13 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## Unreleased
+
+### Breaking
+
+- `behavior` is now 10. Use the previous engine to play recordings or load saves from behavior 9.
+- The minimum `kick.above` is now 0.05 m/s. Lower values return a `bad-input` error because gravity alone could trigger a kick.
+
 ## 0.17.4
 
 - A stable version tag publishes directly to npm, then attaches the same package to the GitHub release.

@@ -39,7 +39,7 @@ test('a kick gives the same bits as the `decide` that answers its speed, also af
     [1.6, 1.6, limits.restSpeed],
     [{ speed: 1.6 }, 1.6, limits.restSpeed],
     [{ speed: 1.6, above: 0.4 }, 1.6, 0.4],
-    [{ speed: 2, above: 0 }, 2, 0],
+    [{ speed: 2, above: limits.restSpeed }, 2, limits.restSpeed],
     [0, 0, limits.restSpeed],
   ]
   for (const [kick, out, above] of rules) {
@@ -72,4 +72,11 @@ test('only a hit faster than `above` is kicked, and a ball that lies there is no
   physics.add(state([0, 5 + R, R]))
   assert.equal(run(physics, 60).length, 0)
   assert.ok(near(ballOf(physics).y, 5 + R, 0.01))
+})
+
+test('a kick cannot treat the speed gained by resting under gravity as an impact', () => {
+  // At 240 steps per second even a stationary ball can gain 9.81 / 240 m/s before contact.
+  for (const above of [0, 9.81 / 240, 0.049999]) {
+    assert.throws(() => open(table({ kick: { speed: 2, above } })), /above.*[\s\S]*0\.05/)
+  }
 })

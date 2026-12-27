@@ -320,6 +320,13 @@ function checkKick(who: string, kick: Kick, decide: unknown): void {
   if (typeof kick !== 'number') checkFields(who, 'kick', kick)
   for (const [name, speed] of Object.entries(typeof kick === 'number' ? { kick } : kick))
     if (!(speed >= 0)) no('bad-input', who, `${name} is ${speed}`, 'use a speed from 0 on in m/s')
+  if (typeof kick !== 'number' && kick.above !== undefined && kick.above < limits.restSpeed)
+    no(
+      'bad-input',
+      who,
+      `\`above\` of its kick is ${kick.above}`,
+      `use at least ${limits.restSpeed} m/s: gravity gives a ball that only lies there almost as much in each step, and it would be kicked`,
+    )
 }
 
 function checkBounce(who: string, bounce: Bounce): void {

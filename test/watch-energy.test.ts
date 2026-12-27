@@ -74,7 +74,7 @@ test('a ball that slowly creeps up is told', () => {
   assert.match(fault!, /from nothing$/)
 })
 
-const kicker = { ...bar, id: 'kicker', kick: { speed: 2, above: 0 } } as Solid
+const kicker = { ...bar, id: 'kicker', kick: { speed: 2, above: 0.05 } } as Solid
 const REASONS: Record<string, readonly [solids: readonly Solid[], act: (world: World, step: number) => void]> = {
   'a push': [[bar], (world, step) => step === 60 && world.push(1, [0, 1, 0])],
   'a force': [[bar], (world) => (world.force = () => [0, 3, 0])],

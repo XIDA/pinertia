@@ -533,7 +533,7 @@ world.put({
 })
 ```
 
-It kicks after each hit that `world.hits` reports, so faster than `limits.restSpeed`, 0.05 m/s. A ball that only lies there is not kicked. If it should need a harder hit, say how hard: `kick: { speed: 2.5, above: 0.2 }`. A slower one bounces normally.
+It kicks after each hit that `world.hits` reports, so faster than `limits.restSpeed`, 0.05 m/s. A ball that only lies there is not kicked. A smaller value of `above` is an error. If it should need a harder hit, say how hard: `kick: { speed: 2.5, above: 0.2 }`. A slower one bounces normally.
 
 A bumper beside a round or a parallel wall can play a ball back and forth for ever, because the same hit always gives the same way. So look for a ball that has been away from the flippers for too long, and `push` it a little, as a real table does. `Stuck` does not see it, because the ball moves.
 

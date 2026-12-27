@@ -29,7 +29,7 @@ npm install git+https://github.com/XIDA/pinertia.git#main
 - A `pushed` solid has exactly one shape, a `block`, and its `round` is more than 0. In 3D, only a sensor may have blocks, too.
 - A drop target sinks with `world.switch(id, false)`, called after `step()`, and comes back with `world.switch(id, true)`.
 - A `path` that bends to a side needs a point at least every 15 degrees, or a ball loses much speed there. For a round wall, use `arc`.
-- `kick: 2.5` makes a bumper. `decide` is for other rules, such as one-way gates. A solid without `decide` is plain data.
+- `kick: 2.5` makes a bumper. The minimum `above` is 0.05 m/s. `decide` is for other rules, such as one-way gates. A solid without `decide` is plain data.
 - `decide` and `force` may only ask the world. Change it after `step()`.
 - A swing of a flipper gives several hits of one ball, or none if the ball lay on it. For one sound and one count, copy `shotsOf` from the guide.
 - The right flipper is the left one with its shape pointing left, and `stops` with the other signs.
