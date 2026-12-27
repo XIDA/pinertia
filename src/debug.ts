@@ -159,7 +159,7 @@ function waysOf(part: Part): XYZ[][] {
   // All its edges are wires and lines of the same solid.
   if (kind === 'ring') return []
   // Two round ends, and the straight sides that touch both.
-  const side = Math.acos(Math.max(-1, Math.min(1, (radius - tipRadius) / length)))
+  const side = length === 0 ? Math.PI / 2 : Math.acos(Math.max(-1, Math.min(1, (radius - tipRadius) / length)))
   const outline = (z: number): XYZ[] => {
     const thick = around(radius, side, 2 * Math.PI - side, (x, y) => at(x, y, z))
     return [...thick, ...around(tipRadius, -side, side, (x, y) => at(length + x, y, z)), thick[0]!]
