@@ -1,7 +1,8 @@
 name: Publish to npm
 
 # Runs for a version tag. npm must trust this workflow as a "trusted publisher" of the package, so no token is stored anywhere.
-# Safe to run again: a version that is on npm is not published twice.
+# It only stages a version there: a person with the account of the package looks at it, and approves it with a second factor.
+# Safe to run again: a version that is on npm already is left alone.
 on:
   push:
     tags: ['v*']
@@ -37,13 +38,14 @@ jobs:
       - run: npm ci
       - run: npm run types
       - run: npm run test:all
-      - name: Publish
+      - name: Stage on npm, for a person to approve
         run: |
           if [ "$(npm view "pinertia@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
             echo "::notice::pinertia@$VERSION is on npm already."
           else
-            npm install --global npm@11 # trusted publishing needs 11.5.1 or newer
-            npm publish
+            npm install --global npm@11 # staged publishing needs 11.15 or newer
+            npm stage publish --loglevel verbose
+            echo "::notice::Approve pinertia@$VERSION on npmjs.com, Staged Packages."
           fi
       - name: Release on GitHub with the text of the changelog
         env:

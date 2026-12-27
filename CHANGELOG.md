@@ -2,6 +2,10 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## 0.17.3
+
+The engine of 0.17.2 without a change. Only the way in which a version gets to npm is another one, and 0.17.2 itself never got there.
+
 ## 0.17.2
 
 No game changes, and saves and recordings of 0.17.0 and 0.17.1 fit.
