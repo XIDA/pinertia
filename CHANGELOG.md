@@ -2,11 +2,10 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
-## Unreleased
+## 0.17.4
 
-### Releases
-
-A stable version tag now publishes the tested package directly to npm. The GitHub release follows with the same package attached.
+- A stable version tag publishes directly to npm, then attaches the same package to the GitHub release.
+- The README now features Jingle Balls.
 
 ## 0.17.3
 
