@@ -207,6 +207,8 @@ createWorld(options?: WorldOptions): World
 lineOf(road: Road, off?: Mm): RoadPoint[]
 ```
 
+Read hits and events before saving. Loading clears them. If a squeezed `pushed` solid will be switched off, save its `blocked` answer in the game state first.
+
 From `pinertia/play`:
 
 ```text

@@ -886,7 +886,7 @@ world.step()
 world.load(JSON.parse(saved)) // back to the moment of the save
 ```
 
-A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids, in any order. The order of their fields does not count, but `brake: 0` is not the same as no `brake`. Everything goes on exactly as it would have without the save, to the last bit. Only `turned` of `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps it. What the last step told, such as `hits`, `events`, and `blocked`, is empty after a `load` until the next `step`. So decide by them right after a `step`, and save after that.
+A save holds the state of the balls and the solids, but not the solids themselves. So first `put` the same solids, in any order. The order of their fields does not count, but `brake: 0` is not the same as no `brake`. Everything goes on exactly as it would have without the save, to the last bit. Only `turned` of `play.ball` is not in a save, because the engine does not need it. If a replay shall also look the same, your game keeps it. After `load`, `hits` and `events` are empty until the next `step`. Read them before saving. Between steps, `blocked` normally keeps its answer across a load. The next step clears it before asking any rule.
 
 A new world has each `pushed` solid at its start. If your game has put something else there since then, `put` throws `place-taken`. So put the `pushed` ones first, and switch them off. `load` switches them on again, where they were:
 
@@ -1195,6 +1195,8 @@ A world needs no end. Forget it, and JavaScript takes its memory back.
 ## Known limits
 
 What this version cannot do exactly. The first ones can be met in a normal game:
+
+- If you switch off a squeezed `pushed` solid before saving, `blocked` can change from true to false on load. If the game needs that answer, keep it in the game state before switching the solid off.
 
 - **A press that comes 0.1 ms later** should move the shot of a flipper by about 0.4 mm, half a meter up the table. It moves it by -1.5 to +2.2 mm, because the coil works in small ticks.
 - **What moves goes through a `pushed` solid**, except a `wall` or an `arc` that keeps its height, see [Moving solids](#moving-solids). `Watch` tells it, also if a fast one goes through between two steps.
