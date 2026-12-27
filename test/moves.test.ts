@@ -80,7 +80,8 @@ const GUARDED: Record<string, readonly (readonly [who: string, writes: number, g
   // From a save.
   'solver/save.ts': [['to by name', 1, 'All as it was in a world with the same solids.']],
   'world/saved.ts': [
-    ['mover', 5, 'An edited load clamps the position to the new stops and uses the new pivot or carried center. The trial checks ball centers before loading.'],
+    ['fresh', 3, 'New motion keeps the destination position and center. The trial checks changed solids against ball centers and pushed bodies.'],
+    ['mover', 4, 'Matching motion reverses direction if needed, takes the new pivot unless carried, and clamps to the stops. The same trial checks the result.'],
     ['new Ball()', 3, 'The pushed body takes x and y from its pose and z from its new outline. The trial checks the changed solids for overlap and the body against its bounds.'],
   ],
 }

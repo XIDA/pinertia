@@ -35,38 +35,45 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
   const old = new Map(saved.solids.solids.map((row) => [row[0], row]))
   const goesOn = new Set<string>()
   const numbers = new Map<number, number>()
-  // Rebuild contact memory and bounds, including those of unused slots. A matching mover also remembers whether it was blocked.
+  // Unused and new movers start without any wait or contact history from the destination.
   const movers = own.engine.movers.map(() => new Mover())
   for (const [id, , motion, number, moverId, , way] of own.solids.solids) {
     const was = old.get(id)
-    const same = was?.[2] === motion
-    if (same) {
-      goesOn.add(id)
-      numbers.set(was[3], number)
-    }
-    if (moverId < 0) continue
-    const from = moverIn(same ? saved.engine.movers[was[4]]! : own.engine.movers[moverId]!)
-    const { ox, oy, low, high } = solids.get(id).movement!.mover
-    const mover = movers[moverId]!
-    // The solver counts from rest, so reversing the stops reverses the angle and its speed.
-    const sign = same && was[6] !== way ? -1 : 1
-    mover.position = Math.max(low, Math.min(high, sign * from.position))
-    if (same) mover.timesBlocked = from.timesBlocked
-    mover.ox = ox
-    mover.oy = oy
-    if (motion === 'carried') {
-      mover.ox = from.ox
-      mover.oy = from.oy
-      if (!from.waiting) {
-        mover.middleVx = from.middleVx
-        mover.middleVy = from.middleVy
+    if (was?.[2] !== motion) {
+      if (moverId < 0) continue
+      const from = moverIn(own.engine.movers[moverId]!)
+      const fresh = movers[moverId]!
+      fresh.position = from.position
+      fresh.ox = from.ox
+      fresh.oy = from.oy
+      if (motion === 'carried' && !from.waiting) {
+        fresh.middleVx = from.middleVx
+        fresh.middleVy = from.middleVy
+      } else if (motion === 'hinge') {
+        fresh.on = from.on
+        fresh.speed = from.speed
+        fresh.speedToCome = from.speedToCome
+        fresh.atStop = from.atStop
       }
-    } else if (motion === 'hinge') {
-      mover.on = from.on
-      mover.speed = sign * from.speed
-      mover.speedToCome = sign * from.speedToCome
-      mover.atStop = from.atStop && (mover.position === low || mover.position === high)
+      continue
     }
+    goesOn.add(id)
+    numbers.set(was[3], number)
+    if (moverId < 0) continue
+    // The saved motion includes the push limit's recovery. No field in this row refers to a part or ball.
+    const mover = moverIn(saved.engine.movers[was[4]]!)
+    const { ox, oy, low, high } = solids.get(id).movement!.mover
+    if (was[6] !== way) {
+      // The stops are the other way round now, and the solver counts from the rest position.
+      mover.position *= -1
+      mover.speed *= -1
+      mover.acceleration *= -1
+      mover.speedToCome *= -1
+    }
+    if (motion !== 'carried') Object.assign(mover, { ox, oy })
+    mover.position = Math.max(low, Math.min(high, mover.position))
+    mover.atStop &&= mover.position === low || mover.position === high
+    movers[moverId] = mover
   }
 
   const balls = saved.engine.balls.map((row) => {
