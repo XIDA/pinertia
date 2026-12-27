@@ -639,15 +639,14 @@ export class RunningWorld implements World {
     this.mayChange('step')
     this.isWhole()
     this.isInStep = true
+    // The previous hits tell us which pair lists still need clearing after a removal.
+    const hasPushed = this.pushed.hasAny || this.pushedHits.length > 0
+    const canMeet = this.solver.balls.length > 1 || this.ballHits.length > 0
     // A rule that reads the last hits would answer in another way after a load, because a save does not hold them.
     this.forgetHits()
     this.newHits = []
     this.newCrossings = []
     this.newStrained = null
-    // Most steps have nothing to do in most of the next lines. What does not run is not read from slow memory either: after the pause between two
-    // frames, the code of the engine is in no cache. So what can be empty is looked at first.
-    const hasPushed = this.pushed.hasAny || this.pushedHits.length > 0
-    const canMeet = this.solver.balls.length > 1 || this.ballHits.length > 0
     if (hasPushed) this.pushed.start()
     if (canMeet) this.metBalls.start()
     const wereJammed = this.ballList.jammed()
