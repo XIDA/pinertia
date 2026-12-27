@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Box3, InstancedMesh, Matrix4, Mesh, SphereGeometry, Vector3, type InstancedBufferGeometry, type InterleavedBufferAttribute, type Material, type Object3D } from 'three'
-import { body, byId, Fake, fire, pageWith, wait } from './fake-page.ts'
+import { demoButton, body, byId, Fake, fire, pageWith, wait } from './fake-page.ts'
 
 const style = { getPropertyValue: () => '#1457d9' }
 Object.assign(globalThis, { getComputedStyle: () => style })
@@ -203,23 +203,28 @@ test('the button goes from the table to both, to only the lines, and back, and s
   const [text, signs] = byId('debug-note').children as unknown as [{ textContent: string }, { hidden: boolean }]
   for (const [view, tables, lines] of [['both', true, true], ['lines', false, true], ['table', true, false], ['both', true, true]] as const) {
     calls.length = 0
-    fire(byId('debug'), 'pointerdown')
-    fire(byId('debug'), 'click')
+    fire(demoButton('debug'), 'pointerdown')
+    fire(demoButton('debug'), 'click')
     await new Promise((ok) => setTimeout(ok, 20))
     assert.equal(made.view, view)
     assert.deepEqual(calls, [[tables, lines], 'drawn'])
     assert.equal(document.documentElement.dataset['view'], view)
     assert.match(text.textContent, /^Debug drawing: /)
-    assert.equal((byId('debug') as unknown as { title: string }).title, text.textContent)
+    assert.equal((demoButton('debug') as unknown as { title: string }).title, text.textContent)
     assert.equal(signs.hidden, view === 'table')
+    // The button of another demo says the same, and goes on from there.
+    assert.equal((demoButton('debug', 1) as unknown as { title: string }).title, text.textContent)
   }
+  fire(demoButton('debug', 1), 'click')
+  await new Promise((ok) => setTimeout(ok, 20))
+  assert.equal(made.view, 'lines')
   // The button itself changes the note, and does not empty it before.
-  fire(byId('debug'), 'pointerdown')
+  fire(demoButton('debug'), 'pointerdown')
   assert.notEqual(text.textContent, '')
-  for (const key of ['Enter', ' ']) fire(byId('debug'), 'keydown', { key })
+  for (const key of ['Enter', ' ']) fire(demoButton('debug'), 'keydown', { key })
   assert.notEqual(text.textContent, '')
-  for (const [where, type, key] of [[body, 'keydown', ' '], [body, 'pointerdown', ''], [body, 'wheel', ''], [byId('debug'), 'keydown', 'Escape']] as const) {
-    fire(byId('debug'), 'click')
+  for (const [where, type, key] of [[body, 'keydown', ' '], [body, 'pointerdown', ''], [body, 'wheel', ''], [body, 'scroll', ''], [demoButton('debug'), 'keydown', 'Escape']] as const) {
+    fire(demoButton('debug'), 'click')
     await new Promise((ok) => setTimeout(ok, 20))
     assert.notEqual(text.textContent, '')
     fire(where, type, { key })
@@ -232,10 +237,10 @@ test('somebody goes on before the lines are there: they come, but not the note',
   pageWith(flatStation)
   for (let i = 0; i < 2; i++) byId('debug-note').append(new Fake())
   const made = new DebugSwitch({ ...stage, see() {} } as unknown as Stage, { redraw() {} } as never, () => undefined)
-  fire(byId('debug'), 'click')
+  fire(demoButton('debug'), 'click')
   fire(body, 'keydown', { key: 'Escape' })
   await new Promise((ok) => setTimeout(ok, 50))
   assert.equal(made.view, 'both')
-  assert.match((byId('debug') as unknown as { title: string }).title, /its lines$/)
+  assert.match((demoButton('debug') as unknown as { title: string }).title, /its lines$/)
   assert.equal(byId('debug-note').children[0]!.textContent, '')
 })

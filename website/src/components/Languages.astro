@@ -1,10 +1,10 @@
 ---
-// The languages of the homepage, each as a link with its own name. In the bar, a button opens them, also without a script.
+// The languages of the homepage, each as a link with its own name. In the menu of the bar, a line opens them, also without a script.
 import { LANGUAGES, pathOf, wordsIn, type Tag } from '../languages.ts'
 interface Props {
   /** The language of this page. */
   here: Tag
-  /** Behind a button. */
+  /** Behind a line that opens them. */
   isMenu?: boolean
 }
 const { here, isMenu = false } = Astro.props
@@ -17,8 +17,8 @@ const list = LANGUAGES.map(({ tag, name }) => ({ tag, name, href: pathOf(tag), c
 ---
 
 {isMenu ? (
-  <details class="languages drop" id="languages">
-    <summary class="icon" aria-label={name} title={name}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12H21M12 3C6.5 8.5 6.5 15.5 12 21C17.5 15.5 17.5 8.5 12 3" /></svg></summary>
+  <details class="languages" id="languages">
+    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12H21M12 3C6.5 8.5 6.5 15.5 12 21C17.5 15.5 17.5 8.5 12 3" /></svg><span>{name}</span><span class="now" lang={here}>{list.find(({ current }) => current)!.name}</span></summary>
     <ul><li class="auto" hidden><a id="auto" href={pathOf('en')}>{before}<span></span>{after}</a></li>{list.map(({ tag, name, href, current }) => <li><a href={href} lang={tag} hreflang={tag} aria-current={current}>{name}</a></li>)}</ul>
   </details>
 ) : (

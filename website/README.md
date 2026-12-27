@@ -66,10 +66,11 @@ One canvas lies above the whole page, and the page is the floor of the table. Th
 | `src/table/lens.ts` | How far the camera stands, and how much the walls lean |
 | `src/components/FitBar.astro` | Decides what has room in the bar, before the first picture |
 | `src/table/bar.ts`, `closes.ts` | Marks the part of the page that one sees, and fills the menu with what has no room in the bar |
+| `src/components/DemoButtons.astro`, `src/table/demo-button.ts` | The two buttons of each demo: the debug drawing and pause. One press counts for all demos |
 | `src/components/Source.astro` | The code of a table, cut out of its file, or any other code that opens and closes |
 | `src/components/Command.astro` | A command. A press on it copies it |
 | `src/components/ThemeStart.astro`, `Theme.astro` | Light and dark, for the homepage and the documentation |
-| `src/components/Sites.astro` | The links to npm and GitHub, for both, too |
+| `src/components/GitHub.astro` | The link to GitHub, for both, too |
 | `build/outside.ts` | Links to other servers open in a new tab |
 
 Without WebGL or a script, the page still has its words, the outlines of the smaller tables, and the lines of the shots.

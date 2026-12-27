@@ -19,8 +19,6 @@
     "flat": "2B",
     "get": "Kurulum",
     "docs": "Belgeler",
-    "examples": "Örnekler",
-    "npm": "npm üzerinde Pinertia",
     "github": "GitHub üzerinde Pinertia",
     "languages": "Dil",
     "auto": "Otomatik: {language}",

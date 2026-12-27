@@ -28,7 +28,7 @@ export default defineConfig({
         { label: 'API', items: [{ autogenerate: { directory: 'api' } }] },
         { label: 'More', items: [{ slug: '2d', label: '2D' }, 'brand'] },
       ],
-      components: { Footer: './src/components/Footer.astro', SocialIcons: './src/components/Sites.astro', ThemeProvider: './src/components/ThemeStart.astro', ThemeSelect: './src/components/Theme.astro' },
+      components: { Footer: './src/components/Footer.astro', SocialIcons: './src/components/GitHub.astro', ThemeProvider: './src/components/ThemeStart.astro', ThemeSelect: './src/components/Theme.astro' },
       routeMiddleware: './src/shared.ts',
       credits: false,
       // A long line of code is easier to read with a break than behind the edge.

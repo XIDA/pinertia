@@ -19,8 +19,6 @@
     "flat": "2D",
     "get": "Pasang",
     "docs": "Dokumen",
-    "examples": "Contoh",
-    "npm": "Pinertia di npm",
     "github": "Pinertia di GitHub",
     "languages": "Bahasa",
     "auto": "Otomatis: {language}",

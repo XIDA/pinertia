@@ -56,9 +56,8 @@ code, .value { font-family: var(--values); }
 .bar a { color: var(--ink); text-decoration: none; padding: 0.7rem 0.6rem; }
 .bar a:hover { color: var(--press); text-decoration: underline; }
 .bar .icon { padding: 0; }
-.bar .theme { flex: none; }
 [data-past] .bar { box-shadow: 0 1px var(--line); }
-.parts, .sites { display: flex; flex-wrap: wrap; align-items: center; }
+.parts { display: flex; flex-wrap: wrap; align-items: center; }
 .parts { margin-inline-end: auto; }
 /* The name of the part that one sees is bold. Each has room for that from the start, so the others stay where they are. */
 .parts a { text-align: center; }
@@ -72,53 +71,48 @@ code, .value { font-family: var(--values); }
   @media (prefers-reduced-motion: no-preference) { .mark { transition: left 0.25s, right 0.25s; } }
 }
 .icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-:is(.icon, .source, .show) svg:not([fill]) { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+:is(.icon, .source, .show) svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 /* With a script, it is always one line, and what has no room stands in the menu at its end. */
 .fits { flex-wrap: nowrap; justify-content: flex-start; }
-.fits :is(.parts, .sites) { flex: none; flex-wrap: nowrap; }
-.bar :is(.parts, .sites) a { white-space: nowrap; }
-[data-over]:not([open]), [data-over] > summary { display: none; }
-.bar:has(#more:not([hidden])) .cut { display: none; }
+.fits .parts { flex: none; flex-wrap: nowrap; }
+.bar :is(.parts a, .docs) { flex: none; white-space: nowrap; }
+[data-over] { display: none; }
 /* The browser may paint before its script runs, and nobody should see the bar jump. */
 @media (scripting: enabled) { .bar:not(.fits) > * { visibility: hidden; } }
 /* Before anything goes into the menu, the letters and the room beside them get smaller. */
-.tight :is(.parts, .sites) { font-size: 0.9rem; }
-.tight :is(.parts, .sites) a:not(.icon) { padding-inline: 0.35rem; }
-.bar.tight :is(.icon, .theme) { width: 40px; }
-/* No part of the page has room there, so the other pages begin at the left. */
-.fits .parts:not(:has(a:not([data-over]))) { margin: 0; }
-.fits .parts:not(:has(a:not([data-over]))) + .sites { margin-inline-end: auto; }
-/* Without one, a narrow window shows only the other pages, and one can move them. */
+.tight :is(.parts, .docs) { font-size: 0.9rem; }
+.bar.tight :is(.parts a, .docs) { padding-inline: 0.35rem; }
+.bar.tight .icon { width: 40px; }
+/* Without one, a narrow window shows only the documentation and the menu. */
 @media (max-width: 78rem) {
   .bar:not(.fits) { flex-wrap: nowrap; }
   .bar:not(.fits) .parts { display: none; }
-  .bar:not(.fits) .sites { flex-wrap: nowrap; margin-inline-end: auto; overflow-x: auto; }
 }
-.icon svg[fill] { width: 24px; height: 24px; }
-/* A line before what is of another kind: links to other places, and the button that stops the tables. */
-.cut { flex: none; width: 1px; height: 22px; margin-inline: 4px; background: var(--line); }
-/* The marks of others stay as they are, so only the ground below them changes. */
-.icon.site:hover { color: inherit; background: var(--line); border-radius: 6px; }
-.icon.npm svg { width: 34px; }
 /* The icon of the site, in the colors of the page. */
 .icon.own-mark svg { width: 34px; height: 34px; stroke: none; }
 .own-mark path { stroke: var(--ink); }
 .own-mark circle { fill: var(--coral); }
-.icon:hover, .theme:hover { color: var(--press); }
-.icon:not(.stands) .play, .icon.stands .pause, .command:not([data-copy='done']) .done, [data-copy='done'] .copy { display: none; }
+.icon:hover { color: var(--press); }
+/* The two buttons of a demo. They stand above its upper right corner, so they never hide a part of the game, and the sign at the edge ends where the table ends. */
+.demo-buttons { display: flex; flex: none; margin-inline-end: -10px; }
+.table > .demo-buttons { position: absolute; right: 0; bottom: 100%; z-index: 10; }
+/* A rail or a ramp ends in this corner, and in 3D it rises above the table. So they stand beside it. */
+:is(#loop-table, #flat-table) > .demo-buttons { right: 2.2rem; }
+.lane > .demo-buttons { right: max(var(--side), 50% - 39rem + var(--side)); }
+:root:not([data-stands]) .play, [data-stands] .pause, .command:not([data-copy='done']) .done, [data-copy='done'] .copy { display: none; }
 .icon .play { fill: currentColor; }
 /* The button of the debug drawing shows what one sees now: a ball, a ball with its lines, or only the lines. */
-#debug .solid { fill: var(--ink); stroke: none; }
-[data-view='lines'] #debug .solid { display: none; }
-:is([data-view='both'], [data-view='lines']) #debug { color: var(--debug); }
+[data-does='debug'] .solid { fill: var(--ink); stroke: none; }
+[data-view='lines'] [data-does='debug'] .solid { display: none; }
+:is([data-view='both'], [data-view='lines']) [data-does='debug'] { color: var(--debug); }
 [data-view='lines'] .hero h1 svg { opacity: 0.12; }
 /* What one sees, and what the signs mean. It hangs below the button until the next touch, and a click goes through it. */
-.debug-note { position: absolute; inset: 100% 0 auto auto; max-width: 100%; padding: 0.7rem clamp(1rem, 3vw, 2.5rem); background: var(--paper); border: solid var(--line); border-width: 1px 0 1px 1px; pointer-events: none; }
+.debug-note { position: fixed; inset: var(--at, auto 0 0 auto); z-index: 11; max-width: min(100%, 40rem); padding: 0.7rem 1.1rem; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; pointer-events: none; }
 .debug-note:has(strong:empty) { padding: 0; border: 0; }
 .debug-note .legend { display: flex; flex-wrap: wrap; gap: 0 1.2em; margin: 0.3rem 0 0; }
 .debug-note :is(strong:empty + *, [hidden]) { display: none; }
 /* In a small window, it would lie on what one wants to see. So it stands at the lower edge. */
-@media (max-width: 45rem), (max-height: 26rem) { .debug-note { position: fixed; inset: auto 0 0; border-width: 1px 0 0; container-type: inline-size; } }
+@media (max-width: 45rem), (max-height: 26rem) { .debug-note { inset: auto 0 0; max-width: none; border-width: 1px 0 0; border-radius: 0; container-type: inline-size; } }
 /* With very large letters on a phone, there is room only for its first line. A reader for the screen says the rest, too. */
 @container (max-width: 17rem) { .debug-note .legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .legend .speed { stroke: var(--ink); stroke-width: 2.25; }
@@ -172,6 +166,9 @@ code, .value { font-family: var(--values); }
 @media (hover: hover) { .card .show { min-height: 2em; margin-top: 0.4em; } }
 .card.how { display: grid; justify-items: end; }
 .keys .title { font-weight: 700; }
+.keys .head { display: flex; justify-content: space-between; align-items: center; gap: 1em; }
+/* The buttons are higher than a line, but take no room for that. Else a low window would have less room for the words. */
+.keys .demo-buttons { margin-block: -22px; }
 .keys dl { margin: 0.3em 0; }
 .keys dl > div { display: flex; align-items: center; gap: 0.8em; padding: 0.12em 0; }
 .keys dt { min-width: 4.4em; }
@@ -190,6 +187,8 @@ code, .value { font-family: var(--values); }
 .hero:is([data-text='line'], [data-text='below']) .more { display: inline; }
 /* Somebody who does not scroll sees how to play. */
 .hero[data-text='line'] .keys { position: absolute; right: clamp(1rem, 3vw, 2.5rem); bottom: calc(100% - var(--screen) - var(--extra) + 40 * var(--mm)); width: min(50% - 170 * var(--mm), 230 * var(--mm)); text-wrap: balance; }
+/* There is room for few letters in a line, so the buttons stand above it. */
+.hero[data-text='line'] .keys .demo-buttons { position: absolute; right: 0; bottom: 100%; margin-block: 0; }
 /* On a phone on its side, the command also stays on the table, if it has room there. */
 .hero[data-command] .command.primary { position: absolute; left: clamp(1rem, 3vw, 2.5rem); bottom: calc(100% - var(--screen) - var(--extra) + 40 * var(--mm)); }
 @media (max-aspect-ratio: 115/100) {
@@ -204,7 +203,7 @@ code, .value { font-family: var(--values); }
   .cards { position: static; order: 2; width: auto; margin: auto 0 0; padding: 0 1.25rem 1rem; flex-direction: column; align-items: stretch; gap: 0.5rem; }
   .card { width: auto; font-size: max(1rem, 12 * var(--mm)); }
   .card .buttons { margin-top: 0.7em; }
-  .card.how { order: -1; justify-items: start; }
+  .card.how { order: -1; justify-items: stretch; }
 }
 
 .button { display: inline-flex; align-items: center; justify-content: center; font: 700 1em/1 var(--words); color: var(--on-press); background: var(--press); border: 0; border-radius: 0.3em; padding: 0.85em 1.15em; text-decoration: none; cursor: pointer; touch-action: manipulation; }
@@ -301,9 +300,9 @@ input[type='range']::-moz-range-thumb { width: 28px; height: 28px; border-radius
 /* As wide as there is room, but one can always see the whole table. */
 .table { aspect-ratio: var(--ratio); width: min(100%, max(18rem, (88svh - 56px) * var(--ratio))); margin-inline: auto; }
 /* The picture and what one can try fit on one screen, and the shadow ends before the words. */
-#loop-table { width: min(100%, max(18rem, (52svh - 7.9rem) * var(--ratio))); margin-block: 1.8rem 2.8rem; }
-.table svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.table :is(path, polyline, polygon, circle), .legend path, .legend circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#loop-table { width: min(100%, max(18rem, (52svh - 9.1rem) * var(--ratio))); margin-block: 3rem 2.8rem; }
+.table > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.table > svg :is(path, polyline, polygon, circle), .legend path, .legend circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .print .stands { stroke: var(--rail); }
 .print .moves { stroke: var(--coral); }
 .print .wall { stroke: var(--ink); stroke-width: 1.5; }
@@ -339,8 +338,8 @@ text.far { fill: var(--soft); font: 700 11px var(--words); text-anchor: middle; 
 .station.wide { display: block; }
 .station.wide .words { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1.1rem clamp(2rem, 5vw, 5rem); align-items: start; }
 .station.wide .words > * + * { margin-top: 0.3rem; }
-.lane { aspect-ratio: auto; width: 100vw; margin: 2.5rem calc(50% - 50vw) 1.5rem; height: clamp(8rem, 19vw, 15rem); }
-.lane svg { border-block: 1px solid var(--line); overflow: hidden; }
+.lane { aspect-ratio: auto; width: 100vw; margin: 3rem calc(50% - 50vw) 1.5rem; height: clamp(8rem, 19vw, 15rem); }
+.lane > svg { border-block: 1px solid var(--line); overflow: hidden; }
 .columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem clamp(1.5rem, 4vw, 4rem); align-items: start; }
 .columns > * + * { margin-top: 0; }
 .columns .buttons { margin-top: 0.6rem; }
@@ -415,11 +414,13 @@ footer p + p { margin-top: 0.6em; }
   input[type='range']::-moz-range-track { background: GrayText; }
   input[type='range']::-webkit-slider-thumb { background: ButtonText; }
   input[type='range']::-moz-range-thumb { background: ButtonText; }
+  /* The system chooses the colors, so there is nothing to choose. */
+  .bar .menu li:has(> .theme) { display: none; }
   .button, .command.primary .code, .switch { border: 2px solid; }
   .switch :checked + span { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .command.primary .icon { color: ButtonText; }
-  #debug .solid { fill: ButtonText; }
-  :is([data-view='both'], [data-view='lines']) #debug { color: Highlight; }
+  [data-does='debug'] .solid { fill: ButtonText; }
+  :is([data-view='both'], [data-view='lines']) [data-does='debug'] { color: Highlight; }
   .ruler .mean { background: Highlight; forced-color-adjust: none; }
   .ruler .slowest { background: CanvasText; forced-color-adjust: none; }
 }
@@ -431,18 +432,20 @@ footer p + p { margin-top: 0.6em; }
   .tries > .result { min-height: 3lh; }
   .columns > .result { min-height: 2lh; }
   #wall-result { min-height: 3lh; }
+  /* Its two buttons stand between the words and the table. */
+  .station:not(.wide) > .table { margin-block-start: 1.2rem; }
   /* The ball flies on for a while below its table. */
   :is(#shot, #code) > .table { margin-block-end: 1.5rem; }
 }
 @media (max-width: 45rem) {
   .bar { padding: 0 0.25rem; }
   /* The logo is on the first screen. */
-  :root:not([data-past]) .bar .own-mark, .bar .sites .cut { display: none; }
+  :root:not([data-past]) .bar .own-mark { display: none; }
 }
 @media (max-width: 34rem) {
   .proof { font-size: 0.85rem; }
   /* One sees the whole table and what one can press below it. */
-  .table { width: min(100%, max(12rem, (100svh - 56px - 10rem) * var(--ratio))); }
+  .table { width: min(100%, max(12rem, (100svh - 56px - 11.2rem) * var(--ratio))); }
   #shot-hint { min-height: 2lh; }
   .sliders { grid-template-columns: minmax(0, 1fr); }
   /* The two flippers side by side, as on the table. */
@@ -468,26 +471,33 @@ a[target='_blank']:not(:has(svg))::after { content: '\2197'; content: '\2197' / 
 
 /* In the bar of a phone, it stands above the word, because there is no room beside it. */
 @media (max-width: 37rem) {
-  .bar .sites a { position: relative; }
-  :root:not(:lang(en)) .bar .sites a[hreflang='en']::after { position: absolute; top: 0.4rem; right: 0.3rem; }
+  .bar .docs { position: relative; }
+  :root:not(:lang(en)) .bar .docs::after { position: absolute; top: 0.4rem; right: 0.3rem; }
 }
 
-/* The two menus of the bar: the languages, and what has no room. */
+/* The menu at the end of the bar. */
 .drop { flex: none; position: relative; }
-.drop summary { list-style: none; }
+.drop summary { list-style: none; cursor: pointer; }
 .drop summary::-webkit-details-marker { display: none; }
-.drop[open] summary { color: var(--press); }
-.drop ul { position: absolute; top: 100%; right: 0; width: max-content; max-width: calc(100vw - 1rem); margin: 0; padding: 0.4rem 0; list-style: none; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; max-height: calc(100svh - 4.4rem); overflow-y: auto; }
+.drop[open] > summary { color: var(--press); }
+.menu { position: absolute; top: 100%; right: 0; width: max-content; min-width: min(14rem, 100vw - 1rem); max-width: calc(100vw - 1rem); max-height: calc(100svh - 4.4rem); overflow-y: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; }
+.menu ul { margin: 0; padding: 0; list-style: none; }
+/* A line only between things of another kind: the parts of this page, other places, and what changes the page. */
+.menu > ul { padding-block: 0.4rem; }
+.menu > ul:empty { display: none; }
+.menu > ul:not(:empty) + ul { border-block-start: 1px solid var(--line); }
 /* With large letters, a line may be longer than the window. */
-.bar .drop :is(li a, button) { display: block; width: 100%; padding: 0.55rem 1.1rem; white-space: normal; overflow-wrap: anywhere; }
-.drop button { border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
-.drop button:hover { color: var(--press); text-decoration: underline; }
-/* Its button has no room, or there is little of it. Then the list belongs to the bar. Below the button, large letters would begin left of the window. */
-.drop[data-over] { position: static; }
+.bar .menu :is(a, button, summary) { display: flex; align-items: center; gap: 0.7em; width: 100%; height: auto; min-height: 44px; padding: 0.4rem 1.1rem; border: 0; background: none; color: inherit; font: inherit; text-align: start; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.menu :is(a, button, summary):hover { color: var(--press); }
+.menu :is(a, button, summary):hover span { text-decoration: underline; text-underline-offset: 0.2em; }
+.menu svg { flex: none; width: 24px; height: 24px; }
+.menu svg:not([fill]) { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* The language of this page, so that somebody who reads only that word finds the line. */
+.languages .now { margin-inline-start: auto; color: var(--soft); }
+.bar .languages li a { padding-inline-start: calc(1.1rem + 24px + 0.7em); }
+/* There is little room, and below the button, large letters would begin left of the window. Then it belongs to the bar. */
 @media (max-width: 37rem) { .drop { position: static; } }
-.drop .auto { margin-block-end: 0.4rem; padding-block-end: 0.4rem; border-block-end: 1px solid var(--line); }
-.drop .apart { margin-block-start: 0.4rem; padding-block-start: 0.4rem; border-block-start: 1px solid var(--line); }
-.drop [aria-current], .languages-list [aria-current] { font-weight: 700; }
+.menu [aria-current], .languages-list [aria-current] { font-weight: 700; }
 .languages-list { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin-top: 0.9em; padding: 0; list-style: none; }
 /* The font of the site has no letters of these languages, so each system gives its own. Latin letters and digits stay in the font of the site. */
 :lang(zh-Hans) { --own: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC'; }

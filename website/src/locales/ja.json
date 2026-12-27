@@ -19,8 +19,6 @@
     "flat": "2D",
     "get": "導入",
     "docs": "ドキュメント",
-    "examples": "サンプル",
-    "npm": "npmのPinertia",
     "github": "GitHubのPinertia",
     "languages": "言語",
     "auto": "自動：{language}",

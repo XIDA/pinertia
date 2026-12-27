@@ -36,6 +36,7 @@ export class Fake {
   private readonly hears = new Map<string, Hear[]>()
   /** What `closest` and `querySelector` find. */
   readonly found: Record<string, Fake | null> = { '.controls:hover, input:focus': null }
+  parentElement: Fake | null = null
   textContent = ''
   innerHTML = ''
   value = ''
@@ -100,19 +101,27 @@ export const byId = (id: string): Fake => {
   if (!elements.has(id)) elements.set(id, new Fake(/-(go|many|left|right)$/.test(id) ? 'button' : 'div'))
   return elements.get(id)!
 }
+/** One of the two buttons of a demo. Each page here has two demos. */
+export const demoButton = (does: 'debug' | 'pause', demo = 0): Fake => {
+  const one = byId(`${does} of demo ${demo}`)
+  one.parentElement ??= byId(`buttons of demo ${demo}`)
+  return one
+}
 /** Everything that the page says now. */
 export const texts = (): string[] => [...elements.values()].flatMap(({ textContent, innerHTML }) => [textContent, innerHTML]).filter(Boolean)
 // The tables read their texts from the page as soon as they are loaded.
 byId('words').textContent = JSON.stringify({ table: en.table })
 const everywhere = new Fake('window')
+/** The window, too, but it hears before the thing itself. */
+const first = new Fake('window')
 export const body = new Fake('body')
 let frames: ((now: number) => void)[] = []
 /** The time of the last frame, in ms. */
 export let now = 0
 Object.assign(globalThis, {
-  document: { hidden: false, body, documentElement: { lang: 'en' }, addEventListener() {}, getElementById: byId, createElementNS: (_: string, tag: string) => new Fake(tag) },
+  document: { hidden: false, body, documentElement: { lang: 'en' }, addEventListener() {}, getElementById: byId, querySelectorAll: (what: string) => ['debug', 'pause'].flatMap((does) => (what === `[data-does='${does}']` ? [0, 1].map((demo) => demoButton(does as 'debug', demo)) : [])), createElementNS: (_: string, tag: string) => new Fake(tag) },
   matchMedia: () => ({ matches: false, addEventListener() {} }),
-  addEventListener: (type: string, hear: Hear) => everywhere.addEventListener(type, hear),
+  addEventListener: (type: string, hear: Hear, how?: { readonly capture?: boolean }) => (how?.capture ? first : everywhere).addEventListener(type, hear),
   requestAnimationFrame: (frame: (now: number) => void) => frames.push(frame),
   IntersectionObserver: class {
     private readonly tell: (entries: object[]) => void
@@ -131,10 +140,13 @@ export function fire(target: Fake, type: string, details: Details = {}): { isPre
   const event = {
     type, target, timeStamp: details.at ?? now, button: 0, detail: 1, pointerId: 1, pointerType: 'mouse', clientX: 0, isPrevented: false,
     preventDefault() { this.isPrevented = true },
+    isStopped: false,
+    stopPropagation() { this.isStopped = true },
     ...details,
   }
+  first.hear(event)
   target.hear(event)
-  everywhere.hear(event)
+  if (!event.isStopped) everywhere.hear(event)
   return event
 }
 

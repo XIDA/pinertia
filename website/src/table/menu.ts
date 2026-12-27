@@ -1,13 +1,13 @@
-// The menu of languages: it closes like any other menu, a link keeps the part of the page that one sees, and a choice is kept for the next visit.
+// The languages in the menu of the bar: a link keeps the part of the page that one sees, and a choice is kept for the next visit.
 import { matchLocale } from 'whisper-i18n'
 import { CHOICE } from '../choice.ts'
-import { closes } from './closes.ts'
 
 const menu = document.querySelector<HTMLDetailsElement>('#languages')!
-
-// In a narrow window, its button stands in the menu at the end of the bar.
-const button = (): HTMLElement => document.querySelector<HTMLElement>('#languages[data-over] ~ #more > summary') ?? menu.querySelector('summary')!
-closes(menu, button)
+const whole = menu.closest<HTMLDetailsElement>('#more')!
+// In a low window, all of them may be below the lower edge of the menu.
+menu.addEventListener('toggle', () => menu.open && menu.closest('.menu')!.scrollTo(0, menu.offsetTop))
+// Who opens the menu again finds it as it was at first.
+whole.addEventListener('toggle', () => whole.open || (menu.open = false))
 
 /** The first line of the menu follows the browser and says which language that is. It decides as src/components/FirstVisit.astro does, and without a script it is not there. */
 const auto = menu.querySelector<HTMLAnchorElement>('#auto')!
@@ -49,10 +49,6 @@ for (const link of [auto, ...document.querySelectorAll<HTMLAnchorElement>('.lang
     if (link.hreflang !== here.hreflang) return
     // The page is there already.
     mark()
-    if (!menu.contains(link)) return
-    event.preventDefault()
-    menu.open = false
-    // After a click with the mouse, the space bar belongs to the flippers.
-    if (event.detail === 0) button().focus()
+    if (menu.contains(link)) event.preventDefault()
   })
 }

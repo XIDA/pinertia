@@ -8,12 +8,13 @@ import agentText from '../../../llms.txt?raw'
 import facts from '../made/facts.json'
 import Command from './Command.astro'
 import letters from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url'
+import DemoButtons from './DemoButtons.astro'
 import FirstVisit from './FirstVisit.astro'
 import FitBar from './FitBar.astro'
+import GitHub from './GitHub.astro'
 import Languages from './Languages.astro'
 import Legal from './Legal.astro'
 import Slider from './Slider.astro'
-import Sites from './Sites.astro'
 import Source from './Source.astro'
 import Table from './Table.astro'
 import Theme from './Theme.astro'
@@ -172,29 +173,14 @@ const frame = exact(FRAME, 1)
     <nav class="bar" id="bar" aria-label={t('bar.main')}>
       <a class="icon own-mark" href="#hero" aria-label={t('bar.home')} title={t('bar.top')} set:html={mark} />
       <div class="parts">{parts.map((id) => <a href={`#${id}`} data-name={t(`bar.${id}`)}>{t(`bar.${id}`)}</a>)}<span class="mark" aria-hidden="true"></span></div>
-      <div class="sites">
-        <a {...to(`${BASE}/start/`)}>{t('bar.docs')}</a>
-        <a {...to(`${BASE}/api/`)}>API</a>
-        <a {...to(`${BASE}/examples/`)}>{t('bar.examples')}</a>
-        <span class="cut"></span>
-        <Sites {words} />
-      </div>
-      <Languages here={tag} isMenu />
-      <Theme label={t('bar.theme')} />
-      <span class="cut needs-stage"></span>
-      <div class="debug-note needs-stage" id="debug-note" role="status">
-        <strong></strong>
-        <ul class="legend" hidden>
-          <li><svg viewBox="0 0 40 18" aria-hidden="true"><path class="speed" d="M4 9H33M27 3.5L34 9L27 14.5" /></svg>{t('debug.speed')}</li>
-          <li><svg viewBox="0 0 40 18" aria-hidden="true"><path class="hit" d="M12 9H36" /><circle class="hit" cx="10" cy="9" r="3.5" /></svg>{t('debug.hit')}</li>
-          <li><svg viewBox="0 0 40 18" aria-hidden="true"><path class="stops" d="M4 13Q20 1 36 13" /></svg>{t('debug.stops')}</li>
-        </ul>
-      </div>
-      <button type="button" class="icon needs-stage" id="debug" aria-label={t('table.debug.name', { view: t('table.debug.table') })} title={t('table.debug.name', { view: t('table.debug.table') })}><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="solid" cx="8" cy="11" r="5" /><circle cx="8" cy="11" r="5" /><path d="M13.5 11H21M18 7.5L21.5 11L18 14.5M3 20H21" /></svg></button>
-      <button type="button" class="icon needs-stage" id="pause" aria-label={t('table.pause')} title={t('table.pause')}><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8.5 6V18M15.5 6V18" /><path class="play" d="M8 5.5V18.5L18.5 12Z" /></svg></button>
-      <details class="drop" id="more" hidden>
+      <a class="docs" {...to(`${BASE}/start/`)}>{t('bar.docs')}</a>
+      <details class="drop" id="more">
         <summary class="icon" aria-label={t('bar.more')} title={t('bar.more')}><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.6" d="M5 12H5.01M12 12H12.01M19 12H19.01" /></svg></summary>
-        <ul></ul>
+        <div class="menu">
+          <ul id="over"></ul>
+          <ul><li><GitHub {words} /></li></ul>
+          <ul><li><Theme label={t('bar.theme')} /></li><li><Languages here={tag} isMenu /></li></ul>
+        </div>
       </details>
     </nav>
     <FitBar />
@@ -213,14 +199,17 @@ const frame = exact(FRAME, 1)
         </div>
         <div class="card how needs-stage">
           <div class="keys">
-            <p class="title">{t('hero.controls')}</p>
+            <div class="head">
+              <p class="title">{t('hero.controls')}</p>
+              <p class="with-finger">{t('hero.tap')}</p>
+              <DemoButtons {words} />
+            </div>
             <dl class="with-keys">
               <div data-side="left"><dt><kbd>←</kbd> <kbd class="letter">A</kbd></dt><dd>{t('hero.left')}</dd></div>
               <div data-side="right"><dt><kbd>→</kbd> <kbd class="letter">D</kbd></dt><dd>{t('hero.right')}</dd></div>
               <div class="letter" data-side="both"><dt><kbd>Space</kbd></dt><dd>{t('hero.both')}</dd></div>
             </dl>
             <p class="with-keys">{t('hero.click')}</p>
-            <p class="with-finger">{t('hero.tap')}</p>
           </div>
         </div>
       </div>
@@ -256,7 +245,7 @@ const frame = exact(FRAME, 1)
             <li><svg viewBox="0 0 40 8"><path class="next" d="M0 4H40" /></svg>{t('shot.next')}</li>
           </ul>
         </div>
-        <Table
+        <Table {words}
           id="shot-table"
           label={t('shot.table')}
           area={SHOT_TABLE}
@@ -281,6 +270,7 @@ const frame = exact(FRAME, 1)
               <path class="wall" d={`M${wall},-14V${14 - lane.height}`} />
             </g>
           </svg>
+          <DemoButtons {words} />
         </div>
         <div class="controls columns">
           <div class="needs-stage">
@@ -329,7 +319,7 @@ const frame = exact(FRAME, 1)
             <li><svg viewBox="0 0 40 8"><path class="old" d="M0 4H40" /></svg>{t('tape.old')}</li>
           </ul>
         </div>
-        <Table id="tape-table" label={t('tape.table')} area={TAPE_TABLE} solids={tapeSolids()} lines={game} />
+        <Table {words} id="tape-table" label={t('tape.table')} area={TAPE_TABLE} solids={tapeSolids()} lines={game} />
         <Source file="tape.ts" text={tapeText} {words} />
       </section>
 
@@ -346,6 +336,7 @@ const frame = exact(FRAME, 1)
               <polyline class="own" id="loop-way" points={loop.way} />
             </g>
           </svg>
+          <DemoButtons {words} />
         </div>
         <div class="controls columns">
           <div class="needs-stage">
@@ -385,7 +376,7 @@ const frame = exact(FRAME, 1)
           </ul>
           <p class="hint">{t('balls.hint')}</p>
         </div>
-        <Table id="balls-table" label={t('balls.table')} area={CROWD_TABLE} solids={crowdSolids(() => true).filter(({ id }) => id !== 'fence')} />
+        <Table {words} id="balls-table" label={t('balls.table')} area={CROWD_TABLE} solids={crowdSolids(() => true).filter(({ id }) => id !== 'fence')} />
         <Source file="crowd.ts" text={crowdText} {words} />
       </section>
 
@@ -427,7 +418,7 @@ world.add({ at: [${SHOT_START.join(', ')}] })
 // The button goes down ${PRESSES.normal} s later.
 world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
         <p class="hint" set:html={rich(words, 'code.hint', {}, '#shot')} /></Source>
-        <Table id="code-table" label={t('code.table')} area={SHOT_TABLE} solids={shotSolids()} lines={ownLines} />
+        <Table {words} id="code-table" label={t('code.table')} area={SHOT_TABLE} solids={shotSolids()} lines={ownLines} />
       </section>
 
       <section class="station" id="flat">
@@ -450,7 +441,7 @@ world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
         </div>
         <Source {words} open><pre class="code" tabindex="0"><code>{flatCode.map((piece, i) => i % 2 ? <s aria-hidden="true">{piece}</s> : piece)}</code></pre>
         <p class="hint" set:html={rich(words, 'flat.only', {}, `${BASE}/guide/a-2d-world/`)} /></Source>
-        <Table id="flat-table" label={t('flat.table')} area={FLAT_TABLE} solids={solidSolids()}>
+        <Table {words} id="flat-table" label={t('flat.table')} area={FLAT_TABLE} solids={solidSolids()}>
           <g class="print" set:html={fallLines} />
         </Table>
       </section>
@@ -494,6 +485,14 @@ world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
       <Legal {words} />
       <Languages here={tag} />
     </footer>
+    <div class="debug-note needs-stage" id="debug-note" role="status">
+      <strong></strong>
+      <ul class="legend" hidden>
+        <li><svg viewBox="0 0 40 18" aria-hidden="true"><path class="speed" d="M4 9H33M27 3.5L34 9L27 14.5" /></svg>{t('debug.speed')}</li>
+        <li><svg viewBox="0 0 40 18" aria-hidden="true"><path class="hit" d="M12 9H36" /><circle class="hit" cx="10" cy="9" r="3.5" /></svg>{t('debug.hit')}</li>
+        <li><svg viewBox="0 0 40 18" aria-hidden="true"><path class="stops" d="M4 13Q20 1 36 13" /></svg>{t('debug.stops')}</li>
+      </ul>
+    </div>
     <script type="application/json" id="words" is:inline set:html={spoken} />
     <script>
       import '../table/bar.ts'

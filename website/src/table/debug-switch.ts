@@ -1,7 +1,8 @@
-// The button in the bar that shows the debug drawing: first the table with its lines, then only the lines, and then the table again.
+// The button of each demo that shows the debug drawing: first the table with its lines, then only the lines, and then the table again.
 import type { Group } from 'three'
 import type { Clock } from './clock.ts'
 import type { Debug } from './debug.ts'
+import { DemoButton } from './demo-button.ts'
 import { find, type Game } from './page.ts'
 import type { Stage } from './stage.ts'
 import { words } from './words.ts'
@@ -17,7 +18,7 @@ export class DebugSwitch {
   private debug: Debug | undefined
   /** Somebody has just pressed the button and done nothing else since then, so the note may come. */
   private isAsked = false
-  private readonly button = find('debug')
+  private readonly button: DemoButton
   /** Says what one sees now, and what the signs mean, until somebody goes on. */
   private readonly note = find('debug-note')
   private readonly stage: Stage
@@ -31,19 +32,18 @@ export class DebugSwitch {
       const game = this.view !== 'table' && gameOf(group)
       if (game) this.debug?.draw(game)
     }
-    this.button.addEventListener('click', ({ detail }) => {
+    this.button = new DemoButton('debug', (button) => {
       this.isAsked = true
+      this.hang(button)
       void this.see(VIEWS[(VIEWS.indexOf(this.view) + 1) % VIEWS.length]!)
-      // After a click with the mouse, the space bar belongs to the flippers again.
-      if (detail > 0) this.button.blur()
     })
     const goOn = ({ type, target, key }: Event & { readonly key?: string }): void => {
       // Another press of the button changes the note, so it must not blink before that.
-      if (this.button.contains(target as Node) && (type === 'pointerdown' || key === 'Enter' || key === ' ')) return
+      if (this.button.has(target) && (type === 'pointerdown' || key === 'Enter' || key === ' ')) return
       this.isAsked = false
       this.say('')
     }
-    for (const type of ['pointerdown', 'keydown', 'wheel']) addEventListener(type, goOn, { capture: true, passive: true })
+    for (const type of ['pointerdown', 'keydown', 'wheel', 'scroll']) addEventListener(type, goOn, { capture: true, passive: true })
   }
 
   recolor(): void {
@@ -64,10 +64,17 @@ export class DebugSwitch {
     this.stage.see(this.view !== 'lines', this.view !== 'table')
     document.documentElement.dataset['view'] = this.view
     const name = words.t('table.debug.name', { view: words.t(`table.debug.${this.view}`) })
-    this.button.ariaLabel = this.button.title = name
+    this.button.say(name)
     if (this.isAsked) this.say(isLost ? words.t('table.debug.lost') : name)
     this.onChange?.()
     this.clock.redraw()
+  }
+
+  /** The note hangs below the button that was pressed, or above it if there is less room below. */
+  private hang(button: HTMLElement): void {
+    const [{ clientWidth, clientHeight }, { top, right, bottom }] = [document.documentElement, button.parentElement!.getBoundingClientRect()]
+    const [over, under] = bottom > clientHeight * 0.7 ? ['auto', `${clientHeight - top}px`] : [`${bottom}px`, 'auto']
+    this.note.style.setProperty('--at', `${over} ${clientWidth - right}px ${under} auto`)
   }
 
   private say(text: string): void {

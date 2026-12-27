@@ -208,7 +208,7 @@ async function menuOf(here: Tag, languages: readonly string[], stored?: string |
   const links = LANGUAGES.map(({ tag, name }) => Object.assign(link(tag, name), { href: `${HOME}${partOf(tag)}` }))
   const [auto, name, line] = [link('', ''), { textContent: '', lang: '' }, { hidden: true }]
   Object.assign(auto, { querySelector: () => name, parentElement: line })
-  const menu = { open: true, contains: () => true, querySelector: (what: string) => (what === 'summary' ? link('', '') : auto), querySelectorAll: () => links }
+  const menu = { open: true, contains: () => true, closest: () => menu, addEventListener() {}, querySelector: (what: string) => (what === 'summary' ? link('', '') : auto), querySelectorAll: () => links }
   Object.assign(globalThis, { addEventListener() {}, document: { querySelector: () => menu, querySelectorAll: (what: string) => (what.includes('.languages') ? links : []) } })
   const no = () => {
     throw new Error('This browser stores nothing.')
@@ -253,9 +253,8 @@ test('the menu marks its first line while nothing else is chosen, and that line 
   const own = await menuOf('de', ['de'], 'de')
   assert.equal(own.auto.click(), false)
   const marked = (): (string | null)[] => [own.auto, ...own.links].filter(({ ariaCurrent }) => ariaCurrent).map(({ textContent }) => textContent)
-  assert.deepEqual([own.kept(), own.auto.ariaCurrent, own.menu.open, marked().length], [undefined, 'page', false, 1])
+  assert.deepEqual([own.kept(), own.auto.ariaCurrent, marked().length], [undefined, 'page', 1])
   // And back to a choice of the same language.
-  own.menu.open = true
   assert.equal(own.links.find(({ hreflang }) => hreflang === 'de')!.click(), false)
-  assert.deepEqual([own.kept(), own.auto.ariaCurrent, own.menu.open, marked()], ['de', null, false, ['Deutsch']])
+  assert.deepEqual([own.kept(), own.auto.ariaCurrent, marked()], ['de', null, ['Deutsch']])
 })

@@ -1,6 +1,7 @@
 // Brings the homepage to life: one canvas, one clock, and the tables that stand on the page. A table is built when the visitor comes near it.
 import { Clock } from './clock.ts'
 import { DebugSwitch, type View } from './debug-switch.ts'
+import { DemoButton } from './demo-button.ts'
 import { firstScreen } from './first-screen.ts'
 import { onKeys } from './keys.ts'
 import { firstGame, sayTimes } from './live.ts'
@@ -55,14 +56,11 @@ function start(): void {
   /* Who comes back from another page finds the pause and the debug drawing as they were. The browser keeps this with its place in the history, and each part of the page has its own. */
   const remember = (): void => history.replaceState({ ...history.state, isStopped: lead.isStopped, view: debug.view }, '')
   addEventListener('hashchange', remember)
-  /* The button in the bar says what it does next. */
-  const pause = find('pause')
+  const pause = new DemoButton('pause', () => change(() => lead.toggle()))
   const sayPause = (): void => {
-    const word = words.t(lead.isRunning ? 'table.pause' : 'table.go')
+    pause.say(words.t(lead.isRunning ? 'table.pause' : 'table.go'))
     root.toggleAttribute('data-still', lead.isPaused)
-    if (pause.ariaLabel === word) return
-    pause.ariaLabel = pause.title = word
-    pause.classList.toggle('stands', !lead.isRunning)
+    root.toggleAttribute('data-stands', !lead.isRunning)
   }
   clock.onFrame = () => {
     lead.look()
@@ -74,14 +72,10 @@ function start(): void {
     sayPause()
     clock.wake()
   }
-  pause.addEventListener('click', ({ detail }) => {
-    change(() => lead.toggle())
-    // After a click with the mouse, the space bar belongs to the flippers again.
-    if (detail > 0) pause.blur()
-  })
   // The wish for less motion may come while the page is open.
   isCalm.addEventListener('change', () => change(() => lead.calm(isCalm.matches)))
-  for (const type of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'focus']) addEventListener(type, () => lead.hear(), { passive: true })
+  // Before the thing itself: the buttons of a demo keep their press for themselves, and the first one after a long rest must count, too.
+  for (const type of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'focus']) addEventListener(type, () => lead.hear(), { passive: true, capture: true })
 
   const debug = new DebugSwitch(stage, clock, (group) => stations.find((one) => one.part.group === group)?.game())
   debug.onChange = remember
@@ -106,6 +100,8 @@ function start(): void {
     // Whatever somebody does here comes first, also while everything else stands. A finger that goes down may still want to scroll.
     const isWish = (event: Event): boolean => {
       const target = event.target as Element
+      // These are for all demos at once.
+      if (target.closest('.demo-buttons')) return false
       // On the first screen, a button is for something else than its table.
       if (part.element === area && target.closest('a, button, .command')) return false
       if (event.type === 'keydown') return [' ', 'Enter'].includes((event as KeyboardEvent).key) && target.closest('button') !== null
