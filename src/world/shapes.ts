@@ -13,7 +13,7 @@ import { dot, minus, times, unit } from '../base/vectors.ts'
 
 const M = 0.001
 const UP: XYZ = [0, 0, 1]
-/** The solver wants bars with a length, so a post gets this one. */
+/** Minimum length of a nonzero bar, also used for the ends of arcs. A single post has length zero. */
 const POST_LENGTH: Mm = 0.001
 
 /** Where a solid is described: its own place and three axes of length 1. */

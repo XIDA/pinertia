@@ -164,8 +164,8 @@ function thickLine(x: number, y: number, a: XY, b: XY, rA: number, rB: number): 
 }
 
 /**
- * The floor of a road between two points is two flat triangles. The interface does not say how they are cut: here from the right edge to the left
- * one, up the road. A floor that leans is cut from its first corner, because its corners may be a little beside one plane.
+ * A road uses the shorter diagonal. When the lengths differ by less than 0.0001 mm, the turn decides which diagonal to use.
+ * A floor that leans is cut from its first corner, because its corners may be a little beside one plane.
  */
 export function facesOf(shape: Extract<Shape, { is: 'floor' } | { is: 'road'; path: readonly XYZ[] }>): XYZ[][] {
   if (shape.is === 'floor') {
