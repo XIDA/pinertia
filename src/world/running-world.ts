@@ -639,16 +639,16 @@ export class RunningWorld implements World {
     this.mayChange('step')
     this.isWhole()
     this.isInStep = true
-    // The previous hits tell us which pair lists still need clearing after a removal.
-    const hasPushed = this.pushed.hasAny || this.pushedHits.length > 0
-    const canMeet = this.solver.balls.length > 1 || this.ballHits.length > 0
     // A rule that reads the last hits would answer in another way after a load, because a save does not hold them.
     this.forgetHits()
     this.newHits = []
     this.newCrossings = []
     this.newStrained = null
-    if (hasPushed) this.pushed.start()
-    if (canMeet) this.metBalls.start()
+    // Loading and jam filtering can hide the last pair from the public hit lists.
+    this.pushed.start()
+    this.metBalls.start()
+    const hasPushed = this.pushed.hasAny
+    const canMeet = this.solver.balls.length > 1
     const wereJammed = this.ballList.jammed()
     const isJammed = wereJammed.length > 0
     const jammed = isJammed ? wereJammed.map((id) => ({ ball: this.ballList.get(id), at: this.touching(id) })) : []
