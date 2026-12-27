@@ -1,24 +1,25 @@
 ---
-// The button that changes between light and dark. It shows what comes when one presses it: a moon on a light page, and a sun on a dark one.
+// The button that changes between light and dark. It shows and says what comes when one presses it: a moon and "Dark mode" on a light page, and a sun and "Light mode" on a dark one.
 import { wordsIn } from '../languages.ts'
+import type { Words } from '../words.ts'
 interface Props {
-  /** What it does, for a line with words. The documentation gives none, so there it is an icon with an English name. */
-  label?: string
+  /** For a line with words. The documentation gives none, so there it is an icon with an English name. */
+  words?: Words
 }
-const { label } = Astro.props
-const name = label ? {} : { 'aria-label': wordsIn('en').t('bar.theme'), title: wordsIn('en').t('bar.theme') }
+const { words } = Astro.props
+const from = words ?? wordsIn('en')
+const [dark, light] = [from.t('bar.dark'), from.t('bar.light')]
+const hidden = words ? undefined : 'sr-only'
 ---
 
-<button type="button" class="theme" data-theme-button {...name}>
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path class="moon" d="M19.5 14.2A8 8 0 1 1 9.8 4.5A6.4 6.4 0 0 0 19.5 14.2Z" />
-    <g class="sun"><circle cx="12" cy="12" r="4" /><path d="M12 2.6V4.2M12 19.8V21.4M2.6 12H4.2M19.8 12H21.4M5.4 5.4L6.5 6.5M17.5 17.5L18.6 18.6M5.4 18.6L6.5 17.5M17.5 6.5L18.6 5.4" /></g>
-  </svg>
-  {label && <span>{label}</span>}
+<button type="button" class="theme" data-theme-button>
+  <span class="moon" title={words ? undefined : dark}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.2A8 8 0 1 1 9.8 4.5A6.4 6.4 0 0 0 19.5 14.2Z" /></svg><span class={hidden}>{dark}</span></span>
+  <span class="sun" title={words ? undefined : light}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.6V4.2M12 19.8V21.4M2.6 12H4.2M19.8 12H21.4M5.4 5.4L6.5 6.5M17.5 17.5L18.6 18.6M5.4 18.6L6.5 17.5M17.5 6.5L18.6 5.4" /></svg><span class={hidden}>{light}</span></span>
 </button>
 
 <style is:global>
   .theme { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+  .theme :is(.moon, .sun) { display: flex; align-items: center; justify-content: center; gap: inherit; width: 100%; height: 100%; }
   .theme svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   :root[data-theme='dark'] .theme .moon, :root:not([data-theme='dark']) .theme .sun { display: none; }
   /* Nobody can press it without a script. */

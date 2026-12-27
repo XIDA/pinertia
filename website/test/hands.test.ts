@@ -400,7 +400,7 @@ test('a slider knows whether a finger holds it', () => {
   assert.equal(Slider.dragged.size, 0, 'another window hears how it lets go')
 })
 
-test('the keys belong to the table that plays, and letters are off when everything stands', () => {
+test('the keys belong to the table that plays, and further down on the page, letters are off when everything stands', () => {
   const presses: string[] = []
   const element = new Fake()
   const station = { part: { element, isAwake: false }, next() {}, press: (side: string, on: boolean) => presses.push(`${side} ${on ? 'up' : 'down'}`) } as unknown as Station
@@ -448,6 +448,32 @@ test('on the first screen, the space bar moves both flippers, but not from a lin
     fire(target, 'keyup', { key: ' ', code: 'Space' })
     assert.equal(presses.length, all, target.tag)
   }
+})
+
+test('on the first screen, the keys that it names always play, and the space bar never scrolls there', () => {
+  const presses: string[] = []
+  const first = { part: { element: new Fake(), isAwake: false }, next() {}, press: (side: string, on: boolean) => on && presses.push(side) } as unknown as Station
+  const lead = new Lead<Station>({ now: () => now, scrolled: 0, height: 600, isBusy: false, see: () => ({ from: 0, to: 600, high: 600 }), later() {} }, false)
+  lead.add(first)
+  onKeys(lead, first, () => false)
+  /** What a key does: the flippers that go up, and if the page still scrolls or presses the button. */
+  const press = (key: string, target = body): string => {
+    presses.length = 0
+    const { isPrevented } = fire(target, 'keydown', { key, code: key })
+    fire(target, 'keyup', { key, code: key })
+    return `${presses.join(' ')}${isPrevented ? '' : ' page'}`
+  }
+  lead.isPaused = true
+  assert.deepEqual([press(' '), press('a'), press('d')], ['left right', 'left page', 'right page'], 'while everything stands')
+  lead.isPaused = false
+  const button = Object.assign(new Fake('button'), { hasFocus: true, blur() { this.hasFocus = false } })
+  assert.equal(press(' ', button), ' page', 'the keyboard has come to this button')
+  fire(button, 'click', { detail: 1 })
+  assert.deepEqual([press(' ', button), button.hasFocus], ['left right', false], 'the mouse has pressed it')
+  fire(button, 'keydown', { key: 'Tab', code: 'Tab' })
+  assert.equal(press(' ', button), ' page', 'the keyboard has come back')
+  fire(button, 'click', { detail: 0 })
+  assert.equal(press(' ', button), ' page', 'a key or a reader for the screen has pressed it')
 })
 
 test('each station plays round after round by itself', () => {

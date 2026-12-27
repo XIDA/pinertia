@@ -22,7 +22,8 @@
     "github": "源代码",
     "languages": "语言",
     "auto": "自动：{language}",
-    "theme": "主题",
+    "dark": "深色模式",
+    "light": "浅色模式",
     "more": "更多"
   },
   "hero": {

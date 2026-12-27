@@ -59,7 +59,6 @@ function start(): void {
   const pause = new DemoButton('pause', () => change(() => lead.toggle()))
   const sayPause = (): void => {
     pause.say(words.t(lead.isRunning ? 'table.pause' : 'table.go'))
-    root.toggleAttribute('data-still', lead.isPaused)
     root.toggleAttribute('data-stands', !lead.isRunning)
   }
   clock.onFrame = () => {

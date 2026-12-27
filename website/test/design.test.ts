@@ -92,9 +92,9 @@ test('the slogan and the description are in the English texts, word for word', (
 })
 
 test('pause takes nothing out of the page but its own sign, so nothing jumps when one presses it', () => {
-  const rules = [...read('src/styles/home.css').matchAll(/^\s*([^{}\n]*\[data-(?:still|stands)\][^{}\n]*)\{([^{}]*)\}/gm)]
-  assert.ok(rules.length > 1)
+  const rules = [...read('src/styles/home.css').matchAll(/^\s*([^{}\n]*\[data-stands\][^{}\n]*)\{([^{}]*)\}/gm)]
+  assert.ok(rules.length > 0)
   for (const [, which, what] of rules)
-    for (const one of which!.split(', ').filter((one) => /\[data-(?:still|stands)\]/.test(one)))
+    for (const one of which!.split(', ').filter((one) => one.includes('[data-stands]')))
       if (!/^(?::root:not\(\[data-stands\]\) \.play|\[data-stands\] \.pause)$/.test(one.trim())) assert.match(what!, /^ opacity: [\d.]+; $/, one)
 })

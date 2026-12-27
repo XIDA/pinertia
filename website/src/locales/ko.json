@@ -22,7 +22,8 @@
     "github": "소스 코드",
     "languages": "언어",
     "auto": "자동: {language}",
-    "theme": "테마",
+    "dark": "다크 모드",
+    "light": "라이트 모드",
     "more": "더 보기"
   },
   "hero": {

@@ -22,7 +22,8 @@
     "github": "Kaynak kod",
     "languages": "Dil",
     "auto": "Otomatik: {language}",
-    "theme": "Tema",
+    "dark": "Karanlık mod",
+    "light": "Açık mod",
     "more": "Daha fazla"
   },
   "hero": {

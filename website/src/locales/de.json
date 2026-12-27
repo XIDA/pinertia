@@ -22,7 +22,8 @@
     "github": "Quellcode",
     "languages": "Sprache",
     "auto": "Automatisch: {language}",
-    "theme": "Darstellung",
+    "dark": "Dunkelmodus",
+    "light": "Hellmodus",
     "more": "Mehr"
   },
   "hero": {

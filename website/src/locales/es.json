@@ -22,7 +22,8 @@
     "github": "Código fuente",
     "languages": "Idioma",
     "auto": "Automático: {language}",
-    "theme": "Tema",
+    "dark": "Modo oscuro",
+    "light": "Modo claro",
     "more": "Más"
   },
   "hero": {

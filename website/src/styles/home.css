@@ -173,8 +173,6 @@ code, .value { font-family: var(--values); }
 .keys dl > div { display: flex; align-items: center; gap: 0.8em; padding: 0.12em 0; }
 .keys dt { min-width: 4.4em; }
 .keys dd { margin: 0; }
-/* While everything stands, letters are for the page. They keep their place, so nothing moves when one presses pause. How pale they are is chosen. */
-[data-still] .keys .letter { opacity: 0.35; }
 .with-finger { display: none; }
 @media (hover: none) { .with-finger { display: block; } .with-keys, .keys .title { display: none; } }
 /* On a low screen, what stands further down on the page anyway goes first. */
@@ -490,6 +488,7 @@ a[target='_blank']:not(:has(svg))::after { content: '\2197'; content: '\2197' / 
 .bar .menu :is(a, button, summary) { display: flex; align-items: center; gap: 0.7em; width: 100%; height: auto; min-height: 44px; padding: 0.4rem 1.1rem; border: 0; background: none; color: inherit; font: inherit; text-align: start; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
 .menu :is(a, button, summary):hover { color: var(--press); }
 .menu :is(a, button, summary):hover span { text-decoration: underline; text-underline-offset: 0.2em; }
+.menu .theme > span { justify-content: flex-start; }
 .menu svg { flex: none; width: 24px; height: 24px; }
 .menu svg:not([fill]) { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 /* The language of this page, so that somebody who reads only that word finds the line. */

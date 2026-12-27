@@ -22,7 +22,8 @@
     "github": "Kode sumber",
     "languages": "Bahasa",
     "auto": "Otomatis: {language}",
-    "theme": "Tema",
+    "dark": "Mode gelap",
+    "light": "Mode terang",
     "more": "Lainnya"
   },
   "hero": {
