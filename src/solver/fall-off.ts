@@ -162,7 +162,7 @@ function lookFromSide(world: SolverWorld, part: Part, far: number): void {
   const z = nz - along * surface.nz
   const across = Math.max(lengthOf(x, y, z), 1e-12)
   // The side is tilted, because one end can be thinner than the other.
-  const tilt = (part.radius - part.tipRadius) / part.length
+  const tilt = !part.length ? 0 : (part.radius - part.tipRadius) / part.length
   const straight = Math.sqrt(1 - tilt * tilt)
   side.x = tilt * surface.nx + (straight * x) / across
   side.y = tilt * surface.ny + (straight * y) / across

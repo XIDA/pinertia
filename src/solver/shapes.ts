@@ -231,7 +231,7 @@ function toFlipper(part: Part, px: number, py: number, pz: number): number {
   const { x: lx, y: ly, z: lz } = point
   // First the outline, seen from above. The straight side is tilted, because the tip is thinner than the axle.
   const length = part.length
-  const tilt = (part.radius - part.tipRadius) / length
+  const tilt = !part.length ? 0 : (part.radius - part.tipRadius) / length
   const straight = Math.sqrt(1 - tilt * tilt)
   const ay = Math.abs(ly)
   const signY = ly < 0 ? -1 : 1
@@ -265,7 +265,7 @@ function toFlipper(part: Part, px: number, py: number, pz: number): number {
   const height = Math.abs(lz) - part.halfZ
   const signZ = lz < 0 ? -1 : 1
   if (height <= 0 && (outline >= height || outline > 0)) {
-    if (gx !== tilt) surface.bend = 1 / (outline + (along <= 0 ? part.radius : part.tipRadius))
+    if (!length || gx !== tilt) surface.bend = 1 / (outline + (along <= 0 ? part.radius : part.tipRadius))
     else surface.toBend = length * straight - along
     setLocalNormal(part, gx, gy * signY, 0)
     return outline

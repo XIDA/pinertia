@@ -79,7 +79,7 @@ function addBar({ a, b, rA, rB }: Bar, [low, high]: readonly [Mm, Mm], add: Add,
   const way: XYZ = [b[0] - a[0], b[1] - a[1], 0]
   const length = Math.sqrt(dot(way, way))
   const x: XYZ = length ? unit(way) : [1, 0, 0]
-  const sizes = { radius: rA * M, tipRadius: rB * M, length: Math.max(length, POST_LENGTH) * M, halfZ: ((high - low) / 2) * M }
+  const sizes = { radius: rA * M, tipRadius: rB * M, length: (length ? Math.max(length, POST_LENGTH) : 0) * M, halfZ: ((high - low) / 2) * M }
   add('flipper', [a[0], a[1], (low + high) / 2], x, [-x[1], x[0], 0], UP, { ...sizes, ...more })
 }
 

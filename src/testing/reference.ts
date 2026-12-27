@@ -183,7 +183,11 @@ export function facesOf(shape: Extract<Shape, { is: 'floor' } | { is: 'road'; pa
   const up = ([x, y, z]: XYZ, i: number): XYZ => [x, y, z + high[i]!]
   return left.slice(1).flatMap((_, i): XYZ[][] => {
     const [a, b, c, d] = [left[i]!, right[i]!, right[i + 1]!, left[i + 1]!]
-    const floor = [
+    const across = (p: XYZ, q: XYZ): number => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])
+    const leftStart = across(a, c)
+    const rightStart = across(b, d)
+    const clockwise = outer(add(b, a, -1), add(c, d, -1))[2] < 0
+    const floor = (Math.abs(leftStart - rightStart) < 1e-4 ? clockwise : leftStart < rightStart) ? [[a, b, c], [a, c, d]] : [
       [a, b, d],
       [b, c, d],
     ]

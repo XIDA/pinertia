@@ -102,13 +102,21 @@ export function heightOf([a, b, c]: Triangle): number {
   return lengthOf(cross(ab, ac)) / Math.max(lengthOf(ab), lengthOf(ac), lengthOf(bc))
 }
 
+/** Diagonals within 0.1 micrometers count as equal. Road coordinates are in mm. */
+const SAME_LENGTH = 1e-4
+
 /** Two flat triangles between two points of the path, and two more for each side wall. */
 function roadTriangles(road: PathRoad): Triangle[] {
   const [edges, rises] = [roadEdges(road), risesOf(road)]
   return edges.slice(1).flatMap(([c, d], i): Triangle[] => {
     const [a, b] = edges[i]!
     const up = ([x, y, z]: XYZ, k = i): XYZ => [x, y, z + road.side * rises[k]!]
-    const floor: Triangle[] = [
+    const ad = lengthOf(minus(a, d))
+    const bc = lengthOf(minus(b, c))
+    // Use the shorter diagonal. In an even bend its direction breaks the tie symmetrically.
+    const even = Math.abs(ad - bc) < SAME_LENGTH
+    const fromLeft = even ? cross(minus(b, a), minus(d, c))[2] < 0 : ad < bc
+    const floor: Triangle[] = fromLeft ? [[b, d, a], [a, d, c]] : [
       [a, b, c],
       [b, d, c],
     ]
