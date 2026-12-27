@@ -2,6 +2,12 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## Unreleased
+
+### Releases
+
+A version tag now publishes the same tested package to npm and the GitHub release. Each job can be retried independently.
+
 ## 0.17.3
 
 The engine of 0.17.2 without a change. Only the way in which a version gets to npm is another one, and 0.17.2 itself never got there.

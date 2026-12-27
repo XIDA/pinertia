@@ -1,55 +1,148 @@
-name: Publish to npm
+name: Publish Pinertia
 
-# Runs for a version tag. npm must trust this workflow as a "trusted publisher" of the package, so no token is stored anywhere.
-# It only stages a version there: a person with the account of the package looks at it, and approves it with a second factor.
-# Safe to run again: a version that is on npm already is left alone.
+# npm trusts this workflow path. Both jobs use the same tarball from the tested commit.
 on:
   push:
     tags: ['v*']
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: publish-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  publish:
+  package:
     if: github.repository == 'XIDA/pinertia'
     runs-on: ubuntu-latest
     permissions:
-      contents: write # the release on GitHub
-      id-token: write # trusted publishing
+      contents: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      digest: ${{ steps.pack.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # No cache: what goes out is built only from this commit and the lock file.
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the revision, version and release notes
+        id: check
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          version=$(node -p 'require("./package.json").version')
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "::error::Tag does not match version $version."; exit 1; }
+          mkdir release
+          awk -v v="## $version" '$0 == v { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > release/notes.md
+          grep -q '[^[:space:]]' release/notes.md || { echo "::error::Missing release notes for $version."; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm run types
+      - run: npm run test:all
+      - name: Pack the tested build once
+        id: pack
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          npm pack --ignore-scripts --pack-destination release
+          cd release
+          sha256sum "pinertia-$VERSION.tgz" notes.md > SHA256SUMS
+          echo "digest=$(sha256sum SHA256SUMS | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      # A failed job can retry independently. A full rerun must also keep the original bytes.
+      - name: Look for a package from an earlier attempt
+        if: github.run_attempt > 1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: pinertia-release
+          path: previous
+          merge-multiple: true
+      - name: Reject a different package or notes on a full rerun
+        if: github.run_attempt > 1
+        run: |
+          if [ -f previous/SHA256SUMS ]; then
+            diff -r release previous
+            echo "REUSE=true" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.REUSE != 'true'
+        with:
+          name: pinertia-release
+          path: release/
+          if-no-files-found: error
+          compression-level: 0
+
+  github-release:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env: &release-env
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.package.outputs.version }}
+      DIGEST: ${{ needs.package.outputs.digest }}
+    steps:
+      - &download
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pinertia-release
+      - &verify
+        name: Verify the tested bytes and the current tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$DIGEST  SHA256SUMS" | sha256sum --check -
+          sha256sum --check SHA256SUMS
+          object=$(gh api "repos/$GH_REPO/git/ref/tags/v$VERSION" --jq .object)
+          while [ "$(jq -r .type <<< "$object")" = tag ]; do
+            object=$(gh api "repos/$GH_REPO/git/tags/$(jq -r .sha <<< "$object")" --jq .object)
+          done
+          test "$(jq -r .type <<< "$object")" = commit
+          test "$(jq -r .sha <<< "$object")" = "$GITHUB_SHA"
+      - name: Attach the tested package without replacing an existing asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$VERSION"
+          file="pinertia-$VERSION.tgz"
+          if gh release view "$tag" --json assets --jq '.assets[].name' > assets.txt; then
+            if ! grep -Fxq "$file" assets.txt; then
+              gh release upload "$tag" "$file"
+            fi
+          else
+            gh release create "$tag" "$file" --verify-tag --title "$tag" --notes-file notes.md
+          fi
+          gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP/attached"
+          cmp "$file" "$RUNNER_TEMP/attached/$file" || { echo "::error::GitHub asset differs from tested package."; exit 1; }
+
+  npm-publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env: *release-env
+    steps:
+      - *download
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - name: The tag names the version in package.json, and the changelog has it
+          package-manager-cache: false
+      - *verify
+      - name: Publish the tested package through npm trusted publishing
         run: |
-          version=$(node -p 'require("./package.json").version')
-          test "$GITHUB_REF_NAME" = "v$version" || { echo "::error::Tag $GITHUB_REF_NAME does not match version $version."; exit 1; }
-          awk -v v="## $version" '$0 == v { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no section ## $version."; exit 1; }
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-      - run: npm ci
-      - run: npm run types
-      - run: npm run test:all
-      - name: Stage on npm, for a person to approve
-        run: |
-          if [ "$(npm view "pinertia@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
-            echo "::notice::pinertia@$VERSION is on npm already."
-          else
-            npm install --global npm@11 # staged publishing needs 11.15 or newer
-            npm stage publish --loglevel verbose
-            echo "::notice::Approve pinertia@$VERSION on npmjs.com, Staged Packages."
-          fi
-      - name: Release on GitHub with the text of the changelog
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view "v$VERSION" >/dev/null 2>&1; then echo "::notice::v$VERSION is released already."; exit 0; fi
-          gh release create "v$VERSION" --verify-tag --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          # Node 24 includes npm. Trusted publishing requires npm 11.5.1 or newer.
+          test "$(printf '%s\n' 11.5.1 "$(npm --version)" | sort -V | head -1)" = 11.5.1
+          file="pinertia-$VERSION.tgz"
+          status=$(curl --silent --show-error --output metadata.json --write-out '%{http_code}' "https://registry.npmjs.org/pinertia/$VERSION")
+          case "$status" in
+            200)
+              expected=$(jq -er '.dist.integrity' metadata.json)
+              test "$expected" = "sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)" || { echo "::error::Published package differs."; exit 1; }
+              echo "::notice::This package is already published." ;;
+            404)
+              npm publish "./$file" --ignore-scripts --access public ;;
+            *) echo "::error::Registry lookup returned $status."; exit 1 ;;
+          esac
