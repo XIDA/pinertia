@@ -2,7 +2,7 @@
 
 import { TOUCH } from './constants.ts'
 import { NO_CONTACT, pressLimitAt, timeToClose, timeToPart } from './contact-time.ts'
-import { flight, search } from './flight.ts'
+import { lookAlong, search } from './flight.ts'
 import { timeToCarried } from './contact-time-moving.ts'
 import { angle, sinCos } from './math.ts'
 import { bar, barNow, keepsWay, levelWith, middleOf, pieceOfTriangle, staysLevel } from './obstacle.ts'
@@ -81,25 +81,15 @@ function timeOfCorner(
   r: number,
   most: number,
 ): number {
-  if (part.mover >= 0) {
-    corner.x = x
-    corner.y = y
-    corner.z = z
-    corner.vx = ball.vx
-    corner.vy = ball.vy
-    corner.radius = r
-    corner.pressLimit = ball.pressLimit
-    return timeToCarried(world, part, corner, most)
-  }
-  flight.x = x
-  flight.y = y
-  flight.z = z
-  flight.vx = ball.vx
-  flight.vy = ball.vy
-  flight.vz = 0
-  flight.radius = r
-  flight.most = most
-  flight.limit = ball.pressLimit
+  corner.x = x
+  corner.y = y
+  corner.z = z
+  corner.vx = ball.vx
+  corner.vy = ball.vy
+  corner.radius = r
+  corner.pressLimit = ball.pressLimit
+  if (part.mover >= 0) return timeToCarried(world, part, corner, most)
+  lookAlong(corner, ball.vx, ball.vy, 0, most, ball.pressLimit)
   return timeToPart(part)
 }
 
