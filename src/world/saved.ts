@@ -50,20 +50,13 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
     const was = old.get(id)
     if (was?.[2] !== motion) {
       if (moverId < 0) continue
-      const from = moverIn(own.engine.movers[moverId]!)
+      const { position, ox, oy, waiting, middleVx, middleVy, on, speed, speedToCome, atStop } = moverIn(
+        own.engine.movers[moverId]!,
+      )
       const fresh = movers[moverId]!
-      fresh.position = from.position
-      fresh.ox = from.ox
-      fresh.oy = from.oy
-      if (motion === 'carried' && !from.waiting) {
-        fresh.middleVx = from.middleVx
-        fresh.middleVy = from.middleVy
-      } else if (motion === 'hinge') {
-        fresh.on = from.on
-        fresh.speed = from.speed
-        fresh.speedToCome = from.speedToCome
-        fresh.atStop = from.atStop
-      }
+      Object.assign(fresh, { position, ox, oy })
+      if (motion === 'carried' && !waiting) Object.assign(fresh, { middleVx, middleVy })
+      if (motion === 'hinge') Object.assign(fresh, { on, speed, speedToCome, atStop })
       continue
     }
     goesOn.add(id)
@@ -91,7 +84,8 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
     return rowOfBall(Object.assign(ball, { lastPart: -1, carrierPart: -1, squeezedBy: -1, justPlaced: !ball.parked }))
   })
   // A pushed solid has a place between the balls.
-  const pushed = saved.pushed.filter(({ id }) => goesOn.has(id))
+  const stays = ({ id }: { readonly id: string }): boolean => goesOn.has(id)
+  const pushed = saved.pushed.filter(stays)
   const passing = saved.engine.passing.map((owners) => owners.flatMap((number) => numbers.get(number) ?? []))
   for (const { id, place } of saved.pushed) {
     balls[place] = []
@@ -104,15 +98,12 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
     const { z, radius, mass, inverseMass } = ownBody
     // A hold hides velocity for one step. The stored velocity includes pushes made since then.
     const { active, x, y, vx, vy } = from
-    const now = Object.assign(new Ball(), { active, x, y, vx, vy, z, radius, mass, inverseMass })
-    let place = was?.place ?? -1
-    if (!was) {
-      // The first empty place, or the list would grow each time that somebody edits the table.
-      place = balls.findIndex((_, i) => !saved.balls.names[i] && pushed.every((one) => one.place !== i))
-      if (place < 0) place = balls.length
-      pushed.push({ ...body, place })
-    }
-    now.justPlaced = true
+    const now = Object.assign(new Ball(), { active, x, y, vx, vy, z, radius, mass, inverseMass, justPlaced: true })
+    // The first empty place, or the list would grow each time that somebody edits the table.
+    const isFree = (_: unknown, i: number): boolean => !saved.balls.names[i] && pushed.every((one) => one.place !== i)
+    let place = was ? was.place : balls.findIndex(isFree)
+    if (place < 0) place = balls.length
+    if (!was) pushed.push({ ...body, place })
     balls[place] = rowOfBall(now)
   }
   const { through, crowd, world } = saved.engine
@@ -134,7 +125,7 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
     goals: saved.goals.filter(isKept),
     places: saved.places.filter(isKept),
     // A flipper that is as in `own` keeps its presses, too. Else, it could stay up.
-    presses: [...saved.presses.filter(({ id }) => goesOn.has(id)), ...own.presses.filter(({ id }) => !goesOn.has(id))],
+    presses: [...saved.presses.filter(stays), ...own.presses.filter((press) => !stays(press))],
     waits: saved.waits.filter(isKept),
     pushed,
   }
