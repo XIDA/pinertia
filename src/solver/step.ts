@@ -218,29 +218,29 @@ function moveToNext(world: SolverWorld): void {
 function handleContact(world: SolverWorld): void {
   const { kind, first, second } = next
   const ball = world.balls[first]!
+  const other = kind === 'balls' ? world.balls[second]! : null
   const wasFree = !ball.held
   holdIfBusy(world, first)
-  if (kind === 'balls') {
+  if (other) {
     holdIfBusy(world, second)
     // Held just now, it gave its contacts away: the search looks again, and the one that can move comes first.
     if (wasFree && ball.held) {
-      world.balls[second]!.search = true
+      other.search = true
       return
     }
   }
-  const corner = ball.outline === null || kind === 'balls' ? -1 : kind === 'part' ? ball.partCorner : ball.moverCorner
+  const corner = ball.outline === null || other ? -1 : kind === 'part' ? ball.partCorner : ball.moverCorner
   ball.search = true
   ball.stepContacts++
-  if (kind === 'balls') {
-    world.balls[second]!.search = true
-    world.balls[second]!.stepContacts++
+  if (other) {
+    other.search = true
+    other.stepContacts++
   } else if (second < 0) return // the search gave up early: only look again from here
   // A crowd keeps its own contacts, and all of it is solved at its next tick.
-  const isInCrowd = ball.inCrowd || (kind === 'balls' && world.balls[second]!.inCrowd)
-  if (!isInCrowd)
-    rememberContact(world, first, kind === 'balls' ? -1 : second, kind === 'balls' ? second : -1, corner).live = false
+  const isInCrowd = ball.inCrowd || (other !== null && other.inCrowd)
+  if (!isInCrowd) rememberContact(world, first, other ? -1 : second, other ? second : -1, corner).live = false
   ball.touched = true
-  if (kind === 'balls') world.balls[second]!.touched = true
+  if (other) other.touched = true
   countContactAtThisMoment(world, ball)
   const moverId = kind === 'carried' ? world.parts[second]!.mover : -1
   if (moverId >= 0 && ball.held) {
@@ -249,25 +249,25 @@ function handleContact(world: SolverWorld): void {
   }
   if (ball.momentContacts > CONTACTS_BEFORE_HOLD) {
     holdBall(world, first)
-    if (kind === 'balls') holdBall(world, second)
+    if (other) holdBall(world, second)
     return
   }
   if (ball.momentContacts > (ball.momentRests === 0 ? BOUNCES_BEFORE_JOINT_SOLVE : CONTACTS_BEFORE_JOINT_SOLVE)) {
     const limit = pressLimitAfter(ball.momentContacts)
     ball.pressLimit = limit
-    if (kind === 'balls') world.balls[second]!.pressLimit = Math.max(world.balls[second]!.pressLimit, limit)
+    if (other) other.pressLimit = Math.max(other.pressLimit, limit)
     if (!isInCrowd) return solveNow(world, first, ball.momentContacts < 6 ? 20 : 60)
   }
   impact.bounced = false
   const speed = moverId < 0 ? 0 : world.movers[moverId]!.speed
-  if (kind !== 'balls') hitPartWith(world, ball, first, second, corner)
-  else if (ball.outline || world.balls[second]!.outline) hitShape(world, first, second)
+  if (!other) hitPartWith(world, ball, first, second, corner)
+  else if (ball.outline || other.outline) hitShape(world, first, second)
   else hitBalls(world, first, second)
   if (moverId >= 0) {
     tellBalls(world, moverId, speed)
     wakeMotors(world)
   }
-  if (isInCrowd) return world.crowds?.hit(world, first, kind === 'balls' ? second : -1)
+  if (isInCrowd) return world.crowds?.hit(world, first, other ? second : -1)
   if (impact.bounced || ++ball.momentRests < RESTS_BEFORE_JOINT_SOLVE) return
   solveNow(world, first, 20)
 }
