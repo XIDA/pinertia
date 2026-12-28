@@ -71,19 +71,15 @@ const FIELDS: Readonly<Record<string, string>> = {
 }
 /** What only a world with heights has. A sensor of a 2D world has no brake, because nothing rolls on it. */
 const HEIGHTS = /^(top|bottom|axis|hang|spinBrake)\b/
-const namesOf = (kind: string, is2D: boolean): string[] => {
-  const names = FIELDS[kind]!.split(' ')
-  if (!is2D) return names
-  if (['solid', 'sensor', 'ball', 'place', 'change'].includes(kind)) names.push('layer?')
-  return names.filter((name) => !HEIGHTS.test(name) && `${kind} ${name}` !== 'sensor brake?')
-}
 /** Made once, because a game may call `carry` for many solids in each step. */
 const listsOf = (
   is2D: boolean,
 ): Readonly<Record<string, { readonly names: readonly string[]; readonly known: readonly string[] }>> =>
   Object.fromEntries(
-    Object.keys(FIELDS).map((kind) => {
-      const names = namesOf(kind, is2D)
+    Object.entries(FIELDS).map(([kind, fields]) => {
+      let names = fields.split(' ')
+      if (is2D && ['solid', 'sensor', 'ball', 'place', 'change'].includes(kind)) names.push('layer?')
+      if (is2D) names = names.filter((name) => !HEIGHTS.test(name) && `${kind} ${name}` !== 'sensor brake?')
       return [kind, { names, known: names.map((name) => name.replace('?', '')) }]
     }),
   )
@@ -365,9 +361,9 @@ export function checkPlace(who: string, to: Pose & { readonly velocity?: XY }): 
   if (isRightPlace(to)) return
   checkObject(who, 'its new place', to)
   const { at, angle, velocity = at } = to
-  checkLength(who, 'at', at, 2)
+  checkLength(who, 'at', at)
   // Nobody reads it, but the answer of `where` may be given back.
-  checkLength(who, 'velocity', velocity, 2)
+  checkLength(who, 'velocity', velocity)
   if (!at.every(isNormal) || !isTurn(angle))
     no(
       'bad-input',
@@ -417,10 +413,10 @@ function checkUpright(who: string, shape: Wall | Arc | Block, ifDent: string | n
   if (shape.is === 'block') return checkCorners(who, shape, ifDent)
   if (shape.is === 'wall') {
     if ((shape.thickEnd ?? 1) <= 0) no('bad-input', who, `thickEnd of the wall is ${shape.thickEnd}`, 'use more than 0')
-    shape.path.forEach((point) => checkLength(who, 'path', point, 2))
+    shape.path.forEach((point) => checkLength(who, 'path', point))
     return
   }
-  checkLength(who, 'at', shape.at, 2)
+  checkLength(who, 'at', shape.at)
   if (shape.radius <= shape.thick / 2)
     no(
       'bad-input',
@@ -433,7 +429,7 @@ function checkUpright(who: string, shape: Wall | Arc | Block, ifDent: string | n
   if (!isTurn(shape.start)) no('bad-input', who, `start of the arc is ${shape.start}`, 'use 0 to 360')
 }
 
-function checkLength(who: string, name: string, point: readonly number[], length: number): void {
+function checkLength(who: string, name: string, point: readonly number[], length = 2): void {
   if (!Array.isArray(point) || point.length !== length || point.some((value) => typeof value !== 'number'))
     no('bad-input', who, `"${name}" needs ${length} numbers for each point`, `give ${length === 2 ? 'x, y' : 'x, y, z'}`)
 }
@@ -594,7 +590,7 @@ const noArea = (who: string, what: string): never =>
 
 /** An outline must turn to the same side at every point, and only once around. With `ifDent` null, it may have dents and cross itself. */
 function checkOutline(who: string, field: string, what: string, outline: readonly XY[], ifDent: string | null): void {
-  outline.forEach((point) => checkLength(who, field, point, 2))
+  outline.forEach((point) => checkLength(who, field, point))
   const ways = sidesOfOutline(outline)
   let side = 0
   ways.forEach((way, i) => {
@@ -616,7 +612,7 @@ const LEAST_SIDE = 0.01
 const IF_DENT = 'leave out the corner in the dent: its body has none, and only its picture may'
 
 function checkCorners(who: string, { corners, round: r }: Block, ifDent: string | null): void {
-  corners.forEach((point) => checkLength(who, 'corners', point, 2))
+  corners.forEach((point) => checkLength(who, 'corners', point))
   // At the tip of a corner without rounding, no direction is the right one.
   if (r <= 0) no('bad-input', who, `round of the block is ${r}`, 'use more than 0: 0.05 mm looks sharp')
   sidesOfOutline(corners).forEach((side, i) => {
