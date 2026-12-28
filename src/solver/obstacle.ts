@@ -5,33 +5,43 @@ import { angle, sinCos } from './math.ts'
 import type { Corners, Outline } from './outline.ts'
 import type { Mover, Part, SolverWorld } from './world.ts'
 
+const middle = { x: 0, y: 0, z: 0 }
+
+/** The place of a part now, also on a mover. Sets `middle`. */
+export function middleOf(m: Mover | null, { ox, oy, oz }: Part): typeof middle {
+  middle.x = ox
+  middle.y = oy
+  middle.z = oz
+  if (!m) return middle
+  let lx = ox
+  let ly = oy
+  if (m.kind === 'turn') {
+    sinCos(m.position)
+    lx = ox * angle.cos - oy * angle.sin
+    ly = ox * angle.sin + oy * angle.cos
+  } else lx += m.position
+  middle.x = m.ox + m.xx * lx + m.yx * ly + m.zx * oz
+  middle.y = m.oy + m.xy * lx + m.yy * ly + m.zy * oz
+  middle.z = m.oz + m.xz * lx + m.yz * ly + m.zz * oz
+  return middle
+}
+
 /** The middle line of a bar where it is now, and its heights. */
 export const bar = { x: 0, y: 0, wayX: 0, wayY: 0, low: 0, high: 0 }
 
 /** Sets `bar`. */
 export function barNow(world: SolverWorld, part: Part): void {
   const m = part.mover < 0 ? null : world.movers[part.mover]!
-  let { ox: x, oy: y, oz: z, xx: wayX, xy: wayY } = part
+  // It also leaves the `angle` of a mover that turns.
+  const { x, y, z } = middleOf(m, part)
+  let { xx: wayX, xy: wayY } = part
   if (m) {
-    let lx = x
-    let ly = y
-    let wx = wayX
-    let wy = wayY
-    const wz = part.xz
-    if (m.kind === 'turn') {
-      sinCos(m.position)
-      const { sin, cos } = angle
-      lx = x * cos - y * sin
-      ly = x * sin + y * cos
-      wx = wayX * cos - wayY * sin
-      wy = wayX * sin + wayY * cos
-    } else lx += m.position
-    const lz = z
-    x = m.ox + m.xx * lx + m.yx * ly + m.zx * lz
-    y = m.oy + m.xy * lx + m.yy * ly + m.zy * lz
-    z = m.oz + m.xz * lx + m.yz * ly + m.zz * lz
-    wayX = m.xx * wx + m.yx * wy + m.zx * wz
-    wayY = m.xy * wx + m.yy * wy + m.zy * wz
+    const { xx, xy, xz } = part
+    const turns = m.kind === 'turn'
+    const lx = turns ? xx * angle.cos - xy * angle.sin : xx
+    const ly = turns ? xx * angle.sin + xy * angle.cos : xy
+    wayX = m.xx * lx + m.yx * ly + m.zx * xz
+    wayY = m.xy * lx + m.yy * ly + m.zy * xz
   }
   bar.x = x
   bar.y = y

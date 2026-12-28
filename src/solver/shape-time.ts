@@ -5,7 +5,7 @@ import { NO_CONTACT, pressLimitAt, timeToClose, timeToPart } from './contact-tim
 import { flight, search } from './flight.ts'
 import { timeToCarried } from './contact-time-moving.ts'
 import { angle, sinCos } from './math.ts'
-import { bar, barNow, keepsWay, levelWith, pieceOfTriangle, staysLevel } from './obstacle.ts'
+import { bar, barNow, keepsWay, levelWith, middleOf, pieceOfTriangle, staysLevel } from './obstacle.ts'
 import { grownBy, nearest, toCorners, type Corners } from './outline.ts'
 import { Ball, type Mover, type Part, type SolverWorld } from './world.ts'
 
@@ -116,27 +116,6 @@ function timeToCurve(world: SolverWorld, ball: Ball, part: Part, mover: Mover | 
   if (time < 0 || search.gaveUp) return time
   const turn = mover && mover.kind === 'turn' && !mover.waiting ? mover.speed * time : 0
   return isInSweep(part, mover, turn, -nearest.nx, -nearest.ny) ? time : NO_CONTACT
-}
-
-const middle = { x: 0, y: 0, z: 0 }
-
-/** The place of a part now, also on a mover. Sets `middle`. */
-export function middleOf(m: Mover | null, { ox, oy, oz }: Part): typeof middle {
-  middle.x = ox
-  middle.y = oy
-  middle.z = oz
-  if (!m) return middle
-  let lx = ox
-  let ly = oy
-  if (m.kind === 'turn') {
-    sinCos(m.position)
-    lx = ox * angle.cos - oy * angle.sin
-    ly = ox * angle.sin + oy * angle.cos
-  } else lx += m.position
-  middle.x = m.ox + m.xx * lx + m.yx * ly + m.zx * oz
-  middle.y = m.oy + m.xy * lx + m.yy * ly + m.zy * oz
-  middle.z = m.oz + m.xz * lx + m.yz * ly + m.zz * oz
-  return middle
 }
 
 /** Does the arc have this direction, when its mover has turned by so much more? */

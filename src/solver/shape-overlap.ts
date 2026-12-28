@@ -2,9 +2,9 @@
 
 import { FAR } from './constants.ts'
 import { gapNow } from './moving.ts'
-import { bar, barNow, levelWith, pieceOfTriangle, staysLevel } from './obstacle.ts'
+import { bar, barNow, levelWith, middleOf, pieceOfTriangle, staysLevel } from './obstacle.ts'
 import { cornersOf, grownBy, toCorners, type Outline } from './outline.ts'
-import { isInSweep, middleOf } from './shape-time.ts'
+import { isInSweep } from './shape-time.ts'
 import type { Ball, Mover, Part, SolverWorld } from './world.ts'
 
 /** Room between them, below 0 if they overlap. FAR for a part that no shape can touch. */

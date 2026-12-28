@@ -2,9 +2,9 @@
 // works for balls works for shapes: bounce, curves, flippers that give way, the joint solve.
 
 import { distanceNow } from './moving.ts'
-import { bar, barNow, keepsWay, levelWith, pieceOfTriangle } from './obstacle.ts'
+import { bar, barNow, keepsWay, levelWith, middleOf, pieceOfTriangle } from './obstacle.ts'
 import { grownBy, nearest, piece, toCorners, touchedPiece, type Corners, type Outline } from './outline.ts'
-import { away, FIRST_END, middleOf, MIDDLE, toBody } from './shape-time.ts'
+import { away, FIRST_END, MIDDLE, toBody } from './shape-time.ts'
 import { surface } from './shapes.ts'
 import { no } from '../base/errors.ts'
 import type { Ball, Part, SolverWorld } from './world.ts'
