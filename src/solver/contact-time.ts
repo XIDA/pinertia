@@ -67,18 +67,12 @@ export function timeToPart(part: Part): number {
 
 function timeToRing(part: Part): number {
   const { x, y, z, vx, vy, vz, radius, most, limit } = flight
-  let gap = alongZ(part, x - part.ox, y - part.oy, z - part.oz)
-  let v = alongZ(part, vx, vy, vz)
-  if (gap < 0) {
-    gap = -gap
-    v = -v
-  }
-  gap -= radius
+  const height = alongZ(part, x - part.ox, y - part.oy, z - part.oz)
+  const gap = Math.abs(height) - radius
+  const v = alongZ(part, vx, vy, vz) * (height < 0 ? -1 : 1)
   if (v >= -pressLimitAt(gap, limit)) return NO_CONTACT
   const t = gap <= TOUCH ? 0 : gap / -v
-  if (t > most) return NO_CONTACT
-  if (!isOnPart(part, x + vx * t, y + vy * t, z + vz * t)) return NO_CONTACT
-  return t
+  return t > most || !isOnPart(part, x + vx * t, y + vy * t, z + vz * t) ? NO_CONTACT : t
 }
 
 function isOnPart(part: Part, x: number, y: number, z: number): boolean {
@@ -101,41 +95,35 @@ function timeToCylinder(part: Part): number {
   const a = ux * ux + uy * uy
   if (a < 1e-18) return NO_CONTACT
 
-  if (part.side !== 'hollow' && r >= part.radius && outward < 0) {
+  if (part.side !== 'hollow') {
+    if (r < part.radius || outward >= 0) return NO_CONTACT
     const reach = part.radius + radius
     const c = rr - reach * reach
     const root = outward * outward - a * c
     let t = NO_CONTACT
     if (c <= 2 * reach * TOUCH) t = outward < -pressLimitAt(c / (2 * reach), limit) * r ? 0 : NO_CONTACT
     else if (root >= 0) t = c / (-outward + Math.sqrt(root))
-    if (t >= 0 && t <= most && isOnPart(part, x + vx * t, y + vy * t, z + vz * t)) return t
+    return t >= 0 && t <= most && isOnPart(part, x + vx * t, y + vy * t, z + vz * t) ? t : NO_CONTACT
   }
 
-  if (part.side === 'hollow') {
-    if (radius > part.radius + SNUG) return NO_CONTACT // the ball does not fit in
-    const reach = Math.max(0, part.radius - radius)
-    const c = rr - reach * reach
-    const root = outward * outward - a * c
-    if (c >= -2 * reach * TOUCH && (outward >= 0 || root < 0)) {
-      // Touches the wall already.
-      if (r > part.radius) return NO_CONTACT
-      const isOn = isOnPart(part, x, y, z)
-      if (outward <= pressLimitAt(reach - r, limit) * r && limit > 1e-6) {
-        if (!isOn) return timeIntoAngle(part, false)
-        // The ball only rests here now. But it flies straight on and the wall bends, so find it again before it is too deep.
-        const deepest = reach + DEEPEST_REST
-        const t = (-outward + Math.sqrt(Math.max(0, outward * outward - a * (rr - deepest * deepest)))) / a
-        return t > 0 && t <= most && isOnPart(part, x + vx * t, y + vy * t, z + vz * t) ? t : NO_CONTACT
-      }
-      if (isOn) return 0
-      return timeIntoAngle(part, false)
-    }
-    if (root < 0) return NO_CONTACT
-    const t = (-outward + Math.sqrt(root)) / a
-    if (t >= 0 && t <= most && isOnPart(part, x + vx * t, y + vy * t, z + vz * t)) return t
-    return timeIntoAngle(part, false)
+  if (radius > part.radius + SNUG) return NO_CONTACT // the ball does not fit in
+  const reach = Math.max(0, part.radius - radius)
+  const c = rr - reach * reach
+  const root = outward * outward - a * c
+  if (c >= -2 * reach * TOUCH && (outward >= 0 || root < 0)) {
+    // Touches the wall already.
+    if (r > part.radius) return NO_CONTACT
+    if (!isOnPart(part, x, y, z)) return timeIntoAngle(part, false)
+    if (outward > pressLimitAt(reach - r, limit) * r || limit <= 1e-6) return 0
+    // The ball only rests here now. But it flies straight on and the wall bends, so find it again before it is too deep.
+    const deepest = reach + DEEPEST_REST
+    const t = (-outward + Math.sqrt(Math.max(0, outward * outward - a * (rr - deepest * deepest)))) / a
+    return t > 0 && t <= most && isOnPart(part, x + vx * t, y + vy * t, z + vz * t) ? t : NO_CONTACT
   }
-  return NO_CONTACT
+  if (root < 0) return NO_CONTACT
+  const t = (-outward + Math.sqrt(root)) / a
+  if (t >= 0 && t <= most && isOnPart(part, x + vx * t, y + vy * t, z + vz * t)) return t
+  return timeIntoAngle(part, false)
 }
 
 /**
