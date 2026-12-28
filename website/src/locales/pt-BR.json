@@ -29,7 +29,7 @@
   "hero": {
     "line": "Motor de física 3D e 2D de código aberto <span>para pinball e outros jogos rápidos com bolas</span>",
     "slogan": "Uma bola em movimento permanece em jogo.",
-    "why": "Determinístico, preciso, leve e escrito em TypeScript. {size} kB com gzip, sem dependências. Grátis, sob a licença MIT.",
+    "why": "Determinístico, preciso, leve e escrito em TypeScript. {size} kB com gzip, sem dependências. Grátis, MIT.",
     "whyShort": "{size} kB, sem dependências, licença MIT.",
     "start": "Começar",
     "controls": "Controles",

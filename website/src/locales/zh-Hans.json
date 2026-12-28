@@ -29,7 +29,7 @@
   "hero": {
     "line": "面向弹球及其他快节奏球类游戏的<span>开源 3D 和 2D 物理引擎</span>",
     "slogan": "动者恒动，球仍在场。",
-    "why": "具有确定性，精确、轻量，用 TypeScript 编写。gzip 后 {size} kB，无依赖。免费，采用 MIT 许可证。",
+    "why": "具有确定性，精确、轻量，用 TypeScript 编写。gzip 后 {size} kB，无依赖。免费，MIT。",
     "whyShort": "{size} kB，无依赖，MIT 许可证。",
     "start": "快速上手",
     "controls": "操作",
