@@ -22,7 +22,6 @@ export type Leaving = readonly [first: number, second: number]
 
 /** After balls have moved. Who ignores whom is as before, so only those that wait to be apart can change. Returns those that still wait. */
 export function endWhoIsApart(world: SolverWorld, leaving: readonly Leaving[]): readonly Leaving[] {
-  if (leaving.length === 0) return leaving
   const { balls } = world
   return leaving.filter(([i, j]) => {
     const [a, b] = [balls[i]!, balls[j]!]

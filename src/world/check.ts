@@ -74,8 +74,8 @@ const HEIGHTS = /^(top|bottom|axis|hang|spinBrake)\b/
 const namesOf = (kind: string, is2D: boolean): string[] => {
   const names = FIELDS[kind]!.split(' ')
   if (!is2D) return names
-  const inBoth = names.filter((name) => !HEIGHTS.test(name) && `${kind} ${name}` !== 'sensor brake?')
-  return ['solid', 'sensor', 'ball', 'place', 'change'].includes(kind) ? [...inBoth, 'layer?'] : inBoth
+  if (['solid', 'sensor', 'ball', 'place', 'change'].includes(kind)) names.push('layer?')
+  return names.filter((name) => !HEIGHTS.test(name) && `${kind} ${name}` !== 'sensor brake?')
 }
 /** Made once, because a game may call `carry` for many solids in each step. */
 const listsOf = (
@@ -221,13 +221,7 @@ const isVector = (v: XYZ, isOne: (x: unknown) => boolean): boolean =>
 
 /** A text that looks like a number is wrong only because it is a text, and a list only because it is a list. */
 export const shown = (value: unknown): string =>
-  typeof value === 'string'
-    ? `the text "${value}"`
-    : Array.isArray(value)
-      ? LIST
-      : value && typeof value === 'object'
-        ? 'an object'
-        : `${value}`
+  typeof value === 'string' ? `the text "${value}"` : value && typeof value === 'object' ? kindOf(value) : `${value}`
 
 /** A text such as 'false' would count as true. */
 export function checkSwitch(who: string, what: string, on: boolean): void {
@@ -468,10 +462,7 @@ function checkPath(who: string, road: PathRoad): void {
   if (path.length < 2) no('bad-input', who, 'a road needs at least two points', 'add a point')
   // Farther away, the plane of a triangle has too few digits for a ball.
   for (const value of [width, side]) checkNumber(who, 'a size of the road', value, 0, FARTHEST)
-  path.forEach((point) => {
-    checkLength(who, 'path', point, 3)
-    for (const value of point) checkNumber(who, 'a number of path', value, -FARTHEST, FARTHEST)
-  })
+  path.forEach((point) => checkPoint(who, 'path', point, FARTHEST))
   const ways = path.slice(1).map((point, i): XYZ => [point[0] - path[i]![0], point[1] - path[i]![1], 0])
   ways.forEach((way, i) => {
     if (lengthOf(way) < 0.1)
@@ -511,9 +502,9 @@ function checkNumbers(who: string, what: string, given: object): void {
   }
 }
 
-function checkPoint(who: string, name: string, point: XYZ): void {
+function checkPoint(who: string, name: string, point: XYZ, most = MOST): void {
   checkLength(who, name, point, 3)
-  for (const value of point) checkNumber(who, `a number of ${name}`, value)
+  for (const value of point) checkNumber(who, `a number of ${name}`, value, -most, most)
 }
 
 function checkPieces(who: string, road: PieceRoad): void {

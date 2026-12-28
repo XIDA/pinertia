@@ -231,12 +231,6 @@ export class Solids {
     return this.byNumber[this.world.parts[partId]!.owner]!
   }
 
-  /** A 'carried' solid can meet a ball between any two others, so then the bounce of nothing that a game moves may make a ball faster than `limits.thrownSpeed`. A 'pushed' one needs no limit, as a ball needs none: it only passes on what it has. */
-  private limitThrows(): void {
-    const canMeetAny = this.all.some(({ solid }) => solid.motion?.is === 'carried')
-    this.world.mostThrow = canMeetAny ? limits.thrownSpeed : FAR
-  }
-
   /** Tells every fixed level floor which grounds lie on it. */
   layGrounds(): void {
     const grounds = this.all.filter(({ on, solid }) => on && isGround(solid)).flatMap(({ solid }) => groundsOf(solid))
@@ -268,7 +262,10 @@ export class Solids {
   private haveChanged(): void {
     this.changes++
     this.sort()
-    this.limitThrows()
+    // A 'carried' solid can meet a ball between any two others, so then the bounce of nothing that a game moves may make a ball faster than
+    // `limits.thrownSpeed`. A 'pushed' one needs no limit, as a ball needs none: it only passes on what it has.
+    const canMeetAny = this.all.some(({ solid }) => solid.motion?.is === 'carried')
+    this.world.mostThrow = canMeetAny ? limits.thrownSpeed : FAR
     this.layGrounds()
   }
 

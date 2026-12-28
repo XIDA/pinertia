@@ -129,13 +129,10 @@ export class Pushed {
   private overlap(a: PlacedSolid, b: PlacedSolid): boolean {
     // Most of them are far from each other, and an outline for each pair would take most of the time to build a table.
     if (a.body && b.body) return !this.isFar(a.body, b.body) && meet(a.body, b.body) < -NEAR * M
-    const { body, parts } = a.body ? { body: a.body, parts: b.partIds } : { body: b.body!, parts: a.partIds }
+    const [pushed, other] = a.body ? [a, b] : [b, a]
     // Only a 'carried' solid lets one pass, see letting-go.ts.
-    if (body.passing.includes((a.body ? b : a).number)) return false
-    return (
-      parts.some((id) => roomBetween(this.world, body, this.world.parts[id]!) < -NEAR * M) ||
-      this.isFilledAround(body, a.body ? b : a)
-    )
+    if (pushed.body!.passing.includes(other.number)) return false
+    return this.touchesPart(pushed, other, -NEAR) || this.isFilledAround(pushed.body!, other)
   }
 
   /** A filled solid has parts only along its outline. So if none of them is in the way, one corner tells if the whole shape is inside. */
