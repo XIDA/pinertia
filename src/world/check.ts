@@ -38,7 +38,7 @@ import { FAR } from '../solver/constants.ts'
 import type { Mover } from '../solver/world.ts'
 import { sizeInSolver } from './balls.ts'
 import { cornersAt, FINE, leftOf, stopsOf, wayAt } from './pieces.ts'
-import { cross, dot, lengthOf, minus, plus, unit } from '../base/vectors.ts'
+import { cross, dot, lengthOf, minus, plus, unit, UP } from '../base/vectors.ts'
 
 /** The fields of everything that comes in. A field with ? may be missing. */
 const FIELDS: Readonly<Record<string, string>> = {
@@ -92,13 +92,6 @@ const fieldsOf = (kind: string, is2D: boolean): { readonly names: readonly strin
   (is2D ? IN_2D : IN_3D)[kind]!
 const FOR_2D = 'open a 2D world with `createWorld({ is2D: true })`'
 
-const A_BALL = 'give { at: [x, y, z], velocity: [vx, vy, vz], spin: [sx, sy, sz] } of the ball'
-const A_BALL_2D = 'give { at: [x, y], velocity: [vx, vy], spin, layer } of the ball'
-/** A `Ball` says its state in another way than `place` and `add` take it. */
-const RENAMED: Readonly<Record<string, string>> = {
-  ...{ 'place id': A_BALL, 'place x': A_BALL, 'ball id': A_BALL, 'ball x': A_BALL },
-}
-
 const LIST = 'a list'
 /** What a field holds. All others hold a number, and '' has a check of its own. */
 const HOLDS: Readonly<Record<string, string>> = {
@@ -141,8 +134,12 @@ function ifUnknown(kind: string, name: string, known: readonly string[], is2D: b
     return name === 'top' || name === 'bottom'
       ? 'leave it out: a 2D world has no heights, and `layer` says what lies above something else'
       : 'leave it out: in 2D, everything turns around the axis that points out of the picture'
-  const other = RENAMED[`${kind} ${name}`] ?? `use only ${known.join(', ')}`
-  return is2D && other === A_BALL ? A_BALL_2D : other
+  // A `Ball` says its state in another way than `place` and `add` take it.
+  if ((kind === 'place' || kind === 'ball') && (name === 'id' || name === 'x'))
+    return is2D
+      ? 'give { at: [x, y], velocity: [vx, vy], spin, layer } of the ball'
+      : 'give { at: [x, y, z], velocity: [vx, vy, vz], spin: [sx, sy, sz] } of the ball'
+  return `use only ${known.join(', ')}`
 }
 
 /** Everything here is copied, and a copy has only the own fields. So what comes from a class would be missing without a word. Only `decide` may be a method. */
@@ -171,15 +168,13 @@ export function checkFields(who: string, kind: string, given: object, is2D = fal
     }
     if (holds && kindOf(value) !== holds) no('bad-input', who, `"${name}" of "${kind}" is ${kindOf(value)}`, `give ${holds}`)
   }
-  let missing = ''
-  for (const name of names)
-    if (!name.endsWith('?') && (given as Record<string, unknown>)[name] === undefined) missing += `, ${name}`
-  if (missing)
+  const missing = names.filter((name) => !name.endsWith('?') && (given as Record<string, unknown>)[name] === undefined)
+  if (missing.length > 0)
     no(
       'bad-input',
       who,
-      `"${kind}" needs ${missing.slice(2)}`,
-      `add ${missing.slice(2)}${/\btop\b/.test(missing) ? `, or ${FOR_2D}` : ''}`,
+      `"${kind}" needs ${missing.join(', ')}`,
+      `add ${missing.join(', ')}${missing.includes('top') ? `, or ${FOR_2D}` : ''}`,
     )
 }
 
@@ -633,9 +628,8 @@ function checkCorners(who: string, { corners, round: r }: Block, ifDent: string 
   corners.forEach((point) => checkLength(who, 'corners', point, 2))
   // At the tip of a corner without rounding, no direction is the right one.
   if (r <= 0) no('bad-input', who, `round of the block is ${r}`, 'use more than 0: 0.05 mm looks sharp')
-  corners.forEach(([x, y], i) => {
-    const [nextX, nextY] = corners[(i + 1) % corners.length]!
-    if (corners.length > 1 && lengthOf([nextX - x, nextY - y, 0]) < LEAST_SIDE)
+  sidesOfOutline(corners).forEach((side, i) => {
+    if (corners.length > 1 && lengthOf(side) < LEAST_SIDE)
       no('bad-input', who, `corner ${i} of the block and the next one are at the same place`, 'remove one of them')
   })
   if (corners.length > 2) checkOutline(who, 'corners', 'the block', corners, ifDent)
@@ -707,7 +701,7 @@ export function checkMover(who: string, mover: Mover): void {
 
 /** Of a solid that balls push or turn. */
 function checkBrake(who: string, name: string, brake: number): void {
-  if (!(brake >= 0 && brake <= 1))
+  if (!isBetween(brake, 0, 1))
     no(
       'bad-input',
       who,
@@ -754,7 +748,7 @@ function checkMotion(who: string, motion: NonNullable<Solid['motion']>): void {
     no('bad-input', who, 'its two stops are the same or missing', 'give a rest and an end in degrees')
   if (tipBrake !== undefined) checkBrake(who, 'tipBrake', tipBrake)
   checkShare(who, 'hang', hang)
-  if (hang && lengthOf(cross(motion.axis ?? [0, 0, 1], [0, 0, 1])) < LEAST_LEAN)
+  if (hang && lengthOf(cross(motion.axis ?? UP, UP)) < LEAST_LEAN)
     no('bad-input', who, 'it has `hang`, but its axis is straight up, so no side is below it', 'give it a level `axis`, such as [1, 0, 0], or leave out `hang`') // prettier-ignore
   checkMass(who, 'tipMass', tipMass)
   if (!tipSpeed) return
@@ -783,33 +777,27 @@ export function checkState(who: string, kind: 'ball' | 'place', ball: BallState)
 }
 
 export function checkBall(who: string, ball: NewBall): void {
-  checkObject(who, 'it', ball)
-  checkOwned(who, 'ball', ball)
-  const { gravity, bounce, grip, ignores, ...rest } = ball
-  checkOwn(who, { gravity, bounce, grip, ignores })
-  checkState(who, 'ball', rest as NewBall)
+  checkState(who, 'ball', checkOwn(who, 'ball', 'it', ball) as NewBall)
   checkSize(who, ball)
 }
 
 export function checkChange(who: string, to: BallSize & OwnValues): void {
-  checkObject(who, 'its change', to)
-  checkOwned(who, 'change', to)
-  const { gravity, bounce, grip, ignores, ...size } = to
-  checkOwn(who, { gravity, bounce, grip, ignores })
+  const size = checkOwn(who, 'change', 'its change', to)
   checkFields(who, 'change', size)
   checkSize(who, size)
 }
 
-function checkOwn(
-  who: string,
-  { gravity, bounce = 1, grip = 1, ignores = [] }: { [name in keyof OwnValues]: OwnValues[name] | undefined },
-): void {
+/** Returns the rest. */
+function checkOwn(who: string, kind: string, what: string, given: OwnValues): object {
+  checkObject(who, what, given)
+  checkOwned(who, kind, given)
+  const { gravity, bounce = 1, grip = 1, ignores = [], ...rest } = given
   checkShare(who, 'bounce', bounce)
   checkShare(who, 'grip', grip)
   if (!Array.isArray(ignores) || !ignores.every((tag) => typeof tag === 'string'))
     no('bad-input', who, '`ignores` is not a list of tags', "give a list such as ['ghost'], and '' for balls without a tag")
-  if (gravity === undefined || gravity === null) return
-  checkVector(who, 'its gravity', gravity)
+  if (gravity !== undefined && gravity !== null) checkVector(who, 'its gravity', gravity)
+  return rest
 }
 
 /** A smaller radius can only be meant in meters. */
