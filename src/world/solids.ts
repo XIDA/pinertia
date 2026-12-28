@@ -218,6 +218,8 @@ export class Solids {
   get(id: string): PlacedSolid {
     const placed = this.byId.get(id)
     if (placed) return placed
+    if (typeof id === 'number')
+      no('unknown-id', `Ball ${id}`, 'it is no solid', 'a ball goes somewhere else with `place`, and gets a pull from `force`')
     return no(
       'unknown-id',
       id,

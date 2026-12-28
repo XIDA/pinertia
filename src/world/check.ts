@@ -374,8 +374,11 @@ export function checkPlace(who: string, to: Pose & { readonly velocity?: XY }): 
   checkFields(who, 'pose', to)
 }
 
-function checkSensor({ id, shapes, motion, brake }: Sensor): void {
+function checkSensor(sensor: Sensor): void {
+  const { id, shapes, motion, brake } = sensor
   if (brake !== undefined) return checkGround(id, shapes, motion)
+  if (sensor.spinBrake !== undefined)
+    no('bad-input', id, 'only a ground may have a `spinBrake`', 'give it a `brake`, too, or leave it out')
   const thin = shapes.find(({ is }) => is === 'road' || is === 'floor')
   if (thin) no('bad-input', id, `a sensor cannot be a ${thin.is}, which has no inside`, "use the shape 'wall' or 'arc'")
   if (motion?.is === 'hinge')
@@ -781,7 +784,8 @@ function checkOwn(who: string, kind: string, what: string, given: OwnValues): ob
   const { gravity, bounce = 1, grip = 1, ignores = [], ...rest } = given
   checkShare(who, 'bounce', bounce)
   checkShare(who, 'grip', grip)
-  if (!Array.isArray(ignores) || !ignores.every((tag) => typeof tag === 'string'))
+  // Not `every`, which does not see a hole.
+  if (!Array.isArray(ignores) || ignores.findIndex((tag) => typeof tag !== 'string') >= 0)
     no('bad-input', who, '`ignores` is not a list of tags', "give a list such as ['ghost'], and '' for balls without a tag")
   if (gravity !== undefined && gravity !== null) checkVector(who, 'its gravity', gravity)
   return rest

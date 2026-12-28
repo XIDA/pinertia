@@ -15,6 +15,16 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - `load` with `solidsMayDiffer` keeps the presses that wait for a flipper which is not in the save. Before, a release was lost there, and the flipper stayed up.
 - A gate or another part that the game moves starts again when what jammed it is gone, also with a lot of grip. Before, of 3,600 random gates that pressed one or three balls along a rail against a post, 114 went less than 2% of their way in one second, measured from a quarter of a second after the post was gone. Of 3,000 on steep tables, 39 did so in the 400 steps after it. Now each of them goes on. If a push gets too hard, the solver tries again without friction before the part waits. So a step in a jam takes longer. Under a gate that leans far over it, friction alone can still lock a ball: of 1,800 random leaning gates, 254 went less than 2% of their way before in the 400 steps after the post was gone, and fewer than 100 do now. All of these lean more than 55 degrees. In 5,834 jams of straight 2D gates that come down on the balls at any angle, 3,677 went less than 2% of their way before, and 37 do now. A gate that starts again can still be slow: of 210 with a `grip` of 0.5 to 1, 10 went clearly less far after a jam than before, three of them with only 5% of their speed, and 22 went clearly farther. A `carried` solid pushes its balls on after a jam, too: in 1,972 random jams, it let a ball pass through itself in 1,113 before, and in 259 now. A solid that comes less than a fifth of its way in a step counts as `blocked`, too.
 
+### Errors that say more
+
+- A call for a solid, such as `moved` or `aim`, that gets the id of a ball says what to use for a ball.
+- A sensor without a `brake` takes no `spinBrake`. Before, nothing used it, and nothing said so.
+- A list of `ignores` with a hole in it is an error. Before, the hole counted as nothing.
+
+### Not repaired yet
+
+- With `crowds`, two crowds at once still change each other's last digits, also far apart. `test/crowd-2d.test.ts` holds this as `todo`.
+
 ## 0.18.0
 
 ### Breaking
