@@ -71,6 +71,7 @@ import { boxMover, ROOM, wakeMover } from '../solver/near-movers.ts'
 import { loadGame, saveGame } from '../solver/save.ts'
 import { meeting } from '../solver/shape-touch.ts'
 import { step } from '../solver/step.ts'
+import { watchAnew } from '../solver/swing.ts'
 import { SolverWorld, type CrowdMaker, type CrowdSolver, type Mover, type Part } from '../solver/world.ts'
 import { dot, lengthOf, plus, times } from '../base/vectors.ts'
 
@@ -629,6 +630,11 @@ export class RunningWorld implements World {
         !placed.isFar(at, radius + distance) &&
         placed.gap(at) - radius < distance,
     )
+  }
+
+  wake(): void {
+    this.mayChange('wake')
+    this.solver.balls.forEach(watchAnew)
   }
 
   step(seconds?: never): void {

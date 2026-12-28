@@ -191,6 +191,7 @@ World
   fit(at: XYZ, radius: Mm, from?: Mm, except?: string[]): XYZ | null
   touching(ball: number): string[]
   step(): void
+  wake(): void // before each step while the game shakes the table with `force` or `gravity`
   save(): SavedWorld
   load(saved: SavedWorld, options?: LoadOptions): void
 STEPS_PER_SECOND: number

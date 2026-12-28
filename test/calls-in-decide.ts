@@ -257,6 +257,7 @@ export const cases: Record<string, Case> = {
   },
   fit: { reads: (physics) => [physics.fit(at(0, 0), R), physics.fit(at(100, 0), R), physics.fit(at(-560, 0), 20, R)] },
   touching: { reads: (physics) => [LYING, FLYER, HELD].map((ball) => physics.touching(ball)) },
+  wake: { now: (physics) => physics.wake() },
   step: { refused: (physics) => physics.step() },
   // What is in a save is compared by its own test: only the game that it gives counts.
   save: { now: (physics) => typeof physics.save() },

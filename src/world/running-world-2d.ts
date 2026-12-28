@@ -317,6 +317,10 @@ export class RunningWorld2D implements World2D {
     return this.world.touching(ball)
   }
 
+  wake(): void {
+    this.world.wake()
+  }
+
   step(seconds?: never): void {
     this.world.step(seconds)
   }

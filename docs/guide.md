@@ -636,6 +636,18 @@ world.force = null
 
 `force` belongs to your game, so a save does not hold it. Use the same one when you load.
 
+**To shake the table**, push all balls with `force`, and call `world.wake()` before each step until the table stands still again. A ball that swings by less than 2 mm to a side for half a second comes to rest, or some would never lie still, and a shaking looks like such a swing. In a test with 14 pushes out and back, a ball lay 28 mm beside its place at the end, and with `wake` exactly on it:
+
+```js
+const pushes = [...Array(6).fill(3), ...Array(12).fill(-3), ...Array(6).fill(3)] // in m/s², one for each step: out, and back
+for (const push of pushes) {
+  world.force = () => [push, 0, 0]
+  world.wake()
+  world.step()
+}
+world.force = null
+```
+
 ### Large piles of balls
 
 By default, each touch has its exact moment, also in a pile, and each one solves the whole pile again. So 100 balls that fall into a box cost much more than 100 balls that fly. For such a game there are **crowds**: a pile of more than 20 balls that moves is then solved four times in a step, and not at each touch. A game asks for them when it opens the world:

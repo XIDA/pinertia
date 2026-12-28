@@ -669,6 +669,11 @@ export interface World {
   /** Goes on by exactly 1/240 s, and takes no other time. After an error of `decide` or `force`, only `load` helps. */
   step(): void
   /**
+   * Says that the game shakes the table now, with a `force` or with the gravity. Call it before each step of the shaking. The engine takes the speed of a ball
+   * that rolls to and fro in one place for half a second, or some would never come to rest. Without this call, a shaking of less than 2 mm can look like that.
+   */
+  wake(): void
+  /**
    * Everything that moves in the world: all balls, solids, and buttons, but not the shapes. It changes nothing.
    * @example
    * ```js
