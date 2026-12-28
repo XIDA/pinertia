@@ -29,7 +29,7 @@
   "hero": {
     "line": "Open-Source-Physik-Engine in 3D und 2D <span>für Flipper und andere schnelle Kugelspiele</span>",
     "slogan": "Eine Kugel in Bewegung bleibt im Spiel.",
-    "why": "Deterministisch, präzise, klein und in TypeScript geschrieben. {size} kB mit gzip, ohne Abhängigkeiten, MIT.",
+    "why": "Deterministisch, präzise, klein und in TypeScript geschrieben. {size} kB mit gzip, ohne Abhängigkeiten. Kostenlos, MIT-Lizenz.",
     "whyShort": "{size} kB, ohne Abhängigkeiten, MIT-Lizenz.",
     "start": "Erste Schritte",
     "controls": "Steuerung",

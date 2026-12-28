@@ -29,7 +29,7 @@
   "hero": {
     "line": "Pinball ve diğer hızlı top oyunları için <span>açık kaynaklı 3B ve 2B fizik motoru</span>",
     "slogan": "Hareket eden top oyunda kalır.",
-    "why": "Deterministik, hassas, hafif ve TypeScript ile yazıldı. gzip sonrası {size} kB, bağımlılık yok. MIT Lisansı.",
+    "why": "Deterministik, hassas, hafif ve TypeScript ile yazıldı. gzip sonrası {size} kB, bağımlılık yok. MIT Lisansı ile ücretsiz.",
     "whyShort": "{size} kB, bağımlılık yok, MIT Lisansı.",
     "start": "İlk adımlar",
     "controls": "Kontroller",

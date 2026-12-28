@@ -29,7 +29,7 @@
   "hero": {
     "line": "Mesin fisika 3D dan 2D sumber terbuka <span>untuk pinball dan game lain dengan bola cepat</span>",
     "slogan": "Bola yang bergerak tetap dalam permainan.",
-    "why": "Deterministik, presisi, ringan, dan ditulis dalam TypeScript. {size} kB setelah gzip, tanpa dependensi. Lisensi MIT.",
+    "why": "Deterministik, presisi, ringan, dan ditulis dalam TypeScript. {size} kB setelah gzip, tanpa dependensi. Gratis, dengan Lisensi MIT.",
     "whyShort": "{size} kB, tanpa dependensi, Lisensi MIT.",
     "start": "Mulai",
     "controls": "Kontrol",

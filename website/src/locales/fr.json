@@ -29,7 +29,7 @@
   "hero": {
     "line": "Moteur physique 3D et 2D open source <span>pour le flipper et d’autres jeux de balle rapides</span>",
     "slogan": "Une bille en mouvement reste en jeu.",
-    "why": "Déterministe, précis, léger et écrit en TypeScript. {size} ko avec gzip, sans dépendance. Licence MIT.",
+    "why": "Déterministe, précis, léger et écrit en TypeScript. {size} ko avec gzip, sans dépendance. Gratuit, sous licence MIT.",
     "whyShort": "{size} ko, sans dépendance, licence MIT.",
     "start": "Premiers pas",
     "controls": "Commandes",

@@ -29,7 +29,7 @@
   "hero": {
     "line": "Open-source 3D and 2D physics engine <span>for pinball and other fast-paced ball games</span>",
     "slogan": "A ball in motion stays in play.",
-    "why": "Deterministic, precise, lightweight, and written in TypeScript. {size} kB after gzip, no dependencies, MIT.",
+    "why": "Deterministic, precise, lightweight, and written in TypeScript. {size} kB after gzip, no dependencies. Free, under the MIT License.",
     "whyShort": "{size} kB, no dependencies, MIT License.",
     "start": "First steps",
     "controls": "Controls",

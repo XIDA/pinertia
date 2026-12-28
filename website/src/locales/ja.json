@@ -29,7 +29,7 @@
   "hero": {
     "line": "ピンボールなど、ボールの速いゲームのための<span>オープンソース3D・2D物理エンジン</span>",
     "slogan": "動くボールは、インプレーのまま。",
-    "why": "決定論的かつ正確で軽く、TypeScriptで書かれています。gzip後{size} kB、依存パッケージなし。MITライセンス。",
+    "why": "決定論的かつ正確で軽く、TypeScriptで書かれています。gzip後{size} kB、依存パッケージなし。MITライセンスで無料です。",
     "whyShort": "{size} kB、依存なし、MITライセンス。",
     "start": "はじめに",
     "controls": "操作",
