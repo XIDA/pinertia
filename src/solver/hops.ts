@@ -59,15 +59,11 @@ export function rememberHop(ball: Ball, partId: number, corner: number, speed: n
   let place: Hop | undefined
   let free = -1
   let isAny = false
-  for (let i = 0; i < hopsOff.length; i++) {
+  for (let i = 0; i < hopsOff.length && !place; i++) {
     const hop = hopsOff[i]!
-    if (hop.part === partId && hop.corner === corner) {
-      place = hop
-      isAny = true
-      break
-    }
     if (hop.part < 0) free = i
     else isAny = true
+    if (hop.part === partId && hop.corner === corner) place = hop
   }
   // After a bounce, also a 0 counts, or the ball would seem to come from the curve before.
   if (speed === 0 && !isAny) return

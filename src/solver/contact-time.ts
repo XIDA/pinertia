@@ -122,8 +122,7 @@ function timeToCylinder(part: Part): number {
   }
   if (root < 0) return NO_CONTACT
   const t = (-outward + Math.sqrt(root)) / a
-  if (t >= 0 && t <= most && isOnPart(part, x + vx * t, y + vy * t, z + vz * t)) return t
-  return timeIntoAngle(part, false)
+  return t >= 0 && t <= most && isOnPart(part, x + vx * t, y + vy * t, z + vz * t) ? t : timeIntoAngle(part, false)
 }
 
 /**

@@ -177,6 +177,6 @@ export class Meetings {
   isBefore(i: number, k: number): boolean {
     const { higher, lower, times } = this
     if (times[i] !== times[k]) return times[i]! < times[k]!
-    return higher[i] === higher[k] ? lower[i]! < lower[k]! : higher[i]! < higher[k]!
+    return (higher[i]! - higher[k]! || lower[i]! - lower[k]!) < 0
   }
 }
