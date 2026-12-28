@@ -95,9 +95,10 @@ export const pressed = (balls: number, until = 720): Scene => ({
 /** 40 balls fall into a box, one each quarter of a second. As in test/piles.test.ts. */
 export function drops(seed: number, sizes: readonly number[]): Scene {
   const [wide, high] = [300, 600]
-  const d = dice(seed)
+  let d = dice(seed)
   return {
     build(withCrowds) {
+      d = dice(seed)
       const world = make(withCrowds)
       world.gravity = [0, -9.81, 0]
       world.ballBounce = 0.3
@@ -108,7 +109,7 @@ export function drops(seed: number, sizes: readonly number[]): Scene {
       if (step % 60 !== 0 || step >= 60 * 40) return
       const radius = d.pick([...sizes])
       const at = [d.between(30, wide - 30), high, 0] as const
-      if (world.isFree(at, radius)) world.add({ at, radius, mass: 0.08 * (radius / R) * (radius / R) })
+      if (world.isFree(at, radius)) world.add({ at, radius, mass: 0.08 * ((radius / R) * (radius / R)) })
     },
   }
 }

@@ -1,7 +1,7 @@
 // `debugLines` only looks: a game with it gives the same bits as without it, asked before each step, and through a `Play`.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createWorld, type World, type XY } from '../src/index.ts'
+import { createWorld, type Solid, type World, type XY } from '../src/index.ts'
 import { debugLines } from '../src/debug.ts'
 import { Play } from '../src/play.ts'
 import { steer, table90 } from './debug-table.ts'
@@ -39,8 +39,13 @@ test('random games with each motion, sensors, `decide`, and pushed solids are th
 for (const is2D of [false, true])
   test(`a whole ${is2D ? '2D' : '3D'} table that a \`Play\` runs is the same with and without`, () => {
     const saves = [false, true].map((isAsked) => {
-      const world = table90(is2D)
-      const play = new Play(world as World)
+      const world = table90(is2D) as World
+      let asked = 0
+      for (const one of world.solids) {
+        const { decide } = one as Solid
+        if (decide) world.put({ ...one, decide: (hit, ball) => (asked++, decide(hit, ball)) } as Solid)
+      }
+      const play = new Play(world)
       let k = 0
       for (let picture = 0; picture < 1200; picture++) {
         play.go(picture % 5 ? 1 / 60 : 1 / 11, (step) => {
@@ -50,6 +55,7 @@ for (const is2D of [false, true])
         if (picture === 300) world.load(JSON.parse(JSON.stringify(world.save())) as never)
         if (isAsked && picture % 90 < 60) debugLines(picture % 3 ? play : world)
       }
+      assert.ok(asked > 0, 'no rule was asked')
       return JSON.stringify(world.save())
     })
     assert.equal(saves[0], saves[1])

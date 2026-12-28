@@ -25,14 +25,18 @@ const SPARE_PLACES: readonly XYZ[] = [
   [-80, 800, R],
 ]
 
-/** Plays with presses, a turning arm, and gravity that changes. `after` looks at each step. */
-export function play(physics: World, from: number, to: number, after: () => void): void {
+/**
+ * Plays with presses, a turning arm, and gravity that changes. `after` looks at each step. `first` does so before a ball that is lost comes back, which would
+ * hide how it was lost.
+ */
+export function play(physics: World, from: number, to: number, after: () => void, first: () => void = () => {}): void {
   for (let k = from; k < to; k++) {
     if (k % 97 === 0) physics.power('left', (k / 97) % 2 === 0, 0.0007)
     if (k % 131 === 0) physics.power('right', (k / 131) % 2 === 0, 0.0053)
     physics.aim('arm', physics.moved('arm') + 3)
     if (k % 500 === 250) physics.gravity = [k % 1000 === 250 ? 0.2 : -0.2, SLOPE[1], SLOPE[2]]
     physics.step()
+    first()
     for (const { id, y, z } of physics.balls) {
       if (y >= 50 && z >= -20) continue
       const places: readonly XYZ[] = [[-200 + (k % 7) * 20, 650, R], ...SPARE_PLACES]

@@ -4,6 +4,7 @@ import {
   lineOf,
   type Motion,
   type NewBall,
+  PinertiaError,
   type Sensor,
   type Shape,
   type Solid,
@@ -98,31 +99,26 @@ const randomBall = (d: Dice): NewBall => ({
   ...(d.next() < 0.1 && { tag: 'ghost', ignores: [''] }),
 })
 
-/** The answer of the engine, or the code of its error, which must be the same, too. */
+/** The answer of the engine, or the code of its error, which must be the same, too. Any other error is a fault of the engine. */
 function answerOf(ask: () => unknown): unknown {
   try {
     return ask()
   } catch (error) {
-    return (error as { code?: string }).code ?? String(error)
+    if (error instanceof PinertiaError) return error.code
+    throw error
   }
 }
 
 /**
  * The same game for two worlds. `both` gives each call to both of them, and compares what comes back. False if an error ended it, in both.
- * `before` each step, a test may put another world into the list, and `hears` gets each answer.
+ * `before` each step, a test may put another world into the list.
  */
-export function randomGame(
-  seed: number,
-  worlds: World[],
-  before: (step: number) => void = () => {},
-  hears: (answer: unknown) => void = () => {},
-): boolean {
+export function randomGame(seed: number, worlds: World[], before: (step: number) => void = () => {}): boolean {
   const d = diceOf(seed)
   let step = -1
   const both = <T>(what: string, ask: (world: World) => T): T => {
     const [now, then] = worlds.map((world) => answerOf(() => ask(world)))
     if (!isDeepStrictEqual(now, then)) throw new Error(`Seed ${seed}, step ${step}: ${what} is not the same.`)
-    hears(now)
     return now as T
   }
   const gravity = d.pick<XYZ>([[0, -1.11, -9.74], [0, 0, -9.81], [0, -4, -9]]) // prettier-ignore

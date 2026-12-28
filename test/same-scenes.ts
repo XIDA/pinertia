@@ -1,11 +1,14 @@
 // Games that together use nearly all of the engine, with one mark for all that a world says after each step. They run in Node and in a page of any browser.
 // What they give to the engine must be the same everywhere, too. So no `Math.sin` and the like: src/base/math.ts has its own.
 import {
+  type Answer,
   type AnySolid,
+  type Ball,
   type Ball2D,
   createWorld,
   lineOf,
   type NewBall,
+  type PinertiaError,
   type Sensor,
   type Shape,
   type Shape2D,
@@ -15,8 +18,10 @@ import {
   type XY,
   type XYZ,
 } from '../src/index.ts'
+import { cos, sin } from '../src/base/math.ts'
 import { crowds } from '../src/crowds.ts'
 import { Play } from '../src/play.ts'
+import type { SolverWorld } from '../src/solver/world.ts'
 import { drops, falls, pressed, type Scene, shaken } from './crowd-scenes.ts'
 import { steer, table90 } from './debug-table.ts'
 import { hardCrowdOf } from './hard-crowd.ts'
@@ -65,6 +70,52 @@ export function mark(hash: number, value: unknown): number {
   return hash
 }
 
+/** All that the worlds have answered since the last look, and all that they have asked a rule or a `force` of the game, as one mark. */
+let heard = 0
+const listening = new WeakSet<object>()
+/** Notes what goes in, but not twice, if a solid has gone on from another world. */
+function noted<T extends (...given: never[]) => unknown>(call: T): T {
+  if (listening.has(call)) return call
+  const noting = ((...given: never[]) => {
+    heard = mark(heard, given)
+    return call(...given)
+  }) as T
+  listening.add(noting)
+  return noting
+}
+
+/** The same world, but each answer and each question counts for the next look. */
+export function listen<W extends AnyWorld>(world: W): W {
+  const quiet = world as World
+  const loud = new Proxy(quiet, {
+    get(_, name: keyof World): unknown {
+      const value: unknown = quiet[name]
+      if (typeof value !== 'function' || name === 'force') return value
+      return (...given: unknown[]) => {
+        const [one] = given as [Partial<Solid>]
+        try {
+          const answer: unknown = value.apply(
+            quiet,
+            name === 'put' && one.decide ? [{ ...one, decide: noted(one.decide) }] : given,
+          )
+          heard = mark(heard, answer)
+          return answer
+        } catch (error) {
+          heard = mark(heard, (error as PinertiaError).code)
+          throw error
+        }
+      }
+    },
+    set(_, name: keyof World, value): boolean {
+      return Reflect.set(quiet, name, name === 'force' && value ? noted(value) : value, quiet)
+    },
+  })
+  // What the scene has put before.
+  for (const one of quiet.solids) if ((one as Solid).decide) loud.put(one as Solid)
+  if (quiet.force) loud.force = quiet.force
+  return loud as unknown as W
+}
+
 /** All of its state, where everything is, what happened in the last step, and what it answers about the way of a ball. */
 function told(world: AnyWorld): unknown {
   const { balls, hits, crossings, ballHits, pushedHits, strained, freed } = world
@@ -74,24 +125,26 @@ function told(world: AnyWorld): unknown {
     return [(world as World).room(at as never, radius, id), (world as World).ahead(at as never, by as never, radius, id)]
   })
   const places = world.solids.map(({ id, motion }) => {
-    if (!motion) return null
-    return motion.is === 'carried' || motion.is === 'pushed' ? world.where(id) : world.moved(id)
+    if (!motion) return world.isOn(id)
+    const place = motion.is === 'carried' || motion.is === 'pushed' ? world.where(id) : world.moved(id)
+    return [world.isOn(id), place, motion.is === 'hinge' && motion.tipSpeed ? world.isPowered(id) : null]
   })
   return [world.save(), places, balls, hits, crossings, ballHits, pushedHits, strained, freed, answers]
 }
 
 /** The same game in a new world, through a save as text. */
 function reopened<W extends AnyWorld>(world: W, fresh: W): W {
-  for (const one of world.solids) (fresh as World).put(one as AnySolid)
-  ;(fresh as World).load(JSON.parse(JSON.stringify(world.save())))
-  return fresh
+  const next = listen(fresh)
+  for (const one of world.solids) (next as World).put(one as AnySolid)
+  ;(next as World).load(JSON.parse(JSON.stringify(world.save())))
+  return next
 }
 
 /** So many balls that `crowds` begin. In the middle of the game, it goes on from a save. */
 const pile =
   ({ build, play }: Scene, steps: number) =>
   (look: Look): void => {
-    let world = build(true)
+    let world = listen(build(true))
     look(told(world))
     for (let step = 0; step < steps; step++) {
       if (step === steps / 2) world = reopened(world, createWorld({ crowds }))
@@ -103,7 +156,7 @@ const pile =
 
 /** In 2D, from the side: they lie on a flipper that shakes them. */
 function pile2D(look: Look): void {
-  const open = (): World2D => createWorld({ gravity: [0, -9.81], crowds })
+  const open = (): World2D => listen(createWorld({ gravity: [0, -9.81], crowds }))
   let world = open()
   const like = { bounce: 0.3, grip: 0.3 }
   world.put({ id: 'tray', shapes: [{ is: 'wall', path: [[0, 900], [0, 0], [240, 0], [240, 900]], thick: 10 }], ...like }) // prettier-ignore
@@ -125,6 +178,7 @@ const jam =
   (seed: number) =>
   (look: Look): void => {
     const game = hardCrowdOf(seed, { crowds }, true)
+    game.world = listen(game.world)
     look(told(game.world))
     for (let step = 0; step < 120; step++) {
       if (step === 60) game.world = reopened(game.world, createWorld({ maxBalls: 60, crowds }))
@@ -137,7 +191,7 @@ const jam =
 const drawn =
   (is2D: boolean) =>
   (look: Look): void => {
-    let world = table90(is2D)
+    let world = listen(table90(is2D))
     let play = new Play<AnyWorld>(world)
     look(told(world))
     for (let step = 0, pictures = 0; step < 1200; pictures++) {
@@ -189,7 +243,7 @@ function rareThings(look: Look): void {
     ...(radius > 30 ? [solid('new wheel', wall([[-60, -500], [60, -500]], 5), turn(0, -500)), flipper('new bat', -200, -500, 1)] : []), // prettier-ignore
   ]
   const open = (radius: number): World => {
-    const world = createWorld({ gravity: [0, 0, -9.81], crowds })
+    const world = listen(createWorld({ gravity: [0, 0, -9.81], crowds }))
     for (const one of solids(radius)) world.put(one)
     world.force = ({ tag, vx, y }) => (tag === 'in the wind' ? [y / 100 - vx, 1, 0] : null)
     return world
@@ -246,10 +300,113 @@ function rareThings(look: Look): void {
   }
 }
 
+/** Gates that jam balls against a post until it is gone, gaps that are a hair too narrow, rails and a bowl of many solids, and many presses in one step. */
+function tightPlaces(look: Look): void {
+  const posts = ['post 0', 'post 1']
+  const gates = ['gate 0', 'gate 1']
+  const line = (x0: number, y0: number, x1: number, y1: number, half = 4): Shape => wall([[x0, y0], [x1, y1]], half) // prettier-ignore
+  const open = (): World => {
+    const world = listen(createWorld({ gravity: [0, -8.4, -5] }))
+    world.put({ ...floor(-900, -900, 900, 900), grip: 0.8 })
+    // A gate that leans 80 degrees over one ball, and one that leans 50 degrees over three.
+    for (const [i, lean] of [80, 50].entries()) {
+      const y = 300 * i
+      const at = (along: number): XY => [along * sin(lean) - 17.6 * cos(lean), y + along * cos(lean) + 17.6 * sin(lean)]
+      world.put(solid(gates[i]!, wall([at(-30), at(80)], 4), { grip: 0.9, motion: { is: 'slide', along: [1, 0, 0] } })) // prettier-ignore
+      world.put(solid(`rail ${i}`, line(-200, y - 17.5, 600, y - 17.5), { grip: 0.9 }))
+      world.put(solid(posts[i]!, line(36 + 54 * i, y - 8, 36 + 54 * i, y + 40)))
+    }
+    // 26.99 mm wide, for a ball of 27 mm, on which a heavy one lies. A chute keeps both above it.
+    world.put(solid('gap', [line(-600, -200, -517.495, -200), line(-482.505, -200, -400, -200)]))
+    world.put(solid('chute', [line(-516, 200, -516, -185, 2), line(-484, -185, -484, 200, 2)]))
+    for (let i = 0; i < 40; i++) {
+      world.put(solid(`plank ${i}`, line(-600 + 5 * i, -400, -595 + 5 * i, -400, i % 2 ? 2 : 2.001)))
+      world.put(solid(`arc ${i}`, { is: 'arc', at: [-200, -500], radius: 60, start: 200 + 4 * i, sweep: 4, thick: 4, bottom: 0, top: 40 })) // prettier-ignore
+    }
+    world.put(flipper('bat', 200, -500, 1))
+    return world
+  }
+  let world = open()
+  world.drag = 0.02
+  for (const [x, y] of [[0, 0], [0, 300], [27.02, 300], [54.04, 300], [230, -470]] as const) world.add({ at: [x, y, R], grip: 0.9 }) // prettier-ignore
+  world.add({ at: [-500, -199.5, R], mass: 0.05 })
+  world.add({ at: [-500, -170, R], mass: 2 })
+  world.add({ at: [-590, -384.4, R], velocity: [0.05, 0, 0] })
+  world.add({ at: [-210, -540, R] })
+  look(told(world))
+  for (let step = 0; step < 720; step++) {
+    if (step === 100) for (const id of posts) world.remove(id)
+    if (step === 360) {
+      const next = open()
+      for (const id of posts) next.remove(id)
+      next.load(JSON.parse(JSON.stringify(world.save())))
+      world = next
+    }
+    if (step % 80 === 40) world.wake()
+    if (step % 120 === 119 && world.isFree([230, -440, R], R)) world.place(5, { at: [230, -440, R] })
+    for (const id of gates) world.aim(id, world.moved(id) + 0.3)
+    // Some of them fall on one moment with those of the next step.
+    if (step % 60 < 8) for (let i = 0; i < 7; i++) world.power('bat', i % 2 === 0, (i + (step % 5) / 5) / 1700)
+    world.step()
+    look(told(world), ...gates.map((id) => world.blocked(id)))
+  }
+}
+
+/** So few contacts for a step that balls wait, and that whole steps give up. And errors of the game and of the engine, some of them in the middle of a step. */
+function endEarly(look: Look): void {
+  // The interface hides the solver, and only with a lower limit does a small scene reach it.
+  const solverOf = (world: World): SolverWorld => (world as unknown as { solver: SolverWorld }).solver
+  let isAngry = false
+  const decide = (): Answer => {
+    if (isAngry) throw new Error('the game is angry')
+    return 0.8
+  }
+  const open = (): World => {
+    const world = listen(createWorld({ gravity: [0, -4, -9] }))
+    world.put({ ...floor(), grip: 0.6 })
+    world.put({ ...flipper('bat', -60, 0, 1, { tipMass: 1 }), grip: 0.6 })
+    world.put({ ...flipper('other', 90, 0, -1), grip: 0.6 })
+    world.put({ ...solid('box', wall([...box(-70, -40, 100, 76), [-70, -40]])), grip: 0.6, decide }) // prettier-ignore
+    return world
+  }
+  const errorOf = (call: () => unknown): string => {
+    try {
+      call()
+      return ''
+    } catch (error) {
+      return String(error)
+    }
+  }
+  let world = open()
+  for (const x of [-30, 0, 30, 60]) world.add({ at: [x, 50, R] })
+  look(told(world))
+  const at = ({ x, y, z }: Ball): XYZ => [x, y, z]
+  let [gaveUp, stopped] = [0, 0]
+  for (let step = 0; step < 720; step++) {
+    if (step % 12 === 0) for (const id of ['bat', 'other']) world.power(id, step % 24 === 0, step / 1e6)
+    // Most steps have room for a few contacts, and some for none. A save holds the limit, and none with another one can be loaded.
+    const [solver, save] = [solverOf(world), world.save()]
+    const { maxEvents, stepsGivenUp } = solver
+    solver.maxEvents = step % 10 === 0 ? 0 : 1 + (step % 3)
+    isAngry = step % 4 === 0
+    const error = errorOf(() => world.step())
+    solver.maxEvents = maxEvents
+    gaveUp += solver.stepsGivenUp - stepsGivenUp
+    const errors = [error, errorOf(() => world.add({ at: at(world.balls[step % 4]!) })), errorOf(() => world.load({ ...save, behavior: step }))] // prettier-ignore
+    if (error) {
+      stopped++
+      world = open()
+      world.load(save)
+    }
+    look(told(world), errors)
+  }
+  if (gaveUp < 20 || stopped < 20) throw new Error(`Only ${gaveUp} steps gave up, and only ${stopped} errors came.`)
+}
+
 /** In 2D, on two layers. A ball on a flipper goes to the other layer and back. */
 function layers(look: Look): void {
   const open = (): World2D => {
-    const world = createWorld({ gravity: [0, -3] })
+    const world = listen(createWorld({ gravity: [0, -3] }))
     const like = { bounce: 0.6, grip: 0.3 }
     const line = (path: XY[], thick = 8): Shape2D => ({ is: 'wall', path, thick })
     world.put({ id: 'room', shapes: [line([...box(-200, 0, 200, 400), [-200, 0]])], ...like })
@@ -298,30 +455,22 @@ function layers(look: Look): void {
 const random =
   (seed: number) =>
   (look: Look): void => {
-    const worlds = [createWorld(), createWorld()]
-    let answers: unknown[] = []
-    const see = (): void => {
-      look(...worlds.map(told), answers)
-      answers = []
-    }
-    const isWhole = randomGame(
-      seed,
-      worlds,
-      (step) => {
-        see()
-        if (step % 50 === 25) worlds[1] = reopened(worlds[1]!, createWorld())
-      },
-      (answer) => answers.push(answer),
-    )
+    const worlds = [listen(createWorld()), listen(createWorld())]
+    const see = (): void => look(...worlds.map(told))
+    const isWhole = randomGame(seed, worlds, (step) => {
+      see()
+      if (step % 50 === 25) worlds[1] = reopened(worlds[1]!, createWorld())
+    })
     see()
     if (!isWhole) throw new Error('A step ended with an error.')
   }
 
 function smallTable(look: Look): void {
-  let world = small()
+  let world = listen(small())
   look(told(world))
   for (const from of [0, 1200]) {
-    play(world, from, from + 1200, () => look(told(world)))
+    let first: unknown
+    play(world, from, from + 1200, () => look(first, told(world)), () => (first = told(world))) // prettier-ignore
     world = reopened(world, createWorld())
   }
 }
@@ -335,9 +484,11 @@ export const SCENES: Readonly<Record<string, (look: Look) => void>> = {
   'pile that falls': pile(falls(150), 300),
   'pile under a lid': pile(pressed(80, 600), 640),
   'pile that two flippers shake': pile(shaken(80), 600),
-  'balls of three sizes that fall into a box': pile(drops(1, [8, 13.5, 20]), 1200),
+  'balls of three sizes that fall into a box': pile(drops(1, [8, 13.5, 20]), 2400),
   'rare things': rareThings,
   'two layers in 2D': layers,
+  'tight places': tightPlaces,
+  'steps that end early': endEarly,
   ...Object.fromEntries(seeds(6).map((seed) => [`jam ${seed}`, jam(seed)])),
   // In game 18, the solids leave no room for a ball.
   ...Object.fromEntries(
@@ -347,16 +498,17 @@ export const SCENES: Readonly<Record<string, (look: Look) => void>> = {
   ),
 }
 
-export function playAll(): Record<string, Played> {
-  return Object.fromEntries(
-    Object.entries(SCENES).map(([name, scene]): [string, Played] => {
-      const marks: number[] = []
-      try {
-        scene((...seen) => marks.push(mark(0x811c9dc5, seen) >>> 0))
-        return [name, { marks }]
-      } catch (error) {
-        return [name, { marks, error: String(error) }]
-      }
-    }),
-  )
+/** One scene. Its marks hold what listen() has heard, too. */
+export function playOne(scene: (look: Look) => void): Played {
+  const marks: number[] = []
+  heard = 0
+  try {
+    scene((...seen) => marks.push(mark(0x811c9dc5, [heard, seen]) >>> 0))
+    return { marks }
+  } catch (error) {
+    return { marks, error: String(error) }
+  }
 }
+
+export const playAll = (): Record<string, Played> =>
+  Object.fromEntries(Object.entries(SCENES).map(([name, scene]) => [name, playOne(scene)]))

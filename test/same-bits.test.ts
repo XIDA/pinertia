@@ -4,7 +4,8 @@ import { test } from 'node:test'
 import { isDeepStrictEqual } from 'node:util'
 import * as page from './plain-equal.ts'
 import { differencesIn, together } from './same-bits.ts'
-import { mark, SCENES } from './same-scenes.ts'
+import { listen, mark, playOne, SCENES } from './same-scenes.ts'
+import { floor, open, post, R, solid } from './support.ts'
 
 test('one bit, a sign, a name, or another order gives another mark', () => {
   const same = { at: [1, 0], what: 'hit', ball: 1, other: null }
@@ -24,7 +25,8 @@ test('one bit, a sign, a name, or another order gives another mark', () => {
   assert.equal(new Set(marks).size, marks.length)
   assert.equal(mark(0, structuredClone(same)), marks[0])
   assert.equal(new Set([[{}, 1], [1, {}], [[], 1], [{ a: {} }, 1], [{ a: { a: 1 } }], [0, []], [[], 0], ['a', 'bc'], ['ab', 'c']].map((one) => mark(0, one))).size, 9) // prettier-ignore
-  for (const other of [...others, structuredClone(same)])
+  // An object with the names of a list is no list.
+  for (const other of [...others, structuredClone(same), { ...same, at: { 0: 1, 1: 0 } }])
     assert.equal(page.isDeepStrictEqual(same, other), isDeepStrictEqual(same, other))
 })
 
@@ -48,6 +50,22 @@ test('a scene that differs is named with its first step, and nothing is left out
   assert.throws(() => together([{ Node: right }, { Node: broken }]), /Two files have "Node"/)
   assert.deepEqual(differencesIn({ Node: right }), ['There is nothing to compare.'])
   assert.deepEqual(differencesIn({ Node: {}, Firefox: {} }), ['There is nothing to compare.'])
+})
+
+test('a scene hears what a rule is asked, and what a call answers', () => {
+  const marksOf = (vx: number, x = 200, wrong = {}): readonly number[] =>
+    playOne((look) => {
+      const world = listen(open([floor(), solid('post', post(0, 0, 10), { decide: () => 'pass' })]))
+      world.add({ at: [-60, 0, R], velocity: [vx, 0, 0] })
+      for (let step = 0; step < 24; step++) world.step()
+      world.isFree([x, 0, R], R)
+      assert.throws(() => world.add({ at: [0, 0, R], ...wrong }))
+      look()
+    }).marks
+  assert.deepEqual(marksOf(1), marksOf(1))
+  assert.notDeepEqual(marksOf(1), marksOf(1 + Number.EPSILON), 'the rule was asked with another speed')
+  assert.notDeepEqual(marksOf(1), marksOf(1, 0), 'the place is not free')
+  assert.notDeepEqual(marksOf(1), marksOf(1, 200, { mass: -1 }), 'the call is refused with another code')
 })
 
 test('each step of a scene gives another mark', () => {

@@ -71,8 +71,9 @@ export function steer(world: World | World2D, k: number): void {
   if (k % 90 === 60) world.power('right', true)
   if (k % 90 === 80) world.power('right', false)
   world.aim('wheel', world.moved('wheel') + 0.5)
-  world.aim('lift', 30 * sin(k))
-  world.carry('arm', { at: [75 + 20 * sin(k * 0.6), 440], angle: k / 3 })
+  // Whole degrees, because a fraction for a function leaves garbage, and garbage.test.ts counts what the engine leaves.
+  world.aim('lift', 30 * sin(Math.floor(k * 0.955)))
+  world.carry('arm', { at: [75 + 20 * sin(Math.floor(k * 0.637)), 440], angle: k / 3 })
   if (k % 240 === 100) world.push('boat', (world.is2D ? [0.3, 0.1] : [0.3, 0.1, 0]) as unknown as XY & XYZ)
   if (k % 8 === 0) for (const { id, y } of world.balls) if (y < 40) again(world, k / 8, id)
 }
