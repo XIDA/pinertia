@@ -15,10 +15,12 @@ export type DistanceTo = (point: XYZ) => Mm
 const ROUNDING = 1e-6
 
 /** The nearest of all shapes. */
-export function distanceTo(shapes: readonly Shape[]): DistanceTo {
-  const all = shapes.map(distanceToShape)
-  return (point) => all.reduce((nearest, distance) => Math.min(nearest, distance(point)), Infinity)
-}
+export const distanceTo = (shapes: readonly Shape[]): DistanceTo => nearestOf(shapes.map(distanceToShape))
+
+export const nearestOf =
+  (all: readonly DistanceTo[]): DistanceTo =>
+  (point) =>
+    all.reduce((nearest, distance) => Math.min(nearest, distance(point)), Infinity)
 
 /** The same shapes in pieces, for a search that must see more than the nearest side. A piece has no dent, except for an arc and a block with dents, whose ends and sides count twice. */
 export function distancesTo(shapes: readonly Shape[]): DistanceTo[] {
@@ -26,10 +28,9 @@ export function distancesTo(shapes: readonly Shape[]): DistanceTo[] {
     if (shape.is === 'road' && shape.pieces) return distancesToPieces(shape)
     if (shape.is === 'road' || shape.is === 'floor')
       return trianglesOf(shape).map((triangle) => (point) => toTriangle(point, triangle))
-    const bars = shape.is === 'wall' ? barsOf(shape) : shape.is === 'arc' ? roundEndsOf(shape) : []
-    if (shape.is === 'block')
-      return hasDent(shape) ? [distanceToShape(shape), ...uprights(shape, barsOf(shape))] : [distanceToShape(shape)]
-    return shape.is === 'wall' ? uprights(shape, bars) : [distanceToShape(shape), ...uprights(shape, bars)]
+    if (shape.is === 'wall') return uprights(shape, barsOf(shape))
+    const bars = shape.is === 'arc' ? roundEndsOf(shape) : hasDent(shape) ? barsOf(shape) : []
+    return [distanceToShape(shape), ...uprights(shape, bars)]
   })
 }
 
@@ -68,28 +69,19 @@ const distancesToPieces = (road: PieceRoad): DistanceTo[] =>
   })
 
 function distanceToShape(shape: Shape): DistanceTo {
-  if (shape.is === 'road' && shape.pieces) {
-    const sides = distancesToPieces(shape)
-    return (point) => sides.reduce((nearest, distance) => Math.min(nearest, distance(point)), Infinity)
-  }
+  if (shape.is === 'road' && shape.pieces) return nearestOf(distancesToPieces(shape))
   if (shape.is === 'road' || shape.is === 'floor') return distanceToNearest(trianglesOf(shape))
   const [low, high] = heightsOf(shape)
   if (shape.is === 'arc') {
     const flat = flatToArc(shape)
     return ([x, y, z]) => standing(flat(x, y), z, low, high)
   }
-  if (shape.is === 'wall') {
-    const bars = barsOf(shape)
-    return ([x, y, z]) => {
-      let flat = Infinity
-      for (const bar of bars) flat = Math.min(flat, flatToBar(x, y, bar))
-      return standing(flat, z, low, high)
-    }
-  }
-  const sides = barsOf({ ...shape, round: 0 })
+  const bars = barsOf(shape.is === 'block' ? { ...shape, round: 0 } : shape)
   return ([x, y, z]) => {
-    const flat = sides.reduce((nearest, side) => Math.min(nearest, flatToBar(x, y, side)), Infinity)
-    return standing((isInside(shape.corners, x, y) ? -flat : flat) - shape.round, z, low, high)
+    let flat = Infinity
+    for (const bar of bars) flat = Math.min(flat, flatToBar(x, y, bar))
+    if (shape.is === 'block') flat = (isInside(shape.corners, x, y) ? -flat : flat) - shape.round
+    return standing(flat, z, low, high)
   }
 }
 

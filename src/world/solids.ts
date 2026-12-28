@@ -3,7 +3,7 @@ import type { Sensor, Shape, Solid } from '../base/api.ts'
 import type { Mm, XY, XYZ } from '../base/units.ts'
 import { boxAround, boxOfTurn, leastDistance, type Box } from './box.ts'
 import { copyOfSolid } from './copy.ts'
-import { distancesTo, distanceTo, type DistanceTo } from './distance.ts'
+import { distancesTo, distanceTo, nearestOf, type DistanceTo } from './distance.ts'
 import { around, heightsOf, isGround, type Block } from './geometry.ts'
 import { limits } from '../base/limits.ts'
 import { no } from '../base/errors.ts'
@@ -151,8 +151,7 @@ export class PlacedSolid {
     const pieces = this.gaps()
     // On the way there, one piece can come nearer by `reach`, and the nearest one can go away by as much.
     const most = Math.min(...pieces.map((gap) => gap(point))) + 2 * reach + ROUNDING
-    const near = pieces.filter((gap) => gap(point) <= most)
-    return (there) => near.reduce((nearest, gap) => Math.min(nearest, gap(there)), Infinity)
+    return nearestOf(pieces.filter((gap) => gap(point) <= most))
   }
   /**
    * Only for a sensor. True only if the whole straight way between two places is nearer than this gap, or farther away if not `isInside`. A piece of a wall has no dent, so on a straight way the
