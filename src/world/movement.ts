@@ -4,14 +4,14 @@ import type { Mm, Speed, XY, XYZ } from '../base/units.ts'
 import { cos, sin, RADIANS } from '../base/math.ts'
 import { EARTH } from '../base/slope.ts'
 import { barsOf, heightsOf, trianglesOf } from './geometry.ts'
+import { boxOf } from './box.ts'
 import type { Axes } from './shapes.ts'
 import { pointsOf } from './pieces.ts'
 import { FAR } from '../solver/constants.ts'
 import { Mover, type Part, type Side } from '../solver/world.ts'
-import { awayFrom, cross, dot, lengthOf, plus, times, turned, unit } from '../base/vectors.ts'
+import { awayFrom, cross, dot, lengthOf, plus, times, turned, unit, UP } from '../base/vectors.ts'
 
 const M = 0.001
-export const UP: XYZ = [0, 0, 1]
 const DOWN: XYZ = [0, 0, -1]
 /** Mass of a steel ball in kg. `tipMass` counts in balls. */
 export const BALL_KG = 0.08
@@ -137,14 +137,11 @@ const SPARE = 1e-6
 
 /** The box that its parts need, seen from above: the middle at position 0, from (ox, oy), and half of its sides. If it turns, for all positions. */
 export function boxFromAbove(mover: Mover, parts: readonly Part[]): Partial<Mover> {
-  const low = [FAR, FAR, FAR]
-  const high = [-FAR, -FAR, -FAR]
-  let around = 0
-  for (const { minX, minY, minZ, maxX, maxY, maxZ } of parts) {
-    ;[minX, minY, minZ].forEach((value, i) => (low[i] = Math.min(low[i]!, value)))
-    ;[maxX, maxY, maxZ].forEach((value, i) => (high[i] = Math.max(high[i]!, value)))
-    around = Math.max(around, lengthOf([Math.max(-minX, maxX), Math.max(-minY, maxY), 0]))
-  }
+  const { low, high } = boxOf(parts.flatMap(({ minX, minY, minZ, maxX, maxY, maxZ }): XYZ[] => [[minX, minY, minZ], [maxX, maxY, maxZ]])) // prettier-ignore
+  const around = parts.reduce(
+    (most, { minX, minY, maxX, maxY }) => Math.max(most, lengthOf([Math.max(-minX, maxX), Math.max(-minY, maxY), 0])),
+    0,
+  )
   const own = low.map((value, i) => ({ middle: (value + high[i]!) / 2, half: (high[i]! - value) / 2 })) as [Side, Side, Side]
   const [x, y, z] = own
   /** Along a side of the world. (ofX, ofY, ofZ): how much the axes of the mover go along it. */

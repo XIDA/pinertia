@@ -8,8 +8,7 @@ import type { PlacedSolid, Solids } from './solids.ts'
 import { lengthOf as solverLength } from '../solver/math.ts'
 import { WAY_ROW } from '../solver/ways.ts'
 import type { SolverWorld } from '../solver/world.ts'
-import { awayFrom } from '../base/vectors.ts'
-import { UP } from './movement.ts'
+import { awayFrom, UP } from '../base/vectors.ts'
 import { RADIANS } from '../base/math.ts'
 
 const M = 0.001

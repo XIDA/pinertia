@@ -58,10 +58,13 @@ export const sidesOfOutline = (outline: readonly XY[]): readonly XYZ[] =>
 export const roundsOf = (ways: readonly XYZ[]): number =>
   ways.filter((way, i) => way[1] <= 0 !== ways[(i + 1) % ways.length]![1] <= 0).length / 2
 
+/** The same at the end of each of these sides. */
+export const turnsOf = (ways: readonly XYZ[]): number[] => ways.map((way, i) => turnOf(way, ways[(i + 1) % ways.length]!))
+
 /** Does its outline turn to both sides, or cross itself, as a star of one line? */
 export function hasDent({ corners }: Block): boolean {
   const ways = sidesOfOutline(corners)
-  const turns = ways.map((way, i) => turnOf(way, ways[(i + 1) % ways.length]!))
+  const turns = turnsOf(ways)
   return (turns.includes(1) && turns.includes(-1)) || roundsOf(ways) > 1
 }
 

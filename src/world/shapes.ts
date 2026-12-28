@@ -9,10 +9,9 @@ import { joinSeams, threes } from './seams.ts'
 import { sidesOf, type Sizes, type Spec } from './pieces.ts'
 import { measurePart } from '../solver/bounds.ts'
 import { Part, type Area } from '../solver/world.ts'
-import { dot, minus, times, unit } from '../base/vectors.ts'
+import { dot, minus, times, unit, UP } from '../base/vectors.ts'
 
 const M = 0.001
-const UP: XYZ = [0, 0, 1]
 /** Minimum length of a nonzero bar, also used for the ends of arcs. A single post has length zero. */
 const POST_LENGTH: Mm = 0.001
 

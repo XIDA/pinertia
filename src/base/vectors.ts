@@ -2,6 +2,7 @@
 import type { Degrees, XYZ } from './units.ts'
 import { cos, sin } from './math.ts'
 
+export const UP: XYZ = [0, 0, 1]
 export const dot = (a: XYZ, b: XYZ): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 export const plus = (a: XYZ, b: XYZ, share = 1): XYZ => [a[0] + b[0] * share, a[1] + b[1] * share, a[2] + b[2] * share]
 export const minus = (a: XYZ, b: XYZ): XYZ => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]

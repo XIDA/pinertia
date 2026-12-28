@@ -2,12 +2,11 @@
 import type { RoadPiece } from '../base/api.ts'
 import type { Degrees, Mm, XYZ } from '../base/units.ts'
 import { cos, RADIANS, sin } from '../base/math.ts'
-import { cross, lengthOf, minus, plus, times, unit } from '../base/vectors.ts'
+import { cross, lengthOf, minus, plus, times, unit, UP } from '../base/vectors.ts'
 import type { Part, PartKind } from '../solver/world.ts'
 import type { PieceRoad } from './geometry.ts'
 
 const M = 0.001
-const UP: XYZ = [0, 0, 1]
 
 /** A road at one place of its way: the middle of its floor, how steep it goes on, and how wide it is. */
 export interface Stop {
