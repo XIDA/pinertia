@@ -83,8 +83,10 @@ export function toCorners({ xs, ys }: Corners, x: number, y: number): number {
 /** Turns smaller than this, in square meters, are rounding. */
 const STRAIGHT = 1e-13
 
-/** The outline around these points. */
-function hullOf(points: readonly (readonly [x: number, y: number])[]): Corners {
+type Point = readonly [x: number, y: number]
+
+/** The outline around these points, for a shape that never changes. */
+export function cornersOf(points: readonly Point[]): Corners {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
   const half = (list: typeof sorted): typeof sorted => {
     const kept: typeof sorted = []
@@ -99,7 +101,6 @@ function hullOf(points: readonly (readonly [x: number, y: number])[]): Corners {
   return { xs: hull.map(([x]) => x), ys: hull.map(([, y]) => y) }
 }
 
-type Point = readonly [x: number, y: number]
 const turnAt = (a: Point, b: Point, c: Point): number => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 
 /** Where the middle of the shape may not be, seen from the place of the corners. `key` is what they belong to, and they never change. */
@@ -107,7 +108,7 @@ export function grownBy(shape: Outline, key: object, corners: () => Corners): Co
   let grown = shape.grown.get(key)
   if (!grown) {
     const { xs, ys } = corners()
-    grown = hullOf(xs.flatMap((x, i) => shape.xs.map((own, k): Point => [x - own, ys[i]! - shape.ys[k]!])))
+    grown = cornersOf(xs.flatMap((x, i) => shape.xs.map((own, k): Point => [x - own, ys[i]! - shape.ys[k]!])))
     shape.grown.set(key, grown)
   }
   return grown
@@ -142,6 +143,3 @@ export function touchedPiece({ xs, ys }: Corners, x: number, y: number, nx: numb
     piece.to = Math.max(piece.to, along)
   }
 }
-
-/** The outline around these points, for a shape that never changes. */
-export const cornersOf = (points: readonly Point[]): Corners => hullOf(points)

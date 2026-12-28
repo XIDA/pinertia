@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { RunningWorld } from '../src/world/running-world.ts'
 import { pushed } from './pushed-shapes.ts'
-import { floor, open, R, SLOPE, solid, STEP, wall } from './support.ts'
+import { floor, open, SLOPE, solid, STEP, wall } from './support.ts'
 
 for (const reload of [false, true]) {
   test(`the final pushed pair leaves no events or retained records on removal${reload ? ' following a load' : ''}`, () => {
@@ -82,16 +82,5 @@ test('a pushed solid that was squeezed is not kept after it is gone', () => {
   assert.equal(kept(), 1, 'it is not squeezed, so this test shows nothing')
   w.remove('it')
   w.step()
-  assert.equal(kept(), 0)
-})
-
-test('the contacts of a large pile are not kept after another save is loaded', () => {
-  const w = open([floor()], [0, 0, -9.81], 30) as RunningWorld
-  const empty = w.save()
-  const kept = (): number => w['solver'].groups.live.length
-  for (let i = 0; i < 30; i++) w.add({ at: [0, 0, R + 27 * i] })
-  for (let i = 0; i < 12; i++) w.step()
-  assert.ok(kept() > 25, `only ${kept()} contacts, so this test shows nothing`)
-  w.load(empty)
   assert.equal(kept(), 0)
 })

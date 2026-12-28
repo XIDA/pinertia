@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Worker } from 'node:worker_threads'
-import type { SavedWorld } from '../src/index.ts'
+import { createWorld, type SavedWorld } from '../src/index.ts'
 import type { Told, Work } from './broken-numbers.ts'
 import { copyWith, full, other, placesIn, seen } from './broken-saves.ts'
 import { dice, run } from './support.ts'
@@ -33,6 +33,19 @@ test('a save with one broken value is refused as a whole, or it is one that can 
       before = seen(target)
     }
   assert.ok(refused > places.length / 2 && taken > 100, `${refused} refused, ${taken} taken`)
+})
+
+test('a list that a save may leave out is refused if it is something else', () => {
+  for (const name of ['crowd', 'hops', 'through', 'turns'])
+    for (const value of [false, null, 0, '', {}]) {
+      const world = createWorld()
+      const saved = world.save() as unknown as { data: { engine: Record<string, unknown> } }
+      world.add({ at: [100, 0, 0] })
+      saved.data.engine[name] = value
+      assert.throws(() => world.load(saved as unknown as SavedWorld), { code: 'wrong-save' }, `${name}: ${JSON.stringify(value)}`)
+      assert.equal(world.ball(1)?.x, 100)
+      world.step()
+    }
 })
 
 /** Far longer than one try takes, also on a busy computer. */

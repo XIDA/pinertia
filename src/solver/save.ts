@@ -154,7 +154,7 @@ export function saveGame(world: SolverWorld): SavedGame {
       crowd: CROWD_FIELDS.map((field) => world.balls.flatMap((ball, id) => (ball[field] ? id : []))),
     }),
     contacts: world.contacts.map((contact) => read(contact, CONTACT_FIELDS)),
-    ...(world.contacts.some((contact) => contact.lastTurnX || contact.lastTurnY || contact.lastTurnZ) && {
+    ...(world.contacts.some((contact) => TURN_FIELDS.some((field) => contact[field])) && {
       turns: world.contacts.map((contact) => read(contact, TURN_FIELDS)),
     }),
   }
@@ -217,17 +217,16 @@ export function checkGame({ world, movers, balls, passing, through, hops, crowd,
   checkRows('mover', movers, MOVER_FIELDS, new Mover())
   checkRows('ball', balls, BALL_FIELDS, new Ball())
   checkRows('contact', contacts, CONTACT_FIELDS, new Contact())
-  if (turns) checkRows('contact', turns, TURN_FIELDS, new Contact())
-  if (hops && !Array.isArray(hops)) noSave('its hops are no list')
+  if (turns !== undefined) checkRows('contact', turns, TURN_FIELDS, new Contact())
+  if (hops !== undefined && !Array.isArray(hops)) noSave('its hops are no list')
   hops?.forEach((rows) => checkRows('hop', rows, HOP_FIELDS, new Hop()))
-  const areLists = (lists: readonly number[][], isRight: (one: number) => boolean): boolean =>
-    Array.isArray(lists) && lists.length === balls.length && lists.every((list) => Array.isArray(list) && list.every(isRight))
+  const areLists = (lists: readonly number[][], isRight: (one: number) => boolean, length = balls.length): boolean =>
+    Array.isArray(lists) && lists.length === length && lists.every((list) => Array.isArray(list) && list.every(isRight))
   const isBall = (place: number): boolean => Number.isInteger(place) && balls[place] !== undefined
   if (
     !areLists(passing, Number.isInteger) ||
-    (through && !areLists(through, isBall)) ||
-    (crowd &&
-      !(Array.isArray(crowd) && crowd.length === 2 && crowd.every((list) => Array.isArray(list) && list.every(isBall)))) ||
+    (through !== undefined && !areLists(through, isBall)) ||
+    (crowd !== undefined && !areLists(crowd, isBall, 2)) ||
     (hops && hops.length !== balls.length) ||
     (turns && turns.length !== contacts.length)
   )
@@ -253,20 +252,14 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
     wakeMover(world, id)
   })
   world.balls = saved.balls.map((row, i) => {
-    const ball = ballIn(row)
-    ball.passing = [...saved.passing[i]!]
-    ball.through = [...(saved.through?.[i] ?? [])]
-    for (const hop of saved.hops?.[i] ?? []) ball.hopsOff.push(write(new Hop(), HOP_FIELDS, hop))
-    return ball
+    const hopsOff = (saved.hops?.[i] ?? []).map((hop) => write(new Hop(), HOP_FIELDS, hop))
+    return Object.assign(ballIn(row), { passing: [...saved.passing[i]!], through: [...(saved.through?.[i] ?? [])], hopsOff })
   })
   saved.crowd?.forEach((ids, i) => ids.forEach((id) => (world.balls[id]![CROWD_FIELDS[i]!] = true)))
   world.strained = null
   world.meetings = new Meetings(world.balls.length)
-  const contacts = saved.contacts.map((row, i) => {
-    const contact = write(new Contact(), CONTACT_FIELDS, row)
-    if (saved.turns) write(contact, TURN_FIELDS, saved.turns[i]!)
-    return contact
-  })
+  const contacts = saved.contacts.map((row) => write(new Contact(), CONTACT_FIELDS, row))
+  saved.turns?.forEach((row, i) => write(contacts[i]!, TURN_FIELDS, row))
   listContacts(world, contacts)
 }
 
