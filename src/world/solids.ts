@@ -191,6 +191,8 @@ export class Solids {
   private freeParts: number[] = []
   private freeMovers: number[] = []
   private shown: readonly (Solid | Sensor)[] | null = null
+  /** In the order of `put`. */
+  all: readonly PlacedSolid[] = []
   /** Grows when a solid is added, removed, or switched. */
   changes = 0
   /** What each step looks at, in the order of `all`. Most solids are none of both. */
@@ -205,14 +207,9 @@ export class Solids {
     this.world = world
   }
 
-  /** In the order of `put`. */
-  get all(): IterableIterator<PlacedSolid> {
-    return this.byId.values()
-  }
-
   /** For the game, and the same list until a solid is added or removed, so that a loop that reads it for each frame makes no garbage. */
   get forGame(): readonly (Solid | Sensor)[] {
-    return (this.shown ??= Object.freeze(Array.from(this.all, (placed) => placed.forGame)))
+    return (this.shown ??= Object.freeze(this.all.map((placed) => placed.forGame)))
   }
 
   has(id: string): boolean {
@@ -237,13 +234,13 @@ export class Solids {
 
   /** A 'carried' solid can meet a ball between any two others, so then the bounce of nothing that a game moves may make a ball faster than `limits.thrownSpeed`. A 'pushed' one needs no limit, as a ball needs none: it only passes on what it has. */
   private limitThrows(): void {
-    const canMeetAny = [...this.all].some(({ solid }) => solid.motion?.is === 'carried')
+    const canMeetAny = this.all.some(({ solid }) => solid.motion?.is === 'carried')
     this.world.mostThrow = canMeetAny ? limits.thrownSpeed : FAR
   }
 
   /** Tells every fixed level floor which grounds lie on it. */
   layGrounds(): void {
-    const grounds = [...this.all].filter(({ on, solid }) => on && isGround(solid)).flatMap(({ solid }) => groundsOf(solid))
+    const grounds = this.all.filter(({ on, solid }) => on && isGround(solid)).flatMap(({ solid }) => groundsOf(solid))
     if (grounds.length === 0 && !this.hasGrounds) return
     this.hasGrounds = grounds.length > 0
     for (const part of this.world.parts) {
@@ -255,30 +252,35 @@ export class Solids {
 
   /** The id must be free. `parts`: of the same solid, if somebody has them already. */
   add(placed: PlacedSolid, parts?: Part[]): void {
-    this.shown = null
-    this.changes++
     const { solid, movement } = placed
     const free = this.byNumber.indexOf(null)
     placed.number = free < 0 ? this.byNumber.length : free
     this.byNumber[placed.number] = placed
     this.byId.set(solid.id, placed)
-    this.sort()
     if (movement) {
       placed.moverId = take(this.world.movers, this.freeMovers, movement.mover)
       wakeMover(this.world, placed.moverId)
     }
     if (!solid.sensor) this.addParts(placed, parts ?? partsFor(placed))
-    this.limitThrows()
-    this.layGrounds()
-    this.world.gridReady = false
+    this.haveChanged()
   }
 
-  /** Fills `moving`, `sensors`, and `movingSensors`. */
+  /** After one was added or removed. */
+  private haveChanged(): void {
+    this.changes++
+    this.sort()
+    this.limitThrows()
+    this.layGrounds()
+  }
+
+  /** Fills all lists again. */
   private sort(): void {
-    const all = [...this.all]
-    this.moving = all.filter(({ movement }) => movement)
-    this.sensors = all.filter(({ solid }) => solid.sensor && !isGround(solid))
+    this.shown = null
+    this.all = [...this.byId.values()]
+    this.moving = this.all.filter(({ movement }) => movement)
+    this.sensors = this.all.filter(({ solid }) => solid.sensor && !isGround(solid))
     this.movingSensors = this.sensors.filter(({ movement }) => movement)
+    this.world.gridReady = false
   }
 
   private addParts(placed: PlacedSolid, parts: Part[]): void {
@@ -292,8 +294,6 @@ export class Solids {
   }
 
   remove(id: string): void {
-    this.shown = null
-    this.changes++
     const { world } = this
     const placed = this.get(id)
     this.forget(placed)
@@ -307,10 +307,7 @@ export class Solids {
     }
     this.byNumber[placed.number] = null
     this.byId.delete(id)
-    this.sort()
-    this.limitThrows()
-    this.layGrounds()
-    world.gridReady = false
+    this.haveChanged()
   }
 
   /**
@@ -367,7 +364,7 @@ export class Solids {
   /** Free space from a point to the nearest obstacle. Infinity in an empty world: nobody put a floor there. */
   room(point: XYZ, except: (placed: PlacedSolid) => boolean = () => false): Mm {
     let nearest = Infinity
-    for (const placed of this.byId.values()) {
+    for (const placed of this.all) {
       if (!placed.isObstacle || except(placed)) continue
       // Inside of one solid, another one may be deeper, and its box knows nothing of a depth.
       if (!placed.isFar(point, Math.max(0, nearest))) nearest = Math.min(nearest, placed.gap(point))
@@ -424,10 +421,8 @@ export class Solids {
     for (const placed of all) this.byNumber[placed.number] = placed
     this.freeParts = [...freeParts]
     this.freeMovers = [...freeMovers]
-    this.shown = null
     // So that the next save has the same order in all its lists, too.
     this.sort()
-    world.gridReady = false
   }
 }
 

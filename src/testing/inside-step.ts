@@ -56,7 +56,7 @@ export function wayInStep(given: World | World2D): readonly MomentInStep[] {
     )
   const solver = world['solver']
   const balls = world['ballList']
-  const moving = [...world['solidList'].all].filter(({ solid }) => solid.motion)
+  const moving = world['solidList'].all.filter(({ solid }) => solid.motion)
   const roaming = moving.filter(({ solid }) => solid.motion?.is === 'carried' || solid.motion?.is === 'pushed')
   const moments: MomentInStep[] = []
   const add = (after: Seconds): void => {

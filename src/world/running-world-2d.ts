@@ -163,7 +163,7 @@ export class RunningWorld2D implements World2D {
     return this.world.balls as readonly object[] as readonly Ball2D[]
   }
   get solids(): World2D['solids'] {
-    return (this.shown ??= Object.freeze(Array.from(this.world['solidList'].all, ({ solid }) => this.given.get(solid.id)!)))
+    return (this.shown ??= Object.freeze(this.world['solidList'].all.map(({ solid }) => this.given.get(solid.id)!)))
   }
   get hits(): readonly Hit2D[] {
     return this.told.hits(this.world.hits)

@@ -304,7 +304,7 @@ export class RunningWorld implements World {
     this.mayChange('put')
     checkSolid(given, this.is2D)
     const solid = withExactDirection(copyOfSolid(given))
-    const others = [...this.solidList.all].map((placed) => placed.solid).filter(({ id }) => id !== solid.id)
+    const others = this.solidList.all.map((placed) => placed.solid).filter(({ id }) => id !== solid.id)
     checkGrounds(solid, others)
     checkBends(solid, others)
     const placed = new PlacedSolid(solid)
@@ -507,7 +507,7 @@ export class RunningWorld implements World {
     const passes = this.ballList.passedBy(ball)
     if (passes.length === 0) return []
     const isIn = (placed: PlacedSolid): boolean => passes.includes(placed.number) && placed.gap(at) - radius < -NEAR
-    return [...this.solidList.all].filter(isIn).map(({ number }) => number)
+    return this.solidList.all.filter(isIn).map(({ number }) => number)
   }
 
   push(what: number | string, by: XYZ): void {
@@ -560,7 +560,7 @@ export class RunningWorld implements World {
   private roomToGrow(at: XYZ, from: Mm, radius: Mm, except: (placed: PlacedSolid) => boolean): XYZ | null {
     if (this.solidList.room(at, except) - radius >= -NEAR) return at
     if (!(radius > from)) return null
-    const others = [...this.solidList.all].filter((placed) => placed.isObstacle && !except(placed))
+    const others = this.solidList.all.filter((placed) => placed.isObstacle && !except(placed))
     return placeToGrow(
       at,
       from,
@@ -643,7 +643,7 @@ export class RunningWorld implements World {
       !placed.isFar(at, radius + TOUCHING) &&
       !passes.includes(placed.number) &&
       placed.gap(at) - radius < TOUCHING
-    return [...this.solidList.all].filter(touches).map((placed) => placed.solid.id)
+    return this.solidList.all.filter(touches).map((placed) => placed.solid.id)
   }
 
   step(seconds?: never): void {
@@ -712,7 +712,7 @@ export class RunningWorld implements World {
       solids: this.solidList.save(),
       engine: saveGame(this.solver),
       balls: this.ballList.save(),
-      off: [...this.solidList.all].filter((placed) => !placed.on).map((placed) => placed.solid.id),
+      off: this.solidList.all.filter((placed) => !placed.on).map((placed) => placed.solid.id),
       sensors: this.sensors.save(),
       goals: [...this.goals],
       places: copyOfPlaces(this.places),
@@ -823,7 +823,7 @@ export class RunningWorld implements World {
 
   /** An error if one of these solids cannot be where the save has it. A goal that is too far for its new form does not count. */
   private checkChanged(changed: readonly string[]): void {
-    const isThere = [...this.solidList.all].filter(({ solid }) => changed.includes(solid.id))
+    const isThere = this.solidList.all.filter(({ solid }) => changed.includes(solid.id))
     for (const placed of isThere) {
       const { id } = placed.solid
       if (this.speedToGoal(placed) > MOST_SPEED) {
@@ -965,7 +965,7 @@ export class RunningWorld implements World {
   private checkNumbers(): void {
     for (const mover of this.solver.awake) {
       if (Number.isFinite(mover.position + mover.speed + mover.ox + mover.oy)) continue
-      const broken = [...this.solidList.all].find(({ movement }) => movement?.mover === mover)!
+      const broken = this.solidList.all.find(({ movement }) => movement?.mover === mover)!
       no('lost-number', broken.solid.id, 'its place or speed is not a number after this step', FIX_NUMBERS)
     }
     const lost = this.pushed.hasAny ? this.pushed.broken() : undefined
@@ -1104,7 +1104,7 @@ export class RunningWorld implements World {
       return
     }
     const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
-    const [name] = [...this.solidList.all].filter(
+    const [name] = this.solidList.all.filter(
       (placed) => placed.isObstacle && !passes.includes(placed.number) && placed.gap(at) - radius < -near,
     )
     no(

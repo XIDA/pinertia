@@ -124,7 +124,7 @@ export class Pushed {
   /** The first solid that is in the way of this one, if at least one of the two is pushed. `but` is the id of one that does not count. */
   inWay(placed: PlacedSolid, but?: string): PlacedSolid | undefined {
     if (placed.solid.sensor) return undefined
-    const others = placed.body ? [...this.solids.all] : [...this.placed.values()]
+    const others = placed.body ? this.solids.all : [...this.placed.values()]
     return others.find((other) => other !== placed && other.solid.id !== but && other.isObstacle && this.overlap(placed, other))
   }
 
