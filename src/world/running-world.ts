@@ -563,9 +563,7 @@ export class RunningWorld implements World {
     const { held, x, y, z, radius } = this.ballList.get(ball)
     checkSwitch(`Ball ${ball}`, 'its hold', on)
     if (on === held) return true
-    if (!on) {
-      if (this.room([x, y, z], radius, ball) < -NEAR || this.ballList.inPlace([x, y, z], radius, NEAR, ball)) return false
-    }
+    if (!on && (this.room([x, y, z], radius, ball) < -NEAR || this.ballList.inPlace([x, y, z], radius, NEAR, ball))) return false
     this.ballList.hold(ball, on)
     return true
   }

@@ -38,15 +38,15 @@ export function movementOf(solid: Solid | Sensor, motion: Exclude<Motion, { is: 
   }
   const axis = (motion.is !== 'carried' && motion.axis) || UP
   const lever = farEndOf(solid, motion.at, axis) * M
-  if (motion.is !== 'hinge') return driven('turn', axesOf(motion.at, unit(cross(sideOf(axis), axis)), axis), RADIANS, lever)
-
+  const [rest, end] = (motion.is === 'hinge' && motion.stops) || [0, 0]
   // The solver wants the end position above the rest position. Otherwise its axis points the other way.
-  const { stops: [rest, end] = [0, 0], tipBrake = 0, hang = 0 } = motion
   const way = end < rest ? -1 : 1
   const z = times(axis, way)
   const movement = driven('turn', axesOf(motion.at, unit(cross(sideOf(z), z)), z), way * RADIANS, lever)
   const { mover } = movement
-  const { tipSpeed, tipMass = TIP_MASS } = motion
+  if (motion.is !== 'hinge') return movement
+
+  const { tipSpeed, tipMass = TIP_MASS, tipBrake = 0, hang = 0 } = motion
   const inertia = tipMass * BALL_KG * lever * lever
   const angle = Math.abs(end - rest) * RADIANS
   /** An even push, so that the far end has this speed at the stop. */

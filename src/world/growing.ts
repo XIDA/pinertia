@@ -1,6 +1,6 @@
 // Where does a ball go that grows? To the nearest place that is free, if it can go there straight with its old size.
 import type { Mm, XYZ } from '../base/units.ts'
-import type { DistanceTo } from './distance.ts'
+import { nearestOf, type DistanceTo } from './distance.ts'
 import { cross, dot, lengthOf, minus, plus, times } from '../base/vectors.ts'
 
 /** The ball goes at most so many times as far as its radius grows. */
@@ -43,7 +43,7 @@ export function placeToGrow(at: XYZ, from: Mm, radius: Mm, near: Mm, solids: rea
   const farthest = FARTHEST * (radius - from)
   const around = solids.flatMap((gaps): Piece[] => {
     // A ball that is in a solid already may come out of it, but not go deeper.
-    const least = gaps.reduce((nearest, gap) => Math.min(nearest, gap(at)), from) - near
+    const least = Math.min(from, nearestOf(gaps)(at)) - near
     return gaps.filter((gap) => gap(at) < radius + farthest).map((gap) => ({ gap, least }))
   })
   const tightest = around.reduce((most, { least }) => Math.min(most, least), from)
@@ -51,8 +51,9 @@ export function placeToGrow(at: XYZ, from: Mm, radius: Mm, near: Mm, solids: rea
   if (tightest <= near) return null
   // Something round that both ends of such a piece of the way do not touch is at most `near` deep in between.
   const stride = Math.sqrt(8 * tightest * near)
-  const free = (point: XYZ): Mm => around.reduce((nearest, { gap }) => Math.min(nearest, gap(point)), Infinity) - radius
-  const spare = (point: XYZ): Mm => around.reduce((nearest, { gap, least }) => Math.min(nearest, gap(point) - least), Infinity)
+  const nearest = nearestOf(around.map(({ gap }) => gap))
+  const free = (point: XYZ): Mm => nearest(point) - radius
+  const spare = (point: XYZ): Mm => around.reduce((most, { gap, least }) => Math.min(most, gap(point) - least), Infinity)
   // If nothing pushes it up or down, the game is 2D, or the ball is between upright walls. Then it goes only to the side, and never over a wall.
   const isUpright = around.every(({ gap }) => gap(at) >= radius || !awayFrom(gap, at)?.[2])
   /** No place can be nearer than what is missing now. */
