@@ -1,5 +1,5 @@
 // The solids that balls push. In the solver, each one is a ball with an outline, in the same list as the balls.
-import type { PoseNow, Sensor, Solid, PushedHit } from '../base/api.ts'
+import type { Sensor, Solid, PushedHit } from '../base/api.ts'
 import type { Mm, Speed, XY, XYZ } from '../base/units.ts'
 import { REST_SPEED } from '../base/limits.ts'
 import { checkWithin } from './check.ts'
@@ -148,11 +148,6 @@ export class Pushed {
 
   private isFar(a: Ball, b: Ball): boolean {
     return lengthOf([a.x - b.x, a.y - b.y, 0]) > a.radius + b.radius
-  }
-
-  where({ body }: PlacedSolid): PoseNow {
-    const { x, y, vx, vy, held } = body!
-    return { at: [x / M, y / M], angle: 0, velocity: held ? [0, 0] : [vx, vy] }
   }
 
   /** An error if it would stand outside of its area there. */

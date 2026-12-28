@@ -417,10 +417,9 @@ export class RunningWorld implements World {
   }
 
   where(id: string): PoseNow {
-    const placed = this.roamingSolid(id)
-    if (placed.body) return this.pushed.where(placed)
-    const { waiting, middleVx, middleVy } = placed.movement!.mover
-    return { at: placed.middle, angle: placed.q, velocity: waiting ? [0, 0] : [middleVx, middleVy] }
+    const { body, movement, middle, q } = this.roamingSolid(id)
+    const { waiting, middleVx, middleVy } = body ? { waiting: body.held, middleVx: body.vx, middleVy: body.vy } : movement!.mover
+    return { at: middle, angle: q, velocity: waiting ? [0, 0] : [middleVx, middleVy] }
   }
 
   pull(id: string, by: XYZ): void {
