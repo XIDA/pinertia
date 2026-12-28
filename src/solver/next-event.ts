@@ -173,51 +173,28 @@ function searchFixedParts(world: SolverWorld, ball: Ball): void {
   const maxX = Math.max(ball.x, endX) + room
   const minY = Math.min(ball.y, endY) - room
   const maxY = Math.max(ball.y, endY) + room
-  const minZ = Math.min(ball.z, endZ) - room
-  const maxZ = Math.max(ball.z, endZ) + room
+  // A shape never rises.
+  const { outline } = ball
+  const minZ = outline ? outline.low : Math.min(ball.z, endZ) - room
+  const maxZ = outline ? outline.high : Math.max(ball.z, endZ) + room
   findNearParts(world, ball, minX, minY, maxX, maxY)
-  if (ball.outline) return searchForShape(world, ball, minX, minY, maxX, maxY, timeLeft)
-  lookAlong(ball, ball.vx, ball.vy, ball.vz, timeLeft, ball.pressLimit)
+  let best = timeLeft
+  lookAlong(ball, ball.vx, ball.vy, ball.vz, best, ball.pressLimit)
   for (const id of ball.near) {
     const part = world.parts[id]!
     if (part.minX > maxX || part.maxX < minX || part.minY > maxY || part.maxY < minY || part.minZ > maxZ || part.maxZ < minZ)
       continue
     if (!stops(ball, part)) continue
     search.gaveUp = false
-    const time = timeToPart(part)
-    if (time >= 0 && (time < flight.most || ball.partTime === FAR)) {
-      flight.most = time
+    const time = outline ? timeToPartFrom(world, ball, part, best) : timeToPart(part)
+    if (time >= 0 && (ball.partTime === FAR || time < best)) {
+      best = flight.most = time
       ball.partTime = world.now + time
       ball.partHit = search.gaveUp ? -1 : id
+      if (outline) ball.partCorner = found.corner
       // Only for speed: nothing comes before that, and most hits of a ball that lies or rolls are such.
       if (time === 0) return
     }
-  }
-}
-
-function searchForShape(
-  world: SolverWorld,
-  ball: Ball,
-  minX: number,
-  minY: number,
-  maxX: number,
-  maxY: number,
-  timeLeft: number,
-): void {
-  const { low, high } = ball.outline!
-  let best = timeLeft
-  for (const id of ball.near) {
-    const part = world.parts[id]!
-    if (part.minX > maxX || part.maxX < minX || part.minY > maxY || part.maxY < minY || part.minZ > high || part.maxZ < low)
-      continue
-    if (!stops(ball, part)) continue
-    search.gaveUp = false
-    const time = timeToPartFrom(world, ball, part, best)
-    if (time < 0 || (time >= best && ball.partTime !== FAR)) continue
-    best = time
-    ball.partTime = world.now + time
-    ball.partHit = search.gaveUp ? -1 : id
-    ball.partCorner = found.corner
   }
 }
 
