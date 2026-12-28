@@ -241,14 +241,17 @@ function enoughForPile({ group, balls }: SolverWorld): number {
 }
 
 function runRounds(world: SolverWorld, rounds: number, atStepStart: boolean): void {
-  const contacts = world.group
   if (atStepStart) chooseFirstGuess(world)
   round.visits = 0
+  // Nothing in a round changes who is live, and in a full pile a quarter of them is not. Not a new list, which would make garbage in each solve.
+  const { live } = world.groups
+  let count = 0
+  for (const contact of world.group) if (contact.live) live[count++] = contact
   for (let i = 0; i < rounds; i++) {
     round.change = 0
-    for (let n = 0; n < contacts.length; n++) {
-      const contact = contacts[n]!
-      if (contact.live && !isSettled(world, contact)) improve(world, contact)
+    for (let n = 0; n < count; n++) {
+      const contact = live[n]!
+      if (!isSettled(world, contact)) improve(world, contact)
     }
     if (round.change < round.enough) break
     if (rounds > LEAP_EVERY * 2 && i < rounds - LEAP_EVERY && leapAhead(world, i)) forgetAllSettled(world)

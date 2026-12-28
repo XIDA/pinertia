@@ -12,7 +12,7 @@ import { Meetings } from './meetings.ts'
 import { empty } from './math.ts'
 import { boxMover, SPARE, wakeMover } from './near-movers.ts'
 import { emptyPlace, isEmpty } from './places.ts'
-import { Ball, Contact, Hop, Mover, SolverWorld } from './world.ts'
+import { Ball, Contact, Groups, Hop, Mover, SolverWorld } from './world.ts'
 
 export const WORLD_FIELDS = [
   'gravityX',
@@ -244,6 +244,9 @@ export function loadGame(world: SolverWorld, saved: SavedGame, arrange: () => vo
   // `jump` asks for it before the next step.
   world.stepLength = world.lastLength
   empty(world.awake)
+  // Or they would keep the contacts of the pile before.
+  world.groups = new Groups()
+  world.group = []
   saved.movers.forEach((row, id) => {
     const mover = write(world.movers[id]!, MOVER_FIELDS, row)
     mover.tight.isRight = false

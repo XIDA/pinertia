@@ -39,6 +39,8 @@ export function isPushedByGame(world: SolverWorld, contact: Contact): boolean {
   return mover.drivenByCode && !mover.waiting && (mover.speed !== 0 || mover.middleVx !== 0 || mover.middleVy !== 0)
 }
 
+type Speeds = Pick<Ball, 'vx' | 'vy' | 'vz' | 'wx' | 'wy' | 'wz' | 'brakedX' | 'brakedY'>
+
 /** Remembers what takeBack() needs, for all balls of this solve. */
 export function rememberSpeeds(world: SolverWorld): void {
   for (const contact of world.group) {
@@ -51,16 +53,27 @@ export function rememberSpeeds(world: SolverWorld): void {
 function remember(world: SolverWorld, id: number): void {
   const ball = world.balls[id]!
   if (ball.start.solve === world.jointSolves) return
-  const { vx, vy, vz, wx, wy, wz, brakedX, brakedY } = ball
-  Object.assign(ball.start, { solve: world.jointSolves, vx, vy, vz, wx, wy, wz, brakedX, brakedY })
+  ball.start.solve = world.jointSolves
+  copySpeeds(ball, ball.start)
+}
+
+/** Field by field, because a new object for each ball would make garbage in each solve. */
+function copySpeeds(from: Speeds, to: Speeds): void {
+  to.vx = from.vx
+  to.vy = from.vy
+  to.vz = from.vz
+  to.wx = from.wx
+  to.wy = from.wy
+  to.wz = from.wz
+  to.brakedX = from.brakedX
+  to.brakedY = from.brakedY
 }
 
 /** Everything is as it was before the solve, but the parts keep their new speed. */
 export function takeBack(world: SolverWorld): void {
   for (const ball of world.balls) {
     if (ball.start.solve !== world.jointSolves || ball.held) continue
-    const { vx, vy, vz, wx, wy, wz, brakedX, brakedY } = ball.start
-    Object.assign(ball, { vx, vy, vz, wx, wy, wz, brakedX, brakedY })
+    copySpeeds(ball.start, ball)
   }
   for (const contact of world.group) {
     const mover = contact.live && moverOf(world, contact)

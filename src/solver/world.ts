@@ -526,6 +526,8 @@ export type OnBallHit = (first: number, second: number, speed: number, nx: numbe
 
 /** What groups.ts sorts. The lists keep their room. Each world has its own, because a game may step another one in its answer to a hit, in the middle of a solve. */
 export class Groups {
+  /** The live contacts of the group that is solved now, see runRounds(). Only the first ones are right. */
+  readonly live: Contact[] = []
   /** One for each ball, and behind them one for each mover: who stands for its group. That one stands for itself. */
   readonly leaders: number[] = []
   /** For each leader. */
@@ -572,7 +574,7 @@ export class SolverWorld {
   spareContacts: Contact[] = []
   /** Those that the joint solve of now is about, see groups.ts. */
   group: Contact[] = []
-  readonly groups = new Groups()
+  groups = new Groups()
   onHit: OnHit = () => -1
   onMeet: OnMeet = () => -1
   onBallHit: OnBallHit = () => {}
