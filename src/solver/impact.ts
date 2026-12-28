@@ -43,8 +43,7 @@ export function restSpeedAt(world: SolverWorld, ball: Ball, pull: number): numbe
 export function pressedAt(world: SolverWorld, ballId: number, ball: Ball, partId: number): number {
   if (ball.carrierPart < 0 || ball.carrierPart === partId || ball.leftCarrier) return 0
   const mover = world.movers[world.parts[ball.carrierPart]!.mover]!
-  if (mover.speedToCome === 0) return 0
-  if (!wasThere(world, ballId, partId)) return 0
+  if (mover.speedToCome === 0 || !wasThere(world, ballId, partId)) return 0
   const x = ball.x - mover.ox
   const y = ball.y - mover.oy
   const z = ball.z - mover.oz

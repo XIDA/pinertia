@@ -97,16 +97,13 @@ function measureRoundPart(part: Part): void {
   for (let i = 0; i <= ARC_PIECES; i++) {
     const at = half * (i / (ARC_PIECES / 2) - 1)
     sinCos(at)
-    const cos = angle.cos
-    const sin = angle.sin
+    const { cos, sin } = angle
     if (part.kind === 'cylinder') {
       include(part, outer * cos, outer * sin, part.low + part.lowRise * at, pad)
       include(part, outer * cos, outer * sin, part.high + part.highRise * at, pad)
-    } else if (part.kind === 'wire') {
-      include(part, outer * cos, outer * sin, part.rise * at, pad)
     } else {
       include(part, outer * cos, outer * sin, part.rise * at, pad)
-      include(part, part.innerRadius * cos, part.innerRadius * sin, part.rise * at, pad)
+      if (part.kind === 'ring') include(part, part.innerRadius * cos, part.innerRadius * sin, part.rise * at, pad)
     }
   }
 }

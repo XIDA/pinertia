@@ -131,10 +131,7 @@ export class Meetings {
       order[to] = place
     }
     this.widest = 0
-    for (let i = 0; i < order.length; i++) {
-      const p = order[i]!
-      this.widest = Math.max(this.widest, boxes[BOX * p + 3]! - boxes[BOX * p]!)
-    }
+    for (const place of order) this.widest = Math.max(this.widest, boxes[BOX * place + 3]! - boxes[BOX * place]!)
   }
 
   /** Does the box of `other` begin right of the box of `one`? */

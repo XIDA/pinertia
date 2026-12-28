@@ -31,7 +31,7 @@ export function timeToCarried(world: SolverWorld, part: Part, ball: Ball, most: 
   const bendingOfTurn = bendingLimit(mover, away, ballSpeed, turnSpeed, most)
   const approachLimit = fastestApproach(mover, away, ballSpeed, turnSpeed, most) + TINY_SPEED
   const leastTime = LEAST_WAY / approachLimit
-  const hollow = part.curved && part.side !== 'solid' && part.side !== 'outside'
+  const hollow = part.curved && part.side === 'hollow'
 
   // A ball that lies in one bend of a road rolls into the next one just as deep. Everything else it touches only from outside.
   const deepest = part.halfAngle > 0 ? 2 * DEEPEST_REST : 0

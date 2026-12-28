@@ -59,7 +59,7 @@ export function turnToAxis(world: SolverWorld, part: Part): void {
   surface.nz = -surface.nz
 }
 
-/** Sets the normal in `surface` to the direction from the axle of a flipper to its tip, as it is now. */
+/** Sets the normal in `surface` to the length of the part, as it is now: for a flipper, from its axle to its tip. No mover: it stands still. */
 export function turnToTip(mover: Mover | null, part: Part): void {
   surface.nx = part.xx
   surface.ny = part.xy
