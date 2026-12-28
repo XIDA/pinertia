@@ -60,10 +60,11 @@ export function turnToAxis(world: SolverWorld, part: Part): void {
 }
 
 /** Sets the normal in `surface` to the direction from the axle of a flipper to its tip, as it is now. */
-export function turnToTip(mover: Mover, part: Part): void {
+export function turnToTip(mover: Mover | null, part: Part): void {
   surface.nx = part.xx
   surface.ny = part.xy
   surface.nz = part.xz
+  if (!mover) return
   sinCos(mover.position)
   turnNormalOut(mover)
 }

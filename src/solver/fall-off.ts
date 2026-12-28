@@ -161,7 +161,7 @@ function lookFromSide(world: SolverWorld, part: Part, far: number): void {
 /** Sets `side` between the normal and the length of the part: `cos` is the cosine of its angle to the length. `out` is -1 in a hollow. */
 function setSide(world: SolverWorld, part: Part, out: number, cos: number): void {
   const { nx, ny, nz } = surface
-  turnToLength(world, part)
+  turnToTip(part.mover < 0 ? null : world.movers[part.mover]!, part)
   const along = out * dot(nx, ny, nz, surface.nx, surface.ny, surface.nz)
   const x = out * nx - along * surface.nx
   const y = out * ny - along * surface.ny
@@ -171,14 +171,6 @@ function setSide(world: SolverWorld, part: Part, out: number, cos: number): void
   side.x = cos * surface.nx + (sin * x) / across
   side.y = cos * surface.ny + (sin * y) / across
   side.z = cos * surface.nz + (sin * z) / across
-}
-
-/** Sets the normal in `surface` to the x axis of the part, as it is now. */
-function turnToLength(world: SolverWorld, part: Part): void {
-  if (part.mover >= 0) return turnToTip(world.movers[part.mover]!, part)
-  surface.nx = part.xx
-  surface.ny = part.xy
-  surface.nz = part.xz
 }
 
 /** Over the end of an arc. `far`: from the wall to the middle of the ball. */
