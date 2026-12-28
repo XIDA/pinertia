@@ -879,7 +879,6 @@ export class RunningWorld implements World {
   }
 
   private applyForce(): void {
-    if (!this.force && !this.pulls) return
     this.pulls = this.force !== null
     for (const ball of this.ballList.shown) {
       const pull = ball.held || !this.force ? null : this.ask('The world', 'force', () => this.force!(ball as Ball))
