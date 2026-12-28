@@ -231,13 +231,13 @@ function timeToWire(part: Part): number {
     leapt = 0
     if (surface.onPart) {
       if (gap <= TOUCH && v < -pressLimitAt(gap, limit)) return t
-      const r = distanceFromAxis(part, cx, cy, cz)
+      const r = Math.max(1e-6, awayFromAxis(part, cx - part.ox, cy - part.oy, cz - part.oz))
       const bending = (2 * speed * speed) / r
       const longest = r / (2 * speed)
       const room = gap > 0 ? gap : 0
       forward = Math.max(Math.min(timeToClose(room, v, bending), longest), room / speed)
     } else {
-      forward = (part.rise === 0 ? gapToWireEnd(part, cx, cy, cz, radius) : wayOnto(part, cx, cy, cz, gap)) / speed
+      forward = wayOnto(part, cx, cy, cz, gap) / speed
       if (forward < leap) forward = leapt = Math.min(leap, most - t)
       if (forward <= 0) return NO_CONTACT
     }
@@ -255,25 +255,16 @@ export function timeToClose(gap: number, v: number, bending: number): number {
   return v >= 0 ? (v + root) / bending : (2 * gap) / (root - v)
 }
 
-function distanceFromAxis(part: Part, x: number, y: number, z: number): number {
-  return Math.max(1e-6, awayFromAxis(part, x - part.ox, y - part.oy, z - part.oz))
-}
-
+/** The ball is beside the part here. So far does it go at least until it is on it: for a wire, to the nearest end. */
 function wayOnto(part: Part, x: number, y: number, z: number, gap: number): number {
+  const { radius } = flight
   const px = x - part.ox
   const py = y - part.oy
   const pz = z - part.oz
-  return wayOntoTwisted(part, alongX(part, px, py, pz), alongY(part, px, py, pz), flight.radius, gap + flight.radius)
-}
-
-function gapToWireEnd(part: Part, x: number, y: number, z: number, radius: number): number {
-  const px = x - part.ox
-  const py = y - part.oy
-  const pz = z - part.oz
-  const endX = part.radius * part.cosHalfAngle
-  const endY = part.radius * Math.sqrt(Math.max(0, 1 - part.cosHalfAngle * part.cosHalfAngle))
-  const dx = alongX(part, px, py, pz) - endX
-  const dy = Math.abs(alongY(part, px, py, pz)) - endY
-  const dz = alongZ(part, px, py, pz)
-  return lengthOf(dx, dy, dz) - part.wireRadius - radius
+  const lx = alongX(part, px, py, pz)
+  const ly = alongY(part, px, py, pz)
+  if (part.rise !== 0) return wayOntoTwisted(part, lx, ly, radius, gap + radius)
+  const dx = lx - part.radius * part.cosHalfAngle
+  const dy = Math.abs(ly) - part.radius * Math.sqrt(Math.max(0, 1 - part.cosHalfAngle * part.cosHalfAngle))
+  return lengthOf(dx, dy, alongZ(part, px, py, pz)) - part.wireRadius - radius
 }
