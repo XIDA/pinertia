@@ -104,6 +104,9 @@ export function seenBy(motion: Motion | undefined, point: XYZ, q: number, middle
   return motion.is === 'slide' ? plus(point, motion.along, -q) : turned(point, motion.at, motion.axis ?? UP, -q)
 }
 
+/** Not Math.max(...all), which fails for more than about 100,000 numbers: a long road has them. */
+const greatest = (all: readonly number[]): number => all.reduce((most, one) => Math.max(most, one))
+
 /** Largest distance of the surface from the axis. There, a ball feels `tipSpeed` and `tipMass`. */
 function farEndOf(solid: Solid | Sensor, at: XYZ, axis: XYZ): Mm {
   const far = (point: XYZ): Mm => awayFrom(point, at, axis)
@@ -111,21 +114,21 @@ function farEndOf(solid: Solid | Sensor, at: XYZ, axis: XYZ): Mm {
   const round = (x: Mm, y: Mm, r: Mm, heights: readonly Mm[]): Mm => {
     if (upright) return far([x, y, 0]) + r
     const rim = Array.from({ length: 64 }, (_, i): XY => [x + r * cos(i * 5.625), y + r * sin(i * 5.625)])
-    return Math.max(...heights.flatMap((z) => rim.map((point) => far([...point, z]))))
+    return greatest(heights.flatMap((z) => rim.map((point) => far([...point, z]))))
   }
   const farthest = solid.shapes.map((shape) => {
-    if (shape.is === 'road' && shape.pieces) return Math.max(...pointsOf(shape).map(far))
-    if (shape.is === 'road' || shape.is === 'floor') return Math.max(...trianglesOf(shape).flat().map(far))
+    if (shape.is === 'road' && shape.pieces) return greatest(pointsOf(shape).map(far))
+    if (shape.is === 'road' || shape.is === 'floor') return greatest(trianglesOf(shape).flat().map(far))
     const heights = heightsOf(shape)
     if (shape.is === 'wall' || shape.is === 'block')
-      return Math.max(...barsOf(shape).flatMap(({ a, b, rA, rB }) => [round(...a, rA, heights), round(...b, rB, heights)]))
+      return greatest(barsOf(shape).flatMap(({ a, b, rA, rB }) => [round(...a, rA, heights), round(...b, rB, heights)]))
     const { at: middle, radius, start, sweep } = shape
     const r = shape.thick / 2
     const steps = 256
     const along = Array.from({ length: steps + 1 }, (_, i) => start + (sweep * i) / steps)
-    return Math.max(...along.map((q) => round(middle[0] + radius * cos(q), middle[1] + radius * sin(q), r, heights)))
+    return greatest(along.map((q) => round(middle[0] + radius * cos(q), middle[1] + radius * sin(q), r, heights)))
   })
-  return Math.max(...farthest)
+  return greatest(farthest)
 }
 
 /** Chosen, in meters: more than rounding can move a corner. */

@@ -1,6 +1,7 @@
 // A corner of a many-sided block must not be mistaken for an end of a turning bar.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { createWorld, type XY } from '../src/index.ts'
 import { open, solid, wall } from './support.ts'
 import { pushed, round } from './pushed-shapes.ts'
 
@@ -38,4 +39,50 @@ test('a contact of format 4 or 5 cannot be read in behavior 11', () => {
     assert.throws(() => w.load({ ...old, get data(): never { throw new Error('read the old payload') } }), error)
     assert.deepEqual(w.save(), before)
   }
+})
+
+test('a wall with 150,000 points can turn, be saved, and go away', () => {
+  const world = createWorld({ gravity: [0, 0, -9.81] })
+  const path = Array.from({ length: 150_000 }, (_, i): XY => [i / 2, 100 * Math.sin(i / 300)])
+  world.put({
+    id: 'long',
+    shapes: [{ is: 'wall', path, thick: 4, top: 30 }],
+    bounce: 0.3,
+    grip: 0.3,
+    motion: { is: 'turn', at: [0, 0, 0] },
+  })
+  world.step()
+  world.load(world.save())
+  world.remove('long')
+  assert.equal(world.solids.length, 0)
+})
+
+test('a moving wall with 150,000 points can squeeze a ball', () => {
+  const world = createWorld({ gravity: [0, 0, -9.81] })
+  const more = { bounce: 0.3, grip: 0.3 }
+  const path = Array.from({ length: 150_000 }, (_, i): XY => [i / 2 - 50, 0])
+  world.put({ id: 'floor', shapes: [{ is: 'floor', outline: [[-99, -99], [99, -99], [99, 99], [-99, 99]], z: 0 }], ...more }) // prettier-ignore
+  world.put({ id: 'post', shapes: [{ is: 'wall', path: [[0, 60]], thick: 20, top: 40 }], ...more })
+  world.put({ id: 'long', shapes: [{ is: 'wall', path, thick: 4, top: 30 }], ...more, motion: { is: 'slide', along: [0, 1, 0] } })
+  world.add({ at: [0, 30, 13.5] })
+  let blocked = 0
+  for (let step = 0; step < 60; step++) {
+    world.aim('long', world.moved('long') + 0.5)
+    world.step()
+    if (world.blocked('long')) blocked++
+  }
+  assert.ok(blocked > 5, `it is blocked in only ${blocked} steps`)
+})
+
+test('a ball gets into a sensor with 150,000 points', () => {
+  const world = createWorld({ is2D: true })
+  const path = Array.from({ length: 150_000 }, (_, i): XY => [i, 0])
+  world.put({ id: 'lane', shapes: [{ is: 'wall', path, thick: 4 }], sensor: true })
+  world.add({ at: [50, 20], velocity: [0, -1] })
+  let entered = 0
+  for (let step = 0; step < 20; step++) {
+    world.step()
+    entered += world.crossings.length
+  }
+  assert.equal(entered, 2)
 })

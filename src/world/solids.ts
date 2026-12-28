@@ -150,7 +150,7 @@ export class PlacedSolid {
   gapNear(point: XYZ, reach: Mm): DistanceTo {
     const pieces = this.gaps()
     // On the way there, one piece can come nearer by `reach`, and the nearest one can go away by as much.
-    const most = Math.min(...pieces.map((gap) => gap(point))) + 2 * reach + ROUNDING
+    const most = pieces.reduce((least, gap) => Math.min(least, gap(point)), Infinity) + 2 * reach + ROUNDING
     return nearestOf(pieces.filter((gap) => gap(point) <= most))
   }
   /**
@@ -295,8 +295,10 @@ export class Solids {
     const { world } = this
     const placed = this.get(id)
     this.forget(placed)
-    for (const partId of placed.partIds) world.parts[partId] = offPart()
-    this.freeParts.push(...placed.partIds)
+    for (const partId of placed.partIds) {
+      world.parts[partId] = offPart()
+      this.freeParts.push(partId)
+    }
     if (placed.moverId >= 0) {
       world.movers[placed.moverId] = offMover()
       const place = world.awake.indexOf(placed.movement!.mover)
@@ -415,7 +417,7 @@ export class Solids {
       return Object.assign(placed, { number, moverId, partIds: [...partIds] })
     })
     this.byId = new Map(all.map((placed) => [placed.solid.id, placed]))
-    this.byNumber = Array.from({ length: Math.max(0, ...all.map(({ number }) => number + 1)) }, () => null)
+    this.byNumber = Array.from({ length: all.reduce((most, { number }) => Math.max(most, number + 1), 0) }, () => null)
     for (const placed of all) this.byNumber[placed.number] = placed
     this.freeParts = [...freeParts]
     this.freeMovers = [...freeMovers]
