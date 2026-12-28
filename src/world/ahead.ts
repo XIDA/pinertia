@@ -111,8 +111,12 @@ function timeTo(world: SolverWorld, piece: Part | Ball, ball: Ball, most: number
   const waits = mover?.waiting
   if (mover) mover.waiting = true
   let time = NO_CONTACT
-  if (gone > 0) goOn(ball, x, y, z, gone)
   for (;;) {
+    if (gone > 0) {
+      ball.x = x + ball.vx * gone
+      ball.y = y + ball.vy * gone
+      ball.z = z + ball.vz * gone
+    }
     search.gaveUp = false
     if (piece instanceof Ball) time = timeOfPair(ball, piece, ball.vx, ball.vy, ball.vz, LEAST, most - gone)
     else if (mover) time = timeToCarried(world, piece, ball, most - gone)
@@ -122,17 +126,10 @@ function timeTo(world: SolverWorld, piece: Part | Ball, ball: Ball, most: number
     }
     if (time === NO_CONTACT || !search.gaveUp) break
     gone += Math.max(time, LEAST_ON)
-    goOn(ball, x, y, z, gone)
   }
   if (mover) mover.waiting = waits!
   Object.assign(ball, { x, y, z })
   return time === NO_CONTACT ? time : gone + time
-}
-
-function goOn(ball: Ball, x: number, y: number, z: number, way: number): void {
-  ball.x = x + ball.vx * way
-  ball.y = y + ball.vy * way
-  ball.z = z + ball.vz * way
 }
 
 function awayFrom(world: SolverWorld, piece: Part | Ball, at: XYZ, radius: Mm): XYZ {
