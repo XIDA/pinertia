@@ -57,14 +57,13 @@ function listFast(world: SolverWorld, group: readonly Contact[]): number {
     if (contact.other >= 0) {
       const other = balls[contact.other]!
       if (other.outline || other.held || !other.active) continue
-      const isFirst = contact.ball > contact.other
-      const [a, b] = isFirst ? [ball, other] : [other, ball]
-      const [x, y, z] = [a.x - b.x, a.y - b.y, a.z - b.z]
-      const d = lengthOf(x, y, z)
-      if (d - a.radius - b.radius > TOUCHES_NOW || d < 1e-14) continue
       one.first = Math.max(contact.ball, contact.other)
       one.second = Math.min(contact.ball, contact.other)
       one.part = -1
+      const [a, b] = [balls[one.first]!, balls[one.second]!]
+      const [x, y, z] = [a.x - b.x, a.y - b.y, a.z - b.z]
+      const d = lengthOf(x, y, z)
+      if (d - a.radius - b.radius > TOUCHES_NOW || d < 1e-14) continue
       one.nx = x / d
       one.ny = y / d
       one.nz = z / d
@@ -112,5 +111,4 @@ function closingOf({ balls }: SolverWorld, { first, second, nx, ny, nz }: Fast):
   return own + other.vx * nx + other.vy * ny + other.vz * nz
 }
 
-const isBefore = (a: Fast, b: Fast): boolean =>
-  a.first !== b.first ? a.first < b.first : a.second !== b.second ? a.second < b.second : a.part < b.part
+const isBefore = (a: Fast, b: Fast): boolean => (a.first - b.first || a.second - b.second || a.part - b.part) < 0
