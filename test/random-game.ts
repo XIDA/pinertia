@@ -109,14 +109,20 @@ function answerOf(ask: () => unknown): unknown {
 
 /**
  * The same game for two worlds. `both` gives each call to both of them, and compares what comes back. False if an error ended it, in both.
- * `before` each step, a test may put another world into the list.
+ * `before` each step, a test may put another world into the list, and `hears` gets each answer.
  */
-export function randomGame(seed: number, worlds: World[], before: (step: number) => void = () => {}): boolean {
+export function randomGame(
+  seed: number,
+  worlds: World[],
+  before: (step: number) => void = () => {},
+  hears: (answer: unknown) => void = () => {},
+): boolean {
   const d = diceOf(seed)
   let step = -1
   const both = <T>(what: string, ask: (world: World) => T): T => {
     const [now, then] = worlds.map((world) => answerOf(() => ask(world)))
     if (!isDeepStrictEqual(now, then)) throw new Error(`Seed ${seed}, step ${step}: ${what} is not the same.`)
+    hears(now)
     return now as T
   }
   const gravity = d.pick<XYZ>([[0, -1.11, -9.74], [0, 0, -9.81], [0, -4, -9]]) // prettier-ignore

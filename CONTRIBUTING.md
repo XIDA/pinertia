@@ -14,6 +14,8 @@ What you send us for inclusion comes under the [MIT License](LICENSE), and you c
 4. Run `npm run types` and `npm test`, which has the fast tests. `npm run test:all` runs all of them, and `npm run test:long` plays many more scenes. A slow file is called `*.slow.test.ts`.
 5. Say in the pull request what was wrong, and why your change is right.
 
+`npm run test:browsers` plays the same games in Node, Chromium, Firefox, and WebKit, and names the first step that is not the same. CI does it for each pull request, also on ARM. To run it yourself, get the browsers once with `npx playwright-core install chromium firefox webkit`.
+
 `npm run dev` builds after each change, for a project that has this folder as a link. Stop it before `npm run build` or `npm test`, because both delete `dist`.
 
 `npm run bench:hard` plays the hardest scenes, such as 400 balls in one pile, in about a minute and a half. It prints the counted work of a step beside its time. Before and after a change for more speed, compare the counts first: they are the same in each run, and a time is not.

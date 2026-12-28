@@ -108,7 +108,7 @@ export function drops(seed: number, sizes: readonly number[]): Scene {
       if (step % 60 !== 0 || step >= 60 * 40) return
       const radius = d.pick([...sizes])
       const at = [d.between(30, wide - 30), high, 0] as const
-      if (world.isFree(at, radius)) world.add({ at, radius, mass: 0.08 * (radius / R) ** 2 })
+      if (world.isFree(at, radius)) world.add({ at, radius, mass: 0.08 * (radius / R) * (radius / R) })
     },
   }
 }

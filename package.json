@@ -68,6 +68,7 @@
     "test": "npm run build && node --test \"test/!(*.slow).test.ts\"",
     "test:all": "npm run build && node --test \"test/*.test.ts\"",
     "test:long": "npm run build && node --env-file=test/long.env --test \"test/*.test.ts\"",
+    "test:browsers": "node test/same-bits.ts",
     "bench": "node bench/compare.ts",
     "bench:pair": "node bench/pair.ts",
     "bench:hard": "node bench/hard.ts",
@@ -79,6 +80,7 @@
   "devDependencies": {
     "@types/node": "^25.0.0",
     "esbuild": "0.28.2",
+    "playwright-core": "1.65.2",
     "typescript": "7.1.2"
   },
   "prettier": {

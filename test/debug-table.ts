@@ -1,6 +1,7 @@
 // A table with 90 solids and 6 balls that plays itself, in 3D and the same in 2D without all that has a height: each motion, sensors, layers, and `decide`.
 import { createWorld, slope } from '../src/index.ts'
 import type { AnySolid, AnySolid2D, World, World2D, XY, XYZ } from '../src/index.ts'
+import { sin } from '../src/base/math.ts'
 import { box } from './pushed-shapes.ts'
 import { R } from './support.ts'
 
@@ -70,8 +71,8 @@ export function steer(world: World | World2D, k: number): void {
   if (k % 90 === 60) world.power('right', true)
   if (k % 90 === 80) world.power('right', false)
   world.aim('wheel', world.moved('wheel') + 0.5)
-  world.aim('lift', 30 * Math.sin(k / 60))
-  world.carry('arm', { at: [75 + 20 * Math.sin(k / 90), 440], angle: k / 3 })
+  world.aim('lift', 30 * sin(k))
+  world.carry('arm', { at: [75 + 20 * sin(k * 0.6), 440], angle: k / 3 })
   if (k % 240 === 100) world.push('boat', (world.is2D ? [0.3, 0.1] : [0.3, 0.1, 0]) as unknown as XY & XYZ)
   if (k % 8 === 0) for (const { id, y } of world.balls) if (y < 40) again(world, k / 8, id)
 }

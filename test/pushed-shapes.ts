@@ -1,5 +1,6 @@
 // Helpers for tests with solids that balls push: outlines, an area, and random ones.
 import type { Mm, Solid, XY, XYZ } from '../src/index.ts'
+import { cos, RADIANS, sin } from '../src/base/math.ts'
 import { dice, solid } from './support.ts'
 
 /** On a level table. The brake of a shape needs gravity. */
@@ -19,8 +20,8 @@ export const WIDE = box(-1000, -1000, 1000, 1000)
 /** Corners on a circle, at even angles. */
 export const round = (corners: number, radius: Mm, from = 0.3): XY[] =>
   Array.from({ length: corners }, (_, i): XY => {
-    const angle = from + (i * 2 * Math.PI) / corners
-    return [radius * Math.cos(angle), radius * Math.sin(angle)]
+    const angle = from / RADIANS + (i * 360) / corners
+    return [radius * cos(angle), radius * sin(angle)]
   })
 
 export interface PushedOptions {

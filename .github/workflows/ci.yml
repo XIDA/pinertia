@@ -32,6 +32,50 @@ jobs:
       # With the size, the borders between the layers, and the code in the documents.
       - run: npm run test:all
 
+  browsers:
+    name: The same bits in all browsers (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Two kinds of processors. The last one is the nearest to an iPhone. Named, because playwright-core knows only some systems.
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright-core install --with-deps --only-shell chromium firefox webkit
+      - run: npm run test:browsers -- --save "${{ matrix.runner }}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: same-bits-${{ matrix.runner }}
+          path: ${{ matrix.runner }}.json
+          if-no-files-found: error
+          retention-days: 5
+
+  processors:
+    name: The same bits on all processors
+    needs: browsers
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: same-bits-*
+          merge-multiple: true
+          path: played
+      - run: node test/same-bits.ts --compare played/*.json
+
   package:
     name: Installed from Git in an empty project (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
