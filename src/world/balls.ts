@@ -73,6 +73,8 @@ export class Balls {
   private names: (Names | null)[] = []
   /** The place of each id in `names`. */
   private places = new Map<number, number>()
+  /** For each place, where its ball stands in the lists: they leave out the empty places. */
+  private readonly order: number[] = []
   private leaving: readonly Leaving[] = []
   private nextId = 1
 
@@ -97,7 +99,8 @@ export class Balls {
     const place = this.places.get(id)
     const isMade = this.show ? this.shownList : this.list
     if (!isMade && place !== undefined && this.names.length > FEW) return this.shownAt(place, this.show)
-    return this.shown.find((ball) => ball.id === id) ?? null
+    const { shown } = this
+    return place === undefined ? null : shown[this.order[place]!]!
   }
 
   /**
@@ -364,8 +367,8 @@ export class Balls {
   private makeList(show: (ball: Ball) => Shown): Shown[]
   private makeList(show?: (ball: Ball) => Shown): Shown[] {
     const list: Shown[] = []
-    for (let place = 0; place < this.names.length; place++) if (this.names[place]) list.push(this.shownAt(place, show))
-
+    for (let place = 0; place < this.names.length; place++)
+      if (this.names[place]) this.order[place] = list.push(this.shownAt(place, show)) - 1
     return list
   }
 
