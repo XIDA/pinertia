@@ -1,7 +1,7 @@
 {
   "name": "pinertia",
   "version": "0.18.0",
-  "description": "Open-source 3D and 2D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.",
+  "description": "Open-source 3D and 2D physics engine for pinball and other fast-paced ball games. Deterministic, precise, lightweight, and written in TypeScript.",
   "keywords": [
     "physics",
     "physics-engine",

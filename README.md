@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-**A ball in motion stays in play.** Open-source 3D and 2D physics engine for pinball and other fast-paced ball games. Precise, lightweight, and written in TypeScript.
+**A ball in motion stays in play.** Open-source 3D and 2D physics engine for pinball and other fast-paced ball games. Deterministic, precise, lightweight, and written in TypeScript.
 
 Your game reads the buttons, draws the table, and plays the sounds. Pinertia moves the balls and says what they hit.
 

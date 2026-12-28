@@ -49,7 +49,7 @@ A new world is empty. Without a `gravity`, it is `[0, 0, -9.81]`, as on a level 
 
 `world.step()` goes on by exactly 1/240 of a second. Call it 240 times for each second of play, however many frames your game draws. Read the events, `blocked` and `world.strained` after the step. The next step clears them before it asks a rule. Inside `decide` and `force`, `world.strained` is always `null`, with or without a load. Store any results your rules need before you start the next step. Everything that you read afterwards, such as `world.balls` and `world.hits`, belongs to the end of this step.
 
-The engine is deterministic: the same calls give the same game, to the last bit. By default, it works out the moment of each hit inside the step. This is called continuous collision detection, and it keeps a fast ball from tunneling through a thin wall.
+The engine is deterministic: the same calls give the same game, to the last bit. [A recording](#save-load-and-record) says what must be the same for that. By default, it works out the moment of each hit inside the step. This is called continuous collision detection, and it keeps a fast ball from tunneling through a thin wall.
 
 For a game that draws, [`Play`](#draw-between-two-steps) makes these calls.
 

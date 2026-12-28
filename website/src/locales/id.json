@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "Pinertia: mesin fisika 3D dan 2D sumber terbuka untuk pinball dan game lain dengan bola cepat",
-    "description": "Mesin fisika 3D dan 2D sumber terbuka untuk pinball dan game lain dengan bola cepat. Presisi, ringan, dan ditulis dalam TypeScript.",
+    "description": "Mesin fisika 3D dan 2D sumber terbuka untuk pinball dan game lain dengan bola cepat. Deterministik, presisi, ringan, dan ditulis dalam TypeScript.",
     "picture": "Logo Pinertia berupa benda padat di atas meja pinball, dengan bola warna koral di dalam huruf P",
     "skip": "Lewati meja",
     "newTab": "(terbuka di tab baru)"
@@ -29,7 +29,7 @@
   "hero": {
     "line": "Mesin fisika 3D dan 2D sumber terbuka <span>untuk pinball dan game lain dengan bola cepat</span>",
     "slogan": "Bola yang bergerak tetap dalam permainan.",
-    "why": "Presisi, ringan, dan ditulis dalam TypeScript. {size} kB setelah gzip, tanpa dependensi. Gratis, dengan Lisensi MIT.",
+    "why": "Deterministik, presisi, ringan, dan ditulis dalam TypeScript. {size} kB setelah gzip, tanpa dependensi. Lisensi MIT.",
     "whyShort": "{size} kB, tanpa dependensi, Lisensi MIT.",
     "start": "Mulai",
     "controls": "Kontrol",
