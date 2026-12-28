@@ -28,8 +28,7 @@ export function timeToPartFrom(world: SolverWorld, ball: Ball, part: Part, most:
   const mover = part.mover < 0 ? null : world.movers[part.mover]!
   if (part.halfAngle > 0 || (mover && !staysLevel(mover))) return NO_CONTACT
   if (part.kind === 'cylinder') return timeToCurve(world, ball, part, mover, most)
-  if (part.kind === 'triangle') {
-    if (mover) return NO_CONTACT
+  if (part.kind === 'triangle' && !mover) {
     const grown = grownBy(shape, part, () => pieceOfTriangle(part, shape))
     return grown.xs.length ? timeToCorners(grown, shape.r, ball.x, ball.y, ball.vx, ball.vy, most, ball.pressLimit) : NO_CONTACT
   }
@@ -107,14 +106,7 @@ function timeOfCorner(
 /** Inside of a curve, only corners can touch it: the line of a side would leave the circle on both ends. Outside, the curve is a round post. */
 function timeToCurve(world: SolverWorld, ball: Ball, part: Part, mover: Mover | null, most: number): number {
   const shape = ball.outline!
-  let { ox: x, oy: y } = part
-  let z = part.oz
-  if (mover) {
-    middleOf(mover, part)
-    x = middle.x
-    y = middle.y
-    z = middle.z
-  }
+  const { x, y, z } = middleOf(mover, part)
   const level = levelWith(shape, z + part.low, z + part.high)
   if (Number.isNaN(level)) return NO_CONTACT
   if (part.side !== 'outside') return timeOfCorners(world, ball, part, level, most)
@@ -128,8 +120,12 @@ function timeToCurve(world: SolverWorld, ball: Ball, part: Part, mover: Mover | 
 
 const middle = { x: 0, y: 0, z: 0 }
 
-/** The place of a part on its mover, now. Sets `middle`. */
-export function middleOf(m: Mover, { ox, oy, oz }: Part): typeof middle {
+/** The place of a part now, also on a mover. Sets `middle`. */
+export function middleOf(m: Mover | null, { ox, oy, oz }: Part): typeof middle {
+  middle.x = ox
+  middle.y = oy
+  middle.z = oz
+  if (!m) return middle
   let lx = ox
   let ly = oy
   if (m.kind === 'turn') {

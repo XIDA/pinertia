@@ -51,12 +51,11 @@ function pushOut(world: SolverWorld, contact: Contact): boolean {
   // It may stand at a wall, or in a row that does. No speed parts what a crowd has left, so then the other one goes.
   if (rest > 0 && contact.other >= 0) {
     const other = world.balls[contact.other]!
-    if (isLeft(ball, other) && canGo(other)) pushBall(world, contact.other, -nx, -ny, -nz, rest)
+    if (isLeft(ball, other) && other.active && !other.held && !other.outline) pushBall(world, contact.other, -nx, -ny, -nz, rest)
   }
   return true
 }
 
-const canGo = ({ active, held, outline }: Ball): boolean => active && !held && !outline
 
 /** As far as there is room, and at most `way`. How far did it go? */
 function pushBall(world: SolverWorld, id: number, nx: number, ny: number, nz: number, way: number): number {

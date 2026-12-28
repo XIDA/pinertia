@@ -11,28 +11,17 @@ const HAIR = 1e-6
 
 /** Also works out the numbers that a triangle needs. */
 export function measurePart(part: Part): void {
-  measureBox(part)
-  measureLayer(part)
-}
-
-function measureBox(part: Part): void {
   part.minX = part.minY = part.minZ = FAR
   part.maxX = part.maxY = part.maxZ = -FAR
-  switch (part.kind) {
-    case 'triangle':
-      measureTriangle(part)
-      return
-    case 'flipper':
-      includeDisc(part, 0, part.radius)
-      includeDisc(part, part.length, part.tipRadius)
-      return
-    case 'line':
-      include(part, 0, 0, 0, 0)
-      include(part, part.length, 0, 0, 0)
-      return
-    default:
-      measureRoundPart(part)
-  }
+  if (part.kind === 'triangle') measureTriangle(part)
+  else if (part.kind === 'flipper') {
+    includeDisc(part, 0, part.radius)
+    includeDisc(part, part.length, part.tipRadius)
+  } else if (part.kind === 'line') {
+    include(part, 0, 0, 0, 0)
+    include(part, part.length, 0, 0, 0)
+  } else measureRoundPart(part)
+  measureLayer(part)
 }
 
 /** One end of a bar: a round disc, as thick as the bar. A wall stands upright, so its height must not make the box wider. */
@@ -48,7 +37,6 @@ function measureLayer(part: Part): void {
     part.layerHigh = part.maxZ
     return
   }
-  const upright = Math.abs(part.zz)
   // How much of a radius goes up and down, 0 if the part stands upright.
   const lying = Math.sqrt(part.xz * part.xz + part.yz * part.yz)
   part.layerLow = FAR
@@ -58,8 +46,8 @@ function measureLayer(part: Part): void {
     part.layerHigh = Math.max(part.layerHigh, z + radius * lying + thick)
   }
   if (part.kind === 'flipper') {
-    add(part.oz, part.radius, part.halfZ * upright)
-    add(part.oz + part.length * part.xz, part.tipRadius, part.halfZ * upright)
+    add(part.oz, part.radius, part.halfZ * Math.abs(part.zz))
+    add(part.oz + part.length * part.xz, part.tipRadius, part.halfZ * Math.abs(part.zz))
   } else if (part.kind === 'cylinder') {
     add(part.oz + part.low * part.zz, part.radius, 0)
     add(part.oz + part.high * part.zz, part.radius, 0)

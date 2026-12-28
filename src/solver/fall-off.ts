@@ -154,19 +154,23 @@ function lookFromSide(world: SolverWorld, part: Part, far: number): void {
     return
   }
   setFrom(1 / surface.bend)
+  // The side is tilted, because one end can be thinner than the other.
+  setSide(world, part, 1, !part.length ? 0 : (part.radius - part.tipRadius) / part.length)
+}
+
+/** Sets `side` between the normal and the length of the part: `cos` is the cosine of its angle to the length. `out` is -1 in a hollow. */
+function setSide(world: SolverWorld, part: Part, out: number, cos: number): void {
   const { nx, ny, nz } = surface
   turnToLength(world, part)
-  const along = dot(nx, ny, nz, surface.nx, surface.ny, surface.nz)
-  const x = nx - along * surface.nx
-  const y = ny - along * surface.ny
-  const z = nz - along * surface.nz
+  const along = out * dot(nx, ny, nz, surface.nx, surface.ny, surface.nz)
+  const x = out * nx - along * surface.nx
+  const y = out * ny - along * surface.ny
+  const z = out * nz - along * surface.nz
   const across = Math.max(lengthOf(x, y, z), 1e-12)
-  // The side is tilted, because one end can be thinner than the other.
-  const tilt = !part.length ? 0 : (part.radius - part.tipRadius) / part.length
-  const straight = Math.sqrt(1 - tilt * tilt)
-  side.x = tilt * surface.nx + (straight * x) / across
-  side.y = tilt * surface.ny + (straight * y) / across
-  side.z = tilt * surface.nz + (straight * z) / across
+  const sin = Math.sqrt(1 - cos * cos)
+  side.x = cos * surface.nx + (sin * x) / across
+  side.y = cos * surface.ny + (sin * y) / across
+  side.z = cos * surface.nz + (sin * z) / across
 }
 
 /** Sets the normal in `surface` to the x axis of the part, as it is now. */
@@ -182,17 +186,7 @@ function lookFromArc(world: SolverWorld, part: Part, far: number): void {
   const out = part.side === 'hollow' ? -1 : 1
   setFrom(far)
   const { nx, ny, nz } = surface
-  turnToLength(world, part)
-  const along = out * dot(nx, ny, nz, surface.nx, surface.ny, surface.nz)
-  const x = out * nx - along * surface.nx
-  const y = out * ny - along * surface.ny
-  const z = out * nz - along * surface.nz
-  const across = Math.max(lengthOf(x, y, z), 1e-12)
-  const cos = part.cosHalfAngle
-  const sin = Math.sqrt(1 - cos * cos)
-  side.x = cos * surface.nx + (sin * x) / across
-  side.y = cos * surface.ny + (sin * y) / across
-  side.z = cos * surface.nz + (sin * z) / across
+  setSide(world, part, out, part.cosHalfAngle)
   from.x += part.radius * (out * nx - side.x)
   from.y += part.radius * (out * ny - side.y)
   from.z += part.radius * (out * nz - side.z)

@@ -43,7 +43,7 @@ export function standAt(world: SolverWorld, ball: Ball, part: Part, corner: numb
   }
   if (part.kind === 'cylinder') {
     const mover = part.mover < 0 ? null : world.movers[part.mover]!
-    const { x: ox, y: oy, z: oz } = mover ? middleOf(mover, part) : { x: part.ox, y: part.oy, z: part.oz }
+    const { x: ox, y: oy, z: oz } = middleOf(mover, part)
     const level = levelWith(shape, oz + part.low, oz + part.high)
     if (corner >= 0) return stand(ball, x + shape.xs[corner]!, y + shape.ys[corner]!, level)
     toCorners(shape, ox - x, oy - y)
@@ -120,7 +120,7 @@ function middleOfTouch(shape: Corners, x: number, y: number, other: Corners, oth
   const { nx, ny } = nearest
   touchedPiece(other, otherX, otherY, nx, ny)
   // Seen from the other side, `along` counts backward.
-  const [from, to] = [piece.from, piece.to]
+  const { from, to } = piece
   touchedPiece(shape, x, y, -nx, -ny)
   const along = (Math.max(from, -piece.to) + Math.min(to, -piece.from)) / 2
   place.x = -piece.level * nx - along * ny

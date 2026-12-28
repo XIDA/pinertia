@@ -38,7 +38,7 @@ function roomToBar(world: SolverWorld, ball: Ball, shape: Outline, part: Part): 
 
 /** The middle line of the arc is at half of its thickness. */
 function roomToArc(ball: Ball, shape: Outline, part: Part, mover: Mover | null): number {
-  const { x, y, z } = mover ? middleOf(mover, part) : { x: part.ox, y: part.oy, z: part.oz }
+  const { x, y, z } = middleOf(mover, part)
   if (Number.isNaN(levelWith(shape, z + part.low, z + part.high))) return FAR
   const half = (part.radius - part.innerRadius) / 2
   const line = part.radius - half
