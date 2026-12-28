@@ -17,7 +17,7 @@ import { canTouchWith, meet, meeting } from '../solver/shape-touch.ts'
 import { leavePlace, takePlace } from '../solver/places.ts'
 import { ballIn, noSave, type SavedGame } from '../solver/save.ts'
 import { Ball, type Part, type SolverWorld } from '../solver/world.ts'
-import { dot, times } from '../base/vectors.ts'
+import { dot, lengthOf, times } from '../base/vectors.ts'
 
 const M = 0.001
 /** Two hits or touches of the same two from directions that are closer than 45 degrees come from one side: this is the cosine. */
@@ -38,8 +38,6 @@ interface Pair {
 
 /** The solver holds it, or a part that the game leads may not push it harder. */
 const isSqueezed = ({ active, held, squeezedBy }: Ball): boolean => active && (held || squeezedBy >= 0)
-
-const NONE: readonly PlacedSolid[] = []
 
 export class Pushed {
   private readonly world: SolverWorld
@@ -152,8 +150,7 @@ export class Pushed {
   }
 
   private isFar(a: Ball, b: Ball): boolean {
-    const reach = a.radius + b.radius
-    return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) > reach * reach
+    return lengthOf([a.x - b.x, a.y - b.y, 0]) > a.radius + b.radius
   }
 
   where({ body }: PlacedSolid): PoseNow {
@@ -244,7 +241,7 @@ export class Pushed {
 
   /** The solids that are squeezed now. */
   squeezed(): readonly PlacedSolid[] {
-    return this.hasAny ? [...this.placed.values()].filter(({ body }) => isSqueezed(body!)) : NONE
+    return [...this.placed.values()].filter(({ body }) => isSqueezed(body!))
   }
 
   /** Is it squeezed by this solid? A shape has no distance of its own to it, so the solver says it. */
@@ -254,7 +251,6 @@ export class Pushed {
 
   /** Its place or speed is not a number. */
   broken(): { readonly solid: Solid | Sensor; readonly isPulled: boolean } | undefined {
-    if (!this.hasAny) return undefined
     const placed = [...this.placed.values()].find(({ body }) => !Number.isFinite(body!.x + body!.y + body!.vx + body!.vy))
     return placed && { solid: placed.solid, isPulled: this.pulls.has(placed) }
   }
@@ -269,7 +265,6 @@ export class Pushed {
 
   /** Before a load of the same solids. An error if the save has another size of one, or touches of it that its outline cannot have. */
   check(solids: SavedSolids, pushed: SavedPushed, engine: SavedGame): void {
-    if (!this.hasAny) return
     const parts = new Map<number, Part>()
     for (const [id, , , , , partIds] of solids.solids)
       this.solids.get(id).partIds.forEach((own, i) => parts.set(partIds[i]!, this.world.parts[own]!))
