@@ -3,6 +3,7 @@
 import { stops } from './ask-game.ts'
 import { listContacts } from './contacts.ts'
 import { findNearParts } from './grid.ts'
+import { lengthOf } from './math.ts'
 import { gapNow } from './moving.ts'
 import { listMovers } from './near-movers.ts'
 import { Contact, type Ball, type SolverWorld } from './world.ts'
@@ -81,14 +82,13 @@ export class Lists {
     }
     if (this.one.length >= contacts) return
     const room = 2 * contacts + 64
-    const [one, two] = [new Int32Array(room), new Int32Array(room)]
-    one.set(this.one)
-    two.set(this.two)
-    this.one = one
-    this.two = two
-    const gaps = new Float64Array(room)
-    gaps.set(this.gaps)
-    this.gaps = gaps
+    const { one, two, gaps } = this
+    this.one = new Int32Array(room)
+    this.two = new Int32Array(room)
+    this.gaps = new Float64Array(room)
+    this.one.set(one)
+    this.two.set(two)
+    this.gaps.set(gaps)
     this.settledAt = new Int32Array(room)
     this.meetAt = new Float64Array(room)
     this.contacts = new Float64Array(OF_CONTACT * room)
@@ -140,7 +140,7 @@ export class Lists {
         const vy = other.vy * otherMoves - ball.vy * moves
         const vz = other.vz * otherMoves - ball.vz * moves
         const touch = ball.radius + other.radius
-        const reach = touch + ROOM + 1.5 * time * Math.sqrt(vx * vx + vy * vy + vz * vz)
+        const reach = touch + ROOM + 1.5 * time * lengthOf(vx, vy, vz)
         const far = x * x + y * y + z * z
         if (far > reach * reach || (goesThrough && ball.through.includes(otherId))) continue
         if (this.pairs >= this.one.length) this.makeRoom(0, this.pairs + 1, 0)
@@ -172,7 +172,7 @@ export class Lists {
       this.seen[at + 3] = held ? 0 : vx
       this.seen[at + 4] = held ? 0 : vy
       this.seen[at + 5] = held ? 0 : vz
-      const room = ROOM + 1.5 * time * Math.sqrt(vx * vx + vy * vy + vz * vz)
+      const room = ROOM + 1.5 * time * lengthOf(vx, vy, vz)
       const reach = radius + room
       findNearParts(world, ball, x - reach, y - reach, x + reach, y + reach)
       for (const id of ball.near) {
