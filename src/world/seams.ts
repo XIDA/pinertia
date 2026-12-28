@@ -160,13 +160,11 @@ type Axis = 0 | 1 | 2
 function nearPieces(pieces: readonly Piece[]): number[][] {
   const near: number[][] = pieces.map(() => [])
   const boxes = pieces.map(({ part: { minX, minY, minZ, maxX, maxY, maxZ } }) => [[minX, maxX], [minY, maxY], [minZ, maxZ]] as const) // prettier-ignore
-  const longs = ([0, 1, 2] as const).map((axis) => {
-    const ends = boxes.map((box) => box[axis])
-    return (
-      ends.reduce((most, [, to]) => Math.max(most, to), -Infinity) -
-      ends.reduce((least, [from]) => Math.min(least, from), Infinity)
-    )
-  })
+  const longs = ([0, 1, 2] as const).map(
+    (axis) =>
+      boxes.reduce((most, box) => Math.max(most, box[axis][1]), -Infinity) -
+      boxes.reduce((least, box) => Math.min(least, box[axis][0]), Infinity),
+  )
   const [first, second, third] = ([0, 1, 2] as [Axis, Axis, Axis]).sort((a, b) => longs[b]! - longs[a]!)
   const row = pieces.map((_, i) => i).sort((a, b) => boxes[a]![first][0] - boxes[b]![first][0] || a - b)
   for (const [i, me] of row.entries()) {

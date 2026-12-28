@@ -36,13 +36,9 @@ export function movementOf(solid: Solid | Sensor, motion: Exclude<Motion, { is: 
     const x = motion.along
     return driven('slide', axesOf([0, 0, 0], x, unit(cross(x, sideOf(x)))), M, 1)
   }
-  if (motion.is === 'carried') {
-    const { at } = motion
-    return driven('turn', axesOf(at, [1, 0, 0], UP), RADIANS, farEndOf(solid, at, UP) * M)
-  }
-  const axis = motion.axis ?? UP
+  const axis = (motion.is !== 'carried' && motion.axis) || UP
   const lever = farEndOf(solid, motion.at, axis) * M
-  if (motion.is === 'turn') return driven('turn', axesOf(motion.at, unit(cross(sideOf(axis), axis)), axis), RADIANS, lever)
+  if (motion.is !== 'hinge') return driven('turn', axesOf(motion.at, unit(cross(sideOf(axis), axis)), axis), RADIANS, lever)
 
   // The solver wants the end position above the rest position. Otherwise its axis points the other way.
   const { stops: [rest, end] = [0, 0], tipBrake = 0, hang = 0 } = motion

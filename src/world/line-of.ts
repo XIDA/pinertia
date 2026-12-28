@@ -35,11 +35,9 @@ export function lineOf(road: Road, off: Mm = FINE): RoadPoint[] {
 function alongPath(road: PathRoad): RoadPoint[] {
   const { path } = road
   const rises = risesOf(road)
-  const slopes = path
-    .slice(1)
-    .map((to, i): Degrees => angleOf(to[2] - path[i]![2], distance([to[0], to[1]], [path[i]![0], path[i]![1]])) / RADIANS)
+  const slopes = path.slice(1).map((to, i): Degrees => angleOf(to[2] - path[i]![2], distance(to, path[i]!)) / RADIANS)
   return roadEdges(road).map(([left, right], i) => {
-    const width = distance([left[0], left[1]], [right[0], right[1]])
+    const width = distance(left, right)
     // In a bend, the line across halves it, and so does the slope.
     const slope = (slopes[Math.max(0, i - 1)]! + slopes[Math.min(slopes.length - 1, i)]!) / 2
     const angle = angleOf(right[0] - left[0], left[1] - right[1]) / RADIANS

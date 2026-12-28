@@ -1,6 +1,6 @@
 // Math with angles in degrees that gives the same bits in every browser and in Node.
 // The language only fixes + - * / and Math.sqrt, floor, abs, min, and max to the last bit. Math.sin and Math.cos may differ.
-import type { Degrees, XY } from './units.ts'
+import type { Degrees, XY, XYZ } from './units.ts'
 
 /** The solver multiplies speeds and ways with each other, so the square must be a number, too. */
 export const canUse = (value: number): boolean => Number.isFinite(value * value)
@@ -42,7 +42,9 @@ function turned(angle: Degrees, quarterTurns: number): number {
 export const sin = (angle: Degrees): number => turned(angle, 0)
 export const cos = (angle: Degrees): number => turned(angle, 1)
 
-export const distance = (a: XY, b: XY): number => Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+/** Seen from above. */
+export const distance = (a: XY | XYZ, b: XY | XYZ): number =>
+  Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
 
 /**
  * Does this closed outline run around the point? It may have dents, run either way, and cross itself. Each side that crosses a ray to the right

@@ -133,10 +133,10 @@ function roadTriangles(road: PathRoad): Triangle[] {
  * floor, and where the slope changes, the steeper side counts. At most 2, for 60 degrees: beyond that, a wall would soon be a tower.
  */
 export function risesOf({ path }: PathRoad): number[] {
-  const rises = path.slice(1).map(([x, y, z], i) => {
-    const [a, b, c] = path[i]!
-    const flat = distance([x, y], [a, b])
-    return Math.min(2, Math.sqrt(flat * flat + (z - c) * (z - c)) / flat)
+  const rises = path.slice(1).map((to, i) => {
+    const flat = distance(to, path[i]!)
+    const up = to[2] - path[i]![2]
+    return Math.min(2, Math.sqrt(flat * flat + up * up) / flat)
   })
   return path.map((_, i) => Math.max(rises[i - 1] ?? 1, rises[i] ?? 1))
 }
@@ -145,9 +145,8 @@ export function risesOf({ path }: PathRoad): number[] {
 export function roadEdges({ path, width }: PathRoad): [XYZ, XYZ][] {
   const leftOf = (i: number): XY => {
     const [a, b] = [path[i]!, path[i + 1]!]
-    const [x, y] = [b[0] - a[0], b[1] - a[1]]
-    const length = Math.sqrt(x * x + y * y)
-    return [-y / length, x / length]
+    const length = distance(a, b)
+    return [-(b[1] - a[1]) / length, (b[0] - a[0]) / length]
   }
   return path.map(([x, y, z], i) => {
     const before = leftOf(Math.max(0, i - 1))
