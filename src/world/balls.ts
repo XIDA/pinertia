@@ -139,7 +139,7 @@ export class Balls {
     const id = this.nextId++
     this.names[place] = { id, tag, held: false, ignores: ownList(ignores) }
     this.places.set(id, place)
-    Object.assign(this.world.balls[place]!, sizeInSolver(radius, mass), gravityOf(gravity), { bounce, grip, owed: 0 })
+    Object.assign(this.inSolver(place), sizeInSolver(radius, mass), gravityOf(gravity), { bounce, grip, owed: 0 })
     this.put(id, state)
     this.lookAt(place)
     return id
@@ -212,7 +212,7 @@ export class Balls {
 
   /** The force on a ball in the next step, as an acceleration in m/s². */
   pull(id: number, [x, y, z]: XYZ): void {
-    const ball = this.world.balls[this.placeOf(id)]!
+    const ball = this.inSolver(this.placeOf(id))
     ball.pullX = x
     ball.pullY = y
     ball.pullZ = z
@@ -220,7 +220,7 @@ export class Balls {
 
   push(id: number, [x, y, z]: XYZ): void {
     const place = this.placeOf(id)
-    const ball = this.world.balls[place]!
+    const ball = this.inSolver(place)
     ball.vx += x
     ball.vy += y
     ball.vz += z
@@ -233,7 +233,7 @@ export class Balls {
     this.forgetContacts(place)
     forgetContactsOf(this.world, place)
     this.names[place]!.held = held
-    Object.assign(this.world.balls[place]!, { active: !held, parked: held, justPlaced: !held, owed: 0 })
+    Object.assign(this.inSolver(place), { active: !held, parked: held, justPlaced: !held, owed: 0 })
     if (held) findOverlapsWithBalls(this.world, place)
     this.look()
   }
@@ -289,7 +289,7 @@ export class Balls {
     // Asked in each step, and most steps have none: a new list each time would be garbage.
     let ids: number[] | null = null
     for (let place = 0; place < this.names.length; place++) {
-      const { held, squeezedBy } = this.world.balls[place]!
+      const { held, squeezedBy } = this.inSolver(place)
       if (!held && squeezedBy < 0) continue
       const names = this.names[place]!
       if (names && !names.held) (ids ??= []).push(names.id)
@@ -303,7 +303,7 @@ export class Balls {
   }
 
   letPass(id: number, solid: number): void {
-    letPass(this.world.balls[this.placeOf(id)]!, solid)
+    letPass(this.inSolver(this.placeOf(id)), solid)
   }
 
   goesThrough(id: number, other: number): boolean {
@@ -395,7 +395,7 @@ export class Balls {
   }
 
   private forgetContacts(place: number): void {
-    const ball = Object.assign(this.world.balls[place]!, { lastPart: -1, carrierPart: -1, held: false })
+    const ball = Object.assign(this.inSolver(place), { lastPart: -1, carrierPart: -1, held: false })
     forgetHops(ball)
     for (const contact of this.world.contacts) if (contact.ball === place || contact.other === place) clearLastPush(contact)
   }

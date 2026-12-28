@@ -82,16 +82,13 @@ function toldIn2D(one: Told): Told2D {
   return { ...one, place: cut(place), ...(away && { away: cut(away) }), ...(at && { at: cut(at) }) } as unknown as Told2D
 }
 
-/** The events of the last step, made when the game asks, and only once. */
-function told(): (now: readonly Told[]) => readonly Told2D[] {
-  let from: readonly Told[] = []
-  let list: readonly Told2D[] = []
-  return (now) => {
-    // Most steps have none.
-    if (now !== from) list = now.length === 0 ? (now as readonly never[]) : now.map(toldIn2D)
-    from = now
-    return list
-  }
+/** By the lists of the 3D world, which has new ones after each step: made when the game asks, and only once. */
+const told = new WeakMap<readonly Told[], readonly Told2D[]>()
+function allIn2D(list: readonly Told[]): readonly Told2D[] {
+  // Most steps have none.
+  if (list.length === 0) return list as readonly never[]
+  if (!told.has(list)) told.set(list, list.map(toldIn2D))
+  return told.get(list)!
 }
 
 export class RunningWorld2D implements World2D {
@@ -101,7 +98,6 @@ export class RunningWorld2D implements World2D {
   private shown: World2D['solids'] | null = null
   private ownForce: World2D['force'] = null
   private seenGravity: World2D['gravity'] = frozen([0, 0])
-  private readonly told = { hits: told(), crossings: told(), pushedHits: told(), ballHits: told(), events: told() }
 
   constructor({ gravity = [0, 0], is2D: _, ...options }: WorldOptions2D) {
     this.world = new RunningWorld(options, ballIn2D)
@@ -166,19 +162,19 @@ export class RunningWorld2D implements World2D {
     return (this.shown ??= Object.freeze(this.world['solidList'].all.map(({ solid }) => this.given.get(solid.id)!)))
   }
   get hits(): readonly Hit2D[] {
-    return this.told.hits(this.world.hits)
+    return allIn2D(this.world.hits)
   }
   get crossings(): readonly Crossing2D[] {
-    return this.told.crossings(this.world.crossings)
+    return allIn2D(this.world.crossings)
   }
   get pushedHits(): readonly PushedHit2D[] {
-    return this.told.pushedHits(this.world.pushedHits)
+    return allIn2D(this.world.pushedHits)
   }
   get ballHits(): readonly BallHit2D[] {
-    return this.told.ballHits(this.world.ballHits)
+    return allIn2D(this.world.ballHits)
   }
   get events(): World2D['events'] {
-    return this.told.events(this.world.events)
+    return allIn2D(this.world.events)
   }
   get freed(): World2D['freed'] {
     return this.world.freed

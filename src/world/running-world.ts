@@ -136,12 +136,6 @@ function oncePerSide(hits: Hit[]): Hit[] {
 /** In most steps there is nothing to sort, and to ask for it takes longer than to look. */
 const sorted = <T>(list: T[], order: (a: T, b: T) => number): T[] => (list.length < 2 ? list : list.sort(order))
 
-/** By time, and at the same moment in the order of these lists. */
-function inOne(...[hits, crossings, ballHits, pushedHits]: readonly World['events'][]): World['events'] {
-  // Most steps have none, or one kind of them.
-  return sorted([...hits!, ...crossings!, ...ballHits!, ...pushedHits!], byAfter)
-}
-
 /**
  * A part that comes less than this share of its way still waits: those are its first two steps after it had to stop, with 0.05 and 0.125 of its way, see
  * easeIn() in push-limit.ts. With the first one alone, a carried gate could go on like that for 12 seconds before it let its ball pass.
@@ -244,7 +238,8 @@ export class RunningWorld implements World {
   }
 
   get events(): World['events'] {
-    return (this.allEvents ??= inOne(this.hits, this.crossings, this.ballHits, this.pushedHits))
+    // By time, and at the same moment in the order of these lists.
+    return (this.allEvents ??= sorted([...this.hits, ...this.crossings, ...this.ballHits, ...this.pushedHits], byAfter))
   }
   get balls(): readonly Ball[] {
     return this.ballList.forGame() as readonly Ball[]
@@ -342,8 +337,11 @@ export class RunningWorld implements World {
   }
 
   remove(id: string | number): void {
-    if (typeof id === 'number') return this.removeBall(id)
     this.mayChange('remove')
+    if (typeof id === 'number') {
+      this.ballList.take(id)
+      return this.sensors.forgetBall(id)
+    }
     if (this.solidList.has(id)) this.pushed.remove(this.solidList.get(id))
     else if (/^\d+$/.test(id))
       no('unknown-id', id, 'this solid does not exist', `the id of a ball is a number, ${id} and not '${id}'`)
@@ -512,17 +510,14 @@ export class RunningWorld implements World {
 
   push(what: number | string, by: XYZ): void {
     this.mayChange('push')
-    if (typeof what === 'string') return this.pushSolid(what, by)
-    const ball = what
-    checkVector(`Ball ${ball}`, 'the push', by)
-    this.ballList.push(ball, by)
+    if (typeof what === 'string') {
+      const placed = this.pushedSolid(what)
+      checkVector(what, 'the push', by)
+      return this.pushed.push(placed, by)
+    }
+    checkVector(`Ball ${what}`, 'the push', by)
+    this.ballList.push(what, by)
     this.ballList.look()
-  }
-
-  private pushSolid(id: string, by: XYZ): void {
-    const placed = this.pushedSolid(id)
-    checkVector(id, 'the push', by)
-    this.pushed.push(placed, by)
   }
 
   change(ball: number, to: BallSize & OwnValues): boolean {
@@ -538,22 +533,16 @@ export class RunningWorld implements World {
     const rises = z !== undefined && z !== now.z
     const from: XYZ = [now.x, now.y, rises ? z : now.z]
     if (rises && this.room(from, Math.min(radius, now.radius), ball) < -NEAR) return false
-    const at = this.placeFor(ball, now, radius, from)
+    const grows = radius > now.radius
+    if (grows && this.ballList.passedBy(ball).length > 0) return false
+    const at = grows ? this.roomToGrow(from, now.radius, radius, () => false) : from
     if (!at) return false
     // On another layer it goes through whom it will ignore, and here through whom it ignores now.
-    const isNear = rises || radius > now.radius
-    if (isNear && this.ballList.inPlace(at, radius, NEAR, rises ? { tag, ignores } : ball)) return false
+    if ((rises || grows) && this.ballList.inPlace(at, radius, NEAR, rises ? { tag, ignores } : ball)) return false
     if (rises) this.ballList.rise(ball, z)
     if (to.radius !== undefined || to.mass !== undefined) this.ballList.resize(ball, radius, mass, at)
     this.ballList.setOwn(ball, to)
     return true
-  }
-
-  /** Where a ball with this new radius can be if it was here, or null. Other balls do not count. */
-  private placeFor(ball: number, now: Ball, radius: Mm, at: XYZ): XYZ | null {
-    if (!(radius > now.radius)) return at
-    if (this.ballList.passedBy(ball).length > 0) return null
-    return this.roomToGrow(at, now.radius, radius, () => false)
   }
 
   /** `at` itself if it is free, or the nearest free place for a ball that grows there. Balls do not count. */
@@ -580,12 +569,6 @@ export class RunningWorld implements World {
     }
     this.ballList.hold(ball, on)
     return true
-  }
-
-  private removeBall(ball: number): void {
-    this.mayChange('remove')
-    this.ballList.take(ball)
-    this.sensors.forgetBall(ball)
   }
 
   isFree(at: XYZ, radius: Mm, ball?: number): boolean {

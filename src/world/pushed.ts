@@ -48,7 +48,7 @@ export class Pushed {
   private pulls = new Map<PlacedSolid, XY[]>()
   private pairs: Pair[] = []
   /** Those that could not move in the step before. */
-  private jammed: readonly Ball[] = []
+  private jammed: readonly PlacedSolid[] = []
 
   constructor(world: SolverWorld, solids: Solids) {
     this.world = world
@@ -189,9 +189,10 @@ export class Pushed {
   start(): void {
     // First of all, because the last one may be gone since the step before.
     if (this.pairs.length > 0) this.pairs = []
+    if (this.jammed.length > 0) this.jammed = []
     if (!this.hasAny) return
     for (const [{ body }, pulls] of this.pulls) Object.assign(body!, { pullX: sumOf(pulls, 0), pullY: sumOf(pulls, 1) })
-    this.jammed = [...this.placed.values()].map(({ body }) => body!).filter(isSqueezed)
+    this.jammed = this.squeezed()
   }
 
   /** A shape hits a part. Asked by the solver while the shape stands in at the touched place. */
@@ -228,7 +229,8 @@ export class Pushed {
   /** After each step, one for each of the two. None for those that are squeezed for longer than a step. */
   hits(): PushedHit[] {
     if (this.pairs.length === 0) return []
-    const isJammed = ({ body }: PlacedSolid): boolean => body !== null && isSqueezed(body) && this.jammed.includes(body)
+    const now = this.squeezed()
+    const isJammed = (placed: PlacedSolid): boolean => now.includes(placed) && this.jammed.includes(placed)
     const heard = this.pairs.filter(({ solid, other }) => !isJammed(solid) && !isJammed(other))
     return heard.flatMap(({ solid: a, other: b, speed, at, place, away }): PushedHit[] => {
       const told = { what: 'pushedHit' as const, speed, after: at, place }
@@ -265,6 +267,7 @@ export class Pushed {
 
   /** Before a load of the same solids. An error if the save has another size of one, or touches of it that its outline cannot have. */
   check(solids: SavedSolids, pushed: SavedPushed, engine: SavedGame): void {
+    if (pushed.length === 0) return
     const parts = new Map<number, Part>()
     for (const [id, , , , , partIds] of solids.solids)
       this.solids.get(id).partIds.forEach((own, i) => parts.set(partIds[i]!, this.world.parts[own]!))
