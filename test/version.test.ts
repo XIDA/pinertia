@@ -8,7 +8,7 @@ import { ROOT } from './files.ts'
 import { behavior, STEPS_PER_SECOND, version } from '../src/index.ts'
 import { play, small } from './small-game.ts'
 
-const BEHAVIOR = 10
+const BEHAVIOR = 11
 const CHECKSUM = '3674fd81'
 /** The checksum is that of so many seconds of play. */
 const SECONDS = 20

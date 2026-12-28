@@ -53,7 +53,7 @@ The engine is deterministic: the same calls give the same game, to the last bit.
 
 For a game that draws, [`Play`](#draw-between-two-steps) makes these calls.
 
-A press of a button can have its exact time. The third number says how long after the start of the next step it happens. It may also be longer than a step:
+A press of a button can have its exact time. The third number says how long after the start of the next step it happens. It may also be longer than a step. Two calls for one flipper that are about a microsecond apart or less are for one moment: only the last call counts, also if there are steps between the two. And what comes in the last microsecond of a step counts as the start of the next one. Presses of two flippers that are less than a nanosecond apart can come at once. A time below 0 is an error, so take two moments from each other with `Math.max(0, moment - now)`. So count steps for a clock of your own: one that adds `1 / 240` again and again is a microsecond wrong after some hours, and much sooner if it begins with a large number, such as the seconds of a date:
 
 ```js
 const flipper = (id, x, side) => ({
@@ -911,7 +911,7 @@ function worldFor(solids) {
 worldFor(world.solids).load(world.save())
 ```
 
-Buttons are in the save, too. A flipper that was held is still up after `load`, also if nobody presses its key any more. So call `power(id, false)` for each of them. A press that still waits for its `after` is in the save as well, and it comes later than that.
+Buttons are in the save, too. A flipper that was held is still up after `load`, also if nobody presses its key any more. So call `power(id, false)` for each of them. A press that still waits for its `after` is in the save as well. It comes later than that, unless the two are for the same moment.
 
 If one solid is not as it was, `load` throws `wrong-save`: the game could not go on exactly, and a ball could be inside of a wall. But while you try out a table, you want just that: change a number, and the ball flies on. So build a second world with the changed solids, and let it take over the game:
 
@@ -921,7 +921,7 @@ next.load(world.save(), { solidsMayDiffer: true })
 next.gravity = slope(7) // the save brings its own, so a new one comes after `load`
 ```
 
-A changed solid with the same id and the same kind of motion goes on as it was: where it stands, how fast, its coil, and the presses that wait. Its shapes, pivot, stops, and bounce are the new ones. The game goes on from there, but not always with the same bits, also if only the `tag` has changed. All other solids start as they are in `next`: as after `put`, or switched and moved as you did it there. So after `worldFor`, switch a new `pushed` one on yourself. A ball that is now a little inside of a solid comes out of it in the next steps. If the middle of a ball is inside, nobody knows on which side it belongs: `load` throws `place-taken`, and `next` stays as it was. The same goes for a `pushed` solid that is inside of another solid now, or outside of its new `within`. Then go on with the old world.
+A changed solid with the same id and the same kind of motion goes on as it was: where it stands, how fast, its coil, and the presses that wait. Its shapes, pivot, stops, and bounce are the new ones. The game goes on from there, but not always with the same bits, also if only the `tag` has changed. All other solids start as they are in `next`: as after `put`, or switched and moved as you did it there, with the presses that wait there. So after `worldFor`, switch a new `pushed` one on yourself. A ball that is now a little inside of a solid comes out of it in the next steps. If the middle of a ball is inside, nobody knows on which side it belongs: `load` throws `place-taken`, and `next` stays as it was. The same goes for a `pushed` solid that is inside of another solid now, or outside of its new `within`. Then go on with the old world.
 
 `load` does not know the way from the old to the new place. A wall that jumps over a ball leaves it on the other side, and a floor that rises above the middle of a ball lets it fall. So this is for tools, not a way to bring the save of a player into a new version of your game. Gravity, `ballBounce`, and `ballGrip` always come from the save.
 
@@ -1210,7 +1210,6 @@ What this version cannot do exactly. The first ones can be met in a normal game:
 - A flipper press partway through a step can shift the path of a distant ball. In a four-second test, a press 2 m away changed the position by up to 0.16 mm.
 - Pressing one flipper can change how a ball bounces off the other, even when that flipper stays up. In 40 drops with a press two steps before impact, the direction changed by up to 9.2 degrees.
 - With [crowds](#large-piles-of-balls), a ball can trigger a wall rule early, a group can lose most of its bounce, and balls in a narrow tube can change order or escape through a wall.
-- If you use `after` to schedule a flipper press and release for the same instant, the engine can miss the release and leave the flipper up.
 - **A press that comes 0.1 ms later** should move the shot of a flipper by about 0.4 mm, half a meter up the table. It moves it by -1.5 to +2.2 mm, because the coil works in small ticks.
 - **What moves goes through a `pushed` solid**, except a `wall` or an `arc` that keeps its height, see [Moving solids](#moving-solids). `Watch` tells it, also if a fast one goes through between two steps.
 - **A road bends exactly round only up and down.** To a side, it turns at the points of its `path`. A `pushed` solid cannot be where one bends up or down.

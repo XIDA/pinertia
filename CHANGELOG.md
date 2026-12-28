@@ -2,6 +2,18 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## 0.19.0
+
+### Breaking
+
+- `behavior` is now 11 and the save format is 6. Use the previous engine to play recordings or load saves from behavior 10.
+
+### Repaired
+
+- A flipper no longer stays up when `power` switches it off at the very moment for which an earlier call had planned the press. A planned press now waits in steps instead of seconds, and calls for one flipper that are less than a microsecond apart count as one moment, so rounding can no longer turn the two around, or bring a press one step too early. What comes in the last microsecond of a step comes at the start of the next one. In 4,000 random games with planned presses, 809 had a wrong flipper after some step before, and none has now.
+- After an error in a rule of the game, a world with `crowds` loads a save without its large pile. Before, the next step could end with a `TypeError`.
+- `load` with `solidsMayDiffer` keeps the presses that wait for a flipper which is not in the save. Before, a release was lost there, and the flipper stayed up.
+
 ## 0.18.0
 
 ### Breaking

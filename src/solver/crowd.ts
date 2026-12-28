@@ -62,6 +62,8 @@ export class Crowds {
     const { balls, there } = world
     const { lists, order } = this
     const { members } = lists
+    // Also what a step has left that an error of the game ended.
+    members.length = 0
     this.nextTick = FAR
     if (this.mayHaveCrowd(world)) {
       this.findGroups(world)
@@ -93,7 +95,8 @@ export class Crowds {
     // A motor pushes in ticks of its own.
     if (!world.motorsIdle && this.touchesMotor(world)) next = Math.min(next, world.nextMotorTick)
     this.nextTick = next
-    if (next - now < 1e-9) return
+    // Not the first one, however short the piece of the step is: the world does not have the contacts of the crowd any more.
+    if (next - now < 1e-9 && !this.isFirst) return
     for (let i = 1; ; i++) {
       if (!lists.areRight(world, next)) this.listAgain(world)
       solveCrowd(world, lists, next - now, this.isFirst)
@@ -140,7 +143,6 @@ export class Crowds {
     for (const contact of known.values()) letFall(world, contact)
     for (const contact of kept) letFall(world, contact)
     for (const id of members) balls[id]!.inCrowd = false
-    members.length = 0
   }
 
   /** What has just hit a crowd belongs to it from now on, with all that it touches. */

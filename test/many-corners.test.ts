@@ -21,19 +21,21 @@ test('a turning bar hits the same place on mirrored blocks with 160 corners', ()
   up.forEach((value, i) => assert.ok(Math.abs(value - down[i]!) < 1e-9, value + ' versus ' + down[i]))
 })
 
-test('a format 4 contact cannot be read as a block corner in behavior 10', () => {
+test('a contact of format 4 or 5 cannot be read in behavior 11', () => {
   const w = open([pushed('block', [0, 0], round(160, 20))])
   const saved = w.save()
-  assert.equal(saved.behavior, 10)
-  assert.equal(saved.format, 5)
+  assert.equal(saved.behavior, 11)
+  assert.equal(saved.format, 6)
   w.push('block', [1, 0, 0])
   w.step()
   const before = w.save()
-  const old = { ...saved, format: 4 }
-  const error = { code: 'wrong-save', message: /its format is 4, and this is format 5/ }
-  assert.throws(() => w.load(old), error)
-  assert.deepEqual(w.save(), before)
-  // Checking the header must not even read the payload.
-  assert.throws(() => w.load({ ...old, get data(): never { throw new Error('read the old payload') } }), error)
-  assert.deepEqual(w.save(), before)
+  for (const format of [4, 5]) {
+    const old = { ...saved, format }
+    const error = { code: 'wrong-save', message: new RegExp(`its format is ${format}, and this is format 6`) }
+    assert.throws(() => w.load(old), error)
+    assert.deepEqual(w.save(), before)
+    // Checking the header must not even read the payload.
+    assert.throws(() => w.load({ ...old, get data(): never { throw new Error('read the old payload') } }), error)
+    assert.deepEqual(w.save(), before)
+  }
 })

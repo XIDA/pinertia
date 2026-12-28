@@ -219,7 +219,7 @@ A wrong call is an error that says how to repair it.
 
 Pinertia only calculates, so it goes beside any drawing library or game engine that runs JavaScript modules. `Play` from `pinertia/play` keeps it in time with your frames. The page in [Play it in a browser](#play-it-in-a-browser) does all four steps:
 
-1. **Press.** Call `world.power(id, on, after)` when a button goes down or up. `play.after` makes the `after` from the time of the event, so the press counts at its exact time.
+1. **Press.** Call `world.power(id, on, after)` when a button goes down or up. `play.after` makes the `after` from the time of the event, so the press counts at its exact time, to a microsecond.
 2. **Go on.** Call `play.go(seconds, rules)` once for each frame, with the time since the last one. It does the steps that are due, 240 for each second.
 3. **Count.** `play.go` calls your `rules(step)` once for each step. Call `step()` there, and then read `world.hits` for points and sounds, and `world.crossings` for lanes and drains. After `play.go`, only those of the last step are left.
 4. **Draw.** Copy `play.ball(id).at` of each ball, `play.moved(id)` of each hinge, turn, and slide, and `play.pose(id)` of what is carried or pushed, to your pictures or meshes. `turned` is for a ball with a pattern.

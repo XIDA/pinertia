@@ -436,8 +436,9 @@ test('a save goes on with the same digits, and only into a world of its own kind
   assert.equal('is2D' in three.save(), false)
   assert.throws(() => three.load(saved), { code: 'wrong-save', message: /from a 2D world, and this one is 3D/ })
   assert.throws(() => open().load(three.save()), { code: 'wrong-save', message: /from a 3D world, and this one is 2D/ })
-  for (const format of ['4', '5', 3, 4, null]) assert.throws(() => world.load({ ...saved, format: format as never }), { code: 'wrong-save' }) // prettier-ignore
-  assert.throws(() => world.load({ ...saved, format: '4' as never }), /its format is the text "4", and this is format 5/)
+  for (const format of ['4', '5', '6', 3, 4, 5, null]) assert.throws(() => world.load({ ...saved, format: format as never }), { code: 'wrong-save' }) // prettier-ignore
+  for (const format of ['4', '5', '6'])
+    assert.throws(() => world.load({ ...saved, format: format as never }), new RegExp(`its format is the text "${format}", and this is format 6`))
   for (const is2D of ['false', 'true', 1, 0, null, false])
     for (const [one, save] of [[world, saved], [three, three.save()]] as const) assert.throws(() => one.load({ ...save, is2D: is2D as never }), { code: 'wrong-save', message: /its `is2D` is / }) // prettier-ignore
 })

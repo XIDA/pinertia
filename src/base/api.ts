@@ -608,7 +608,9 @@ export interface World {
   /** Puts a 'carried' or 'pushed' solid somewhere else at once, where it stands still. Only while it is switched off. */
   jump(id: string, to: Pose): void
   /**
-   * Switches the coil of a hinge, `after` this time since the start of the next step: 0 or more, and normally 0.
+   * Switches the coil of a hinge, `after` this time since the start of the next step: 0 or more, and normally 0. The last of several calls for one moment
+   * counts, also if there are steps between the calls. Two calls that are about a microsecond apart or less are for one moment, and what comes in the last
+   * microsecond of a step counts as the start of the next one.
    * @throws `wrong-motion` if it is no hinge with a `tipSpeed`.
    * @example
    * ```js

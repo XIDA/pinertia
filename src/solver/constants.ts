@@ -22,8 +22,11 @@ export const LONGEST_BEND_TIME = 1 / 480
 /** While a ball lies on a moving part, the motor works at least this often. An 8th of a step. A touch aims at the middle of the tick, see curve.ts. Without that, coarser pieces make shots less exact. */
 export const FINEST_MOTOR_TICK = 1 / 1920
 
-/** A press can cut a step in pieces. A shorter one than this, in seconds, is none, because sums of times are not exact. */
-export const SHORTEST_PIECE = 1e-9
+/**
+ * A press can cut a step in pieces. A shorter one than this, in seconds, is none, because sums of times are not exact. Chosen: a tenth less than a nanosecond, so
+ * that rounding never joins two presses that a game gives a nanosecond apart. After a wait of a day, a time in steps is rounded by up to 0.008 nanoseconds.
+ */
+export const SHORTEST_PIECE = 0.9e-9
 
 /** After this many contacts of one ball at the same moment, all contacts around it are solved together. */
 export const CONTACTS_BEFORE_JOINT_SOLVE = 3

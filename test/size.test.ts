@@ -36,8 +36,9 @@ import { loadedBy } from './files.ts'
  * Another 100 ask only the parts near a ball what it is in: without them, balls at rest that a crowd has left in each other ask every wall in each step.
  * The seven changes in 0.18, including the fixes for retained pairs, add 702 bytes to the 114,246 measured in 0.17.4.
  * Allow the same 200 bytes for variation in compression across builds, on top of the measured 114,948.
+ * Another 346 keep two presses in order that are planned for one moment: without them, a flipper can stay up.
  */
-const MOST_BYTES = 115_148
+const MOST_BYTES = 115_494
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]

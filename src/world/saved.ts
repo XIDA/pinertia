@@ -1,6 +1,6 @@
 // What a save of a world holds, and how a running game goes on in a world whose solids are not the same any more.
 import type { Pose } from '../base/api.ts'
-import type { Seconds } from '../base/units.ts'
+import { STEPS_PER_SECOND } from '../base/limits.ts'
 import type { SavedBalls } from './balls.ts'
 import type { SavedWaits } from './letting-go.ts'
 import type { SavedPushed } from './pushed.ts'
@@ -9,10 +9,19 @@ import type { SavedSolids, Solids } from './solids.ts'
 import { Ball, Mover } from '../solver/world.ts'
 import { ballIn, moverIn, rowOfBall, rowOfMover, type SavedGame } from '../solver/save.ts'
 
+/**
+ * In steps, a microsecond: two calls for one flipper that are not farther apart are for one moment.
+ * Chosen: a clock that a game adds up from its steps is wrong by less for hours, if it begins at 0, and nobody feels a microsecond.
+ */
+export const ONE_PRESS = 1e-6 * STEPS_PER_SECOND
+/** In steps, at the start of a step: an older press is of no use after it, because it can replace no other one any more, see duePresses(). */
+export const OLDEST = 1 - 2 * ONE_PRESS
+
 export interface Press {
   id: string
   on: boolean
-  after: Seconds
+  /** In steps from the start of the next one, or up to two times ONE_PRESS before it, see duePresses(). */
+  after: number
 }
 export interface Saved {
   solids: SavedSolids
@@ -124,7 +133,8 @@ export function carryOver(saved: Saved, own: Saved, solids: Solids): Saved {
     sensors: saved.sensors.filter(isKept),
     goals: saved.goals.filter(isKept),
     places: saved.places.filter(isKept),
-    presses: saved.presses.filter(({ id }) => goesOn.has(id)),
+    // A flipper that is as in `own` keeps its presses, too. Else, it could stay up.
+    presses: [...saved.presses.filter(({ id }) => goesOn.has(id)), ...own.presses.filter(({ id }) => !goesOn.has(id))],
     waits: saved.waits.filter(isKept),
     pushed,
   }

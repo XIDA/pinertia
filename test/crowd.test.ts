@@ -149,6 +149,57 @@ test('a pile comes to rest, and then it does not creep', () => {
   assert.ok(Math.max(...ways) < 1e-5, `a ball creeps ${Math.max(...ways) * 1000} mm in 5 s`)
 })
 
+test('presses a nanosecond apart, or a nanosecond after the start of a step, leave a crowd as it is', () => {
+  const scene = shaken(60)
+  const world = scene.build(true)
+  run(scene, world, 0, 200)
+  const save = world.save()
+  const press = (left: number, right: number): number => {
+    world.load(save)
+    world.power('left', true, left)
+    world.power('right', true, right)
+    world.step()
+    return membersOf(world)
+  }
+  for (const at of [0, 1e-9, 1e-4, 0.001, 0.002, 0.003]) {
+    const both = press(at, at)
+    mustHaveCrowds(both)
+    for (const later of [0.95e-9, 1e-9, 1.05e-9, 3e-9])
+      assert.equal(press(at, at + later), both, `at ${at} s, and ${later} s later`)
+  }
+})
+
+test('after an error in the middle of a step, a world with a crowd loads a save without that crowd', () => {
+  for (const after of [undefined, 1e-9, 0.001]) {
+    const scene = shaken(60)
+    const world = scene.build(true)
+    world.put(flipper('far', 1800, 0, 1))
+    const decide = (): never => {
+      throw new Error('a rule of the game')
+    }
+    world.put({ ...solid('gate', wall([[950, 300], [1050, 300]], 5)), decide }) // prettier-ignore
+    const empty = make(true)
+    for (const it of world.solids) empty.put(it)
+    run(scene, world, 0, 200)
+    const full = world.save()
+    world.add({ at: [1000, 295 - R - 20, R], velocity: [0, 10, 0] })
+    if (after !== undefined) world.power('far', true, after)
+    assert.throws(() => world.step(), /a rule of the game/)
+    assert.ok(membersOf(world) > 30, 'there was a crowd')
+    world.load(empty.save())
+    for (let i = 0; i < 10; i++) world.step()
+    assert.equal(world.balls.length, 0)
+    const other = scene.build(true)
+    other.put(flipper('far', 1800, 0, 1))
+    other.put({ ...solid('gate', wall([[950, 300], [1050, 300]], 5)), decide }) // prettier-ignore
+    for (const one of [world, other]) {
+      one.load(full)
+      for (let i = 0; i < 10; i++) one.step()
+    }
+    assert.deepEqual(world.save(), other.save(), 'the same bits as a world without an error')
+  }
+})
+
 test('a pile that is a crowd in one step and none in the next one gets no energy and no jerk', () => {
   // So many balls that some of them come and go at the limit.
   const scene = shaken(26)

@@ -60,7 +60,7 @@ import { behavior, version } from '../base/version.ts'
 import { no } from '../base/errors.ts'
 import type { Movement } from './movement.ts'
 import { Pushed, SAME_SIDE } from './pushed.ts'
-import { carryOver, type Press, type Saved } from './saved.ts'
+import { carryOver, OLDEST, ONE_PRESS, type Press, type Saved } from './saved.ts'
 import { NEAR, PlacedSolid, Solids } from './solids.ts'
 import { NORMAL_BOUNCE, PASS } from '../solver/ask-game.ts'
 import { Meetings } from '../solver/meetings.ts'
@@ -78,8 +78,18 @@ const M = 0.001
 /** Closer than this, a ball touches a solid. */
 const TOUCHING: Mm = 0.5
 
+/** In steps: what comes from here on belongs to the next step, see duePresses(). */
+const END = 1 - ONE_PRESS
+
+/** A press that can matter in this step, see duePresses(). call: its place in the order in which the game gave them. */
+interface SoonPress extends Press {
+  readonly call: number
+  counts: boolean
+  newer: SoonPress | undefined
+}
+
 /** The form of `SavedWorld`. */
-const FORMAT = 5
+const FORMAT = 6
 
 /** Only the real thing and of this version, or the two would count in different ways. */
 function crowdSolverOf(crowds: CrowdWay): CrowdSolver {
@@ -155,6 +165,7 @@ export class RunningWorld implements World {
   private goals = new Map<string, number>()
   /** The same for 'carried' solids. */
   private places = new Map<string, Pose>()
+  /** In the order in which the game gave them. */
   private presses: Press[] = []
   private readonly waited = new Set<string>()
   private newHits: Hit[] = []
@@ -442,7 +453,8 @@ export class RunningWorld implements World {
     this.coilOf(id)
     checkSwitch(id, 'its coil', on)
     if (!(isNormal(after) && after >= 0)) no('bad-input', id, `the press comes after ${after} s`, 'use 0 or more')
-    this.presses.push({ id, on, after })
+    // It waits in steps, because to take 1 from a number above 1 is exact, for the first million years.
+    this.presses.push({ id, on, after: after * STEPS_PER_SECOND })
   }
 
   isPowered(id: string): boolean {
@@ -891,16 +903,40 @@ export class RunningWorld implements World {
   private runWithPresses(): void {
     this.before = 0
     if (this.presses.length === 0) return this.runUntil(STEP)
-    const due = this.presses.filter((press) => press.after < STEP).sort(byAfter)
-    this.presses = this.presses.filter((press) => press.after >= STEP).map((press) => ({ ...press, after: press.after - STEP }))
-    for (const { id, on, after } of due) {
+    for (const { id, on, after } of this.duePresses()) {
       const { mover } = this.solidList.get(id).movement!
       // A press that changes nothing, such as the key repeat of a keyboard, would change the last digits of all balls.
       if (mover.on === on) continue
-      this.runUntil(after)
+      this.runUntil(Math.max(0, after) * STEP)
       mover.on = on
     }
     this.runUntil(STEP)
+  }
+
+  /**
+   * The presses of this step, in the order of their times. Times that a game gives in different steps for one moment differ by rounding. So a press does not
+   * count if the game has given another one for the same flipper and the same moment after it. Else a flipper could stay up. What comes so late in a step that
+   * a call after the step could still be for its moment waits for the next step. And one that has come stays in the list while it can still replace another.
+   */
+  private duePresses(): Press[] {
+    const { presses } = this
+    const soon: SoonPress[] = []
+    this.presses = []
+    presses.forEach(({ id, on, after }, call) => {
+      if (after < 1) soon.push({ id, on, after, call, counts: after >= END - 1 && after < END, newer: undefined })
+      if (after >= OLDEST) this.presses.push({ id, on, after: after - 1 })
+    })
+    // In the order of their times, `newer` leads from each press to the nearest one before it that the game gave after it, and so on. So the nearest newer
+    // press to each side is found in one pass. If that is too far away, all other newer ones are, too.
+    const last = new Map<string, SoonPress>()
+    for (const press of soon.sort(byAfter)) {
+      let one = last.get(press.id)
+      for (; one && one.call < press.call; one = one.newer) if (press.after - one.after <= ONE_PRESS) one.counts = false
+      if (one && press.after - one.after <= ONE_PRESS) press.counts = false
+      press.newer = one
+      last.set(press.id, press)
+    }
+    return soon.filter(({ counts }) => counts)
   }
 
   private runUntil(time: Seconds): void {

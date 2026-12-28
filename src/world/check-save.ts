@@ -1,7 +1,7 @@
 // Refuses a save that is broken, before a world takes anything of it: each value has its type, and each number that names a place names a real one.
 import { canUse } from '../base/math.ts'
 import { sizeOf } from './balls.ts'
-import type { Saved } from './saved.ts'
+import { OLDEST, type Saved } from './saved.ts'
 import type { Ball } from '../solver/world.ts'
 import { ballIn, checkGame, isLevel, noSave } from '../solver/save.ts'
 import { FARTHEST, MOST_LAYERS } from './check.ts'
@@ -105,7 +105,8 @@ export function checkSaved(saved: Saved): void {
     all(goals, 'turn', 'slide') &&
       all([...places, ...waits], 'carried') &&
       all(presses.map(({ id }) => [id]), 'hinge') &&
-      presses.every(({ after }) => after >= 0) &&
+      // Near 1, to take 1 away is exact. So no save that the engine made is refused.
+      presses.every(({ after }) => after >= OLDEST - 1) &&
       [...saved.off, ...saved.sensors.map(([id]) => id)].every((id) => motions.has(id)),
   ) // prettier-ignore
 
