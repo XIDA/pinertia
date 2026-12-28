@@ -19,6 +19,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 - `world.wake()` says that the game shakes the table now. Without it, the engine takes a shaking of less than 2 mm for a ball that swings in one place, and takes its speed. See [Balls](docs/guide.md#balls).
 - `sin` and `cos` of an angle in degrees, with the same bits in every browser, for the points of a table and the numbers of a call. `Math.sin` does not promise that, so a recording could play another game elsewhere.
+- The guide has a table of [what to check first](docs/guide.md#when-something-looks-wrong), and recipes for a cushion on which no rolling ball hops, a slingshot that throws hardest in its middle, and a first second that is not slow.
 
 ### Faster
 

@@ -19,6 +19,7 @@ All pieces of code of this page, one after the other, are one program that runs 
 - [What says no, and how](#what-says-no-and-how)
 - [Save, load, and record](#save-load-and-record)
 - [Errors](#errors)
+- [When something looks wrong](#when-something-looks-wrong)
 - [See what the engine knows](#see-what-the-engine-knows)
 - [Test your game](#test-your-game)
 - [Known limits](#known-limits)
@@ -444,7 +445,7 @@ Numbers to start with. They are chosen, not measured, so change them until it fe
 | Metal, such as a rail | 0.4 | 0.2 |
 | Wood, such as the floor | 0.3 | 0.2 |
 
-A rolling ball hops at a wall, because its spin climbs it: 17 mm high at 2 m/s, and 37 mm at 3 m/s. If that is too much, give the wall less `grip`: with 0.1, it is 10 mm at 3 m/s.
+A rolling ball hops at a wall, because its spin climbs it: 17 mm high at 2 m/s, and 37 mm at 3 m/s. If that is too much, let the wall begin above the middle of the ball, as the cushion of a billiard table does. With a `bottom` of 1.2 times the radius, which is 16.2 mm for a steel ball, its edge holds the ball down: up to 5 m/s and with a `grip` of 0.2, the ball does not hop at all. With 1.1 times, it still hops 10 mm at 3 m/s, and with 1.4 times 4 mm. Or give the wall less `grip`: with 0.1, it is 10 mm at 3 m/s.
 
 On a flipper, `bounce` counts only while the ball hits it. A ball that lies there is carried by it, so its shot changes with `tipSpeed`, and hardly with `bounce`.
 
@@ -565,6 +566,18 @@ It falls away from the side wall. A level one would be a shelf: a ball that come
 
 The number may be more than the ball brought, but give it an upper limit. Between two close walls, a ball hits many times in one step: with `({ speed }) => speed + 3` on both, one step made 304 m/s out of 1 m/s. With `Math.min(speed + 3, 10)`, it stays at 10. A limit that your game sets only after the step comes too late.
 
+**A slingshot that throws hardest in its middle,** as the rubber band of a real one, looks at the `place`. This one is 120 mm wide, and gives 2 m/s in the middle and 0.4 m/s at its ends. It leans, too, so that no ball can lie behind it:
+
+```js
+world.put({
+  id: 'band',
+  shapes: [{ is: 'wall', path: [[-60, 960], [60, 930]], thick: 6, top: 40 }],
+  bounce: 0.5,
+  grip: 0.2,
+  decide: ({ place, speed }) => (speed < 0.3 ? 'bounce' : 2 - (1.6 * Math.abs(place[0])) / 60),
+})
+```
+
 `decide` may ask the world, but not change it: that is an error. Count points and switch things after the step, from `world.hits`, or from `world.crossings` for a ball that passed.
 
 Without `decide`, a solid is plain data, also with a `kick`: JSON and `structuredClone` keep all of it. A function is no data, so a table with `decide` cannot be stored as JSON.
@@ -635,6 +648,8 @@ world.force = ({ x, y, vx, vy }) => {
 world.step()
 world.force = null
 ```
+
+It is asked once in a step, for the place where the ball is then. A ball with 10 m/s goes 42 mm in a step, so it jumped over a strip of wind of 10 mm in 76 of 100 tries. A sensor misses none.
 
 `force` belongs to your game, so a save does not hold it. Use the same one when you load.
 
@@ -805,7 +820,19 @@ for (let step = 0; step < 4 * STEPS_PER_SECOND; step++) {
 console.log(game.points)
 ```
 
-Its sizes fit a steel ball, which is 27 mm wide:
+**The first second is the slowest,** because the browser has not prepared the code of the engine yet. So play a hidden second of the table while the game loads. In Node on a PC, that took 66 ms. The first second of the real game then took 14 ms in place of 40, and its slowest frame 1.7 ms in place of 11.5:
+
+```js
+function warmUp(solids, ball) {
+  const hidden = createWorld({ gravity: slope(6.5) })
+  for (const solid of solids) hidden.put(solid)
+  hidden.add(ball)
+  for (let step = 0; step < STEPS_PER_SECOND; step++) hidden.step()
+}
+warmUp(table, { at: [0, 300, 13.5] })
+```
+
+The sizes of this table fit a steel ball, which is 27 mm wide:
 
 | What | Size here |
 | --- | --- |
@@ -981,6 +1008,20 @@ try {
 | `unfinished-step` | An earlier error in `decide` or `force` stopped a step in the middle | Load a save, or start with a new world |
 | `wrong-save` | The save is broken, or belongs to other solids, to another `behavior`, or to a world with `crowds` and this one has none | Put the solids of the save, or load with `{ solidsMayDiffer: true }`, use the version that saved it, and open the world with the same options |
 | `lost-number` | A place or speed is not a number any more | If you pulled a solid extremely hard, pull less. Otherwise it is our fault: please report it with a save from before the step |
+
+## When something looks wrong
+
+| What you see | What to check first |
+| --- | --- |
+| A ball hardly moves, or flies off at once | Places are in mm, but speeds in m/s and gravity in m/s². 500 mm/s is a speed of 0.5, and a 2D game seen from the side has `gravity: [0, -9.81]` |
+| Points or sounds are missing | `hits` and all other lists hold only the last step. Read them in the function that you give to `play.go`, not once for each picture |
+| A sensor misses a fast ball | Count `'enter'`. A fast ball enters and leaves in the same step, so after it, it is not inside any more. And a sensor sees only the middle of a ball, so look at its `bottom` and `top` |
+| A drop target stays down | `switch(id, true)` answers false while a ball is in its place. Try again after the next step |
+| A one-way gate stops all balls | Did the table go through JSON? It drops functions, so give the gate its `decide` again |
+| A ball lies still in a corner for ever | A wall that is level in the table is a shelf. Let it fall a little. [`Stuck`](#test-your-game) finds such places |
+| A ball hops at a wall | Its spin climbs it, see [Materials](#materials) |
+| A recording plays another game elsewhere | `Math.sin` and others may differ in the last digit. Use `sin` and `cos` of `pinertia`, see [Save, load, and record](#save-load-and-record) |
+| The first pictures are slow | Play a hidden second while the game loads, see [A whole table](#a-whole-table) |
 
 ## See what the engine knows
 
