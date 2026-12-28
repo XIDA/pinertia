@@ -60,7 +60,7 @@ function gravityOf(gravity: XYZ | null): Pick<SolverBall, 'ownGravity' | 'gravit
 /** What the engine may read of a ball that the game sees. In a 2D world, that one has no height. */
 export type Shown = Pick<Ball, 'id' | 'held'>
 
-const NOBODY: readonly number[] = []
+const NONE: readonly number[] = []
 
 /** The solver has a place for each ball, see places.ts. A place without a name is empty, or a shape has it. */
 export class Balls {
@@ -294,12 +294,12 @@ export class Balls {
       const names = this.names[place]!
       if (names && !names.held) (ids ??= []).push(names.id)
     }
-    return ids ?? NOBODY
+    return ids ?? NONE
   }
 
-  /** Numbers of the solids that this ball passes now. */
-  passedBy(id: number): readonly number[] {
-    return this.world.balls[this.placeOf(id)]!.passing
+  /** Numbers of the solids that this ball passes now. None without a ball. */
+  passedBy(id?: number): readonly number[] {
+    return id === undefined ? NONE : this.inSolver(this.placeOf(id)).passing
   }
 
   letPass(id: number, solid: number): void {

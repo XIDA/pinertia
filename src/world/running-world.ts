@@ -595,7 +595,7 @@ export class RunningWorld implements World {
 
   room(at: XYZ, radius: Mm, ball?: number): Mm {
     checkQuestion('room', at, radius, ball)
-    const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
+    const passes = this.ballList.passedBy(ball)
     return this.solidList.room(at, (placed) => passes.includes(placed.number) || this.isElsewhere(placed, at[2])) - radius
   }
 
@@ -617,7 +617,7 @@ export class RunningWorld implements World {
     if (![from, by].flatMap((one) => (this.is2D ? one.slice(0, 2) : one)).every((x) => Math.abs(x) <= FARTHEST))
       no('bad-input', who, 'it is farther than 1,000 km', 'lengths are in mm')
     checkRadius(who, radius)
-    const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
+    const passes = this.ballList.passedBy(ball)
     return lookAhead(this.solver, this.solidList, this.ballList, from, by, radius, passes, ball)
   }
 
@@ -636,14 +636,19 @@ export class RunningWorld implements World {
   touching(ball: number): readonly string[] {
     const { held, x, y, z, radius } = this.ballList.get(ball)
     if (held) return []
+    return this.near([x, y, z], radius, TOUCHING, ball).map((placed) => placed.solid.id)
+  }
+
+  /** The solids that are nearer than this to a ball at this place, without those that let it pass. */
+  private near(at: XYZ, radius: Mm, distance: Mm, ball?: number): PlacedSolid[] {
     const passes = this.ballList.passedBy(ball)
-    const at: XYZ = [x, y, z]
-    const touches = (placed: PlacedSolid): boolean =>
-      placed.isObstacle &&
-      !placed.isFar(at, radius + TOUCHING) &&
-      !passes.includes(placed.number) &&
-      placed.gap(at) - radius < TOUCHING
-    return this.solidList.all.filter(touches).map((placed) => placed.solid.id)
+    return this.solidList.all.filter(
+      (placed) =>
+        placed.isObstacle &&
+        !passes.includes(placed.number) &&
+        !placed.isFar(at, radius + distance) &&
+        placed.gap(at) - radius < distance,
+    )
   }
 
   step(seconds?: never): void {
@@ -675,12 +680,12 @@ export class RunningWorld implements World {
     if (this.force || this.pulls) this.applyForce()
     this.runWithPresses()
     this.seeWhoWaited()
-    if (this.newHits.length > 1) this.newHits = oncePerSide(this.newHits)
+    this.newHits = oncePerSide(this.newHits)
     if (jammed.length > 0) this.silence(jammed)
     if (this.waited.size > 0 || this.lettingGo.isWaiting || this.freed.length > 0) this.freed = this.lettingGo.look(this.waited)
     this.strained = this.newStrained
-    this.hits = this.newHits.length > 1 ? this.newHits.sort(byTime) : this.newHits
-    this.crossings = this.newCrossings.length > 1 ? this.newCrossings.sort(byTime) : this.newCrossings
+    this.hits = sorted(this.newHits, byTime)
+    this.crossings = sorted(this.newCrossings, byTime)
     if (canMeet) this.ballHits = this.metBalls.finish(jammedPairs)
     if (hasPushed)
       this.pushedHits = sorted(
@@ -1090,10 +1095,9 @@ export class RunningWorld implements World {
   }
 
   private checkFree(who: string, at: XYZ, radius: Mm, but: number | NewBall): void {
-    const near = NEAR
     const ball = typeof but === 'number' ? but : undefined
-    if (this.room(at, radius, ball) >= -near) {
-      const other = this.ballList.inPlace(at, radius, near, but)
+    if (this.room(at, radius, ball) >= -NEAR) {
+      const other = this.ballList.inPlace(at, radius, NEAR, but)
       if (other)
         no(
           'place-taken',
@@ -1103,14 +1107,11 @@ export class RunningWorld implements World {
         )
       return
     }
-    const passes = ball === undefined ? [] : this.ballList.passedBy(ball)
-    const [name] = this.solidList.all.filter(
-      (placed) => placed.isObstacle && !passes.includes(placed.number) && placed.gap(at) - radius < -near,
-    )
+    const [first] = this.near(at, radius, -NEAR, ball)
     no(
       'place-taken',
       who,
-      `it cannot be at ${this.told(at)}, because ${name!.solid.id} is there`,
+      `it cannot be at ${this.told(at)}, because ${first!.solid.id} is there`,
       'choose a free place, see `room`',
     )
   }
