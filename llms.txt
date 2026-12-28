@@ -196,6 +196,8 @@ World
   load(saved: SavedWorld, options?: LoadOptions): void
 STEPS_PER_SECOND: number
 slope(degrees: Degrees): [Acceleration, Acceleration, Acceleration]
+sin(angle: Degrees): number // the same bits in every browser, also cos
+cos(angle: Degrees): number
 Mm = number
 Degrees = number
 Speed = number

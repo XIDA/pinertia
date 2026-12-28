@@ -214,7 +214,8 @@ function turn(track: Pick<Track, 'turned' | 'angle' | 'sx' | 'sy' | 'sz'>, steps
   const y = turned[1]
   const z = turned[2]
   const w = turned[3]
-  const half = (speed * STEP * steps) / 2
+  // The spin of a ball may be the largest number that an angle may be, and here it turns for some steps.
+  const half = ((speed * STEP * steps) / 2) % 360
   const size = sin(half) / speed
   const a = sx * size
   const b = sy * size

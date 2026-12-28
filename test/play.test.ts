@@ -288,6 +288,16 @@ test('what goes wrong is said', () => {
   assert.throws(() => play.pose('hinge'), { code: 'wrong-motion' })
 })
 
+test('a ball with the largest spin that it may have is drawn for as long as it turns', () => {
+  const world = open([], [0, 0, 0])
+  const id = world.add({ at: [0, 0, 0], spin: [1e77, 0, 0] })
+  const play = new Play(world)
+  play.go(STEP)
+  play.go(3)
+  const { turned } = play.ball(id)!
+  assert.ok(near(Math.hypot(...turned), 1, 1e-6), `${turned}`)
+})
+
 test('a call that fails takes no time, so the next one does not make up for it', () => {
   const fails: Record<string, (step: () => void) => void> = {
     'no step': () => {},

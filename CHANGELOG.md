@@ -18,6 +18,7 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 ### New
 
 - `world.wake()` says that the game shakes the table now. Without it, the engine takes a shaking of less than 2 mm for a ball that swings in one place, and takes its speed. See [Balls](docs/guide.md#balls).
+- `sin` and `cos` of an angle in degrees, with the same bits in every browser, for the points of a table and the numbers of a call. `Math.sin` does not promise that, so a recording could play another game elsewhere.
 
 ### Faster
 

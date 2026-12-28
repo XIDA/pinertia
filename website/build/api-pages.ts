@@ -19,6 +19,8 @@ export const API_PAGES: readonly ApiPage[] = [
       'WorldOptions',
       'CrowdWay',
       'slope',
+      'sin',
+      'cos',
       'STEPS_PER_SECOND',
       'limits',
       'PinertiaError',

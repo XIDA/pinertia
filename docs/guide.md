@@ -234,10 +234,12 @@ world.put({
 **A funnel** is a ring of floors that lean. Their corners may be rounded to a tenth of a mm. At each edge between two floors, a ball loses a little, so take many of them. A ball that starts here with 0.8 m/s circles for 19 s, and for 3 s with 6 floors:
 
 ```js
+import { cos, sin } from 'pinertia' // in degrees
+
 const FLOORS = 24
 const corner = (i, radius, z) => {
-  const angle = (i * 2 * Math.PI) / FLOORS
-  return [700 + radius * Math.cos(angle), 400 + radius * Math.sin(angle), z]
+  const angle = (i * 360) / FLOORS
+  return [700 + radius * cos(angle), 400 + radius * sin(angle), z]
 }
 world.put({
   id: 'funnel',
@@ -940,7 +942,7 @@ A changed solid with the same id and the same kind of motion goes on as it was: 
 **A recording** needs even less: the start, and what the player did in which step. Play the same calls again, and you get the same game. Three things must be the same:
 
 - The solids, in the same order, and the calls between the steps.
-- The answers of `decide` and `force`. They may not use the clock or `Math.random`. And if a recording goes to another browser, use no `Math.sin`, `Math.hypot`, or `**` there or for the numbers of a call: their last digit may differ. `+ - * /`, `Math.sqrt`, and `Math.abs` have one exact result, and so has the magnet in [Balls](#balls).
+- The answers of `decide` and `force`. They may not use the clock or `Math.random`. And if a recording goes to another browser, use no `Math.sin`, `Math.hypot`, or `**` there or for the numbers of a call, also not for the points of a solid: their last digit may differ. `+ - * /`, `Math.sqrt`, `Math.abs`, and the `sin` and `cos` of `pinertia`, which take degrees, have one exact result, and so has the magnet in [Balls](#balls).
 - The `behavior` of the engine. It is a number that goes up when the same calls give another result. Store it with each recording:
 
 ```js

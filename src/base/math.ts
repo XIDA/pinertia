@@ -1,5 +1,6 @@
 // Math with angles in degrees that gives the same bits in every browser and in Node.
-// The language only fixes + - * / and Math.sqrt, floor, abs, min, and max to the last bit. Math.sin and Math.cos may differ.
+// The language only fixes + - * / % and Math.sqrt, floor, abs, min, and max to the last bit. Math.sin and Math.cos may differ.
+import { no } from './errors.ts'
 import type { Degrees, XY, XYZ } from './units.ts'
 
 /** The solver multiplies speeds and ways with each other, so the square must be a number, too. */
@@ -25,21 +26,32 @@ const SIN_TERMS = [
 ]
 const COS_TERMS = [1 / 20922789888000, -1 / 87178291200, 1 / 479001600, -1 / 3628800, 1 / 40320, -1 / 720, 1 / 24, -1 / 2, 1]
 
-const series = (terms: readonly number[], z: number): number => terms.reduce((sum, term) => sum * z + term, 0)
+function series(terms: readonly number[], z: number): number {
+  let sum = 0
+  for (const term of terms) sum = sum * z + term
+  return sum
+}
 const sinSmall = (radians: number): number => radians * series(SIN_TERMS, radians * radians)
 const cosSmall = (radians: number): number => series(COS_TERMS, radians * radians)
 
 /** Takes off quarter turns in degrees, where they are whole numbers. So sin(180) is exactly 0. */
 function turned(angle: Degrees, quarterTurns: number): number {
-  const quarters = Math.floor(angle / 90 + 0.5)
-  const rest = (angle - quarters * 90) * RADIANS
+  if (!isNormal(angle))
+    no('bad-input', 'An angle', `it is ${typeof angle === 'number' ? angle : 'no number'}`, 'give a normal number, in degrees')
+  // Up to there, a number of quarter turns has no rounding. Beyond, there would be no digits left for the part of a turn.
+  const inTurn = Math.abs(angle) < 1e15 ? angle : angle % 360
+  const quarters = Math.floor(inTurn / 90 + 0.5)
+  const rest = (inTurn - quarters * 90) * RADIANS
   const quarter = quarters + quarterTurns - 4 * Math.floor((quarters + quarterTurns) / 4)
   if (quarter === 0) return sinSmall(rest)
   if (quarter === 1) return cosSmall(rest)
   return quarter === 2 ? -sinSmall(rest) : -cosSmall(rest)
 }
 
+/** The sine of an angle in degrees, with the same bits in every browser, which `Math.sin` does not promise. So a game can place its solids and lead them with it. `sin(180)` is exactly 0. An angle that is no normal number is an error. */
 export const sin = (angle: Degrees): number => turned(angle, 0)
+
+/** The cosine of an angle in degrees, with the same bits in every browser, which `Math.cos` does not promise. `cos(90)` is exactly 0. An angle that is no normal number is an error. */
 export const cos = (angle: Degrees): number => turned(angle, 1)
 
 /** Seen from above. */

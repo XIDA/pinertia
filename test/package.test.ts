@@ -26,9 +26,11 @@ test('five entries give everything, and nothing more', async () => {
     'PinertiaError',
     'STEPS_PER_SECOND',
     'behavior',
+    'cos',
     'createWorld',
     'limits',
     'lineOf',
+    'sin',
     'slope',
     'version',
   ])

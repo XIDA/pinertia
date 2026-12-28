@@ -54,7 +54,7 @@
     "dist/**/*.js",
     "!dist/base/{api,api-2d,units}.js",
     "dist/*.d.ts",
-    "dist/base/{api,api-2d,errors,limits,slope,units,version}.d.ts",
+    "dist/base/{api,api-2d,errors,limits,math,slope,units,version}.d.ts",
     "dist/testing/{inside-step,reference,stuck,watch}.d.ts",
     "dist/world/{create-world,line-of}.d.ts",
     "CHANGELOG.md",

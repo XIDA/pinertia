@@ -20,7 +20,7 @@ export const wholeCode = blocksOf(guide).join('\n')
 /** Runs the code, and gives what it names. */
 export async function read<T>(code: string, ...names: string[]): Promise<T> {
   const from = (name: string): string => `from '${new URL(`../src/${name}.ts`, import.meta.url).href}'`
-  const head = `import { behavior, createWorld, lineOf, PinertiaError, slope, STEPS_PER_SECOND, version } ${from('index')}
+  const head = `import { behavior, cos, createWorld, lineOf, PinertiaError, sin, slope, STEPS_PER_SECOND, version } ${from('index')}
 import { crowds } ${from('crowds')}
 import { debugLines } ${from('debug')}
 import { Play } ${from('play')}
