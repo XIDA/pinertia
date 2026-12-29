@@ -54,7 +54,7 @@ The engine is deterministic: the same calls give the same game, to the last bit.
 
 For a game that draws, [`Play`](#draw-between-two-steps) makes these calls.
 
-A press of a button can have its exact time. The third number says how long after the start of the next step it happens. It may also be longer than a step. Two calls for one flipper that are about a microsecond apart or less are for one moment: only the last call counts, also if there are steps between the two. And what comes in the last microsecond of a step counts as the start of the next one. Presses of two flippers that are less than a nanosecond apart can come at once. A time below 0 is an error, so take two moments from each other with `Math.max(0, moment - now)`. So count steps for a clock of your own: one that adds `1 / 240` again and again is a microsecond wrong after some hours, and much sooner if it begins with a large number, such as the seconds of a date:
+A press of a button can have its exact time. The third number says how long after the start of the next step it happens. It may also be longer than a step:
 
 ```js
 const flipper = (id, x, side) => ({
@@ -77,6 +77,10 @@ world.power('left', false, 0.1) // and up again after 100 ms
 world.step()
 world.isPowered('left') // true: the coil is on now, and `power` counts from the next step on
 ```
+
+A time below 0 is an error, so take two moments from each other with `Math.max(0, moment - now)`. For a clock of your own, count steps: one that adds `1 / 240` again and again is a microsecond wrong after some hours, and much sooner if it begins with a large number, such as the seconds of a date.
+
+Hardly any game notices the rest. Two calls for one flipper that are about a microsecond apart or less are for one moment: only the last call counts, also if there are steps between the two. What comes in the last microsecond of a step counts as the start of the next one. Presses of two flippers that are less than a nanosecond apart can come at once.
 
 ## Draw between two steps
 

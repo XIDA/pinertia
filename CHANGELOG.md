@@ -13,7 +13,18 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 - A flipper no longer stays up when `power` switches it off at the very moment for which an earlier call had planned the press. A planned press now waits in steps instead of seconds, and calls for one flipper that are less than a microsecond apart count as one moment, so rounding can no longer turn the two around, or bring a press one step too early. What comes in the last microsecond of a step comes at the start of the next one. In 4,000 random games with planned presses, 809 had a wrong flipper after some step before, and none has now.
 - After an error in a rule of the game, a world with `crowds` loads a save without its large pile. Before, the next step could end with a `TypeError`.
 - `load` with `solidsMayDiffer` keeps the presses that wait for a flipper which is not in the save. Before, a release was lost there, and the flipper stayed up.
-- A gate or another part that the game moves starts again when what jammed it is gone, also with a lot of grip. Before, of 3,600 random gates that pressed one or three balls along a rail against a post, 114 went less than 2% of their way in one second, measured from a quarter of a second after the post was gone. Of 3,000 on steep tables, 39 did so in the 400 steps after it. Now each of them goes on. If a push gets too hard, the solver tries again without friction before the part waits. So a step in a jam takes longer. Under a gate that leans far over it, friction alone can still lock a ball: of 1,800 random leaning gates, 254 went less than 2% of their way before in the 400 steps after the post was gone, and fewer than 100 do now. All of these lean more than 55 degrees. In 5,834 jams of straight 2D gates that come down on the balls at any angle, 3,677 went less than 2% of their way before, and 37 do now. A gate that starts again can still be slow: of 210 with a `grip` of 0.5 to 1, 10 went clearly less far after a jam than before, three of them with only 5% of their speed, and 22 went clearly farther. A `carried` solid pushes its balls on after a jam, too: in 1,972 random jams, it let a ball pass through itself in 1,113 before, and in 259 now. A solid that comes less than a fifth of its way in a step counts as `blocked`, too.
+- A gate or another part that the game moves starts again when what jammed it is gone, also with a lot of grip. Counted are gates that went less than 2% of their way after the jam:
+
+  | Random jams | Before | Now |
+  | --- | --- | --- |
+  | 3,600 gates that pressed one or three balls along a rail against a post | 114 | 0 |
+  | 3,000 on steep tables | 39 | 0 |
+  | 5,834 straight 2D gates that come down on the balls at any angle | 3,677 | 37 |
+  | 1,800 that lean over the ball | 254 | fewer than 100 |
+
+  The last ones all lean more than 55 degrees: there, friction alone can still lock a ball. A gate that starts again can also be slow. Of 210 with a `grip` of 0.5 to 1, 10 went clearly less far after a jam than before, three of them with only 5% of their speed, and 22 went clearly farther. If a push gets too hard, the solver now tries again without friction before the part waits, so a step in a jam takes longer.
+- A `carried` solid pushes its balls on after a jam, too. In 1,972 random jams, it let a ball pass through itself in 1,113 before, and in 259 now.
+- A solid that comes less than a fifth of its way in a step counts as `blocked`, too.
 - A game goes on with the same digits however old its world is. Before, in a world that had run for about an hour, a ball that touched a flipper within about 1e-13 s of the next push of its motor could go another way than in a new one.
 - `Watch` no longer reports a wrong time at the end of a step in a world that is older than 4.5 hours.
 
