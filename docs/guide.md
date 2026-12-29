@@ -994,6 +994,8 @@ try {
 }
 ```
 
+A page that loads two copies of Pinertia, such as the package and the one file, has two of these classes. There, ask for `error.name === 'PinertiaError'`.
+
 | Code | What happened | Repair |
 | --- | --- | --- |
 | `bad-input` | A field has a wrong name, is missing, or holds something that does not work | The message names the field and what fits |

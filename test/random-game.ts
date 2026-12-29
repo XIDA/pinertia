@@ -104,7 +104,8 @@ function answerOf(ask: () => unknown): unknown {
   try {
     return ask()
   } catch (error) {
-    if (error instanceof PinertiaError) return error.code
+    // By its name: the two worlds can come from two builds, and each has a class of its own.
+    if (error instanceof Error && error.name === 'PinertiaError') return (error as PinertiaError).code
     throw error
   }
 }
