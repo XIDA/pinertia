@@ -142,6 +142,12 @@ function inOne(...[hits, crossings, ballHits, pushedHits]: readonly World['event
   return sorted([...hits!, ...crossings!, ...ballHits!, ...pushedHits!], byAfter)
 }
 
+/**
+ * A part that comes less than this share of its way still waits: those are its first two steps after it had to stop, with 0.05 and 0.125 of its way, see
+ * easeIn() in push-limit.ts. With the first one alone, a carried gate could go on like that for 12 seconds before it let its ball pass.
+ */
+const CREEPS = 0.2
+
 export class RunningWorld implements World {
   hits: readonly Hit[] = []
   crossings: readonly Crossing[] = []
@@ -789,8 +795,9 @@ export class RunningWorld implements World {
   }
 
   private seeWhoWaited(): void {
-    for (const { timesBlocked, parts } of this.solver.awake)
-      if (timesBlocked > 0 && parts.length > 0) this.waited.add(this.solidList.ofPart(parts[0]!).solid.id)
+    for (const { timesBlocked, slowed, parts, speed, middleVx, middleVy } of this.solver.awake)
+      if ((timesBlocked > 0 || (slowed < CREEPS && (speed || middleVx || middleVy))) && parts.length > 0)
+        this.waited.add(this.solidList.ofPart(parts[0]!).solid.id)
     if (this.pushed.hasAny) for (const { solid } of this.pushed.squeezed()) this.waited.add(solid.id)
   }
 

@@ -359,7 +359,7 @@ console.log(spins)
 - **A flap** is the same between two `stops`, such as `[0, 80]`: a ball pushes it open, and then it falls back to 0, where it hangs.
 - Neither goes with a coil: `tipSpeed` already says how fast a flipper arrives and falls back.
 
-**`turn` and `slide`** go where `aim` says, by the end of the next step. An `aim` counts for one step only, so call it before each step, with a new value each time, and start from `world.moved(id)`: a solid that would squeeze a ball waits instead, and then `world.blocked(id)` is true. If it starts at once under a ball that lies on it, that is a hit, and its `bounce` counts: a plunger at 2 m/s with `bounce: 0.3` shoots the ball with 2.6 m/s. For a lift, raise its speed little by little, and the ball stays on it. A value that changes only once per frame makes the solid jerk: with 4 steps in a frame, a door of 0.5 m/s stands for three of them and goes with 2 m/s in the fourth. So with `bounce: 0.5`, it throws a ball with 3 m/s in place of 0.75.
+**`turn` and `slide`** go where `aim` says, by the end of the next step. An `aim` counts for one step only, so call it before each step, with a new value each time, and start from `world.moved(id)`: a solid that would squeeze a ball waits instead, and then `world.blocked(id)` is true. When the ball can move again, the solid goes on. But friction alone can lock a ball for ever, as in reality, above all under a solid that leans more than 55 degrees over the ball, like a doorstop. And with a `grip` of 0.5 or more, it can creep after a jam: 3 of 210 gates went on with 5% of their speed. Give it less grip, or let it lean less. If it starts at once under a ball that lies on it, that is a hit, and its `bounce` counts: a plunger at 2 m/s with `bounce: 0.3` shoots the ball with 2.6 m/s. For a lift, raise its speed little by little, and the ball stays on it. A value that changes only once per frame makes the solid jerk: with 4 steps in a frame, a door of 0.5 m/s stands for three of them and goes with 2 m/s in the fourth. So with `bounce: 0.5`, it throws a ball with 3 m/s in place of 0.75.
 
 ```js
 world.put({
@@ -392,7 +392,7 @@ world.carry('ghost', { at: [ghost.at[0] + 0.5, ghost.at[1]], angle: ghost.angle 
 world.step()
 ```
 
-If it presses a ball against something, both wait for a quarter of a second, and then it lets the ball pass. `world.freed` names these balls.
+If it presses a ball against something, both wait for a quarter of a second, and then it lets the ball pass. `world.freed` names these balls. When the way is free again before that, it pushes them on: of 1,972 random jams with a lot of grip, it let a ball pass in 259 all the same.
 
 **`pushed`** is a filled block that balls push over the table. It keeps its height, never turns, and gravity does not pull it down the table:
 

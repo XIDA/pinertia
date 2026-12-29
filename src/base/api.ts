@@ -626,7 +626,7 @@ export interface World {
   isPowered(id: string): boolean
   /** Where a moving solid is now: in degrees, or in mm for 'slide'. Always 0 for 'pushed'. */
   moved(id: string): number
-  /** True if a solid had to wait in the last step, or for 'pushed', if it was squeezed. */
+  /** True if a solid had to wait in the last step or came less than a fifth of its way, or for 'pushed', if it was squeezed. */
   blocked(id: string): boolean
   /** The ball with this id as it is now, or null if it is not in the world, for example because it was taken out. */
   ball(id: number): Ball | null

@@ -1,7 +1,7 @@
 // A carried solid that squeezes a ball for a quarter of a second lets it pass until the two are apart. Walls stay solid for the ball.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { World, Shape, Solid, XY, XYZ } from '../src/index.ts'
+import { createWorld, type Shape, type Solid, type Solid2D, type World, type XY, type XYZ } from '../src/index.ts'
 import { PATIENCE } from '../src/world/letting-go.ts'
 import { insideStep } from '../src/testing/inside-step.ts'
 import { reference } from '../src/testing/reference.ts'
@@ -184,5 +184,41 @@ test('a game that is saved in the quarter of a second, or while the ball passes,
     const second = inCorner()
     second.load(JSON.parse(JSON.stringify(first.save())))
     assert.deepEqual(play(second, 200), play(first, 200), `saved ${at - freedAt} steps after the ball was freed`)
+  }
+})
+
+test('a gate that only creeps on in a jam lets its ball pass as soon as one that stands still', () => {
+  // A part that had to stop tries again with a twentieth of its speed. Every second step without a stop took the patience of the step before away, for ever.
+  const RADIANS = Math.PI / 180
+  for (const { lean, down, balls, grip, ballGrip, gravity, pace, high, post, bounce = 0.4 } of [
+    { lean: 55, down: 0, balls: 3, grip: 0.8, ballGrip: 1, gravity: 0.5, pace: 0.3, high: 5, post: 35.4 },
+    { lean: 65, down: 30, balls: 3, grip: 0.8, ballGrip: 0.15, gravity: 9.81, pace: 0.1, high: 200, post: 36 },
+    { lean: 65, down: 30, balls: 2, grip: 0.5, ballGrip: 0.15, gravity: 9.81, pace: 0.05, high: 200, post: 36 },
+    { lean: 55, down: 10, balls: 3, grip: 0.5, ballGrip: 1, gravity: 0, pace: 1, high: 5, post: 36 },
+    // These pushed one ball on for up to 12 seconds, and waited in every second step.
+    { lean: 65, down: 10, balls: 3, grip: 0.5, ballGrip: 1, gravity: 0, pace: 0.1, high: 5, post: 35.4, bounce: 0.3 },
+    { lean: 45, down: 30, balls: 3, grip: 0.8, ballGrip: 0.5, gravity: 0, pace: 0.1, high: 5, post: 35.4, bounce: 0.6 },
+    { lean: 40, down: 30, balls: 5, grip: 0.5, ballGrip: 1, gravity: 0, pace: 0.1, high: 40, post: 35.4, bounce: 0.3 },
+    { lean: 40, down: 30, balls: 4, grip: 0.8, ballGrip: 0.15, gravity: 0, pace: 0.1, high: 40, post: 35.8, bounce: 0.6 },
+  ]) {
+    const world = createWorld({ gravity: [0, -gravity] })
+    world.ballGrip = ballGrip
+    const [sin, cos] = [Math.sin(lean * RADIANS), Math.cos(lean * RADIANS)]
+    const face = (way: number): XY => [17.5 * (1 - cos) + way * sin, 17.5 * sin + way * cos]
+    const put = (id: string, path: XY[], more: Partial<Solid2D> = {}): void =>
+      world.put({ id, shapes: [{ is: 'wall', thick: 8, path }], grip, bounce, ...more })
+    put('gate', [face(-10), face(120)], { motion: { is: 'carried', at: [0, 0] } })
+    put('rail', [[-400, -17.5], [3000, -17.5]]) // prettier-ignore
+    const x = post + (balls - 1) * 27.02
+    put('post', [[x, -10], [x, high]]) // prettier-ignore
+    for (let i = 0; i < balls; i++) world.add({ at: [17.65 + 27.02 * i, 0.01] })
+    let steps = 0
+    while (world.freed.length === 0 && steps < 1200) {
+      const [atX, atY] = world.where('gate').at
+      world.carry('gate', { at: [atX + pace * Math.cos(down * RADIANS), atY - pace * Math.sin(down * RADIANS)], angle: 0 })
+      world.step()
+      steps++
+    }
+    assert.ok(steps < 1.5 * PATIENCE, `leans ${lean} degrees, ${balls} balls: after ${steps} steps`)
   }
 })

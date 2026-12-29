@@ -8,8 +8,8 @@ import { membersOf } from './crowd-scenes.ts'
 import { hardCrowdOf } from './hard-crowd.ts'
 import { dice } from './support.ts'
 
-/** Of the first 49, these and two more parted after a load, until the boxes of the movers were in the save. 36 has a crowd. */
-const SEEDS = process.env['LONG'] ? Array.from({ length: 60 }, (_, i) => i + 1) : [35, 36, 39]
+/** Of the first 49, these and two more parted after a load, until the boxes of the movers were in the save. 66 and 116 have a crowd, but not after each change of the solver: it is rare. */
+const SEEDS = process.env['LONG'] ? [...Array.from({ length: 60 }, (_, i) => i + 1), 66, 116] : [35, 36, 39, 66, 116]
 
 const seen = ({ hits, ballHits, pushedHits, crossings }: World): string => JSON.stringify([hits, ballHits, pushedHits, crossings])
 

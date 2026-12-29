@@ -42,9 +42,19 @@ const SHORTEST_TO_REMEMBER = STEP / 2
 
 /**
  * The most that a speed changed in this round, the visits of contacts in all rounds so far, the change that ends them, how much of the last pushes is
- * the first guess, and whether the table brakes a shape. Shared, like `impulse`.
+ * the first guess, whether the table brakes a shape, and how often a part has pushed too hard, see stopTooHard(). Shared, like `impulse`.
  */
-export const round = { change: 0, visits: 0, enough: GOOD_ENOUGH, share: 1, hasShapes: false }
+export const round = {
+  change: 0,
+  visits: 0,
+  enough: GOOD_ENOUGH,
+  share: 1,
+  hasShapes: false,
+  tries: 0,
+  pressed: [] as readonly Contact[],
+}
+
+const NO_CONTACTS: readonly Contact[] = []
 
 /** Solves all groups at the start of a step. */
 export function solveAtStart(world: SolverWorld): void {
@@ -137,14 +147,20 @@ function solve(world: SolverWorld, contacts: Contact[], leastRounds: number, atS
   // What a changed solid left inside of a wall must come out, however long it takes. And a press needs the room that an overlap gives back.
   const mayLeave = hasOverlap && !isInside && !isPressed(world, contacts)
   if (isCarried || isOnCurve || mayLeave) rememberSpeeds(world)
+  // Not on a curve: what ends a hop there would stay for the solve with friction.
+  round.tries = atStepStart && !isOnCurve ? 0 : 2
+  round.pressed = NO_CONTACTS
   runRounds(world, rounds, atStepStart)
   // Again without the hop of a ball that something stops, the part that pushed too hard, which stands still now, or the overlaps that cannot part. So this
   // ends when none is left.
-  while ((isOnCurve && endHops(world)) || (isCarried && stopTooHard(world)) || (mayLeave && leaveOverlaps(world))) {
+  while ((isOnCurve && endHops(world)) || (isCarried && stopTooHard(world, round)) || (mayLeave && leaveOverlaps(world))) {
     takeBack(world)
     forgetAllSettled(world)
     runRounds(world, rounds, atStepStart)
   }
+  // For a crowd, which does not begin here.
+  round.tries = 0
+  round.pressed = NO_CONTACTS
   // Not in a pile: with it, a shot into a crowd left five times as much energy in the balls as the exact way.
   if (!inPile) for (const { live, ball } of contacts) if (live) takeUnpaid(world, ball)
   finish(world, atStepStart)
@@ -407,7 +423,7 @@ export function improve(world: SolverWorld, contact: Contact): void {
   let rubY = contact.rubY - (ry - vn * ny - contact.slipY - (wz * nx - wx * nz)) / easiness
   let rubZ = contact.rubZ - (rz - vn * nz - contact.slipZ - (wx * ny - wy * nx)) / easiness
   const rubbing = lengthOf(rubX, rubY, rubZ)
-  const most = friction * push
+  const most = round.tries === 1 ? 0 : friction * push
   if (rubbing > most) {
     const share = rubbing > 0 ? most / rubbing : 0
     rubX *= share

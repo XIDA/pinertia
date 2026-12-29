@@ -38,7 +38,6 @@ export const RESTS_BEFORE_JOINT_SOLVE = 2
 
 /** After this many contacts of one ball at the same moment, the ball is held until the next step. It would never come to rest. */
 export const CONTACTS_BEFORE_HOLD = 24
-
 /** Contacts closer together in time than this belong to the same moment. */
 export const SAME_MOMENT = 1e-6
 
