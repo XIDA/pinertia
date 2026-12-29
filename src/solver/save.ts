@@ -190,9 +190,12 @@ const RANGES: Readonly<Record<string, (value: number, field: string) => boolean>
   timesBlocked: Number.isSafeInteger,
 }
 
+/** A hole in a list, which `every` and `forEach` leave out, is found like something undefined. */
+const isList = (list: unknown): list is readonly unknown[] => Array.isArray(list) && !list.includes(undefined)
+
 /** Each field has the type that it has in `like`. A number that is not finite becomes null in JSON, and would spread through the whole game. */
 function checkRows<T extends object>(kind: string, rows: readonly Row[], fields: readonly (keyof T & string)[], like: T): void {
-  if (!Array.isArray(rows)) noSave(`it has no list for each ${kind}`)
+  if (!isList(rows)) noSave(`it has no list for each ${kind}`)
   rows.forEach((row, i) => {
     if (kind === 'ball' && Array.isArray(row) && row.length === 0) return
     if (!Array.isArray(row) || row.length !== fields.length) noSave(`${kind} ${i + 1} is cut or too long`)
@@ -218,10 +221,10 @@ export function checkGame({ world, movers, balls, passing, through, hops, crowd,
   checkRows('ball', balls, BALL_FIELDS, new Ball())
   checkRows('contact', contacts, CONTACT_FIELDS, new Contact())
   if (turns !== undefined) checkRows('contact', turns, TURN_FIELDS, new Contact())
-  if (hops !== undefined && !Array.isArray(hops)) noSave('its hops are no list')
+  if (hops !== undefined && !isList(hops)) noSave('its hops are no list')
   hops?.forEach((rows) => checkRows('hop', rows, HOP_FIELDS, new Hop()))
   const areLists = (lists: readonly number[][], isRight: (one: number) => boolean, length = balls.length): boolean =>
-    Array.isArray(lists) && lists.length === length && lists.every((list) => Array.isArray(list) && list.every(isRight))
+    isList(lists) && lists.length === length && lists.every((list) => isList(list) && list.every(isRight))
   const isBall = (place: number): boolean => Number.isInteger(place) && balls[place] !== undefined
   if (
     !areLists(passing, Number.isInteger) ||

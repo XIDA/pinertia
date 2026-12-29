@@ -35,17 +35,25 @@ test('a save with one broken value is refused as a whole, or it is one that can 
   assert.ok(refused > places.length / 2 && taken > 100, `${refused} refused, ${taken} taken`)
 })
 
-test('a list that a save may leave out is refused if it is something else', () => {
-  for (const name of ['crowd', 'hops', 'through', 'turns'])
-    for (const value of [false, null, 0, '', {}]) {
+test('a list that a save may leave out is refused if it is something else, or has a hole', () => {
+  for (const name of ['crowd', 'hops', 'passing', 'through', 'turns'])
+    for (const value of [false, null, 0, '', {}, Array(1), Array(2)]) {
       const world = createWorld()
+      world.add({ at: [0, 0, 0] })
       const saved = world.save() as unknown as { data: { engine: Record<string, unknown> } }
-      world.add({ at: [100, 0, 0] })
+      world.place(1, { at: [100, 0, 0] })
       saved.data.engine[name] = value
       assert.throws(() => world.load(saved as unknown as SavedWorld), { code: 'wrong-save' }, `${name}: ${JSON.stringify(value)}`)
       assert.equal(world.ball(1)?.x, 100)
       world.step()
     }
+})
+
+test('a save whose next ball could get the number of another one is refused', () => {
+  const world = createWorld()
+  const saved = world.save() as unknown as { data: { balls: { nextId: number } } }
+  saved.data.balls.nextId = Number.MAX_SAFE_INTEGER
+  assert.throws(() => world.load(saved as unknown as SavedWorld), { code: 'wrong-save' })
 })
 
 /** Far longer than one try takes, also on a busy computer. */

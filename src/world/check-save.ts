@@ -27,6 +27,9 @@ const FORM: Readonly<Record<keyof Saved, Form>> = {
 }
 const NAMES: Form = [{ id: 0, tag: '', held: true, ignores: [''] }]
 
+/** No game gives so many balls a number. From about twice as many on, two would get the same one. */
+const MOST_NAMES = 4e15
+
 /** Far more solids than any table has. A larger number would only ask for memory. */
 const MOST_SOLIDS = 1e6
 
@@ -117,7 +120,7 @@ export function checkSaved(saved: Saved): void {
     'balls',
     names.length <= engine.balls.length &&
       areDifferent(known.map(({ id }) => id)) &&
-      Number.isSafeInteger(nextId) &&
+      isPlace(nextId, MOST_NAMES) &&
       known.every(({ id }) => isPlace(id, nextId)) &&
       pushed.length === solids.filter(([, , motion]) => motion === 'pushed').length &&
       areDifferent(pushed.map(({ id }) => id)) &&
