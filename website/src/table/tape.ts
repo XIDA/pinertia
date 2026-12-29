@@ -1,6 +1,6 @@
 // "Go back, and the same game plays again": a small table whose whole game can be wound back like a tape. Without a picture.
 import { Quaternion, Vector3 } from 'three'
-import { createWorld, slope, STEPS_PER_SECOND, type SavedWorld, type Solid, type World, type XY, type XYZ } from 'pinertia'
+import { cos, createWorld, sin, slope, STEPS_PER_SECOND, type SavedWorld, type Solid, type World, type XY, type XYZ } from 'pinertia'
 
 export const TAPE_TABLE = { left: -205, right: 205, low: 0, high: 600 } as const
 /** How long the game is, in steps. */
@@ -16,13 +16,13 @@ const MIDDLE = 27
 export const SIDES = ['left', 'right'] as const
 type Side = (typeof SIDES)[number]
 
-/** Up the lane, around the corner, and down into the field. A road takes points, so its curve has one every 10 degrees. */
+/** Up the lane, around the corner, and down into the field. A road takes points, so its curve has one every 10 degrees. The game was recorded when the page was made, so these points need the same bits in every browser: `Math.sin` does not promise that. */
 const RAMP: XYZ[] = [
   [-172, 150, 0],
   [-172, 340, 48],
   ...Array.from({ length: 10 }, (_, i): XYZ => {
-    const angle = ((180 - i * 10) * Math.PI) / 180
-    return [-72 + 100 * Math.cos(angle), 440 + 100 * Math.sin(angle), 56]
+    const angle = 180 - i * 10
+    return [-72 + 100 * cos(angle), 440 + 100 * sin(angle), 56]
   }),
   [40, 540, 50],
 ]
