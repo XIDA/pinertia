@@ -370,8 +370,8 @@ export class Ball {
   carrierPart = -1
   carrierSpeed = 0
   carrierCorner = -1
-  /** Time of that touch, on the clock of the world. */
-  touchTime = 0
+  /** Time of that touch since the start of the step, or below 0. Not on the clock of the world, which rounds more the older it gets. */
+  touchTime = -1
   /** Has it left that part since then, or bounced off? Then it does not lie on it, see motor.ts. */
   leftCarrier = false
   /** Did that touch end the sliding, so that the ball rolls on the part? */

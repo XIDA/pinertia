@@ -138,7 +138,7 @@ export function hitPart(world: SolverWorld, ballId: number, partId: number, corn
   if (mover) {
     ball.carrierPart = partId
     ball.carrierSpeed = curveSpeed
-    ball.touchTime = world.time + world.now
+    ball.touchTime = world.now
     // After a bounce it does not lie on the part, even while it is still very close.
     ball.leftCarrier = impact.bounced
     const share = ball.inverseMass / (ball.inverseMass + leverNormal * leverNormal * inverseInertia)

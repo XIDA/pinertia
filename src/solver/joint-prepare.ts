@@ -120,7 +120,7 @@ function preparePart(world: SolverWorld, contact: Contact, ball: Ball, reach: nu
     ball.carrierPart = contact.part
     ball.carrierCorner = contact.corner
     ball.carrierSpeed = curveSpeed
-    ball.touchTime = world.time + world.now
+    ball.touchTime = world.now
     ball.leftCarrier = false
     ball.rolls = false
     ball.restX = ball.restY = ball.restZ = 0

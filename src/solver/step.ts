@@ -99,6 +99,8 @@ function startStep(world: SolverWorld, time: number): void {
     ball.start.solve = -1
     ball.stepContacts = 0
     ball.touched = ball.inPile = false
+    // The end of the last step is the start of this one.
+    ball.touchTime = ball.touchTime === world.lastLength ? 0 : -1
     if (!isThere(ball)) continue
     listBall(world, there++, id)
     ball.pressLimit = 1e-9
@@ -157,8 +159,7 @@ function startMotorTick(world: SolverWorld): void {
 function pushCarried(world: SolverWorld): void {
   for (const id of world.there) {
     const ball = world.balls[id]!
-    if (!ball.active || ball.held || ball.carrierPart < 0 || ball.leftCarrier || ball.touchTime === world.time + world.now)
-      continue
+    if (!ball.active || ball.held || ball.carrierPart < 0 || ball.leftCarrier || ball.touchTime === world.now) continue
     if (ball.inCrowd) continue
     const part = world.parts[ball.carrierPart]!
     const mover = world.movers[part.mover]!

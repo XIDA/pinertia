@@ -78,7 +78,6 @@ export function wayInStep(given: World | World2D): readonly MomentInStep[] {
     )
     moments.push({ after, balls: places, velocities, q, middles, speeds })
   }
-  const start = solver.time
   add(0)
   // A press in the middle of a step cuts it into pieces, and the solver counts the time of each piece from 0.
   solver.onMoved = () => add(world['before'] + solver.now)
@@ -87,6 +86,6 @@ export function wayInStep(given: World | World2D): readonly MomentInStep[] {
   } finally {
     solver.onMoved = null
   }
-  add(solver.time - start)
+  add(world['before'])
   return moments
 }
