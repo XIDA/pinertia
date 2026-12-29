@@ -1,4 +1,4 @@
-// Another world must not decide which joined ends a passing ball can see.
+// A game may step another world at any time, also in its answer to a hit. That changes nothing in this one.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createWorld } from '../src/index.ts'
@@ -40,4 +40,26 @@ test('ahead sees the exposed end beside a rail that lets this ball pass', () => 
   assert.equal(before?.solid, 'left')
   interrupt()
   assert.deepEqual(query(), before)
+})
+
+test('a step of another world in the answer to a hit does not change which balls of a pile bounce', () => {
+  const cup = (bounce: number, balls: number[][], decide?: () => 'bounce') => {
+    const world = createWorld({ gravity: [0, -9.81] })
+    const path = [[0, 400], [0, 20], [100, 0], [100, 400]] as const // prettier-ignore
+    world.put({ id: 'cup', shapes: [{ is: 'wall', path, thick: 10 }], bounce, grip: 0.3, ...(decide && { decide }) })
+    for (const [x, y, vx, vy] of balls) world.add({ at: [x!, y!], velocity: [vx!, vy!] })
+    return world
+  }
+  const play = (isBeside: boolean): string[] => {
+    const beside = cup(0.6, [[33, 40, -1, -4], [22, 70, 0, -3], [24, 100, -2, -1], [40, 130, 0, -3]]) // prettier-ignore
+    const world = cup(0.3, [[37, 40, 2, 0], [71, 70, 1, -2]], () => {
+      if (isBeside) beside.step()
+      return 'bounce'
+    }) // prettier-ignore
+    return Array.from({ length: 100 }, () => {
+      world.step()
+      return JSON.stringify(world.balls)
+    })
+  }
+  assert.deepEqual(play(true), play(false))
 })

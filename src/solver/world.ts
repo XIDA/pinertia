@@ -524,10 +524,25 @@ export type OnMeet = (first: number, second: number, speed: number) => number
 /** Two balls met faster than `noBounceSpeed`, once or more often in a step. It must not change the world. (nx, ny, nz) points from the second to the first. */
 export type OnBallHit = (first: number, second: number, speed: number, nx: number, ny: number, nz: number) => void
 
+/** A contact that may bounce, with its direction toward the first ball, see bounce-in-turn.ts. */
+export class Fast {
+  first = 0
+  /** -1: it is a part. */
+  second = -1
+  part = -1
+  nx = 0
+  ny = 0
+  nz = 0
+  /** It has thrown the ball away faster than it came, or let it pass. So it would do again and again at this moment: the solve asks once more. */
+  isSpent = false
+}
+
 /** What groups.ts sorts. The lists keep their room. Each world has its own, because a game may step another one in its answer to a hit, in the middle of a solve. */
 export class Groups {
   /** The live contacts of the group that is solved now, see runRounds(). Only the first ones are right. */
   readonly live: Contact[] = []
+  /** The contacts that may bounce now. Only the first ones are right. */
+  readonly fast: Fast[] = []
   /** One for each ball, and behind them one for each mover: who stands for its group. That one stands for itself. */
   readonly leaders: number[] = []
   /** For each leader. */

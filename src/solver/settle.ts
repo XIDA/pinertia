@@ -56,7 +56,6 @@ function pushOut(world: SolverWorld, contact: Contact): boolean {
   return true
 }
 
-
 /** As far as there is room, and at most `way`. How far did it go? */
 function pushBall(world: SolverWorld, id: number, nx: number, ny: number, nz: number, way: number): number {
   const ball = world.balls[id]!

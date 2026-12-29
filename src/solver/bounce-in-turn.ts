@@ -7,26 +7,12 @@ import { hitBalls } from './hit-balls.ts'
 import { hitPart } from './hit-part.ts'
 import { lengthOf } from './math.ts'
 import { surface } from './shapes.ts'
-import type { Contact, SolverWorld } from './world.ts'
+import { type Contact, Fast, type SolverWorld } from './world.ts'
 
 /** As in joint-prepare.ts: what is further apart does not touch now, in m. */
 const TOUCHES_NOW = 1e-7
 /** So many bounces for each contact. Then the solve takes what is left, or two walls could throw a row of balls to and fro without end. */
 const MOST_BOUNCES = 8
-
-/** A contact that may bounce, with its direction toward the first ball. */
-class Fast {
-  first = 0
-  /** -1: it is a part. */
-  second = -1
-  part = -1
-  nx = 0
-  ny = 0
-  nz = 0
-  /** It has thrown the ball away faster than it came, or let it pass. So it would do again and again at this moment: the solve asks once more. */
-  isSpent = false
-}
-const fast: Fast[] = []
 
 /** Only if two balls touch in it: one ball between solids has the solve for its corner. */
 export function bounceInTurn(world: SolverWorld, group: readonly Contact[]): void {
@@ -48,6 +34,7 @@ export function bounceInTurn(world: SolverWorld, group: readonly Contact[]): voi
 
 function listFast(world: SolverWorld, group: readonly Contact[]): number {
   const { balls, parts } = world
+  const { fast } = world.groups
   let count = 0
   let haveTwo = false
   for (const contact of group) {
@@ -89,6 +76,7 @@ function listFast(world: SolverWorld, group: readonly Contact[]): number {
 /** The one that closes fastest, and of two that are equal the one with the lower numbers. So the order of the lists does not count. */
 function fastest(world: SolverWorld, count: number): Fast | null {
   const { noBounceSpeed } = world
+  const { fast } = world.groups
   let best: Fast | null = null
   let speed = noBounceSpeed
   for (let i = 0; i < count; i++) {
