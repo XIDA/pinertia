@@ -99,7 +99,7 @@ for (let i = 0; i < 5 * 60; i++) frame(1 / 60) // in a browser, requestAnimation
 console.log({ score, drains })
 ```
 
-`power` moves a `hinge` that has a `tipSpeed`. Without it, balls move the hinge: a gate between `stops`, or a spinner without them, with `tipBrake` and `hang` so that it comes to rest upright. `aim` moves a `turn` or a `slide`, `carry` a `carried` solid, and balls push a `pushed` one. A solid that the game moves waits when it would squeeze a ball, and goes on when the ball can move again. With a `grip` near 1, friction can hold it there for ever. A `road` is a ramp along a `path`, or a loop, half pipe, or hill from `pieces` such as `{ go: 60 }` and `{ up: 360, radius: 80, shift: 60 }`. `lineOf` gives its line to draw it.
+`power` moves a `hinge` that has a `tipSpeed`. Without it, balls move the hinge: a gate between `stops`, or a spinner without them, with `tipBrake` and `hang` so that it comes to rest upright. `aim` moves a `turn` or a `slide`, `carry` a `carried` solid, and balls push a `pushed` one. A `road` is a ramp along a `path`, or a loop, half pipe, or hill from `pieces` such as `{ go: 60 }` and `{ up: 360, radius: 80, shift: 60 }`. `lineOf` gives its line to draw it.
 
 In Node, import `Watch` and `Stuck` from `pinertia/testing`. Create `const watch = new Watch(world)` and `const stuck = new Stuck(world)` once per world. Use `watch.step()` instead of `world.step()` to report overlaps. Call `stuck.look()` after each step to report balls stuck for 10 s.
 
@@ -191,13 +191,13 @@ World
   fit(at: XYZ, radius: Mm, from?: Mm, except?: string[]): XYZ | null
   touching(ball: number): string[]
   step(): void
-  wake(): void // before each step while the game shakes the table with `force` or `gravity`
+  wake(): void
   save(): SavedWorld
   load(saved: SavedWorld, options?: LoadOptions): void
 STEPS_PER_SECOND: number
-slope(degrees: Degrees): [Acceleration, Acceleration, Acceleration]
-sin(angle: Degrees): number // the same bits in every browser, also cos
+sin(angle: Degrees): number
 cos(angle: Degrees): number
+slope(degrees: Degrees): [Acceleration, Acceleration, Acceleration]
 Mm = number
 Degrees = number
 Speed = number
