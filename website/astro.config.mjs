@@ -26,7 +26,7 @@ export default defineConfig({
         { label: 'Start', items: ['start', 'examples'] },
         { label: 'Guide', items: [{ autogenerate: { directory: 'guide' } }] },
         { label: 'API', items: [{ autogenerate: { directory: 'api' } }] },
-        { label: 'More', items: [{ slug: '2d', label: '2D' }, 'brand'] },
+        { label: 'More', items: [{ slug: '2d', label: '2D' }, 'changelog', 'brand'] },
       ],
       components: { Footer: './src/components/Footer.astro', SocialIcons: './src/components/GitHub.astro', ThemeProvider: './src/components/ThemeStart.astro', ThemeSelect: './src/components/Theme.astro' },
       routeMiddleware: './src/shared.ts',

@@ -474,7 +474,7 @@ world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
         </div>
         <div>
           <h2 id="get">{t('get.title')}</h2>
-          <p set:html={rich(words, 'get.text', { size: facts.kilobytes }, `${REPOSITORY}/blob/main/CHANGELOG.md`)} />
+          <p set:html={rich(words, 'get.text', { size: facts.kilobytes }, `${BASE}/changelog/`)} />
           <Command text="npm install pinertia" {words} />
           <p class="buttons"><a class="button" {...to(`${BASE}/start/`)}>{t('hero.start')}</a><a class="button second" {...to(`${BASE}/examples/`)}>{t('get.examples')}</a></p>
         </div>
@@ -482,7 +482,7 @@ world.power('flipper', true, ${PRESSES.normal})`}</code></pre>
     </main>
 
     <footer>
-      <p><strong>Pinertia v{version}</strong> · <a {...to(`${REPOSITORY}/blob/main/LICENSE`)}>{t('footer.license')}</a> · <a {...to(`${REPOSITORY}/blob/main/CHANGELOG.md`)}>{t('footer.changelog')}</a> · <a {...to(`${REPOSITORY}/tree/${COMMIT}/website/src/table`)}>{t('footer.tables')}</a> · <a {...to(`${BASE}/llms.txt`)}>{t('footer.agents')}</a></p>
+      <p><strong>Pinertia v{version}</strong> · <a {...to(`${REPOSITORY}/blob/main/LICENSE`)}>{t('footer.license')}</a> · <a {...to(`${BASE}/changelog/`)}>{t('footer.changelog')}</a> · <a {...to(`${REPOSITORY}/tree/${COMMIT}/website/src/table`)}>{t('footer.tables')}</a> · <a {...to(`${BASE}/llms.txt`)}>{t('footer.agents')}</a></p>
       <Legal {words} />
       <Languages here={tag} />
     </footer>

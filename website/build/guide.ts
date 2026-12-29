@@ -1,7 +1,7 @@
 // Makes pages from the documents of the repository: one for each part of docs/guide.md, and the first steps from README.md.
 // The words stay as they are. Only what a page needs from the ones before it is added.
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 import ts from 'typescript'
 import type { Page } from './api.ts'
 import { DRAWINGS } from './drawings.ts'
@@ -115,7 +115,7 @@ export function documentPages(root: string): (Page & { readonly file: string })[
     const [, title, body] = /^# (.+)\n([^]*)$/.exec(readFileSync(join(root, file), 'utf8'))!
     // Code stays as it is: somebody copies it.
     const parts = body!.trim().split(/(^```[^]*?^```)/m)
-    return { file, path, title: title!, description, body: parts.map((part) => (part.startsWith('```') ? part : downloads(ownPictures(withLinks(part, 'docs', urls, (anchor) => `#${anchor}`))))).join('') }
+    return { file, path, title: title!, description, body: parts.map((part) => (part.startsWith('```') ? part : downloads(ownPictures(withLinks(part, posix.dirname(file), urls, (anchor) => `#${anchor}`))))).join('') }
   })
 }
 

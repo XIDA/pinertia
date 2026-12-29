@@ -6,6 +6,7 @@ import { BASE, REPOSITORY, SITE } from '../site.ts'
 export const DOCUMENTS = [
   { file: 'docs/2d.md', path: '2d', description: '2D ball games run on the same engine as 3D ones. Why there is no second one for them, what we tried, and what each try brought.' },
   { file: 'docs/brand.md', path: 'brand', description: 'The logo, the icon, the colors, and the badge of Pinertia, ready to copy for your game, your site, or a text about it.' },
+  { file: 'CHANGELOG.md', path: 'changelog', description: 'What each version of Pinertia brought: what is new, what breaks, what is repaired, and what got worse, with the numbers of both versions side by side.' },
 ] as const
 /** A file of the repository on GitHub begins like this. */
 const HERE = `${REPOSITORY}/blob/main/`

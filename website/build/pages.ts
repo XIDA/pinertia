@@ -24,6 +24,8 @@ function write(page: Page, order: number, source?: string): void {
     `description: ${JSON.stringify(page.description)}`,
     `editUrl: ${source ? `${REPOSITORY}/edit/main/${source}` : false}`,
     `sidebar: { order: ${order} }`,
+    // Each version has the same small headings, so only the versions stand in the list beside the text.
+    ...(page.path === 'changelog' ? ['tableOfContents: { maxHeadingLevel: 2 }'] : []),
   ]
   writeFileSync(file, `---\n${head.join('\n')}\n---\n\n${page.body.replaceAll('%BASE%', BASE)}\n`)
 }

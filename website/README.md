@@ -25,7 +25,7 @@ npm run check:locales    # is each text of the homepage there in each language, 
 | API | The `/** comments */` in `src`, read by TypeDoc. A public name or field without one stops the build. Each name has a link to its line in the source. The constructor of `PinertiaError` is not shown, because only the engine calls it |
 | Guide | `docs/guide.md`, one page for each `##` |
 | First steps | `README.md` |
-| 2D, the brand | `docs/2d.md`, `docs/brand.md` |
+| 2D, the brand, the changelog | `docs/2d.md`, `docs/brand.md`, `CHANGELOG.md` |
 | Examples | `examples/`, running as they are |
 | Homepage | `src/locales/en.json`, and one file for each other language |
 
