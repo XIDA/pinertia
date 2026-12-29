@@ -366,7 +366,7 @@ console.log(spins)
 - **A flap** is the same between two `stops`, such as `[0, 80]`: a ball pushes it open, and then it falls back to 0, where it hangs.
 - Neither goes with a coil: `tipSpeed` already says how fast a flipper arrives and falls back.
 
-**`turn` and `slide`** go where `aim` says, by the end of the next step. An `aim` counts for one step only, so call it before each step, with a new value each time, and start from `world.moved(id)`: a solid that would squeeze a ball waits instead, and then `world.blocked(id)` is true. When the ball can move again, the solid goes on. But friction alone can lock a ball for ever, as in reality, above all under a solid that leans more than 55 degrees over the ball, like a doorstop. And with a `grip` of 0.5 or more, it can creep after a jam: 3 of 210 gates went on with 5% of their speed. Give it less grip, or let it lean less. If it starts at once under a ball that lies on it, that is a hit, and its `bounce` counts: a plunger at 2 m/s with `bounce: 0.3` shoots the ball with 2.6 m/s. For a lift, raise its speed little by little, and the ball stays on it. A value that changes only once per frame makes the solid jerk: with 4 steps in a frame, a door of 0.5 m/s stands for three of them and goes with 2 m/s in the fourth. So with `bounce: 0.5`, it throws a ball with 3 m/s in place of 0.75.
+**`turn` and `slide`** go where `aim` says, by the end of the next step. An `aim` counts for one step only, so call it before each step, with a new value each time, and start from `world.moved(id)`: a solid that would squeeze a ball waits instead, and then `world.blocked(id)` is true. When the ball can move again, the solid goes on. But friction alone can lock a ball for ever, as in reality, above all under a solid that leans more than 55 degrees over the ball, like a doorstop. And with a `grip` of 0.3 or more, it can creep after a jam. Give it less grip, or let it lean less. If it starts at once under a ball that lies on it, that is a hit, and its `bounce` counts: a plunger at 2 m/s with `bounce: 0.3` shoots the ball with 2.6 m/s. For a lift, raise its speed little by little, and the ball stays on it. A value that changes only once per frame makes the solid jerk: with 4 steps in a frame, a door of 0.5 m/s stands for three of them and goes with 2 m/s in the fourth. So with `bounce: 0.5`, it throws a ball with 3 m/s in place of 0.75.
 
 ```js
 world.put({
@@ -399,7 +399,7 @@ world.carry('ghost', { at: [ghost.at[0] + 0.5, ghost.at[1]], angle: ghost.angle 
 world.step()
 ```
 
-If it presses a ball against something, both wait for a quarter of a second, and then it lets the ball pass. `world.freed` names these balls. When the way is free again before that, it pushes them on: of 1,972 random jams with a lot of grip, it let a ball pass in 259 all the same.
+If it presses a ball against something, both wait for a quarter of a second, and then it lets the ball pass. `world.freed` names these balls. When the way is free again long before that, it pushes them on. But it needs some steps to start again, and friction can still hold the balls: of 370 random jams that ended 5 steps before, it let a ball pass in 131, and of those that ended 20 steps before, in 32.
 
 **`pushed`** is a filled block that balls push over the table. It keeps its height, never turns, and gravity does not pull it down the table:
 
@@ -449,7 +449,7 @@ Numbers to start with. They are chosen, not measured, so change them until it fe
 | Metal, such as a rail | 0.4 | 0.2 |
 | Wood, such as the floor | 0.3 | 0.2 |
 
-A rolling ball hops at a wall, because its spin climbs it: 17 mm high at 2 m/s, and 37 mm at 3 m/s. If that is too much, let the wall begin above the middle of the ball, as the cushion of a billiard table does. With a `bottom` of 1.2 times the radius, which is 16.2 mm for a steel ball, its edge holds the ball down: up to 5 m/s and with a `grip` of 0.2, the ball does not hop at all. With 1.1 times, it still hops 10 mm at 3 m/s, and with 1.4 times 4 mm. Or give the wall less `grip`: with 0.1, it is 10 mm at 3 m/s.
+A rolling ball hops at a wall, because its spin climbs it: 17 mm high at 2 m/s, and 37 mm at 3 m/s. If that is too much, let the wall begin above the middle of the ball, as the cushion of a billiard table does. With a `bottom` of 1.2 times the radius, which is 16.2 mm for a steel ball, its edge holds the ball down. Up to 5 m/s, and from whatever side it comes, the ball hops less than 1 mm, if it rolls without a spin to the side, and floor and wall have a `grip` of 0.2 and bounce by 0.3 and 0.5. With 1.1 times, it still hops 10 mm at 3 m/s, and with 1.4 times 4 mm. Or give the wall less `grip`: with 0.1, it is 10 mm at 3 m/s.
 
 On a flipper, `bounce` counts only while the ball hits it. A ball that lies there is carried by it, so its shot changes with `tipSpeed`, and hardly with `bounce`.
 
@@ -657,7 +657,7 @@ It is asked once in a step, for the place where the ball is then. A ball with 10
 
 `force` belongs to your game, so a save does not hold it. Use the same one when you load.
 
-**To shake the table**, push all balls with `force`, and call `world.wake()` before each step until the table stands still again. A ball that swings by less than 2 mm to a side for half a second comes to rest, or some would never lie still, and a shaking looks like such a swing. In a test with 14 pushes out and back, a ball lay 28 mm beside its place at the end, and with `wake` exactly on it:
+**To shake the table**, push all balls with `force`, and call `world.wake()` before each step until the table stands still again. The engine takes the speed of a ball that rolls to and fro in one place for half a second, less than 2 mm to a side, or some would never lie still. And a shaking looks like such a swing. In a test that shook a table 14 times by 2.4 mm out and back, a ball lay 28 mm beside its place at the end, and with `wake` exactly on it. This is one push:
 
 ```js
 const pushes = [...Array(6).fill(3), ...Array(12).fill(-3), ...Array(6).fill(3)] // in m/s², one for each step: out, and back
@@ -824,16 +824,22 @@ for (let step = 0; step < 4 * STEPS_PER_SECOND; step++) {
 console.log(game.points)
 ```
 
-**The first second is the slowest,** because the browser has not prepared the code of the engine yet. So play a hidden second of the table while the game loads. In Node on a PC, that took 66 ms. The first second of the real game then took 14 ms in place of 40, and its slowest frame 1.7 ms in place of 11.5:
+**The first second is the slowest,** because the browser has not prepared the code of the engine yet. So play a hidden second of the table while the game loads, with what the player does first: what the hidden second leaves out is still slow. In Node on a PC, that took 50 ms. The first second of the real game then took 16 ms in place of 29, and its slowest frame 1 ms in place of 7:
 
 ```js
-function warmUp(solids, ball) {
+function warmUp(solids, ball, play) {
   const hidden = createWorld({ gravity: slope(6.5) })
   for (const solid of solids) hidden.put(solid)
   hidden.add(ball)
-  for (let step = 0; step < STEPS_PER_SECOND; step++) hidden.step()
+  for (let step = 0; step < STEPS_PER_SECOND; step++) {
+    play(hidden, step)
+    hidden.step()
+  }
 }
-warmUp(table, { at: [0, 300, 13.5] })
+// Here, the plunger goes back under the ball for half a second, and shoots.
+warmUp(table, { at: [272, 58.5, 13.5] }, (hidden, step) => {
+  hidden.aim('plunger', step < 120 ? -step / 2 : Math.min(0, hidden.moved('plunger') + 10))
+})
 ```
 
 The sizes of this table fit a steel ball, which is 27 mm wide:
@@ -1289,10 +1295,11 @@ And these need a scene that is made for them:
 - Many balls of very different sizes that fall into a narrow upright cup can jam, and a few such piles never come to rest. Of 390 piles of 28 balls with radii from 4 to 60 mm, with the full 9.81 m/s², 7 were jammed after 6 seconds, and 3 still after 26. The pile stands still, and now and then a small ball hangs in it between two larger ones that only touch it from above. Each step then costs 2 to 3 ms on a PC. On the slope of a table, 3 of 390 jammed, and of 300 random tables with equal balls none.
 - A pile in which one ball has more than 1000 times the mass of those below it can tremble without end, with up to 0.2 m/s, and then costs 2 to 8 ms in each step on a PC. Seen with a ball of 50 mm on sixty of 3 mm.
 - A ball in a bent channel exactly as wide as the ball gets wedged by rounding, and stops. With 0.01 mm of room, it rolls through, but with a `grip` of 1 it can lose up to a quarter of its speed in half a circle. With 0.05 mm, a fast ball loses up to 4% more than along the outer wall alone, and from 0.1 mm on nothing more.
-- An opening that is a hair too narrow does not hold a ball, because the ball may lie up to 0.008 mm deep in each side: of 6,000 random openings between two walls or posts, balls passed some that were up to 0.015 mm too narrow, and none that was more. So make an opening that must hold a ball at least 0.05 mm narrower than the ball.
+- An opening that is a hair too narrow does not hold a ball, because the ball may lie up to 0.008 mm deep in each side: of 5,143 random openings between two walls or posts, balls passed some that were up to 0.016 mm too narrow, and none that was more. So make an opening that must hold a ball at least 0.05 mm narrower than the ball.
 - A wall and a `pushed` solid can launch a ball if the gap between them is just too narrow. In 941 random gaps the highest rise was 10 mm. With no room for the solid to move, all 12 tests with gaps 0.005 to 0.1 mm too narrow threw the ball up. In the 0.005 mm case a resting ball rose 976 mm. Leave room for the solid to move.
 - Two touching balls that roll from a straight wall into a bend one behind the other can tap each other there once, with up to 0.56 m/s. Many rounds of a small loop can end in such a tap, too.
-- A ball with more than 200 contacts in one step waits for the rest of the step, and `world.strained` names it. If it waits in two steps in a row, it loses its whole speed, also the part along a narrow channel. Seen only between walls that leave the ball a hair of room, and in jams of many balls under a press.
+- A ball with more than 200 contacts in one step waits for the rest of the step, and `world.strained` names it. If it waits in two steps in a row, it loses its whole speed, also the part along a narrow channel. Seen only between walls that leave the ball a hair of room, in jams of many balls under a press, and seldom where a gate runs into a row of balls.
+- A row of balls on a floor that a gate presses tight against a post can buckle, also after the gate stands still. Two of the balls then get up to 0.16 m/s from nothing. Of 12,645 random rows of 2 to 14 balls, 1,450 got more than 0.25 mJ, and none more than 3.03.
 - Eight balls that a `force` of 60 m/s² or more presses to one post tremble and do not come to rest.
 - A ball without any friction that swings up and down between two high walls with an arc under them loses a third of its height in a minute.
 - A loose solid that was pressed together with a ball can creep on for some seconds, by less than 0.001 mm. 2 of 90 such scenes did.

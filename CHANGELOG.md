@@ -8,35 +8,71 @@ What the engine cannot do exactly now stands in one list in the guide: [Known li
 
 - `behavior` is now 11 and the save format is 6. Use the previous engine to play recordings or load saves from behavior 10.
 
+### 0.18.0 against 0.19.0
+
+The same scenes with both versions. Apart from jams, from the exact moment of a press, and from the age of the world, a game plays the same to the last bit.
+
+| What was counted | 0.18.0 | 0.19.0 |
+| --- | --- | --- |
+| Random games with planned presses, of 4,000, in which a flipper was wrong after some step | 809 | 0 |
+| Gates that hardly move any more after a jam, of 3,600 that pressed one or three balls along a rail against a post | 114 | 0 |
+| of 3,000 on tables that lean by 10 to 90 degrees | 39 | 38 |
+| of 5,930 straight 2D gates that come down on the balls at any angle | 3,696 | 44 |
+| of 3,552 that turn or are `carried` | 1,176 | 0 |
+| of 6,000 that lean by up to 85 degrees over one to six balls | 3,244 | 1,405 |
+| of 1,800 in 3D that lean over the ball | 254 | 96 |
+| Carried gates, of 2,000 before a post that stays, that hold their balls for more than a second | 88 | 0 |
+| Balls through a wall, in 10,000 fast shots at walls of 4 mm and 2,001 presses of a flipper | 0 | 0 |
+| Energy of 20 balls after ten minutes in a closed box that takes none | -0.06% | the same |
+| Error after 2 s down a slope of 6.5 degrees, of a ball that rolls and of one that slides | 0 mm | 0 mm |
+| Height of a ball after each of five bounces, from 1 m on | right within 0.02 mm | the same |
+| How far a press of another flipper moves a shot, half a meter away | 0.05 mm on average, 1.9 mm at most, of 5,982 | the same |
+| Size of the main entry after gzip, in bytes, all files | 115,143 | 115,100 |
+| The same in a bundle, minified and after gzip, in bytes | 80,502 | 80,414 |
+
+And the time for a step, on a PC. A minus means faster:
+
+| Scene | All steps | The step that is slower than 99 of 100 | The slowest step of a game |
+| --- | --- | --- | --- |
+| One ball | +0.2% (±0.7) | -1.1% (±3.3) | -3.4% (±5.3) |
+| Six balls | -0.9% (±1.3) | -1.7% (±2.4) | -4.3% (±7.5) |
+| 40 balls all over the table | -1.6% (±2.7) | -2.8% (±4.7) | +1.6% (±13) |
+| 40 balls in a pile | -2.4% (±1.9) | -4.2% (±3.3) | -11% (±7.9) |
+| 100 balls in a pile | -0.1% (±0.4) | +0.1% (±1.5) | -1.4% (±1.2) |
+
+What got worse:
+
+- A step in a jam can take up to twice the time, because the solver tries again without friction before a part waits. The slowest step of a gate that presses 40 balls takes 5 ms on a PC, as before.
+- A jammed `carried` solid pushes its balls on more often now, and lets them pass through itself less often. So it goes 61% of its way, in place of 70%. But if its way gets free only in the last 8 steps before the quarter of a second is over, it lets them pass more often: 5 steps before, in 131 of 370 random jams, in place of 98. If the way gets free 20 steps before, it is 32 in place of 73.
+- With a `grip` near 1, a gate that starts again can go on in short pushes, as gates with less grip do. Of 300 gates with a grip of 0.99 that pushed two balls without gravity, it went 67% of its way on average, in place of 78%.
+- A fast gate, from about 0.5 m/s on, that leans more than 50 degrees over a row of four to eight balls in front of a post makes a ball wait for the rest of a step (`strained`) about twice as often. In 15,000 random scenes of this kind, a ball waited in 563, and before in 289, most of all where the gate turns. None went through a wall.
+- A row of balls on a floor that a gate presses tight against a post can buckle, and get a little energy from nothing. Now the gate presses on more often, so this comes more often, too: of 12,645 random rows of 2 to 14 steel balls, 1,450 got more than 0.25 mJ in all steps together, in place of 804, and 7 got 2.5 to 3 mJ, in place of 4. With 3 mJ, two balls roll with 0.16 m/s.
+- A gate slower than 0.03 m/s that leans over balls on a floor pushes a ball away more than 1.3 times as fast as itself in 257 of 1,234 random scenes, in place of 78. The ball gets 0.08 m/s at most, before 0.07.
+- Single jams end worse than before, while the many get better: of the 5,930 gates, 51 go clearly less far, and 2,584 clearly farther. The worst ones are kept as tests.
+
 ### Repaired
 
 - A flipper no longer stays up when `power` switches it off at the very moment for which an earlier call had planned the press. A planned press now waits in steps instead of seconds, and calls for one flipper that are less than a microsecond apart count as one moment, so rounding can no longer turn the two around, or bring a press one step too early. What comes in the last microsecond of a step comes at the start of the next one. In 4,000 random games with planned presses, 809 had a wrong flipper after some step before, and none has now.
 - After an error in a rule of the game, a world with `crowds` loads a save without its large pile. Before, the next step could end with a `TypeError`.
 - `load` with `solidsMayDiffer` keeps the presses that wait for a flipper which is not in the save. Before, a release was lost there, and the flipper stayed up.
-- A gate or another part that the game moves starts again when what jammed it is gone, also with a lot of grip. Counted are gates that went less than 2% of their way after the jam:
-
-  | Random jams | Before | Now |
-  | --- | --- | --- |
-  | 3,600 gates that pressed one or three balls along a rail against a post | 114 | 0 |
-  | 3,000 on steep tables | 39 | 0 |
-  | 5,834 straight 2D gates that come down on the balls at any angle | 3,677 | 37 |
-  | 1,800 that lean over the ball | 254 | fewer than 100 |
-
-  The last ones all lean more than 55 degrees: there, friction alone can still lock a ball. A gate that starts again can also be slow. Of 210 with a `grip` of 0.5 to 1, 10 went clearly less far after a jam than before, three of them with only 5% of their speed, and 22 went clearly farther. If a push gets too hard, the solver now tries again without friction before the part waits, so a step in a jam takes longer.
-- A `carried` solid pushes its balls on after a jam, too. In 1,972 random jams, it let a ball pass through itself in 1,113 before, and in 259 now.
-- A solid that comes less than a fifth of its way in a step counts as `blocked`, too.
+- A gate or another part that the game moves starts again when what jammed it is gone, also with a lot of grip. The table above counts those that went less than 2% of their way in the 240 to 400 steps after it. If a push gets too hard, the solver now tries again without friction before the part waits. Under a gate that leans more than 55 degrees over the ball, friction alone can still lock it. A gate that starts again can also be slow.
+- A `carried` solid pushes its balls on after a jam, too. In 1,818 random jams, it let a ball pass through itself in 1,009 before, and in 406 now.
+- A solid that comes less than a fifth of its way in a step counts as `blocked`, too. So a `carried` one that only creeps lets its balls pass after a quarter of a second as well.
 - A game goes on with the same digits however old its world is. Before, in a world that had run for about an hour, a ball that touched a flipper within about 1e-13 s of the next push of its motor could go another way than in a new one.
+- Very long roads and walls work. Before, `put` ended with a `RangeError` for a road of 8,000 points that turns, `remove` for a road of 40,000 points or a wall of 200,000, and a step in which a moving wall of 130,000 points squeezed a ball, or in which a ball got near a sensor of that length.
+- `load` refuses a save in which `crowd`, `hops`, `passing`, `through`, or `turns` is something else than a list or has a hole, and one whose next balls would get the same number, before it changes anything. Before, some of them left a world that could not go on.
+- A game may step another world in its answer to a hit. Before, if both worlds had balls in a pile at that moment, the first one could go another way, or end with a `TypeError`.
 - `Watch` no longer reports a wrong time at the end of a step in a world that is older than 4.5 hours.
 
 ### New
 
-- `world.wake()` says that the game shakes the table now. Without it, the engine takes a shaking of less than 2 mm for a ball that swings in one place, and takes its speed. See [Balls](docs/guide.md#balls).
+- `world.wake()` says that the game shakes the table now. Without it, a shaking of less than 2 mm can look like a ball that swings in one place, and the engine takes its speed. See [Balls](docs/guide.md#balls).
 - `sin` and `cos` of an angle in degrees, with the same bits in every browser, for the points of a table and the numbers of a call. `Math.sin` does not promise that, so a recording could play another game elsewhere.
-- The guide has a table of [what to check first](docs/guide.md#when-something-looks-wrong), and recipes for a cushion on which no rolling ball hops, a slingshot that throws hardest in its middle, and a first second that is not slow.
+- The guide has a table of [what to check first](docs/guide.md#when-something-looks-wrong), and recipes for a cushion on which a rolling ball hops less than 1 mm in place of 37, a slingshot that throws hardest in its middle, and a first second that is not slow.
 
 ### Faster
 
-- `world.ball(id)` finds its ball at once when the game has read `world.balls`. To ask for each of 300 balls by its id takes 77% less time, and for each of 40 also.
+- `world.ball(id)` finds its ball at once when the game has read `world.balls`. To ask for each of 300 balls by its id takes a fourth of the time, and for each of 40 about half.
 
 ### Errors that say more
 

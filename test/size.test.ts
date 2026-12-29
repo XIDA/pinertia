@@ -38,8 +38,9 @@ import { loadedBy } from './files.ts'
  * Allow the same 200 bytes for variation in compression across builds, on top of the measured 114,948.
  * Another 346 keep two presses in order that are planned for one moment: without them, a flipper can stay up.
  * Another 598 let a gate start again when what jammed it is gone: without them, 114 of 3,600 random gates with a lot of grip hardly move any more.
+ * Less code in many other places takes more away than all of this needs: 115,100 measured, and 5 for the compression of another build.
  */
-const MOST_BYTES = 116_092
+const MOST_BYTES = 115_105
 
 test(`all files of the main entry are smaller than ${MOST_BYTES} bytes`, () => {
   const files = [...loadedBy('dist/index.js').values()]
