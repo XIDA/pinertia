@@ -1,7 +1,7 @@
 // What the guide says about 2D worlds is true: its bridge, how a flipper shoots there, and how a held ball, a ball that grows, and a picture that moves behave.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createWorld, slope, type Motion2D, type World, type World2D, type XY } from '../src/index.ts'
+import { createWorld, slope, type Ball2D, type Motion2D, type World, type World2D, type XY } from '../src/index.ts'
 import { pieceWith, read } from './guide.ts'
 import { dice, near } from './support.ts'
 
@@ -142,4 +142,92 @@ test('a picture stands where the solid is, if it moves as the guide says', () =>
     }
     assert.ok(Math.hypot(...(moved[motion.is]!([70, 10], world, motion).map((x, i) => x - [70, 10][i]!) as [number, number])) > 5, 'it has moved') // prettier-ignore
   }
+})
+
+test('in the arena of the guide, a shot comes home through a wall and enemies, which stop all others', async () => {
+  type Arena = { arena: World2D; player: number; enemy: number; shot: number; stick: { x: number; y: number }; aimLine: (from: XY, way: XY, radius: number, ball?: number) => XY[]; freeNear: (at: XY, radius: number) => XY | null } // prettier-ignore
+  const { arena, player, enemy, shot, stick, aimLine, freeNear } = await read<Arena>(`const line = (path, thick = 10) => ({ is: 'wall', path, thick })\n${pieceWith('function aimLine')}`, 'arena', 'player', 'enemy', 'shot', 'stick', 'aimLine', 'freeNear') // prettier-ignore
+  const steps = (count: number, look = (): void => {}): void => {
+    for (let i = 0; i < count; i++) {
+      arena.step()
+      look()
+    }
+  }
+  const ball = (id: number): Ball2D => arena.ball(id)!
+  const far = (a: number, b: number): number => Math.hypot(ball(a).x - ball(b).x, ball(a).y - ball(b).y)
+
+  // An enemy in the way, right behind the wall, and the shot flies through both without a hit.
+  arena.place(enemy, { at: [340, 200] })
+  let nearest = Infinity
+  steps(240, () => {
+    nearest = Math.min(nearest, far(shot, player))
+    assert.ok(!arena.hits.some((hit) => hit.ball === shot), 'no wall stops it')
+    assert.ok(!arena.ballHits.some((hit) => hit.ball === shot || hit.other === shot), 'and no enemy')
+  })
+  assert.ok(nearest < 18, `it came only as near as ${nearest} mm`)
+
+  // It arrives from everywhere, however the player turns.
+  const d = dice(8)
+  for (let i = 0; i < 100 * LONG; i++) {
+    const turn = d.between(0, 20)
+    arena.place(shot, { at: [d.between(20, 580), d.between(20, 380)], velocity: [d.between(-2, 2), d.between(-2, 2)], layer: 2 })
+    let step = 0
+    for (; step < 480 && far(shot, player) > 18; step++) {
+      stick.x = Math.cos((step * turn) / 240)
+      stick.y = Math.sin((step * turn) / 240)
+      arena.step()
+    }
+    assert.ok(step < 480, `shot ${i} is still ${far(shot, player)} mm away after 2 s`)
+  }
+  stick.x = stick.y = 0
+
+  // On layer 0, the enemy and the wall both send it back, and layer 0 is no way out of a wall.
+  arena.place(player, { at: [100, 200] })
+  arena.place(enemy, { at: [200, 200] })
+  arena.place(shot, { at: [150, 200], velocity: [1, 0], layer: 0 })
+  steps(12)
+  assert.ok(ball(shot).vx < 0, 'the enemy sent it back')
+  arena.place(shot, { at: [300, 200], layer: 2 })
+  assert.equal(arena.change(shot, { layer: 0 }), false, 'it is still in the wall')
+  arena.place(shot, { at: [250, 200], velocity: [1, 0], layer: 0 })
+  steps(24, () => assert.ok(ball(shot).x < 290))
+  assert.ok(ball(shot).vx < 0, 'the wall sent it back')
+
+  // The player is stopped by the wall and by the edge, and passes the enemy.
+  stick.x = 1
+  arena.place(enemy, { at: [200, 200] })
+  steps(480)
+  assert.ok(near(ball(player).x, 283, 0.02), `the wall stops the player at 283, not at ${ball(player).x}`)
+  stick.x = -1
+  steps(960)
+  assert.ok(near(ball(player).x, 17, 0.02), `the edge stops the player at 17, not at ${ball(player).x}`)
+
+  // A shot flies as the aim line says, over three bounces.
+  arena.place(enemy, { at: [560, 30] })
+  const force = arena.force
+  arena.force = null
+  arena.place(shot, { at: [120, 60], velocity: [1.3, 0.9], layer: 0 })
+  const seconds = 0.5
+  const places = aimLine([120, 60], [1300 * seconds, 900 * seconds], 6, shot)
+  assert.ok(places.length > 3, 'it bounces')
+  const seen: XY[] = []
+  steps(seconds * 240, () => seen.push(...arena.hits.map(({ place, away }): XY => [place[0] + 6 * away[0], place[1] + 6 * away[1]])))
+  const all = [...seen, [ball(shot).x, ball(shot).y] as const]
+  assert.equal(all.length, places.length - 1)
+  for (const [i, [x, y]] of all.entries()) assert.ok(near(x, places[i + 1]![0], 0.01) && near(y, places[i + 1]![1], 0.01), `place ${i}: ${x} ${y}, and not ${places[i + 1]}`) // prettier-ignore
+  arena.force = force
+
+  // In a corner, no place is outside of the edge.
+  for (let i = 0; i < 5; i++) {
+    const [x, y] = freeNear([590, 390], 14)!
+    assert.ok(x < 581.01 && y < 381.01, `${x} ${y}`)
+    arena.add({ at: [x, y], radius: 14, tag: 'enemy' })
+  }
+
+  // 200 enemies come to one place, until none is free there.
+  let last: XY | null = null
+  let count = 0
+  for (; count < 200 && (last = freeNear([450, 200], 14)); count++) arena.add({ at: last, radius: 14, tag: 'enemy' })
+  assert.ok(count > 20 && last === null, `${count} found a place`)
+  assert.ok(arena.balls.every(({ x, y }) => x > 0 && x < 600 && y > 0 && y < 400))
 })

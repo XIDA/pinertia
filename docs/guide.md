@@ -399,6 +399,8 @@ world.carry('ghost', { at: [ghost.at[0] + 0.5, ghost.at[1]], angle: ghost.angle 
 world.step()
 ```
 
+The 50 mm of a step are for the way and the turn together: the way of `at`, plus the turn, the short way round and in radians, times the distance from its axis through `at` to the farthest point of its shapes. For something that hunts, choose a slower pace of your own, and go so far from `where` in each step. Then it does not jump at a ball after it had to wait. A round shell is a `wall` with a point every 1 to 3 degrees, because `carried` takes no `arc`.
+
 If it presses a ball against something, both wait for a quarter of a second, and then it lets the ball pass. `world.freed` names these balls. When the way is free again long before that, it pushes them on. But it needs some steps to start again, and friction can still hold the balls: of 370 random jams that ended 5 steps before, it let a ball pass in 131, and of those that ended 20 steps before, in 32.
 
 **`pushed`** is a filled block that balls push over the table. It keeps its height, never turns, and gravity does not pull it down the table:
@@ -507,7 +509,7 @@ for (const { what, solid } of world.crossings) if (what === 'enter' && solid ===
 
 `what` is `'enter'` or `'leave'` for a sensor, and `'pass'` for a ball that went through a solid because its [`decide`](#rules-of-a-solid) let it. A ball that you `remove` inside of a sensor gives no `leave`, and neither does a sensor that you switch off. A held ball gives neither of the two: what changed is told when you let it go. Crossings are reported at any speed, and none of them is in `hits`.
 
-`world.ballHits` has the hits between two balls, where `away` points from `other` to `ball`, and `world.pushedHits` those of `pushed` solids with other solids.
+`world.ballHits` has the hits between two balls, where `away` points from `other` to `ball`, and `world.pushedHits` those of `pushed` solids with other solids. `speed` is how fast the two came together just before the hit. How fast each one was, you see only before and after the step, and both can be wrong if the ball met something else in the same step.
 
 **When the order counts,** read `world.events` in place of these lists: everything in one list by time, and `what` tells the kind of each. It is `'hit'`, `'enter'`, `'leave'`, `'pass'`, `'ballHit'`, or `'pushedHit'`. At the same moment, they come in the order `hits`, `crossings`, `ballHits`, `pushedHits`. A ball that falls into a hole counts nothing after that, but the step goes on, and the lists still tell what it met. So stop at the hole:
 
@@ -582,6 +584,10 @@ world.put({
 })
 ```
 
+A bumper that lets some balls pass has a `decide` in place of its `kick`. For the others, it answers `speed > 0.05 ? 2.5 : 'bounce'`, or it also throws a ball that only lies there.
+
+`ahead`, `isFree`, and `room` do not ask `decide`. For them, the solid is in the way, until a ball is passing through it and you name that ball.
+
 `decide` may ask the world, but not change it: that is an error. Count points and switch things after the step, from `world.hits`, or from `world.crossings` for a ball that passed.
 
 Without `decide`, a solid is plain data, also with a `kick`: JSON and `structuredClone` keep all of it. A function is no data, so a table with `decide` cannot be stored as JSON.
@@ -606,6 +612,8 @@ world.change(ball, { ignores: ['ghost'] }) // the two go through each other. A t
 world.change(ball, { ignores: [] }) // and now no more, as soon as they are apart
 world.remove(other)
 ```
+
+`ignores` is only for balls. The id of a solid in it does nothing. To let a ball through solids, use [a `layer`](#a-game-that-is-no-table) in a 2D world, or [`decide`](#rules-of-a-solid) in 3D, or if the ball shall still hit other balls.
 
 A ball that grows comes out of what it touches: to the nearest free place, at most three times as far as its radius grows, and never to the other side of a wall. On a table, it can come to lie on top of two low walls if it does not fit between them any more. Where nothing is above or below it, as in [a 2D world](#a-2d-world), it only goes to the side. Without room, `change` returns `false`, and nothing changes.
 
@@ -921,6 +929,66 @@ screen.ball(one).y // more than 400: it went over the street
 **A whole table** with a bridge, a gate, and an island, in one page that draws it on a canvas: [table-2d.html](https://github.com/XIDA/pinertia/blob/main/examples/table-2d.html).
 
 It is the same engine with the same hits, because a layer is a height that nothing ever leaves. More about that is in [2D](https://github.com/XIDA/pinertia/blob/main/docs/2d.md).
+
+### A game that is no table
+
+An arena seen from above. The player, the enemies, and the shots are all balls, so the game needs no second copy of its walls. The layer says who meets whom:
+
+```js
+const arena = createWorld({ is2D: true })
+const smooth = { bounce: 1, grip: 0 }
+arena.put({ id: 'edge', shapes: [line([[0, 0], [600, 0], [600, 400], [0, 400], [0, 0]])], ...smooth }) // on all layers: it holds everything
+arena.put({ id: 'inner', shapes: [line([[300, 100], [300, 300]])], ...smooth, layer: [0, 1] }) // nothing on layer 2 meets it
+const player = arena.add({ at: [100, 200], radius: 12, tag: 'player', layer: 1, bounce: 0 })
+const enemy = arena.add({ at: [500, 100], radius: 14, tag: 'enemy' })
+const shot = arena.add({ at: [400, 200], radius: 6, mass: 0.1, velocity: [0.5, 0.3] })
+
+const stick = { x: 0, y: 0 } // what the player wants, up to 1
+const reach = (ball, vx, vy) => [(vx - ball.vx) * 40, (vy - ball.vy) * 40] // a larger number is quicker
+/** With the speed of the player, and more the farther it is. With one speed for the whole way, it could circle around the player for ever. */
+function toPlayer(ball, most) {
+  const { x, y, vx, vy } = arena.ball(player)
+  const goal = [vx + (x - ball.x) * 0.01, vy + (y - ball.y) * 0.01]
+  const less = Math.min(1, most / Math.sqrt(goal[0] * goal[0] + goal[1] * goal[1]))
+  return reach(ball, goal[0] * less, goal[1] * less)
+}
+arena.force = (ball) => {
+  if (ball.id === player) return reach(ball, stick.x * 0.3, stick.y * 0.3)
+  if (ball.tag === 'enemy') return toPlayer(ball, 0.1) // straight on, also against a wall
+  return ball.layer === 2 ? toPlayer(ball, 1) : null
+}
+arena.change(shot, { layer: 2 }) // it comes home, through the inner wall and the enemies
+
+/** Where a shot would go from here, in mm: the start, and up to four places where it bounces, or fewer and the end. It also ends at the first ball. `ball`: the shot, if it is in the world. Else on layer 0. */
+function aimLine(from, way, radius, ball) {
+  const places = [from]
+  while (places.length < 5) {
+    const hit = arena.ahead(from, way, radius, ball)
+    from = hit ? hit.at : [from[0] + way[0], from[1] + way[1]]
+    places.push(from)
+    if (!hit || hit.ball !== null) break
+    const [x, y] = hit.away
+    const into = 2 * (way[0] * x + way[1] * y)
+    way = [(way[0] - into * x) * (1 - hit.share), (way[1] - into * y) * (1 - hit.share)]
+  }
+  return places
+}
+
+/** A free place on layer 0 near this one, not always the nearest. Or null: then try again after some steps. */
+function freeNear([x, y], radius) {
+  for (let i = 0; i < 100; i++) {
+    const far = Math.sqrt(i) * radius
+    const at = [x + cos(i * 137.5) * far, y + sin(i * 137.5) * far]
+    const isInside = at[0] > 0 && at[0] < 600 && at[1] > 0 && at[1] < 400 // it is also free outside of the edge
+    if (isInside && arena.isFree(at, radius)) return at
+  }
+  return null
+}
+```
+
+- **Balls on two layers never hit each other.** So the game asks itself, after each step, if an enemy or a shot has come close enough to the player.
+- **Each solid that a shot shall pass needs its `layer`**, also one that comes later. Without it, it is on all layers and stops the shot. And `change` back to layer 0 answers `false` while the shot is still in a wall or a ball.
+- **The aim line** is right for `bounce: 1` without `grip`, `kick`, `decide`, `force`, and `drag`, and while nothing in its way moves. A hit slower than `limits.restSpeed` does not bounce at all. For all else, `load` a save into a second world with the same solids and a `force` that reads that world, and `step` it.
 
 ## What says no, and how
 
@@ -1282,6 +1350,8 @@ What this version cannot do exactly. The first ones can be met in a normal game:
 - **A road bends exactly round only up and down.** To a side, it turns at the points of its `path`. A `pushed` solid cannot be where one bends up or down.
 - **The same solids in another order**, or the whole table turned by 90 degrees, play another game after a while: hits at the same moment can be handled in another order.
 - **A ball with a `force`** moves with the speed at the end of the step, so after a second with 1 m/s² it is 2 mm too far. With gravity, its place is exact.
+- **A ball that lies over the gap between two walls** can rock there for a long time: 6 of 1,000 random ones still did after 20 s, by up to 0.06 mm with 0.012 m/s. A game that waits until all balls rest should count one below 0.02 m/s as at rest, or wait only for so many seconds.
+- **A slow ball that slides from a level wall to a slope** can come back a little faster than it came if the two are different solids: 9 of 1,500 random ones did, with less than 0.3 m/s and slopes of 5 to 30 degrees, by up to 0.01 m/s. As one solid, 0 of 1,000 did.
 - **A ball that touches something** shows its speed without the last half step of gravity: up to 0.0023 m/s on a slope of 6.5 degrees. Its place is exact. If you take away what it lies on, it falls faster by as much.
 - **A fast ball that hits a pile** leaves only about half of the energy in it that steel balls would keep: 12% of its own after 3 steps, and with stiff springs as the judge 24%. Steel balls press each other all at the same time. Here one hit comes after the other, and each takes its share. This impact loses energy even with [crowds](#large-piles-of-balls) off.
 - **Many balls that come to rest in a pile** cost much time. 40 of them that fall into a box take about 1 ms of a frame (four steps) on a PC, and the slowest 1 of 100 frames 2 to 4 ms. If a game has larger piles, see [Large piles of balls](#large-piles-of-balls).

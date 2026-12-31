@@ -374,7 +374,10 @@ export interface OwnValues {
   readonly bounce?: number
   /** Share of the `grip` of each solid, 0 to 1. Normally 1. A ball with 0 slides everywhere. */
   readonly grip?: number
-  /** Tags of the balls that it goes through, and '' for balls without a tag. One of the two is enough. A tag that no ball has is no error, because the ball may come later. */
+  /**
+   * Tags of the balls that it goes through, and '' for balls without a tag. One of the two is enough. A tag that no ball has is no error, because the ball may
+   * come later. Only balls: to go through solids, give it a `layer` in a 2D world, or give the solids a `decide`.
+   */
   readonly ignores?: readonly string[]
 }
 

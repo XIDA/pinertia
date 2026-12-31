@@ -2,6 +2,15 @@
 
 What the engine cannot do exactly now stands in one list in the guide: [Known limits](docs/guide.md#known-limits). The limits below are those of their own version, and some are repaired since then.
 
+## 0.19.1
+
+Only words: a game plays the same to the last bit, and `behavior`, saves, and all calls are as before.
+
+- The guide shows [a game that is no table](docs/guide.md#a-game-that-is-no-table): an arena in which the player, the enemies, and the shots are balls, and layers say who meets whom, with a shot that comes home through walls, an aim line, and a free place for a new ball.
+- It says that `ignores` is only for balls, and how a ball goes through solids. The id of a solid in `ignores` does nothing, and nobody told that.
+- It says how far a `carried` solid may go and turn in one step together, what `ahead`, `isFree`, and `room` do not know of a `decide`, and what the `speed` of a hit between two balls is.
+- Two more [known limits](docs/guide.md#known-limits), which older versions have as well: a ball that rocks over a gap, and a slow one that comes back from a slope a little too fast.
+
 ## 0.19.0
 
 ### Breaking
